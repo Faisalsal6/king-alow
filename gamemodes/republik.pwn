@@ -132,7 +132,10 @@ stock ShowOwnerSecurityDashboard(playerid)
     }
     else
     {
-        format(query, sizeof query, "SELECT (SELECT COUNT(*) FROM server_audit WHERE action='ACCOUNT_LOGIN_FAILED' AND event_time >= datetime('now','localtime','-1 day')) AS failed_logins, (SELECT COUNT(*) FROM server_audit WHERE action='OWNER_ACCESS_DENIED' AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner, (SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts, (SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
+        format(query, sizeof query, "SELECT (SELECT COUNT(*) FROM server_audit WHERE action='ACCOUNT_LOGIN_FAILED' AND event_time >= datetime('now','localtime','-1 day')) AS failed_logins, ");
+        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_ACCESS_DENIED' AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner, ");
+        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts, ");
+        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
         new DBResult:securityRows = db_query(gDatabase, query);
         if (db_num_rows(securityRows))
         {
