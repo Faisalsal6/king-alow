@@ -64,6 +64,8 @@ new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], 
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
 new gJobStage[MAX_PLAYERS], gJobVehicle[MAX_PLAYERS];
+new bool:gInsideHouse[MAX_PLAYERS];
+new gInsideHouseId[MAX_PLAYERS];
 new gOwnerTarget[MAX_PLAYERS];
 new gOwnerAssetTarget[MAX_PLAYERS];
 new gAuditReady;
@@ -570,18 +572,110 @@ stock LoadLastLocation(playerid)
     return gHasLastLocation[playerid];
 }
 
+stock GetHouseExterior(houseid, &Float:x, &Float:y, &Float:z, &Float:a)
+{
+    switch (houseid)
+    {
+        case 1: { x = 2495.3; y = -1692.5; z = 13.5; a = 180.0; }
+        case 2: { x = 2468.4; y = -1646.2; z = 13.5; a = 90.0; }
+        case 3: { x = 2412.7; y = -1646.0; z = 13.5; a = 90.0; }
+        default: return 0;
+    }
+    return 1;
+}
+
+stock GetHouseInterior(houseid, &interior, &Float:x, &Float:y, &Float:z, &Float:a)
+{
+    switch (houseid)
+    {
+        case 1: { interior = 1; x = 223.0; y = 1287.0; z = 1082.1; a = 0.0; }
+        case 2: { interior = 2; x = 225.6; y = 1022.5; z = 1084.0; a = 0.0; }
+        case 3: { interior = 5; x = 2233.7; y = -1112.9; z = 1050.9; a = 0.0; }
+        default: return 0;
+    }
+    return 1;
+}
+
+stock GetHouseOwner(houseid, owner[], size)
+{
+    if (gDatabase == DB:0 || houseid < 1 || houseid > 3) return 0;
+    new query[128];
+    format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseid);
+    new DBResult:result = db_query(gDatabase, query);
+    new found = 0;
+    owner[0] = '\0';
+    if (db_num_rows(result))
+    {
+        db_get_field_assoc(result, "owner", owner, size);
+        found = 1;
+    }
+    db_free_result(result);
+    return found;
+}
+
+stock IsHouseOwner(playerid, houseid)
+{
+    new owner[MAX_PLAYER_NAME + 1], playerName[MAX_PLAYER_NAME + 1];
+    if (!GetHouseOwner(houseid, owner, sizeof owner) || !strlen(owner)) return 0;
+    SafeName(playerid, playerName, sizeof playerName);
+    return !strcmp(owner, playerName, false);
+}
+
+stock IsHouseKey(playerid, houseid, const owner[])
+{
+    if (!strlen(owner) || !IsPlayerConnected(playerid)) return 0;
+    new guest[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, guest, sizeof guest);
+    format(query, sizeof query,
+        "SELECT 1 FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s' LIMIT 1",
+        houseid, owner, guest);
+    new DBResult:result = db_query(gDatabase, query);
+    new hasKey = db_num_rows(result) > 0;
+    db_free_result(result);
+    return hasKey;
+}
+
+stock FindNearbyHouse(playerid, Float:range)
+{
+    new foundHouse, Float:bestDistance = range;
+    for (new houseid = 1; houseid <= 3; houseid++)
+    {
+        new Float:x, Float:y, Float:z, Float:a;
+        if (!GetHouseExterior(houseid, x, y, z, a)) continue;
+        new Float:distance = GetPlayerDistanceFromPoint(playerid, x, y, z);
+        if (distance <= bestDistance)
+        {
+            bestDistance = distance;
+            foundHouse = houseid;
+        }
+    }
+    return foundHouse;
+}
+
 stock SaveLastLocation(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid] || gJailMinutes[playerid] > 0)
         return 0;
-    new name[MAX_PLAYER_NAME + 1], query[384];
+    new name[MAX_PLAYER_NAME + 1], query[384], interior, world;
     new Float:x, Float:y, Float:z, Float:a;
-    GetPlayerPos(playerid, x, y, z);
-    GetPlayerFacingAngle(playerid, a);
+    if (gInsideHouse[playerid] && gInsideHouseId[playerid] >= 1 && gInsideHouseId[playerid] <= 3)
+    {
+        GetHouseExterior(gInsideHouseId[playerid], x, y, z, a);
+        x += 1.2;
+        interior = 0;
+        world = 0;
+    }
+    else
+    {
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+        interior = GetPlayerInterior(playerid);
+        world = GetPlayerVirtualWorld(playerid);
+    }
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query,
         "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
-        name, x, y, z, a, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
+        name, x, y, z, a, interior, world);
     new DBResult:r = db_query(gDatabase, query);
     db_free_result(r);
     return 1;
@@ -960,6 +1054,10 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_house_locks (house_id INTEGER PRIMARY KEY,locked INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_house_keys (house_id INTEGER NOT NULL,owner TEXT NOT NULL,guest TEXT NOT NULL,granted_at TEXT NOT NULL,PRIMARY KEY(house_id,guest))");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)");
@@ -972,6 +1070,8 @@ public OnGameModeInit()
     LoadWorldSettings();
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
+    db_free_result(r);
+    r = db_query(gDatabase, "INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (1,0),(2,0),(3,0)");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
     db_free_result(r);
@@ -1003,6 +1103,8 @@ public OnPlayerConnect(playerid)
     gToastBuffer[playerid][0] = '\0';
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
+    gInsideHouse[playerid] = false;
+    gInsideHouseId[playerid] = 0;
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
     CreateLoginBrand(playerid);
@@ -1833,7 +1935,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
@@ -2068,13 +2171,32 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!strcmp(cmdtext, "/houseinfo", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Rumah #1 $25.000 (LS), #2 $40.000 (LS), #3 $65.000 (LS). Gunakan /buyhouse ID."); return 1;
+        new line[160];
+        for (new houseid = 1; houseid <= 3; houseid++)
+        {
+            GetHouseOwner(houseid, targetName, sizeof targetName);
+            if (!strlen(targetName)) format(targetName, sizeof targetName, "TERSEDIA");
+            new price = houseid == 1 ? 25000 : (houseid == 2 ? 40000 : 65000);
+            if (houseid == 1) format(line, sizeof line, "Rumah #1 Jefferson | $%d | Pemilik: %s", price, targetName);
+            else if (houseid == 2) format(line, sizeof line, "Rumah #2 Grove Street | $%d | Pemilik: %s", price, targetName);
+            else format(line, sizeof line, "Rumah #3 Idlewood | $%d | Pemilik: %s", price, targetName);
+            RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+        }
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Dekati pintu rumah lalu gunakan /buyhouse ID atau /enter.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/buyhouse", true))
     {
-        if (ParseInts(cmdtext, id, amount) < 1) { RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"); return 1; }
-        if (id < 1 || id > 3 || gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
-        new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
+        if (ParseInts(cmdtext, id, amount) < 1)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"), 1;
+        if (id < 1 || id > 3 || gHouse[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
+        if (gInsideHouse[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari interior rumah terlebih dahulu."), 1;
+        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
+        GetHouseExterior(id, doorX, doorY, doorZ, doorA);
+        if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari pintu rumah yang akan dibeli."), 1;
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
         new DBResult:r = db_query(gDatabase, query);
@@ -2082,6 +2204,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName)) return RP_SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
+        new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
         if (gBank[playerid] < price) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, id);
@@ -2092,12 +2215,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strcmp(targetName, name, false)) return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan rumah tidak berubah."), 1;
-        gBank[playerid] -= price; gHouse[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Kepemilikan tersimpan."); return 1;
+        gBank[playerid] -= price;
+        gHouse[playerid] = id;
+        SaveAssets(playerid);
+        SaveAccount(playerid);
+        SyncMoney(playerid);
+        AuditLog(playerid, playerid, "HOUSE_PURCHASED", "Membeli rumah dan menyimpan kepemilikan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Sekarang kamu bisa mengatur pintu dan kunci tamu.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/sellhouse", true))
     {
         if (!gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
+        if (gInsideHouse[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari rumah sebelum menjualnya."), 1;
+        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
+        GetHouseExterior(gHouse[playerid], doorX, doorY, doorZ, doorA);
+        if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Datangi pintu rumah milikmu untuk menjualnya."), 1;
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", gHouse[playerid]);
@@ -2119,13 +2254,115 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(r);
         if (strlen(targetName))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal. Saldo tidak berubah."), 1;
+        format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", gHouse[playerid]);
+        r = db_query(gDatabase, query); db_free_result(r);
+        format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", gHouse[playerid]);
+        r = db_query(gDatabase, query); db_free_result(r);
         gBank[playerid] += gHouse[playerid] == 1 ? 12500 : (gHouse[playerid] == 2 ? 20000 : 32500);
         gHouse[playerid] = 0;
         SaveAssets(playerid);
         SaveAccount(playerid);
         SyncMoney(playerid);
-        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%.");
+        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen dan seluruh kunci tamu dicabut.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%. Semua kunci tamu telah dicabut.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/enter", true))
+    {
+        if (gInsideHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu sudah berada di dalam rumah. Gunakan /exit."), 1;
+        new houseid = FindNearbyHouse(playerid, 3.5);
+        if (!houseid) return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada pintu rumah di dekatmu."), 1;
+        new houseOwner[MAX_PLAYER_NAME + 1], playerName[MAX_PLAYER_NAME + 1], queryLock[128];
+        if (!GetHouseOwner(houseid, houseOwner, sizeof houseOwner))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1;
+        SafeName(playerid, playerName, sizeof playerName);
+        new locked;
+        format(queryLock, sizeof queryLock, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", houseid);
+        new DBResult:lockResult = db_query(gDatabase, queryLock);
+        if (db_num_rows(lockResult)) locked = db_get_field_assoc_int(lockResult, "locked");
+        db_free_result(lockResult);
+        if (locked && strcmp(houseOwner, playerName, false) && !IsHouseKey(playerid, houseid, houseOwner))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pintu rumah terkunci. Kamu tidak memiliki kunci."), 1;
+        new interior, Float:insideX, Float:insideY, Float:insideZ, Float:insideA;
+        GetHouseInterior(houseid, interior, insideX, insideY, insideZ, insideA);
+        SetPlayerInterior(playerid, interior);
+        SetPlayerVirtualWorld(playerid, 100 + houseid);
+        SetPlayerPos(playerid, insideX, insideY, insideZ);
+        SetPlayerFacingAngle(playerid, insideA);
+        gInsideHouse[playerid] = true;
+        gInsideHouseId[playerid] = houseid;
+        AuditLog(playerid, playerid, "HOUSE_ENTER", "Memasuki interior rumah.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu masuk ke rumah. Gunakan /exit untuk keluar.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/exit", true))
+    {
+        if (!gInsideHouse[playerid] || gInsideHouseId[playerid] < 1 || gInsideHouseId[playerid] > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak sedang berada di dalam rumah."), 1;
+        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
+        GetHouseExterior(gInsideHouseId[playerid], doorX, doorY, doorZ, doorA);
+        SetPlayerInterior(playerid, 0);
+        SetPlayerVirtualWorld(playerid, 0);
+        SetPlayerPos(playerid, doorX + 1.2, doorY, doorZ);
+        SetPlayerFacingAngle(playerid, doorA);
+        gInsideHouse[playerid] = false;
+        gInsideHouseId[playerid] = 0;
+        SaveLastLocation(playerid);
+        AuditLog(playerid, playerid, "HOUSE_EXIT", "Keluar dari interior rumah.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu keluar dari rumah.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/lockhouse", true))
+    {
+        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini hanya untuk pemilik rumah."), 1;
+        format(query, sizeof query, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", gHouse[playerid]);
+        new DBResult:r = db_query(gDatabase, query);
+        new locked;
+        if (db_num_rows(r)) locked = db_get_field_assoc_int(r, "locked");
+        db_free_result(r);
+        locked = locked ? 0 : 1;
+        format(query, sizeof query, "UPDATE rp_house_locks SET locked=%d WHERE house_id=%d", locked, gHouse[playerid]);
+        r = db_query(gDatabase, query); db_free_result(r);
+        AuditLog(playerid, playerid, locked ? "HOUSE_LOCKED" : "HOUSE_UNLOCKED", locked ? "Pemilik mengunci pintu rumah." : "Pemilik membuka kunci pintu rumah.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, locked ? "Pintu rumah sekarang terkunci." : "Pintu rumah sekarang tidak terkunci.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/givehousekey", true))
+    {
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /givehousekey ID pemain"), 1;
+        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
+        if (id == playerid) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki akses sebagai pemilik."), 1;
+        SafeName(playerid, name, sizeof name);
+        SafeName(id, targetName, sizeof targetName);
+        format(query, sizeof query,
+            "INSERT OR REPLACE INTO rp_house_keys (house_id,owner,guest,granted_at) VALUES (%d,'%s','%s',datetime('now','localtime'))",
+            gHouse[playerid], name, targetName);
+        new DBResult:r = db_query(gDatabase, query);
+        db_free_result(r);
+        AuditLog(playerid, id, "HOUSE_KEY_GIVEN", "Pemilik memberikan kunci rumah kepada pemain.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kunci rumah berhasil diberikan.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "Kamu menerima kunci rumah. Kamu dapat masuk saat pintu rumah terkunci.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/removehousekey", true))
+    {
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id))
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /removehousekey ID pemain"), 1;
+        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
+        SafeName(playerid, name, sizeof name);
+        SafeName(id, targetName, sizeof targetName);
+        format(query, sizeof query,
+            "DELETE FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s'",
+            gHouse[playerid], name, targetName);
+        new DBResult:r = db_query(gDatabase, query);
+        db_free_result(r);
+        AuditLog(playerid, id, "HOUSE_KEY_REMOVED", "Pemilik mencabut kunci rumah pemain.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Permintaan pencabutan kunci telah diproses.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "Akses kunci rumahmu telah dicabut.");
         return 1;
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
