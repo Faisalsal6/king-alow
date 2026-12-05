@@ -55,7 +55,22 @@ new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS],
 new gLastBizPay[MAX_PLAYERS];
 new gOwnerTarget[MAX_PLAYERS];
 new gOwnerAssetTarget[MAX_PLAYERS];
+new gAuditReady;
 
+
+stock AuditLog(actorid, targetid, const action[], const details[])
+{
+    if (!gAuditReady || gDatabase == DB:0) return 0;
+    new actor[MAX_PLAYER_NAME + 1], target[MAX_PLAYER_NAME + 1], query[512];
+    if (actorid >= 0 && IsPlayerConnected(actorid)) SafeName(actorid, actor, sizeof actor);
+    else format(actor, sizeof actor, "SERVER");
+    if (targetid >= 0 && IsPlayerConnected(targetid)) SafeName(targetid, target, sizeof target);
+    else format(target, sizeof target, "-");
+    format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, details);
+    new DBResult:auditResult = db_query(gDatabase, query);
+    db_free_result(auditResult);
+    return 1;
+}
 
 stock IsOwner(playerid)
 {
@@ -607,6 +622,9 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)");
+    db_free_result(r);
+    gAuditReady = 1;
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
@@ -1278,6 +1296,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
     if (!strcmp(cmdtext, "/ownerpanel", true))
     {
+        AuditLog(playerid, -1, "OPEN_OWNER_PANEL", "OWNER membuka panel kontrol.");
         ShowOwnerPanel(playerid);
         return 1;
     }
