@@ -1854,7 +1854,7 @@ public OnPlayerDisconnect(playerid, reason)
     {
         if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[playerid]))
         {
-            new responder = gEmergencyAssignedTo[playerid], callerName[MAX_PLAYER_NAME + 1], releaseQuery[192];
+            new responder = gEmergencyAssignedTo[playerid], releaseQuery[192];
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
@@ -3327,9 +3327,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (!gEmergencyCallActive[caller] || !IsPlayerConnected(caller)) continue;
             GetPlayerName(caller, callerName, sizeof callerName);
             if (gEmergencyAssignedTo[caller] == INVALID_PLAYER_ID)
-                format(callLine, sizeof callLine, "ID %d | %s | %s | %s | BELUM DITANGANI", caller, callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller]);
+                format(callLine, sizeof callLine, "ID %d | TIKET #%d | %s | %s | %s | BELUM DITANGANI", caller, gEmergencyTicket[caller], callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller]);
             else
-                format(callLine, sizeof callLine, "ID %d | %s | %s | %s | PETUGAS ID %d", caller, callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller], gEmergencyAssignedTo[caller]);
+                format(callLine, sizeof callLine, "ID %d | TIKET #%d | %s | %s | %s | PETUGAS %d", caller, gEmergencyTicket[caller], callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller], gEmergencyAssignedTo[caller]);
             RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
             count++;
         }
@@ -3521,7 +3521,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         format(dispatchMessage, sizeof dispatchMessage, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
         AuditLog(playerid, -1, "EMERGENCY_DISPATCH", dispatchMessage);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Laporan darurat berhasil dikirim dan disimpan. Nomor tiket tersedia di status laporan.");
+        new ticketMessage[96];
+        format(ticketMessage, sizeof ticketMessage, "Laporan berhasil disimpan. Nomor tiket kamu: #%d", gEmergencyTicket[playerid]);
+        RP_SendClientMessage(playerid, COLOR_GREEN, ticketMessage);
         return 1;
     }
     if (!strcmp(cmdtext, "/f", true) || strfind(cmdtext, "/f ", true) == 0)
