@@ -57,6 +57,7 @@ new gLastBizPay[MAX_PLAYERS];
 new gOwnerTarget[MAX_PLAYERS];
 new gOwnerAssetTarget[MAX_PLAYERS];
 new gAuditReady;
+new gServerWorldTime = 12, gServerWeather = 10;
 
 
 stock AuditLog(actorid, targetid, const action[], const details[])
@@ -73,6 +74,34 @@ stock AuditLog(actorid, targetid, const action[], const details[])
     format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, safeDetails);
     new DBResult:auditResult = db_query(gDatabase, query);
     db_free_result(auditResult);
+    return 1;
+}
+
+stock LoadWorldSettings()
+{
+    if (gDatabase == DB:0) return 0;
+    new DBResult:settings = db_query(gDatabase, "SELECT world_time,weather FROM server_settings WHERE id=1 LIMIT 1");
+    if (db_num_rows(settings))
+    {
+        gServerWorldTime = db_get_field_assoc_int(settings, "world_time");
+        gServerWeather = db_get_field_assoc_int(settings, "weather");
+    }
+    db_free_result(settings);
+    if (gServerWorldTime < 0 || gServerWorldTime > 23) gServerWorldTime = 12;
+    if (gServerWeather < 0 || gServerWeather > 255) gServerWeather = 10;
+    SetWorldTime(gServerWorldTime);
+    SetWeather(gServerWeather);
+    return 1;
+}
+
+stock SaveWorldSettings()
+{
+    if (gDatabase == DB:0) return 0;
+    new query[160];
+    format(query, sizeof query, "UPDATE server_settings SET world_time=%d,weather=%d WHERE id=1",
+        gServerWorldTime, gServerWeather);
+    new DBResult:settings = db_query(gDatabase, query);
+    db_free_result(settings);
     return 1;
 }
 
@@ -603,8 +632,6 @@ public OnGameModeInit()
     SetGameModeText("REPUBLIK ROLEPLAY | Indonesia");
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_GLOBAL);
     ShowNameTags(1);
-    SetWorldTime(12);
-    SetWeather(10);
     AddPlayerClass(0, 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
     UsePlayerPedAnims();
     gDatabase = db_open("republic.db");
@@ -628,7 +655,12 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS server_settings (id INTEGER PRIMARY KEY,world_time INTEGER NOT NULL DEFAULT 12,weather INTEGER NOT NULL DEFAULT 10)");
+    db_free_result(r);
+    r = db_query(gDatabase, "INSERT OR IGNORE INTO server_settings (id,world_time,weather) VALUES (1,12,10)");
+    db_free_result(r);
     gAuditReady = 1;
+    LoadWorldSettings();
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
@@ -639,6 +671,7 @@ public OnGameModeInit()
 
 public OnGameModeExit()
 {
+    SaveWorldSettings();
     for (new i; i < MAX_PLAYERS; i++) { SaveAccount(i); if (gVehicle[i]) DestroyVehicle(gVehicle[i]); }
     if (gDatabase != DB:0) db_close(gDatabase);
     return 1;
@@ -785,8 +818,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             GetPlayerName(playerid, ownerName, sizeof ownerName);
             format(overview, sizeof overview,
-                "OWNER: %s\nLevel akses: %d/5\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
-                ownerName, gAdminLevel[playerid], online, MAX_PLAYERS, admins, dbStatus);
+                "OWNER: %s\nLevel akses: %d/5\nWaktu dunia: %d:00\nID cuaca: %d\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
+                ownerName, gAdminLevel[playerid], gServerWorldTime, gServerWeather, online, MAX_PLAYERS, admins, dbStatus);
             ShowPlayerDialog(playerid, DIALOG_OWNER_OVERVIEW, DIALOG_STYLE_MSGBOX,
                 "OWNER PANEL | RINGKASAN", overview, "KEMBALI", "");
         }
@@ -879,7 +912,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             SendClientMessage(playerid, COLOR_RED, "Jam harus antara 0 sampai 23.");
             return ShowOwnerPanel(playerid), 1;
         }
-        SetWorldTime(hour);
+        gServerWorldTime = hour;
+        SetWorldTime(gServerWorldTime);
+        SaveWorldSettings();
         new timeDetail[64];
         format(timeDetail, sizeof timeDetail, "Waktu server diatur ke jam %d.", hour);
         AuditLog(playerid, -1, "OWNER_SET_TIME", timeDetail);
@@ -896,7 +931,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             SendClientMessage(playerid, COLOR_RED, "ID cuaca harus antara 0 sampai 255.");
             return ShowOwnerPanel(playerid), 1;
         }
-        SetWeather(weather);
+        gServerWeather = weather;
+        SetWeather(gServerWeather);
+        SaveWorldSettings();
         new weatherDetail[64];
         format(weatherDetail, sizeof weatherDetail, "Cuaca server diatur ke ID %d.", weather);
         AuditLog(playerid, -1, "OWNER_SET_WEATHER", weatherDetail);
