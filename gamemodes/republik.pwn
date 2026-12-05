@@ -309,8 +309,7 @@ public OnPlayerConnect(playerid)
         { SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
     SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
-    TogglePlayerSpectating(playerid, true);
-    SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
+    SetTimerEx("DelayedAccountDialog", 1000, false, "i", playerid);
     return 1;
 }
 
@@ -330,8 +329,7 @@ public OnPlayerRequestClass(playerid, classid)
     #pragma unused classid
     if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
     {
-        TogglePlayerSpectating(playerid, true);
-        ShowAccountDialog(playerid);
+        SetTimerEx("DelayedAccountDialog", 500, false, "i", playerid);
     }
     return 1;
 }
