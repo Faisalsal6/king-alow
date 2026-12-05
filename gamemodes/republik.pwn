@@ -3647,17 +3647,37 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/repair", true))
     {
-        if (gFaction[playerid] != 3 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
-        if (!IsPlayerInAnyVehicle(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan yang ingin diperbaiki."), 1;
+        if (gFaction[playerid] != 3 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
+        if (!IsPlayerInAnyVehicle(playerid) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan yang ingin diperbaiki."), 1;
+
         new repairedVehicle = GetPlayerVehicleID(playerid);
         RepairVehicle(repairedVehicle);
-        if (repairedVehicle == gVehicle[playerid])
+
+        new repairedOwner = INVALID_PLAYER_ID;
+        for (new owner; owner < MAX_PLAYERS; owner++)
         {
-            gVehicleStoredHealth[playerid] = 1000.0;
-            SaveVehicleData(playerid);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Kondisi disimpan.");
+            if (!IsPlayerConnected(owner) || !gLoggedIn[owner]) continue;
+            if (gVehicle[owner] != repairedVehicle) continue;
+
+            repairedOwner = owner;
+            gVehicleStoredHealth[owner] = 1000.0;
+            SaveVehicleData(owner);
+            break;
         }
-        else RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki.");
+
+        if (repairedOwner != INVALID_PLAYER_ID)
+        {
+            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan pribadi dan menyimpan kondisi mesin.");
+            RP_SendClientMessage(repairedOwner, COLOR_GREEN, "Kendaraan pribadimu telah diperbaiki oleh mekanik.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Kondisi tersimpan.");
+        }
+        else
+        {
+            AuditLog(playerid, -1, "VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki.");
+        }
         return 1;
     }
     if (!strcmp(cmdtext, "/arrest", true))
