@@ -290,7 +290,7 @@ stock SaveEmergencyCall(playerid)
         // last_insert_rowid() saja tidak cukup karena dapat berisi tiket lama
         // apabila perintah INSERT sebelumnya gagal.
         r = db_query(gDatabase, "SELECT changes() AS affected,last_insert_rowid() AS ticket");
-        if (r == DB:0) return 0;
+        if (r == DBResult:0) return 0;
         new affected, insertedTicket;
         if (db_num_rows(r))
         {
