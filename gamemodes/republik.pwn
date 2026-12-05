@@ -62,12 +62,15 @@ new gAuditReady;
 stock AuditLog(actorid, targetid, const action[], const details[])
 {
     if (!gAuditReady || gDatabase == DB:0) return 0;
-    new actor[MAX_PLAYER_NAME + 1], target[MAX_PLAYER_NAME + 1], query[512];
+    new actor[MAX_PLAYER_NAME + 1], target[MAX_PLAYER_NAME + 1], safeDetails[160], query[512];
     if (actorid >= 0 && IsPlayerConnected(actorid)) SafeName(actorid, actor, sizeof actor);
     else format(actor, sizeof actor, "SERVER");
     if (targetid >= 0 && IsPlayerConnected(targetid)) SafeName(targetid, target, sizeof target);
     else format(target, sizeof target, "-");
-    format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, details);
+    format(safeDetails, sizeof safeDetails, "%s", details);
+    for (new i; safeDetails[i] != '\0'; i++)
+        if (safeDetails[i] == '\'' || safeDetails[i] == ';') safeDetails[i] = '_';
+    format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, safeDetails);
     new DBResult:auditResult = db_query(gDatabase, query);
     db_free_result(auditResult);
     return 1;
@@ -840,7 +843,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "OWNER PANEL | EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
         else if (listitem == 10)
         {
-            new auditList[2048], row[192], actor[32], target[32], action[40], details[80], query[128];
+            new auditList[2048], row[192], eventTime[32], actor[32], target[32], action[40], details[80], query[128];
             auditList[0] = '\0';
             format(query, sizeof query, "SELECT event_time,actor,target,action,details FROM server_audit ORDER BY id DESC LIMIT 10");
             new DBResult:auditRows = db_query(gDatabase, query);
@@ -848,12 +851,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 for (new n; n < db_num_rows(auditRows); n++)
                 {
-                    db_get_field_assoc(auditRows, "event_time", row, sizeof row);
+                    db_get_field_assoc(auditRows, "event_time", eventTime, sizeof eventTime);
                     db_get_field_assoc(auditRows, "actor", actor, sizeof actor);
                     db_get_field_assoc(auditRows, "target", target, sizeof target);
                     db_get_field_assoc(auditRows, "action", action, sizeof action);
                     db_get_field_assoc(auditRows, "details", details, sizeof details);
-                    format(row, sizeof row, "%s | %s -> %s | %s\n", row, actor, target, action);
+                    format(row, sizeof row, "%s | %s -> %s | %s\n", eventTime, actor, target, action);
                     if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
                     db_next_row(auditRows);
                 }
