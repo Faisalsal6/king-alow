@@ -645,6 +645,9 @@ stock LoadVehicleData(playerid)
             gVehicleZ[playerid] = 13.3;
             gVehicleAngle[playerid] = 90.0;
         }
+        // Validasi sudut parkir agar data rusak tidak membuat kendaraan muncul dengan rotasi abnormal.
+        if (gVehicleAngle[playerid] < 0.0 || gVehicleAngle[playerid] > 360.0)
+            gVehicleAngle[playerid] = 90.0;
         if (gVehicleFuel[playerid] < 0.0) gVehicleFuel[playerid] = 0.0;
         if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
         if (gVehicleStoredHealth[playerid] < 250.0) gVehicleStoredHealth[playerid] = 250.0;
