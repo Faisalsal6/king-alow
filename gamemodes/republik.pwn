@@ -3100,16 +3100,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/cancelfactionapp", true))
     {
         SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
+        new DBResult:pendingRow = db_query(gDatabase, query);
+        new hasPending = db_num_rows(pendingRow);
+        db_free_result(pendingRow);
+        if (!hasPending)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada permohonan fraksi yang sedang menunggu untuk dibatalkan."), 1;
         format(query, sizeof query, "DELETE FROM rp_faction_apps WHERE name='%s' AND status=0", name);
         new DBResult:cancelResult = db_query(gDatabase, query);
         db_free_result(cancelResult);
-        format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
-        new DBResult:stillPending = db_query(gDatabase, query);
-        new pendingExists = db_num_rows(stillPending);
-        db_free_result(stillPending);
-        if (pendingExists)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Permohonan belum berhasil dibatalkan. Coba lagi."), 1;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Jika ada permohonan yang menunggu, permohonan tersebut telah dibatalkan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Permohonan fraksi berhasil dibatalkan.");
         AuditLog(playerid, playerid, "FACTION_APPLICATION_CANCELLED", "Pemain membatalkan permohonan fraksi yang menunggu.");
         return 1;
     }
