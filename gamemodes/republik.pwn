@@ -283,7 +283,7 @@ stock SaveEmergencyCall(playerid)
             "INSERT INTO rp_emergency_calls (caller,call_type,description,x,y,z,status,responder,created_at,updated_at) VALUES ('%s',%d,'%s',%f,%f,%f,1,'',datetime('now','localtime'),datetime('now','localtime'))",
             name, gEmergencyCallType[playerid], safeDescription, gEmergencyCallX[playerid], gEmergencyCallY[playerid], gEmergencyCallZ[playerid]);
         r = db_query(gDatabase, query);
-        if (r == DB:0) return 0;
+        if (r == DBResult:0) return 0;
         db_free_result(r);
 
         // changes() memastikan INSERT benar-benar menambahkan satu baris.
@@ -3387,13 +3387,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (strlen(cmdtext) <= 10)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /callinfo NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[10]), query[320];
+        new ticket = strval(cmdtext[10]), callInfoQuery[320];
         if (ticket <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
-        format(query, sizeof query,
+        format(callInfoQuery, sizeof callInfoQuery,
             "SELECT caller,responder,call_type,description,x,y,z,status,created_at,closed_at FROM rp_emergency_calls WHERE ticket=%d LIMIT 1",
             ticket);
-        new DBResult:info = db_query(gDatabase, query);
+        new DBResult:info = db_query(gDatabase, callInfoQuery);
         if (!db_num_rows(info))
         {
             db_free_result(info);
@@ -3424,8 +3424,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new callTypeLabel[16];
         if (callType == 911) format(callTypeLabel, sizeof callTypeLabel, "911 POLISI");
         else format(callTypeLabel, sizeof callTypeLabel, "112 EMS");
-        format(line, sizeof line, "Tiket #%d | %s | %s", ticket, callTypeLabel,
-            status ? "AKTIF" : "SELESAI");
+        new statusLabel[12];
+        if (status) format(statusLabel, sizeof statusLabel, "AKTIF");
+        else format(statusLabel, sizeof statusLabel, "SELESAI");
+        format(line, sizeof line, "Tiket #%d | %s | %s", ticket, callTypeLabel, statusLabel);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         if (strlen(responderName))
             format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName, responderName);
@@ -3488,7 +3490,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya Polisi dan EMS yang sedang duty yang dapat menangani panggilan."), 1;
         if (strlen(cmdtext) <= 9)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /respond NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[9]), query[512], callerName[MAX_PLAYER_NAME + 1], existingResponder[MAX_PLAYER_NAME + 1];
+        new ticket = strval(cmdtext[9]), responseQuery[512], callerName[MAX_PLAYER_NAME + 1], existingResponder[MAX_PLAYER_NAME + 1];
         new Float:callX, Float:callY, Float:callZ, callType, description[128], status;
         if (ticket <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
@@ -3507,8 +3509,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (activeAssignments > 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu masih menangani tiket aktif. Selesaikan dengan /closecall TIKET atau kembali OFF DUTY sebelum mengambil laporan lain."), 1;
 
-        format(query, sizeof query, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
-        new DBResult:callRow = db_query(gDatabase, query);
+        format(responseQuery, sizeof responseQuery, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
+        new DBResult:callRow = db_query(gDatabase, responseQuery);
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
@@ -3625,11 +3627,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     format(dispatchTypeLabel, sizeof dispatchTypeLabel, "911");
                 else
                     format(dispatchTypeLabel, sizeof dispatchTypeLabel, "112");
+                new dispatchStatusLabel[12];
+                if (db_get_field_assoc_int(dispatchRows, "status")) format(dispatchStatusLabel, sizeof dispatchStatusLabel, "AKTIF");
+                else format(dispatchStatusLabel, sizeof dispatchStatusLabel, "SELESAI");
                 format(line, sizeof line, "#%d | %s | %s | %s",
-                    db_get_field_assoc_int(dispatchRows, "ticket"),
-                    dispatchTypeLabel,
-                    db_get_field_assoc_int(dispatchRows, "status") ? "AKTIF" : "SELESAI",
-                    callerName);
+                    db_get_field_assoc_int(dispatchRows, "ticket"), dispatchTypeLabel, dispatchStatusLabel, callerName);
                 RP_SendClientMessage(playerid, COLOR_WHITE, line);
                 if (strlen(responderName))
                     format(line, sizeof line, "%s | Petugas: %s | %s", description, responderName, created);
@@ -3663,11 +3665,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     format(historyTypeLabel, sizeof historyTypeLabel, "911");
                 else
                     format(historyTypeLabel, sizeof historyTypeLabel, "112");
+                new historyStatusLabel[12];
+                if (db_get_field_assoc_int(history, "status")) format(historyStatusLabel, sizeof historyStatusLabel, "AKTIF");
+                else format(historyStatusLabel, sizeof historyStatusLabel, "SELESAI");
                 format(line, sizeof line, "#%d | %s | %s | %s",
-                    db_get_field_assoc_int(history, "ticket"),
-                    historyTypeLabel,
-                    db_get_field_assoc_int(history, "status") ? "AKTIF" : "SELESAI",
-                    description);
+                    db_get_field_assoc_int(history, "ticket"), historyTypeLabel, historyStatusLabel, description);
                 RP_SendClientMessage(playerid, COLOR_WHITE, line);
                 if (strlen(responder))
                     format(line, sizeof line, "Petugas: %s | %s", responder, created);
@@ -3738,11 +3740,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (strlen(cmdtext) <= 11)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /closecall NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[11]), query[512], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
+        new ticket = strval(cmdtext[11]), closeCallQuery[512], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
         if (ticket <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
-        format(query, sizeof query, "SELECT caller,responder,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
-        new DBResult:callRow = db_query(gDatabase, query);
+        format(closeCallQuery, sizeof closeCallQuery, "SELECT caller,responder,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
+        new DBResult:callRow = db_query(gDatabase, closeCallQuery);
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
