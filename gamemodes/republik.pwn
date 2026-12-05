@@ -2882,9 +2882,25 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_SPAWN_SELECT)
     {
-        if (listitem == 1 && gHasLastLocation[playerid]) SpawnAtLastLocation(playerid);
-        else SpawnAtAirport(playerid);
+        // Jangan spawn otomatis saat pemain menekan tombol batal/keluar.
+        if (!response)
+        {
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "Pemilihan spawn dibatalkan. Ketik /spawn untuk membuka pilihan lokasi kembali.");
+            return 1;
+        }
+        if (listitem == 1 && gHasLastLocation[playerid])
+            SpawnAtLastLocation(playerid);
+        else if (listitem == 0)
+            SpawnAtAirport(playerid);
+        else
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "Pilihan lokasi tidak valid. Silakan pilih kembali.");
+            ShowSpawnSelection(playerid);
+            return 1;
+        }
         ShowNewPlayerTutorial(playerid);
+        AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED",
+            (listitem == 1) ? "Pemain memilih lokasi terakhir." : "Pemain memilih Bandara Los Santos.");
         return 1;
     }
     if (dialogid == DIALOG_CHAR_NAME)
@@ -3436,7 +3452,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
@@ -3702,29 +3718,45 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
         return 1;
     }
-    if (!strcmp(cmdtext, "/deposit", true))
+    if (!strcmp(cmdtext, "/deposit", true) || strfind(cmdtext, "/deposit ", true) == 0)
     {
-        if (gCash[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai minimal $100."), 1;
+        amount = ParseCommandInteger(cmdtext, 100);
+        if (amount < 1 || amount > 100000000)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /deposit JUMLAH (default 100, maksimal 100000000)."), 1;
+        if (gCash[playerid] < amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk deposit sebesar itu."), 1;
+        if (gBank[playerid] > 100000000 - amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank akan melewati batas maksimum $100000000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
-        gCash[playerid] -= 100;
-        gBank[playerid] += 100;
+        gCash[playerid] -= amount;
+        gBank[playerid] += amount;
         SyncMoney(playerid);
         if (!CommitMoneyChange(playerid, oldCash, oldBank))
             return RP_SendClientMessage(playerid, COLOR_RED, "Deposit gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        AuditLog(playerid, playerid, "BANK_DEPOSIT", "Deposit tunai 100 ke rekening.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Deposit $100 berhasil."); return 1;
+        format(msg, sizeof msg, "Deposit sebesar $%d berhasil. Saldo bank sekarang $%d.", amount, gBank[playerid]);
+        AuditLog(playerid, playerid, "BANK_DEPOSIT", msg);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        return 1;
     }
-    if (!strcmp(cmdtext, "/withdraw", true))
+    if (!strcmp(cmdtext, "/withdraw", true) || strfind(cmdtext, "/withdraw ", true) == 0)
     {
-        if (gBank[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        amount = ParseCommandInteger(cmdtext, 100);
+        if (amount < 1 || amount > 100000000)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /withdraw JUMLAH (default 100, maksimal 100000000)."), 1;
+        if (gBank[playerid] < amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk penarikan sebesar itu."), 1;
+        if (gCash[playerid] > 100000000 - amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai akan melewati batas maksimum $100000000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
-        gBank[playerid] -= 100;
-        gCash[playerid] += 100;
+        gBank[playerid] -= amount;
+        gCash[playerid] += amount;
         SyncMoney(playerid);
         if (!CommitMoneyChange(playerid, oldCash, oldBank))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penarikan gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        AuditLog(playerid, playerid, "BANK_WITHDRAW", "Penarikan 100 dari rekening.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
+        format(msg, sizeof msg, "Penarikan sebesar $%d berhasil. Uang tunai sekarang $%d.", amount, gCash[playerid]);
+        AuditLog(playerid, playerid, "BANK_WITHDRAW", msg);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        return 1;
     }
     if (!strcmp(cmdtext, "/pay", true) || strfind(cmdtext, "/pay ", true) == 0)
     {
