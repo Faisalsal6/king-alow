@@ -17,6 +17,8 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
+new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS], PlayerText:gMicHUD[MAX_PLAYERS];
+new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
@@ -57,8 +59,8 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    // Panel uang ringkas di kiri atas, ditempatkan di bawah area chat.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 145.0, "CASH  $0\nBANK  $0");
+    // Kiri atas: panel CASH dan BANK transparan.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 145.0, "CASH  $0\\nBANK  $0");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.18, 0.92);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF4F7FAFF);
@@ -69,16 +71,55 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 126.0, 34.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
+
+    // Kanan atas: logo server, elemen HUD GTA lainnya tidak disentuh.
+    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 500.0, 18.0, "REPUBLIK~n~ROLEPLAY");
+    PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.19, 0.90);
+    PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
+    PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
+    PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
+
+    // Kanan bawah: satu panel status karakter.
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 375.0, "LAPAR  100%\\nHAUS  100%\\nDARAH  100%\\nSTAMINA  100%");
+    PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.82);
+    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
+    PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x10182099);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, 0.0);
+    PlayerTextDrawAlignment(playerid, gNeedsHUD[playerid], 1);
+    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
+
+    // Label mikrofon di dekat minimap bawaan.
+    gMicHUD[playerid] = CreatePlayerTextDraw(playerid, 18.0, 420.0, "[MIC]");
+    PlayerTextDrawFont(playerid, gMicHUD[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, gMicHUD[playerid], 0.16, 0.80);
+    PlayerTextDrawColor(playerid, gMicHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawSetOutline(playerid, gMicHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gMicHUD[playerid], 0);
+    PlayerTextDrawHide(playerid, gMicHUD[playerid]);
     return 1;
 }
 
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new hudText[96];
-    format(hudText, sizeof hudText, "CASH  $%d\nBANK  $%d", gCash[playerid], gBank[playerid]);
+    new hudText[96], needsText[128];
+    new Float:health;
+    GetPlayerHealth(playerid, health);
+    format(hudText, sizeof hudText, "CASH  $%d\\nBANK  $%d", gCash[playerid], gBank[playerid]);
+    format(needsText, sizeof needsText, "LAPAR  %d%%\\nHAUS  %d%%\\nDARAH  %.0f%%\\nSTAMINA  %d%%", gHunger[playerid], gThirst[playerid], health, gStamina[playerid]);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
+    PlayerTextDrawSetString(playerid, gNeedsHUD[playerid], needsText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawShow(playerid, gMicHUD[playerid]);
     return 1;
 }
 
@@ -298,7 +339,8 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gAccountDialogShown[playerid] = false;
     CreatePlayerHUD(playerid);
-    // Sembunyikan hanya bar darah dan armor bawaan GTA; ikon senjata/tinju tetap tampil.
+    gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
+    // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
@@ -323,6 +365,9 @@ public OnPlayerDisconnect(playerid, reason)
         SaveAssets(playerid);
     }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gMicHUD[playerid]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
