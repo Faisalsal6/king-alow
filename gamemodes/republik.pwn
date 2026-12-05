@@ -43,6 +43,7 @@ main()
 #define DIALOG_PLAYER_INVENTORY 1026
 #define DIALOG_SERVICE_HISTORY 1027
 #define DIALOG_PLAYER_STATS 1028
+#define DIALOG_GARAGE 1029
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -2283,6 +2284,51 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         OnPlayerCommandText(playerid, useCommand);
         return 1;
     }
+    if (dialogid == DIALOG_GARAGE)
+    {
+        if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+
+        switch (listitem)
+        {
+            case 0:
+            {
+                OnPlayerCommandText(playerid, "/mycar");
+            }
+            case 1:
+            {
+                OnPlayerCommandText(playerid, "/parkcar");
+            }
+            case 2:
+            {
+                if (gOwnedVehicleModel[playerid] <= 0)
+                    return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki kendaraan pribadi."), 1;
+
+                new vehicleName[24], garageStatus[16], lockStatus[12], engineStatus[12], statusText[256];
+                new Float:vehicleHealth = gVehicleStoredHealth[playerid];
+                GetVehicleDisplayName(gOwnedVehicleModel[playerid], vehicleName, sizeof vehicleName);
+                if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+                {
+                    format(garageStatus, sizeof garageStatus, "DI LUAR");
+                    GetVehicleHealth(gVehicle[playerid], vehicleHealth);
+                }
+                else
+                    format(garageStatus, sizeof garageStatus, "TERPARKIR");
+                if (gVehicleLocked[playerid]) format(lockStatus, sizeof lockStatus, "TERKUNCI");
+                else format(lockStatus, sizeof lockStatus, "TERBUKA");
+                if (gVehicleEngineOn[playerid]) format(engineStatus, sizeof engineStatus, "MENYALA");
+                else format(engineStatus, sizeof engineStatus, "MATI");
+                format(statusText, sizeof statusText,
+                    "KENDARAAN: %s\nSTATUS: %s\nBAHAN BAKAR: %.1f%%\nKONDISI: %.0f/1000\nKUNCI: %s\nMESIN: %s\n\nGunakan menu Garasi untuk memanggil atau memarkir kendaraan.",
+                    vehicleName, garageStatus, gVehicleFuel[playerid], vehicleHealth, lockStatus, engineStatus);
+                ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_MSGBOX,
+                    "REPUBLIK ROLEPLAY | STATUS GARASI", statusText, "KEMBALI", "");
+            }
+            default: return 1;
+        }
+        return 1;
+    }
     if (dialogid == DIALOG_VEHICLE_DEALER)
     {
         if (!response) return 1;
@@ -3493,7 +3539,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /sellbiz /collectbiz");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair /servicehistory");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
@@ -5190,6 +5236,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
             "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000",
             "BELI", "TUTUP");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/garage", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
+            "REPUBLIK ROLEPLAY | GARASI KENDARAAN",
+            "Panggil kendaraan pribadi\nParkir kendaraan pribadi\nLihat status kendaraan",
+            "PILIH", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/mycar", true))
