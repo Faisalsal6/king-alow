@@ -1926,6 +1926,14 @@ public OnPlayerDisconnect(playerid, reason)
                 RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
         }
     }
+    if (gDatabase != DB:0 && gLoggedIn[playerid])
+    {
+        new disconnectedResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
+        SafeName(playerid, disconnectedResponder, sizeof disconnectedResponder);
+        format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", disconnectedResponder);
+        new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
+        db_free_result(releaseOfflineResult);
+    }
     if (gLoggedIn[playerid])
     {
         AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
@@ -3309,6 +3317,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     if (IsPlayerConnected(caller))
                         RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
                 }
+            }
+            if (gDatabase != DB:0)
+            {
+                new offDutyResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
+                SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
+                format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", offDutyResponder);
+                new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
+                db_free_result(releaseOfflineResult);
             }
             RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY. Penanganan laporan darurat dilepas.");
         }
