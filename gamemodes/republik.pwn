@@ -1439,6 +1439,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!response) return 1;
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian kendaraan hanya dapat dilakukan dari luar interior dan bukan saat ditahan."), 1;
         if (gOwnedVehicleModel[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /sellcar terlebih dahulu."), 1;
 
@@ -2740,6 +2742,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gOwnedVehicleModel[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Jual kendaraan lama dengan /sellcar sebelum membeli lagi."), 1;
+        if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
             "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
             "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000",
