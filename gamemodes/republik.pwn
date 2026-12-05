@@ -2695,15 +2695,24 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            gPendingPassword[playerid][0] = '\0';
+            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyiapkan profil akun. Hubungi administrator.");
+            Kick(playerid);
+            return 1;
+        }
         db_free_result(r);
         gPendingPassword[playerid][0] = '\0';
         gLoggedIn[playerid] = true;
-        LoadAccount(playerid);
-        LoadEmergencyCall(playerid);
-        LoadAdminLevel(playerid);
-        LoadInventory(playerid);
-        LoadVehicleTrunk(playerid);
-        SaveAssets(playerid);
+        if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
+            !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !LoadEmergencyCall(playerid) || !SaveAssets(playerid))
+        {
+            gLoggedIn[playerid] = false;
+            RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
+            Kick(playerid);
+            return 1;
+        }
         HideLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
         RP_SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
@@ -2736,8 +2745,23 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
-            r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid); LoadDrivingLicense(playerid); LoadEmergencyCall(playerid);
+            r = db_query(gDatabase, query);
+            if (r == DBResult:0)
+            {
+                RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyiapkan profil akun. Login dibatalkan.");
+                Kick(playerid);
+                return 1;
+            }
+            db_free_result(r);
+            gLoggedIn[playerid] = true;
+            if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
+                !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !LoadEmergencyCall(playerid))
+            {
+                gLoggedIn[playerid] = false;
+                RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
+                Kick(playerid);
+                return 1;
+            }
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
