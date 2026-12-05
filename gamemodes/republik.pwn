@@ -2126,6 +2126,7 @@ stock SavePlayerData(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
     #pragma unused reason
     if (gLicenseTestStage[playerid] > 0)
         CancelDrivingTest(playerid, "");
@@ -2251,6 +2252,7 @@ public OnPlayerSpawn(playerid)
 
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    printf("[RP-LOGIN-DEBUG] Dialog response playerid=%d dialogid=%d response=%d input_length=%d", playerid, dialogid, response, strlen(inputtext));
     if (dialogid == DIALOG_PLAYER_INVENTORY)
     {
         if (!response) return 1;
@@ -3045,6 +3047,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_LOGIN)
     {
+        printf("[RP-LOGIN-DEBUG] Login handler entered for playerid=%d", playerid);
         new name[MAX_PLAYER_NAME + 1], hash[65], stored[65], query[192];
         stored[0] = '\0';
         if (gDatabase == DB:0)
@@ -3067,6 +3070,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         db_free_result(r);
         if (stored[0] != '\0' && !strcmp(hash, stored, false))
         {
+            printf("[RP-LOGIN-DEBUG] Password valid for playerid=%d; loading account", playerid);
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query);
@@ -3086,6 +3090,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Kick(playerid);
                 return 1;
             }
+            printf("[RP-LOGIN-DEBUG] Account data loaded for playerid=%d; opening character setup", playerid);
             // Laporan darurat bersifat opsional: akun tanpa laporan aktif tetap boleh login.
             LoadEmergencyCall(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
@@ -3095,6 +3100,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         else
         {
+            printf("[RP-LOGIN-DEBUG] Password verification failed for playerid=%d", playerid);
             gLoginAttempts[playerid]++;
             new attemptDetail[96], loginMessage[192];
             format(attemptDetail, sizeof attemptDetail, "Password salah. Percobaan ke-%d dari 5.", gLoginAttempts[playerid]);
