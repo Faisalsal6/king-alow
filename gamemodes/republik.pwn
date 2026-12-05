@@ -1679,10 +1679,20 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
         for (new owner; owner < MAX_PLAYERS; owner++)
         {
             if (!IsPlayerConnected(owner) || owner == playerid || gVehicle[owner] != vehicleid) continue;
+
+            // Kendaraan pribadi hanya boleh dikemudikan pemiliknya.
+            // Penumpang tetap diizinkan jika kendaraan tidak dikunci.
+            if (newstate == PLAYER_STATE_DRIVER)
+            {
+                RemovePlayerFromVehicle(playerid);
+                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadi ini hanya boleh dikemudikan pemiliknya.");
+                AuditLog(-1, playerid, "UNAUTHORIZED_PRIVATE_VEHICLE_DRIVE", "Pemain lain mencoba mengemudikan kendaraan pribadi.");
+                break;
+            }
             if (gVehicleLocked[owner])
             {
                 RemovePlayerFromVehicle(playerid);
-                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ini terkunci dan hanya dapat digunakan pemiliknya.");
+                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ini terkunci dan tidak dapat dimasuki.");
                 AuditLog(-1, playerid, "LOCKED_VEHICLE_ENTRY_BLOCKED", "Pemain mencoba memasuki kendaraan pribadi yang terkunci.");
             }
             break;
