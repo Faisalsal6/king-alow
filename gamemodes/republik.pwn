@@ -5902,19 +5902,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter dan interior/world yang sama."), 1;
-        new officerName[MAX_PLAYER_NAME + 1], suspectName[MAX_PLAYER_NAME + 1], query[512];
+        new officerName[MAX_PLAYER_NAME + 1], suspectName[MAX_PLAYER_NAME + 1], arrestQuery[512];
         SafeName(playerid, officerName, sizeof officerName);
         SafeName(id, suspectName, sizeof suspectName);
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", suspectName, amount);
-        new DBResult:jailResult = db_query(gDatabase, query);
+        format(arrestQuery, sizeof arrestQuery, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", suspectName, amount);
+        new DBResult:jailResult = db_arrestQuery(gDatabase, arrestQuery);
         if (jailResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan waktu hukuman."), 1;
         db_free_result(jailResult);
-        format(query, sizeof query, "INSERT INTO rp_criminal_records (suspect,officer,minutes,reason,status) VALUES ('%s','%s',%d,'Penahanan oleh kepolisian',1)", suspectName, officerName, amount);
-        jailResult = db_query(gDatabase, query);
+        format(arrestQuery, sizeof arrestQuery, "INSERT INTO rp_criminal_records (suspect,officer,minutes,reason,status) VALUES ('%s','%s',%d,'Penahanan oleh kepolisian',1)", suspectName, officerName, amount);
+        jailResult = db_arrestQuery(gDatabase, arrestQuery);
         if (jailResult == DBResult:0)
         {
-            format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
-            new DBResult:rollbackResult = db_query(gDatabase, query);
+            format(arrestQuery, sizeof arrestQuery, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
+            new DBResult:rollbackResult = db_arrestQuery(gDatabase, arrestQuery);
             if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
             return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan riwayat kriminal; penahanan dibatalkan."), 1;
         }
@@ -5959,10 +5959,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/jailhistory", true))
     {
         if (!gLoggedIn[playerid] || gDatabase == DB:0) return 1;
-        new suspectName[MAX_PLAYER_NAME + 1], query[320], line[180];
+        new suspectName[MAX_PLAYER_NAME + 1], historyQuery[320], line[180];
         SafeName(playerid, suspectName, sizeof suspectName);
-        format(query, sizeof query, "SELECT officer,minutes,reason,status,arrested_at,released_by FROM rp_criminal_records WHERE suspect='%s' ORDER BY id DESC LIMIT 10", suspectName);
-        new DBResult:historyResult = db_query(gDatabase, query);
+        format(historyQuery, sizeof historyQuery, "SELECT officer,minutes,reason,status,arrested_at,released_by FROM rp_criminal_records WHERE suspect='%s' ORDER BY id DESC LIMIT 10", suspectName);
+        new DBResult:historyResult = db_historyQuery(gDatabase, historyQuery);
         if (historyResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat kriminal."), 1;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT KRIMINAL (10 TERAKHIR) ===");
         if (!db_num_rows(historyResult)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada catatan kriminal.");
