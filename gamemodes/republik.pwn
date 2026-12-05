@@ -3704,12 +3704,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
             if ((gFaction[receiver] != 1 && gFaction[receiver] != 2) || !gOnDuty[receiver]) continue;
-            RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
             responders++;
         }
         if (!responders)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan tidak terkirim: belum ada petugas Polisi atau EMS yang sedang duty."), 1;
-        gEmergencyCallTime[playerid] = currentTime;
         gEmergencyCallActive[playerid] = true;
         gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
         gEmergencyCallType[playerid] = (cmdtext[1] == '9') ? 911 : 112;
@@ -3722,7 +3720,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             gEmergencyCallActive[playerid] = false;
             gEmergencyCallDescription[playerid][0] = '\0';
-            return RP_SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan ke database. Silakan coba lagi."), 1;
+            gEmergencyTicket[playerid] = 0;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan ke database. Petugas tidak menerima notifikasi. Silakan coba lagi."), 1;
+        }
+        gEmergencyCallTime[playerid] = currentTime;
+        for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
+        {
+            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
+            if ((gFaction[receiver] != 1 && gFaction[receiver] != 2) || !gOnDuty[receiver]) continue;
+            RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
         }
         format(ticketAudit, sizeof ticketAudit, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
         AuditLog(playerid, -1, "EMERGENCY_DISPATCH", ticketAudit);
