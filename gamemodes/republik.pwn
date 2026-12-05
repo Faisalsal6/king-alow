@@ -40,6 +40,9 @@ new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gHandIconHUD[MAX_PLAYERS];
+new PlayerText:gToastHUD[MAX_PLAYERS];
+new gToastTimer[MAX_PLAYERS];
+new gToastBuffer[MAX_PLAYERS][512];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
@@ -120,7 +123,7 @@ stock ShowOwnerSecurityDashboard(playerid)
     if (!IsOwner(playerid))
     {
         AuditLog(playerid, -1, "OWNER_SECURITY_ACCESS_DENIED", "Percobaan membuka dashboard keamanan tanpa hak OWNER.");
-        return SendClientMessage(playerid, COLOR_RED, "Akses dashboard keamanan ditolak."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "Akses dashboard keamanan ditolak."), 0;
     }
 
     new failedLogins, deniedOwner, protectedAttempts, adminActions;
@@ -162,7 +165,7 @@ stock ShowOwnerSecurityDashboard(playerid)
 
 stock ShowOwnerPanel(playerid)
 {
-    if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
+    if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
         "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
@@ -214,38 +217,61 @@ stock SafeName(playerid, dest[], size)
     return 1;
 }
 
+forward HidePlayerToast(playerid);
+public HidePlayerToast(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    gToastBuffer[playerid][0] = '\0';
+    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
+    gToastTimer[playerid] = 0;
+    return 1;
+}
+
+stock RP_SendClientMessage(playerid, color, const message[])
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    if (gToastBuffer[playerid][0] == '\0')
+        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
+    else if (strlen(gToastBuffer[playerid]) + strlen(message) + 2 >= sizeof gToastBuffer[])
+        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
+    else
+    {
+        strcat(gToastBuffer[playerid], "\n");
+        strcat(gToastBuffer[playerid], message);
+    }
+    PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
+    PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
+    PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+    if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
+    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 4500, false, "i", playerid);
+    return 1;
+}
+
 stock CreatePlayerHUD(playerid)
 {
-    // KIRI ATAS: panel FINANCIAL bergaya modern, transparan dan ringkas.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "FINANCIAL");
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "REPUBLIK | FINANCIAL");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.17, 0.82);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xEAF0F6FF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x080B10E8);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101923E8);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
-    PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-
-    // Baris CASH dan BANK dipisah agar label dan nominal mudah dibaca.
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH     $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 53.0, "BANK     $0");
-    PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][0], 1);
-    PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][1], 1);
-    PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][0], 0.16, 0.78);
-    PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][1], 0.16, 0.78);
+    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH  $0");
+    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 53.0, "BANK  $0");
+    for (new row; row < 2; row++)
+    {
+        PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
+        PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][row], 0.17, 0.82);
+        PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][row], 1);
+        PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][row], 0);
+        PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
+    }
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x71E0A0FF);
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x67C8F0FF);
-    PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][0], 1);
-    PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][1], 1);
-    PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][0], 0);
-    PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][1], 0);
-    PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][0]);
-    PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][1]);
 
-    // TENGAH ATAS: nama server dipusatkan pada koordinat X=320 (layar SA-MP 640px).
     gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.30, 1.25);
@@ -255,7 +281,6 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    // KANAN ATAS: ikon tangan custom sederhana (glyph Unicode; perlu diuji pada client).
     gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "✊");
     PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.45, 1.80);
@@ -265,8 +290,6 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
 
-    // Panel status lama tidak ditampilkan agar area kanan bawah tetap bersih.
-    // KANAN BAWAH: panel STATUS KARAKTER dengan header dan empat baris rapi.
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 350.0, "STATUS KARAKTER");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.18, 0.90);
@@ -274,11 +297,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x080B10E8);
+    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x101923E8);
     PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 632.0, 431.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-
-    // Setiap status berada pada baris tersendiri dengan latar gelap dan aksen warna.
     gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 490.0, 367.0, "LAPAR       100%");
     gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 490.0, 383.0, "HAUS        100%");
     gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 490.0, 399.0, "DARAH       100%");
@@ -301,42 +322,54 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
+
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 18.0, 190.0, "NOTIFIKASI SERVER");
+    PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
+    PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
+    PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x101923E8);
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 265.0, 260.0);
+    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
     return 1;
 }
 
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new moneyText[2][40], rowText[4][32];
-    new Float:health;
+    new moneyText[2][40], rowText[4][32], Float:health;
     GetPlayerHealth(playerid, health);
     new healthPercent = floatround(health);
     if (healthPercent < 0) healthPercent = 0;
     if (healthPercent > 100) healthPercent = 100;
     gLastHealthPercent[playerid] = healthPercent;
-    format(moneyText[0], sizeof moneyText[], "CASH     $%d", gCash[playerid]);
-    format(moneyText[1], sizeof moneyText[], "BANK     $%d", gBank[playerid]);
+    format(moneyText[0], sizeof moneyText[], "CASH  $%d", gCash[playerid]);
+    format(moneyText[1], sizeof moneyText[], "BANK  $%d", gBank[playerid]);
     format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
     format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
-    // HUD finansial/status disembunyikan; saldo tetap tersimpan dan pesan bank tetap berjalan.
-    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    for (new moneyRow; moneyRow < 2; moneyRow++)
-        PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][moneyRow]);
+    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][0], moneyText[0]);
+    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][1], moneyText[1]);
+    for (new row; row < 4; row++)
+        PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
+    PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][0]);
+    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][1]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
-    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++)
-        PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
+        PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
     return 1;
 }
 
 stock SyncMoney(playerid)
 {
-    // Uang gameplay disimpan di gCash dan ditampilkan lewat HUD custom.
-    // Jangan GivePlayerMoney: itu memunculkan angka hijau bawaan GTA.
     ResetPlayerMoney(playerid);
+    UpdatePlayerHUD(playerid);
     return 1;
 }
 
@@ -546,13 +579,13 @@ stock ShowSpawnSelection(playerid)
 
 stock ShowNewPlayerTutorial(playerid)
 {
-    SendClientMessage(playerid, COLOR_YELLOW, "========== PANDUAN WARGA REPUBLIK ==========");
-    SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
-    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
-    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
-    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang.");
-    SendClientMessage(playerid, COLOR_WHITE, "Jaga perilaku roleplay, hormati pemain lain, dan patuhi arahan admin.");
-    SendClientMessage(playerid, COLOR_GREEN, "Panduan selesai. Selamat bermain di REPUBLIK ROLEPLAY!");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "========== PANDUAN WARGA REPUBLIK ==========");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Jaga perilaku roleplay, hormati pemain lain, dan patuhi arahan admin.");
+    RP_SendClientMessage(playerid, COLOR_GREEN, "Panduan selesai. Selamat bermain di REPUBLIK ROLEPLAY!");
     return 1;
 }
 
@@ -571,7 +604,7 @@ stock ShowCharacterSetup(playerid)
         if (gCharacterSkin[playerid] < 0 || gCharacterSkin[playerid] > 311) gCharacterSkin[playerid] = (gCharacterGender[playerid] == 0) ? 60 : 41;
         gCharacterReady[playerid] = true;
         db_free_result(r);
-        SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Pilih lokasi untuk memulai.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Pilih lokasi untuk memulai.");
         ShowSpawnSelection(playerid);
         return 1;
     }
@@ -589,7 +622,7 @@ stock ShowAccountDialog(playerid)
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
     if (gDatabase == DB:0)
     {
-        SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
+        RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
         return 0;
     }
     new name[MAX_PLAYER_NAME + 1], query[192];
@@ -606,12 +639,12 @@ stock ShowAccountDialog(playerid)
     {
         gAccountDialogShown[playerid] = true;
         ShowLoginBrand(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
     }
     else
     {
         print("[REPUBLIK ROLEPLAY] ShowPlayerDialog gagal ditampilkan.");
-        SendClientMessage(playerid, COLOR_RED, "Dialog akun gagal ditampilkan. Hubungi admin.");
+        RP_SendClientMessage(playerid, COLOR_RED, "Dialog akun gagal ditampilkan. Hubungi admin.");
     }
     return dialogResult;
 }
@@ -657,13 +690,13 @@ public JailTick(playerid)
         gJailTimer[playerid] = 0;
         SetPlayerInterior(playerid, 0);
         SetPlayerPos(playerid, 1552.0, -1675.0, 16.2);
-        SendClientMessage(playerid, COLOR_GREEN, "Masa hukuman selesai. Kamu telah dibebaskan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Masa hukuman selesai. Kamu telah dibebaskan.");
     }
     else
     {
         new msg[80];
         format(msg, sizeof msg, "Sisa hukuman: %d menit.", gJailMinutes[playerid]);
-        SendClientMessage(playerid, COLOR_YELLOW, msg);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
     }
     SaveAccount(playerid);
     return 1;
@@ -730,6 +763,8 @@ public OnPlayerConnect(playerid)
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gLoginAttempts[playerid] = 0;
+    gToastTimer[playerid] = 0;
+    gToastBuffer[playerid][0] = '\0';
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
     CreateLoginBrand(playerid);
@@ -748,10 +783,10 @@ public OnPlayerConnect(playerid)
     for (new i; name[i] != '\0'; i++)
         if (!((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z') ||
             (name[i] >= '0' && name[i] <= '9') || name[i] == '_'))
-        { SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
+        { RP_SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
     AuditLog(-1, playerid, "PLAYER_CONNECT", "Pemain terhubung ke server.");
-    SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
-    SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
+    RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
     SetTimerEx("DelayedAccountDialog", 1000, false, "i", playerid);
     return 1;
 }
@@ -766,6 +801,9 @@ public OnPlayerDisconnect(playerid, reason)
         SaveAccount(playerid);
         SaveAssets(playerid);
     }
+    if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
+    gToastTimer[playerid] = 0;
+    PlayerTextDrawDestroy(playerid, gToastHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
@@ -851,7 +889,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_PANEL)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         if (listitem == 0)
         {
             new online, admins, ownerName[MAX_PLAYER_NAME + 1], overview[256], dbStatus[20];
@@ -960,17 +998,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_OWNER_OVERVIEW || dialogid == DIALOG_OWNER_PLAYERS ||
         dialogid == DIALOG_OWNER_AUDIT || dialogid == DIALOG_OWNER_SECURITY)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_TIME)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new hour = strval(inputtext);
         if (!strlen(inputtext) || hour < 0 || hour > 23)
         {
-            SendClientMessage(playerid, COLOR_RED, "Jam harus antara 0 sampai 23.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Jam harus antara 0 sampai 23.");
             return ShowOwnerPanel(playerid), 1;
         }
         gServerWorldTime = hour;
@@ -985,11 +1023,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_WEATHER)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new weather = strval(inputtext);
         if (!strlen(inputtext) || weather < 0 || weather > 255)
         {
-            SendClientMessage(playerid, COLOR_RED, "ID cuaca harus antara 0 sampai 255.");
+            RP_SendClientMessage(playerid, COLOR_RED, "ID cuaca harus antara 0 sampai 255.");
             return ShowOwnerPanel(playerid), 1;
         }
         gServerWeather = weather;
@@ -1004,11 +1042,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_FACTION)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new split = strfind(inputtext, " ", true), id = -1, faction = -1;
         if (split == -1)
         {
-            SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 4 2");
+            RP_SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 4 2");
             return ShowOwnerPanel(playerid), 1;
         }
         new idText[12], factionText[12];
@@ -1019,21 +1057,21 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!strlen(idText) || !strlen(factionText) || id < 0 || id >= MAX_PLAYERS ||
             !IsPlayerConnected(id) || !gLoggedIn[id] || faction < 0 || faction > 3)
         {
-            SendClientMessage(playerid, COLOR_RED, "ID pemain atau fraksi tidak valid. Fraksi: 0-3.");
+            RP_SendClientMessage(playerid, COLOR_RED, "ID pemain atau fraksi tidak valid. Fraksi: 0-3.");
             return ShowOwnerPanel(playerid), 1;
         }
         new targetName[MAX_PLAYER_NAME + 1];
         GetPlayerName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
         {
-            SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
         }
         gFaction[id] = faction;
         gOnDuty[id] = false;
         SaveAccount(id);
-        SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
-        SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
         new factionDetail[64];
         format(factionDetail, sizeof factionDetail, "Fraksi pemain diubah menjadi %d.", faction);
         AuditLog(playerid, id, "OWNER_SET_FACTION", factionDetail);
@@ -1042,22 +1080,22 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_ECONOMY)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new split = strfind(inputtext, " ", true), target = -1, cash = -1;
-        if (split == -1) return SendClientMessage(playerid, COLOR_RED, "Format: ID JUMLAH"), ShowOwnerPanel(playerid), 1;
+        if (split == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Format: ID JUMLAH"), ShowOwnerPanel(playerid), 1;
         new idText[12], amountText[20], targetName[MAX_PLAYER_NAME + 1];
         strmid(idText, inputtext, 0, split, sizeof idText);
         strmid(amountText, inputtext, split + 1, strlen(inputtext), sizeof amountText);
         target = strval(idText); cash = strval(amountText);
         if (!strlen(idText) || !strlen(amountText) || target < 0 || target >= MAX_PLAYERS ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || cash < 0 || cash > 100000000)
-            return SendClientMessage(playerid, COLOR_RED, "ID atau jumlah tidak valid (0-100.000.000)."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "ID atau jumlah tidak valid (0-100.000.000)."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
-            return SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         gCash[target] = cash; SyncMoney(target); SaveAccount(target);
-        SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
-        SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
+        RP_SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
         new economyDetail[80];
         format(economyDetail, sizeof economyDetail, "Cash pemain diatur menjadi %d.", cash);
         AuditLog(playerid, target, "OWNER_SET_CASH", economyDetail);
@@ -1065,13 +1103,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_ASSET_TARGET)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new target = strval(inputtext), targetName[MAX_PLAYER_NAME + 1], title[64];
         if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
-            return SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
-            return SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         gOwnerAssetTarget[playerid] = target;
         format(title, sizeof title, "ASET PEMAIN | ID %d", target);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_ACTION, DIALOG_STYLE_LIST, title,
@@ -1080,54 +1118,54 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_ASSET_ACTION)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new target = gOwnerAssetTarget[playerid], targetName[MAX_PLAYER_NAME + 1], query[256];
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
-            return SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
-            return SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (listitem == 0)
         {
             if (gVehicle[target]) { DestroyVehicle(gVehicle[target]); gVehicle[target] = 0; }
             gOwnedVehicleModel[target] = 0; SaveAssets(target);
-            SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
         }
         else if (listitem == 1)
         {
             format(query, sizeof query, "UPDATE houses SET owner='' WHERE owner='%s'", targetName);
             new DBResult:assetResult = db_query(gDatabase, query); db_free_result(assetResult);
             gHouse[target] = 0; SaveAssets(target);
-            SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
         }
         else if (listitem == 2)
         {
             format(query, sizeof query, "UPDATE businesses SET owner='' WHERE owner='%s'", targetName);
             new DBResult:bizResult = db_query(gDatabase, query); db_free_result(bizResult);
             gBusiness[target] = 0; SaveAssets(target);
-            SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
         }
         new assetDetail[96];
         if (listitem == 0) format(assetDetail, sizeof assetDetail, "Kendaraan pribadi pemain dihapus.");
         else if (listitem == 1) format(assetDetail, sizeof assetDetail, "Rumah pemain diambil kembali.");
         else format(assetDetail, sizeof assetDetail, "Bisnis pemain diambil kembali.");
         AuditLog(playerid, target, "OWNER_ASSET_ACTION", assetDetail);
-        SendClientMessage(playerid, COLOR_GREEN, "Pengelolaan aset selesai.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pengelolaan aset selesai.");
         ShowOwnerPanel(playerid); return 1;
     }
     if (dialogid == DIALOG_OWNER_TARGET)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new target = strval(inputtext);
         if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS ||
             !IsPlayerConnected(target) || !gLoggedIn[target])
         {
-            SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login.");
+            RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login.");
             return ShowOwnerPanel(playerid), 1;
         }
         if (target == playerid)
         {
-            SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat mengelola akun sendiri dari menu ini.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat mengelola akun sendiri dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
         }
         gOwnerTarget[playerid] = target;
@@ -1141,17 +1179,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_OWNER_ACTIONS)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new target = gOwnerTarget[playerid], targetName[MAX_PLAYER_NAME + 1];
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
         {
-            SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia.");
             return ShowOwnerPanel(playerid), 1;
         }
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
         {
-            SendClientMessage(playerid, COLOR_RED, "Akun OWNER utama dilindungi dari tindakan ini.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER utama dilindungi dari tindakan ini.");
             return ShowOwnerPanel(playerid), 1;
         }
         if (listitem == 0)
@@ -1169,21 +1207,21 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             SetPlayerInterior(target, GetPlayerInterior(playerid));
             SetPlayerVirtualWorld(target, GetPlayerVirtualWorld(playerid));
             SetPlayerPos(target, x + 1.0, y, z);
-            SendClientMessage(target, COLOR_YELLOW, "Kamu dipindahkan oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_YELLOW, "Kamu dipindahkan oleh OWNER.");
         }
         else if (listitem == 2)
         {
             TogglePlayerControllable(target, 0);
-            SendClientMessage(target, COLOR_RED, "Kamu dibekukan oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_RED, "Kamu dibekukan oleh OWNER.");
         }
         else if (listitem == 3)
         {
             TogglePlayerControllable(target, 1);
-            SendClientMessage(target, COLOR_GREEN, "Kamu dibebaskan oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_GREEN, "Kamu dibebaskan oleh OWNER.");
         }
         else if (listitem == 4)
         {
-            SendClientMessage(target, COLOR_RED, "Kamu dikeluarkan dari server oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_RED, "Kamu dikeluarkan dari server oleh OWNER.");
             Kick(target);
         }
         new auditDetail[96];
@@ -1193,33 +1231,33 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else if (listitem == 3) format(auditDetail, sizeof auditDetail, "OWNER membebaskan pemain ID %d.", target);
         else format(auditDetail, sizeof auditDetail, "OWNER kick pemain ID %d.", target);
         AuditLog(playerid, target, "OWNER_PLAYER_ACTION", auditDetail);
-        SendClientMessage(playerid, COLOR_GREEN, "Tindakan OWNER berhasil dijalankan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Tindakan OWNER berhasil dijalankan.");
         ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_ANNOUNCE)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         if (!strlen(inputtext) || strlen(inputtext) > 120)
         {
-            SendClientMessage(playerid, COLOR_RED, "Pesan harus berisi 1-120 karakter.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Pesan harus berisi 1-120 karakter.");
             return ShowOwnerPanel(playerid), 1;
         }
         new announcement[160];
         format(announcement, sizeof announcement, "[PENGUMUMAN OWNER] %s", inputtext);
         SendClientMessageToAll(COLOR_YELLOW, announcement);
         AuditLog(playerid, -1, "OWNER_ANNOUNCE", inputtext);
-        SendClientMessage(playerid, COLOR_GREEN, "Pengumuman berhasil dikirim ke seluruh pemain.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pengumuman berhasil dikirim ke seluruh pemain.");
         ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_ADMIN)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         new split = strfind(inputtext, " ", true), id = -1, level = -1;
         if (split == -1)
         {
-            SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 3 2");
+            RP_SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 3 2");
             return ShowOwnerPanel(playerid), 1;
         }
         new idText[12], levelText[12], targetName[MAX_PLAYER_NAME + 1], query[192];
@@ -1230,13 +1268,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (id < 0 || id >= MAX_PLAYERS || !IsPlayerConnected(id) || !gLoggedIn[id] ||
             level < 0 || level > 4 || !strlen(idText) || !strlen(levelText))
         {
-            SendClientMessage(playerid, COLOR_RED, "ID atau level tidak valid. Level yang diizinkan 0-4.");
+            RP_SendClientMessage(playerid, COLOR_RED, "ID atau level tidak valid. Level yang diizinkan 0-4.");
             return ShowOwnerPanel(playerid), 1;
         }
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
         {
-            SendClientMessage(playerid, COLOR_RED, "Level akun OWNER utama tidak dapat diubah dari menu ini.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Level akun OWNER utama tidak dapat diubah dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
         }
         if (level == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
@@ -1246,8 +1284,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:ownerAdminResult = db_query(gDatabase, query);
         db_free_result(ownerAdminResult);
         gAdminLevel[id] = level;
-        SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
-        SendClientMessage(id, COLOR_YELLOW, "Level admin akunmu telah diperbarui oleh OWNER.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "Level admin akunmu telah diperbarui oleh OWNER.");
         new adminDetail[96];
         format(adminDetail, sizeof adminDetail, "Level admin diubah menjadi %d.", level);
         AuditLog(playerid, id, "OWNER_SET_ADMIN", adminDetail);
@@ -1309,8 +1347,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:r = db_query(gDatabase, query);
         db_free_result(r);
         gCharacterReady[playerid] = true;
-        SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
-        SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang di Republik. Selamat membangun cerita roleplay kamu.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang di Republik. Selamat membangun cerita roleplay kamu.");
         ShowSpawnSelection(playerid);
         return 1;
     }
@@ -1319,9 +1357,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!response) return 1;
         gJob[playerid] = listitem + 1;
         SaveAccount(playerid);
-        if (gJob[playerid] == 1) SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir aktif. Gaji $350 setiap 5 menit.");
-        else if (gJob[playerid] == 2) SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus aktif. Gaji $400 setiap 5 menit.");
-        else SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum aktif. Gaji $250 setiap 5 menit.");
+        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir aktif. Gaji $350 setiap 5 menit.");
+        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus aktif. Gaji $400 setiap 5 menit.");
+        else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum aktif. Gaji $250 setiap 5 menit.");
         return 1;
     }
     if (dialogid == DIALOG_REGISTER)
@@ -1364,7 +1402,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (strcmp(hash, stored, false))
         {
             gPendingPassword[playerid][0] = '\0';
-            SendClientMessage(playerid, COLOR_RED, "Pembuatan akun gagal atau nickname sudah digunakan. Hubungi admin jika masalah berlanjut.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Pembuatan akun gagal atau nickname sudah digunakan. Hubungi admin jika masalah berlanjut.");
             Kick(playerid);
             return 1;
         }
@@ -1377,8 +1415,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         LoadAdminLevel(playerid);
         SaveAssets(playerid);
         HideLoginBrand(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
-        SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
         ShowCharacterSetup(playerid);
         return 1;
     }
@@ -1399,7 +1437,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
-            SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
             ShowCharacterSetup(playerid);
         }
         else
@@ -1411,7 +1449,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (gLoginAttempts[playerid] >= 5)
             {
                 AuditLog(playerid, -1, "ACCOUNT_LOGIN_LOCKOUT", "Akun/koneksi ditutup setelah 5 password salah.");
-                SendClientMessage(playerid, COLOR_RED, "Terlalu banyak password salah. Koneksi kamu akan diputus.");
+                RP_SendClientMessage(playerid, COLOR_RED, "Terlalu banyak password salah. Koneksi kamu akan diputus.");
                 Kick(playerid);
                 return 1;
             }
@@ -1426,7 +1464,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 public OnPlayerText(playerid, text[])
 {
     #pragma unused text
-    if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 0; }
+    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 0; }
     return 1;
 }
 
@@ -1450,12 +1488,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     // Perintah RCON ini boleh dijalankan sebelum karakter login.
     if (!strcmp(cmdtext, "/makeadmin", true) || strfind(cmdtext, "/makeadmin ", true) == 0)
     {
-        if (!IsPlayerAdmin(playerid)) return SendClientMessage(playerid, COLOR_RED, "Hanya RCON admin yang dapat mengatur level admin."), 1;
+        if (!IsPlayerAdmin(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya RCON admin yang dapat mengatur level admin."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
-            return SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
         new DBResult:adminResult = db_query(gDatabase, query);
@@ -1464,18 +1502,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(msg, sizeof msg, "Level admin diatur menjadi %d melalui RCON.", amount);
         AuditLog(playerid, id, "RCON_MAKEADMIN", msg);
         format(msg, sizeof msg, "Level admin %s sekarang: %d.", targetName, amount);
-        SendClientMessage(playerid, COLOR_GREEN, msg);
-        SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        RP_SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
         return 1;
     }
 
-    if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
+    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
     if (!strcmp(cmdtext, "/ownerpanel", true) || strfind(cmdtext, "/ownerpanel ", true) == 0)
     {
         if (!IsOwner(playerid))
         {
             AuditLog(playerid, -1, "OWNER_ACCESS_DENIED", "Percobaan membuka OWNER PANEL tanpa hak akses.");
-            SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER.");
             return 1;
         }
         AuditLog(playerid, -1, "OPEN_OWNER_PANEL", "OWNER membuka panel kontrol.");
@@ -1494,41 +1532,41 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/help", true))
     {
-        SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /bank /deposit /withdraw");
-        SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
-        SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
-        SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
-        SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
-        SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
-        SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
-        SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
-        SendClientMessage(playerid, COLOR_WHITE, "RCON: /makeadmin ID LEVEL");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /bank /deposit /withdraw");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "RCON: /makeadmin ID LEVEL");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
     {
         format(msg, sizeof msg, "Level %d | Cash $%d | Bank $%d | Jail %d menit", gLevel[playerid], gCash[playerid], gBank[playerid], gJailMinutes[playerid]);
-        SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/bank", true))
     {
         format(msg, sizeof msg, "Saldo bank: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
-        SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/deposit", true))
     {
-        if (gCash[playerid] < 100) return SendClientMessage(playerid, COLOR_RED, "Uang tunai minimal $100."), 1;
+        if (gCash[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai minimal $100."), 1;
         gCash[playerid] -= 100; gBank[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
         AuditLog(playerid, playerid, "BANK_DEPOSIT", "Deposit tunai 100 ke rekening.");
-        SendClientMessage(playerid, COLOR_GREEN, "Deposit $100 berhasil."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Deposit $100 berhasil."); return 1;
     }
     if (!strcmp(cmdtext, "/withdraw", true))
     {
-        if (gBank[playerid] < 100) return SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        if (gBank[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         gBank[playerid] -= 100; gCash[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
         AuditLog(playerid, playerid, "BANK_WITHDRAW", "Penarikan 100 dari rekening.");
-        SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
     }
     if (!strcmp(cmdtext, "/kerja", true))
     {
@@ -1538,16 +1576,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/ambilgaji", true))
     {
-        if (!gJob[playerid]) return SendClientMessage(playerid, COLOR_RED, "Ambil pekerjaan dengan /kerja."), 1;
+        if (!gJob[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Ambil pekerjaan dengan /kerja."), 1;
         if (GetTickCount() - gLastPayday[playerid] < 300000 && gLastPayday[playerid] != 0)
-            return SendClientMessage(playerid, COLOR_RED, "Gaji hanya dapat diambil setiap 5 menit."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gaji hanya dapat diambil setiap 5 menit."), 1;
         gLastPayday[playerid] = GetTickCount();
         if (gJob[playerid] == 1) amount = 350;
         else if (gJob[playerid] == 2) amount = 400;
         else amount = 250;
         gCash[playerid] += amount; SyncMoney(playerid); SaveAccount(playerid);
         format(msg, sizeof msg, "Gaji pekerjaan diterima: $%d.", amount);
-        SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/applypolice", true)) model = 1;
     else if (!strcmp(cmdtext, "/applyems", true)) model = 2;
@@ -1555,18 +1593,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     else model = -1;
     if (model != -1)
     {
-        if (gFaction[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki fraksi."), 1;
+        if (gFaction[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki fraksi."), 1;
         gFaction[playerid] = model; SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Pendaftaran fraksi berhasil (server pengembangan)."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendaftaran fraksi berhasil (server pengembangan)."); return 1;
     }
     if (!strcmp(cmdtext, "/duty", true))
     {
-        if (!gFaction[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+        if (!gFaction[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
         gOnDuty[playerid] = !gOnDuty[playerid];
         if (gOnDuty[playerid])
-            SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
         else
-            SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY.");
         return 1;
     }
     if (!strcmp(cmdtext, "/faction", true))
@@ -1579,25 +1617,25 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
         else format(dutyName, sizeof dutyName, "OFF DUTY");
         format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
-        SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/houseinfo", true))
     {
-        SendClientMessage(playerid, COLOR_YELLOW, "Rumah #1 $25.000 (LS), #2 $40.000 (LS), #3 $65.000 (LS). Gunakan /buyhouse ID."); return 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Rumah #1 $25.000 (LS), #2 $40.000 (LS), #3 $65.000 (LS). Gunakan /buyhouse ID."); return 1;
     }
     if (!strcmp(cmdtext, "/buyhouse", true))
     {
-        if (ParseInts(cmdtext, id, amount) < 1) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"); return 1; }
-        if (id < 1 || id > 3 || gHouse[playerid]) return SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1) { RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"); return 1; }
+        if (id < 1 || id > 3 || gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
         new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
         new DBResult:r = db_query(gDatabase, query);
-        if (!db_num_rows(r)) { db_free_result(r); return SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1; }
+        if (!db_num_rows(r)) { db_free_result(r); return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1; }
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strlen(targetName)) return SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
-        if (gBank[playerid] < price) return SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        if (strlen(targetName)) return RP_SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
+        if (gBank[playerid] < price) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query); db_free_result(r);
@@ -1606,37 +1644,37 @@ public OnPlayerCommandText(playerid, cmdtext[])
         r = db_query(gDatabase, query);
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strcmp(targetName, name, false)) return SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan rumah tidak berubah."), 1;
+        if (strcmp(targetName, name, false)) return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan rumah tidak berubah."), 1;
         gBank[playerid] -= price; gHouse[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Kepemilikan tersimpan."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Kepemilikan tersimpan."); return 1;
     }
     if (!strcmp(cmdtext, "/sellhouse", true))
     {
-        if (!gHouse[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
+        if (!gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", gHouse[playerid], name);
         new DBResult:r = db_query(gDatabase, query); db_free_result(r);
         gBank[playerid] += gHouse[playerid] == 1 ? 12500 : (gHouse[playerid] == 2 ? 20000 : 32500);
         gHouse[playerid] = 0; SaveAssets(playerid); SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Rumah dijual kembali dengan harga 50%."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah dijual kembali dengan harga 50%."); return 1;
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
-        SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Gunakan /buybiz ID dan /collectbiz."); return 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Gunakan /buybiz ID dan /collectbiz."); return 1;
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
-        if (ParseInts(cmdtext, id, amount) < 1) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"); return 1; }
-        if (id < 1 || id > 2 || gBusiness[playerid]) return SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1) { RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"); return 1; }
+        if (id < 1 || id > 2 || gBusiness[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
         new price = id == 1 ? 75000 : 120000;
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
         new DBResult:r = db_query(gDatabase, query);
-        if (!db_num_rows(r)) { db_free_result(r); return SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1; }
+        if (!db_num_rows(r)) { db_free_result(r); return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1; }
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strlen(targetName)) return SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
-        if (gBank[playerid] < price) return SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        if (strlen(targetName)) return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
+        if (gBank[playerid] < price) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query); db_free_result(r);
@@ -1645,80 +1683,80 @@ public OnPlayerCommandText(playerid, cmdtext[])
         r = db_query(gDatabase, query);
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strcmp(targetName, name, false)) return SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan bisnis tidak berubah."), 1;
+        if (strcmp(targetName, name, false)) return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan bisnis tidak berubah."), 1;
         gBank[playerid] -= price; gBusiness[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli."); return 1;
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
-        if (!gBusiness[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
+        if (!gBusiness[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
         if (GetTickCount() - gLastBizPay[playerid] < 3600000 && gLastBizPay[playerid] != 0)
-            return SendClientMessage(playerid, COLOR_RED, "Pendapatan bisnis tersedia setiap 1 jam selama sesi aktif."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan bisnis tersedia setiap 1 jam selama sesi aktif."), 1;
         gLastBizPay[playerid] = GetTickCount(); gBank[playerid] += 1000; SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank."); return 1;
     }
     if (!strcmp(cmdtext, "/buycar", true))
     {
-        if (gOwnedVehicleModel[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /mycar."), 1;
-        if (gBank[playerid] < 10000) return SendClientMessage(playerid, COLOR_RED, "Butuh $10.000 di bank."), 1;
+        if (gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /mycar."), 1;
+        if (gBank[playerid] < 10000) return RP_SendClientMessage(playerid, COLOR_RED, "Butuh $10.000 di bank."), 1;
         gVehicle[playerid] = CreateVehicle(411, 1680.0, -2245.0, 13.3, 90.0, 1, 1, -1);
         if (gVehicle[playerid] == INVALID_VEHICLE_ID)
-            return SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dibuat. Uang tidak dipotong."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dibuat. Uang tidak dipotong."), 1;
         gBank[playerid] -= 10000; gOwnedVehicleModel[playerid] = 411; SaveAssets(playerid); SaveAccount(playerid);
         PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
-        SendClientMessage(playerid, COLOR_GREEN, "Infernus berhasil dibeli ($10.000)."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Infernus berhasil dibeli ($10.000)."); return 1;
     }
     if (!strcmp(cmdtext, "/mycar", true))
     {
-        if (!gOwnedVehicleModel[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu belum punya kendaraan."), 1;
+        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya kendaraan."), 1;
         if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
         new Float:x, Float:y, Float:z, Float:a; GetPlayerPos(playerid, x, y, z); GetPlayerFacingAngle(playerid, a);
         gVehicle[playerid] = CreateVehicle(gOwnedVehicleModel[playerid], x + 3.0, y, z, a, 1, 1, -1);
         if (gVehicle[playerid] == INVALID_VEHICLE_ID)
-            return SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil."), 1;
-        SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil."); return 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil."), 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil."); return 1;
     }
     if (!strcmp(cmdtext, "/parkcar", true))
     {
-        if (!gVehicle[playerid] || !IsPlayerInVehicle(playerid, gVehicle[playerid])) return SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan pribadimu dahulu."), 1;
-        SendClientMessage(playerid, COLOR_GREEN, "Kendaraan disimpan. Gunakan /mycar untuk memanggil kembali."); DestroyVehicle(gVehicle[playerid]); gVehicle[playerid] = 0; return 1;
+        if (!gVehicle[playerid] || !IsPlayerInVehicle(playerid, gVehicle[playerid])) return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan pribadimu dahulu."), 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan disimpan. Gunakan /mycar untuk memanggil kembali."); DestroyVehicle(gVehicle[playerid]); gVehicle[playerid] = 0; return 1;
     }
     if (!strcmp(cmdtext, "/heal", true))
     {
-        if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya EMS yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
+        if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS yang sedang duty."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
         if (!IsPlayerInRangeOfPoint(playerid, 5.0, 0.0, 0.0, 0.0) && !IsPlayerInRangeOfPoint(id, 5.0, 0.0, 0.0, 0.0))
         { /* Jarak diverifikasi di bawah menggunakan posisi aktual. */ }
         new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return SendClientMessage(playerid, COLOR_RED, "Pasien harus berada dalam jarak 5 meter."), 1;
-        SetPlayerHealth(id, 100.0); SendClientMessage(id, COLOR_GREEN, "EMS memulihkan kesehatanmu."); SendClientMessage(playerid, COLOR_GREEN, "Pasien berhasil ditangani."); return 1;
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berada dalam jarak 5 meter."), 1;
+        SetPlayerHealth(id, 100.0); RP_SendClientMessage(id, COLOR_GREEN, "EMS memulihkan kesehatanmu."); RP_SendClientMessage(playerid, COLOR_GREEN, "Pasien berhasil ditangani."); return 1;
     }
     if (!strcmp(cmdtext, "/repair", true))
     {
-        if (gFaction[playerid] != 3 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
-        if (!IsPlayerInAnyVehicle(playerid)) return SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan yang ingin diperbaiki."), 1;
-        RepairVehicle(GetPlayerVehicleID(playerid)); SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki."); return 1;
+        if (gFaction[playerid] != 3 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
+        if (!IsPlayerInAnyVehicle(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan yang ingin diperbaiki."), 1;
+        RepairVehicle(GetPlayerVehicleID(playerid)); RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki."); return 1;
     }
     if (!strcmp(cmdtext, "/arrest", true))
     {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || amount < 1 || amount > 60)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
         new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter."), 1;
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter."), 1;
         gJailMinutes[id] = amount; SetPlayerInterior(id, 3); SetPlayerPos(id, 197.6, 173.4, 1003.0);
         if (gJailTimer[id]) KillTimer(gJailTimer[id]);
         gJailTimer[id] = SetTimerEx("JailTick", 60000, true, "i", id);
-        SaveAccount(id); SendClientMessage(id, COLOR_RED, "Kamu ditahan oleh polisi."); SendClientMessage(playerid, COLOR_GREEN, "Target berhasil ditahan."); return 1;
+        SaveAccount(id); RP_SendClientMessage(id, COLOR_RED, "Kamu ditahan oleh polisi."); RP_SendClientMessage(playerid, COLOR_GREEN, "Target berhasil ditahan."); return 1;
     }
     if (!strcmp(cmdtext, "/release", true))
     {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
         gJailMinutes[id] = 0; if (gJailTimer[id]) KillTimer(gJailTimer[id]); gJailTimer[id] = 0;
         SetPlayerInterior(id, 0); SetPlayerPos(id, 1552.0, -1675.0, 16.2); SaveAccount(id);
-        SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh polisi."); return 1;
+        RP_SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh polisi."); return 1;
     }
     if (!strcmp(cmdtext, "/admin", true))
     {
@@ -1729,13 +1767,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else if (gAdminLevel[playerid] == 3) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 3/5 | Senior Admin");
         else if (gAdminLevel[playerid] == 4) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 4/5 | Head Admin");
         else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 5/5 | Owner");
-        SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
         return 1;
     }
     if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 4) return SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
-        if (strlen(cmdtext) < 11) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
+        if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
+        if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
         format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
         SendClientMessageToAll(COLOR_YELLOW, msg);
         AuditLog(playerid, -1, "ADMIN_ANNOUNCE", cmdtext[10]);
@@ -1743,14 +1781,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/setadmin", true) || strfind(cmdtext, "/setadmin ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 5) return SendClientMessage(playerid, COLOR_RED, "Khusus Owner (level 5)."), 1;
+        if (gAdminLevel[playerid] < 5) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus Owner (level 5)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
         {
             AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Faisal288.");
-            return SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan level adminnya tidak dapat diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan level adminnya tidak dapat diubah."), 1;
         }
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
@@ -1758,8 +1796,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(setAdminResult);
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
-        SendClientMessage(playerid, COLOR_GREEN, msg);
-        SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        RP_SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
         format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
         return 1;
@@ -1767,7 +1805,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/admins", true))
     {
         new count;
-        SendClientMessage(playerid, COLOR_YELLOW, "=== ADMIN ONLINE ===");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ADMIN ONLINE ===");
         for (new i; i < MAX_PLAYERS; i++)
         {
             if (IsPlayerConnected(i) && gLoggedIn[i] && gAdminLevel[i] > 0)
@@ -1775,107 +1813,107 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new adminName[MAX_PLAYER_NAME + 1], line[96];
                 GetPlayerName(i, adminName, sizeof adminName);
                 format(line, sizeof line, "%s | Level %d", adminName, gAdminLevel[i]);
-                SendClientMessage(playerid, COLOR_WHITE, line);
+                RP_SendClientMessage(playerid, COLOR_WHITE, line);
                 count++;
             }
         }
-        if (!count) SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
         return 1;
     }
     if (!strcmp(cmdtext, "/a", true) || strfind(cmdtext, "/a ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
-        if (strlen(cmdtext) < 4) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
+        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
+        if (strlen(cmdtext) < 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
         new sender[MAX_PLAYER_NAME + 1], adminChat[180];
         GetPlayerName(playerid, sender, sizeof sender);
         format(adminChat, sizeof adminChat, "[ADMIN] %s (L%d): %s", sender, gAdminLevel[playerid], cmdtext[3]);
-        for (new i; i < MAX_PLAYERS; i++) if (IsPlayerConnected(i) && gAdminLevel[i] > 0) SendClientMessage(i, COLOR_YELLOW, adminChat);
+        for (new i; i < MAX_PLAYERS; i++) if (IsPlayerConnected(i) && gAdminLevel[i] > 0) RP_SendClientMessage(i, COLOR_YELLOW, adminChat);
         return 1;
     }
     if (!strcmp(cmdtext, "/goto", true) || strfind(cmdtext, "/goto ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
+        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
         AuditLog(playerid, id, "ADMIN_GOTO", "Admin teleport ke lokasi pemain.");
-        SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
     }
     if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
+        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
         AuditLog(playerid, id, "ADMIN_GETHERE", "Admin memindahkan pemain ke lokasinya.");
-        SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); RP_SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
     }
     if (!strcmp(cmdtext, "/freeze", true) || strfind(cmdtext, "/freeze ", true) == 0 ||
         !strcmp(cmdtext, "/unfreeze", true) || strfind(cmdtext, "/unfreeze ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
+        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
         if (strfind(cmdtext, "/freeze", true) == 0)
         {
             TogglePlayerControllable(id, 0);
             AuditLog(playerid, id, "ADMIN_FREEZE", "Admin membekukan pemain.");
-            SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin.");
+            RP_SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin.");
         }
         else
         {
             TogglePlayerControllable(id, 1);
             AuditLog(playerid, id, "ADMIN_UNFREEZE", "Admin membebaskan pemain.");
-            SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin.");
+            RP_SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin.");
         }
-        SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
     }
     if (!strcmp(cmdtext, "/setlevel", true) || strfind(cmdtext, "/setlevel ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
+        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
         gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
         format(msg, sizeof msg, "Level roleplay diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_PLAYER_LEVEL", msg);
-        SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
     }
     if (!strcmp(cmdtext, "/setbank", true) || strfind(cmdtext, "/setbank ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
+        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
         gBank[id] = amount; SaveAccount(id);
         format(msg, sizeof msg, "Saldo bank diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
-        SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
     }
     if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0 ||
         !strcmp(cmdtext, "/setfaction", true) || strfind(cmdtext, "/setfaction ", true) == 0 ||
         !strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
     {
-        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
         {
-            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
+            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
             GetPlayerName(id, targetName, sizeof targetName);
             if (!strcmp(targetName, "Faisal288", true) && gAdminLevel[playerid] < 5)
-                return SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
             AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
             Kick(id); return 1;
         }
         if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-                return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
+                return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
             gCash[id] = amount; SyncMoney(id); SaveAccount(id);
             format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
             AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
-            SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
         }
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
-            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
         gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id);
         format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
-        SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
     }
     return 0;
 }
