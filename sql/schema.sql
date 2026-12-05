@@ -1,4 +1,5 @@
--- Skema referensi; gamemode juga membuat tabel ini otomatis saat startup.
+-- Skema database REPUBLIK ROLEPLAY.
+-- Semua tabel dibuat otomatis oleh gamemode pada startup.
 CREATE TABLE IF NOT EXISTS accounts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
@@ -7,4 +8,21 @@ CREATE TABLE IF NOT EXISTS accounts (
     bank INTEGER NOT NULL DEFAULT 5000,
     level INTEGER NOT NULL DEFAULT 1,
     job INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS rp_profiles (
+    name TEXT PRIMARY KEY,
+    faction INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS houses (
+    id INTEGER PRIMARY KEY,
+    price INTEGER NOT NULL,
+    owner TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS businesses (
+    id INTEGER PRIMARY KEY,
+    price INTEGER NOT NULL,
+    owner TEXT NOT NULL DEFAULT ''
 );
