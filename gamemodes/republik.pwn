@@ -1821,9 +1821,14 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_emergency_calls (ticket INTEGER PRIMARY KEY AUTOINCREMENT,caller TEXT NOT NULL,call_type INTEGER NOT NULL,description TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,status INTEGER NOT NULL DEFAULT 1,responder TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO server_settings (id,world_time,weather) VALUES (1,12,10)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (1,0),(2,0),(3,0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,'')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (2,40000,'')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (3,65000,'')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (1,0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (2,0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (3,0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,'')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (2,120000,'')")) return AbortDatabaseStartup();
     if (!LoadWorldSettings()) return AbortDatabaseStartup();
     gAuditReady = 1;
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
