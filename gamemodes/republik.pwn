@@ -3045,45 +3045,67 @@ public OnPlayerEnterCheckpoint(playerid)
         return 1;
     }
 
-    new reward, bonus, msg[144], stop = gJobStage[playerid];
+    new reward, bonus, totalReward, msg[144], stop = gJobStage[playerid];
+    if (stop < 1 || stop > 4)
+        return CancelJobRoute(playerid), 1;
+
     if (gJob[playerid] == 1) reward = 150;
     else if (gJob[playerid] == 2) reward = 200;
-    else reward = 125;
+    else if (gJob[playerid] == 3) reward = 125;
+    else return CancelJobRoute(playerid), 1;
 
-    gCash[playerid] += reward;
+    if (stop == 4)
+    {
+        if (gJob[playerid] == 1) bonus = 150;
+        else if (gJob[playerid] == 2) bonus = 200;
+        else bonus = 100;
+    }
+    totalReward = reward + bonus;
+    if (gCash[playerid] > 100000000 - totalReward)
+    {
+        SetJobCheckpoint(playerid);
+        return RP_SendClientMessage(playerid, COLOR_RED, "Upah ditahan: saldo tunai akan melewati batas maksimum. Kosongkan saldo lalu coba lagi."), 1;
+    }
+
+    // Bayar dahulu ke database; checkpoint baru dipindah setelah penyimpanan berhasil.
+    new oldCash = gCash[playerid];
+    gCash[playerid] += totalReward;
+    if (!SaveAccount(playerid))
+    {
+        gCash[playerid] = oldCash;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        SetJobCheckpoint(playerid);
+        return RP_SendClientMessage(playerid, COLOR_RED, "Upah gagal disimpan. Saldo dipulihkan dan checkpoint tetap aktif; coba lagi."), 1;
+    }
     SyncMoney(playerid);
-    format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah sementara +$%d.", stop, reward);
+
+    format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d%s.", stop, reward,
+        bonus > 0 ? " dan bonus akhir shift" : "");
     RP_SendClientMessage(playerid, COLOR_GREEN, msg);
     AuditLog(playerid, playerid, "JOB_ROUTE_CHECKPOINT", msg);
-    gJobStage[playerid]++;
 
-    if (gJobStage[playerid] <= 4)
+    if (stop < 4)
     {
+        gJobStage[playerid]++;
         SetJobCheckpoint(playerid);
         format(msg, sizeof msg, "Tujuan berikutnya: checkpoint %d/4.", gJobStage[playerid]);
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
     }
     else
     {
-        if (gJob[playerid] == 1) bonus = 150;
-        else if (gJob[playerid] == 2) bonus = 200;
-        else bonus = 100;
-        gCash[playerid] += bonus;
         DisablePlayerCheckpoint(playerid);
         gJobStage[playerid] = 0;
         if (gJobVehicle[playerid])
         {
             if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-            DestroyVehicle(gJobVehicle[playerid]);
+            if (IsValidVehicle(gJobVehicle[playerid])) DestroyVehicle(gJobVehicle[playerid]);
             gJobVehicle[playerid] = 0;
         }
-        SaveAccount(playerid);
-        SyncMoney(playerid);
-        format(msg, sizeof msg, "Rute kerja selesai! Bonus penyelesaian +$%d. Total upah shift sudah masuk.", bonus);
+        format(msg, sizeof msg, "Rute kerja selesai! Bonus penyelesaian +$%d. Total upah $%d sudah masuk.", bonus, totalReward);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "JOB_ROUTE_COMPLETE", msg);
     }
-    SaveAccount(playerid);
     return 1;
 }
 
@@ -4550,12 +4572,27 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
-        if (!gBusiness[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
+        if (!gBusiness[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pendapatan bisnis tidak dapat diklaim."), 1;
+        if (gBank[playerid] > 100000000 - 1000)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima pendapatan."), 1;
+
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
         new DBResult:r = db_query(gDatabase, query);
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            gBusiness[playerid] = 0;
+            SaveAssets(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Kepemilikan lokal telah dibersihkan."), 1;
+        }
+        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strcmp(targetName, name, false))
         {
@@ -4563,12 +4600,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveAssets(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
         }
+
         format(query, sizeof query,
-            "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed",
-            name);
+            "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed,COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS last_collect",
+            name, name);
         r = db_query(gDatabase, query);
-        new elapsed = 0;
-        if (db_num_rows(r)) elapsed = db_get_field_assoc_int(r, "elapsed");
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa waktu klaim pendapatan."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data waktu klaim tidak dapat dibaca. Coba lagi."), 1;
+        }
+        new elapsed = db_get_field_assoc_int(r, "elapsed");
+        new oldLastCollect = db_get_field_assoc_int(r, "last_collect");
         db_free_result(r);
         if (elapsed < 3600)
         {
@@ -4576,14 +4621,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(waitMessage, sizeof waitMessage, "Pendapatan bisnis tersedia lagi dalam %d menit.", (remaining + 59) / 60);
             return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
         }
+
         format(query, sizeof query,
             "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%%s','now') AS INTEGER))",
             name);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Klaim gagal disimpan. Saldo bank belum berubah."), 1;
         db_free_result(r);
+
+        new oldBank = gBank[playerid];
         gBank[playerid] += 1000;
+        if (!SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+
+            // Pulihkan waktu klaim lama agar kegagalan menyimpan uang tidak mengunci pemain satu jam.
+            if (oldLastCollect > 0)
+                format(query, sizeof query, "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',%d)", name, oldLastCollect);
+            else
+                format(query, sizeof query, "DELETE FROM rp_business_income WHERE name='%s'", name);
+            r = db_query(gDatabase, query);
+            if (r != DBResult:0) db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Saldo dipulihkan dan waktu klaim dikembalikan; coba lagi."), 1;
+        }
+
         SyncMoney(playerid);
-        SaveAccount(playerid);
         AuditLog(playerid, playerid, "BUSINESS_INCOME_COLLECTED", "Pendapatan bisnis sebesar 1000 masuk ke rekening.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank. Waktu klaim tersimpan.");
         return 1;
