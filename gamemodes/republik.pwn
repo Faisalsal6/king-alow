@@ -2893,6 +2893,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI atau /112 DESKRIPSI (laporan ke Polisi dan EMS).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond ID, /closecall ID, /callstatus.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3349,6 +3350,39 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil panggilan darurat.");
         return 1;
     }
+    if (!strcmp(cmdtext, "/callhistory", true))
+    {
+        new name[MAX_PLAYER_NAME + 1], query[256], line[190], description[100], responder[MAX_PLAYER_NAME + 1], created[32], count;
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "SELECT ticket,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE caller='%s' ORDER BY ticket DESC LIMIT 5", name);
+        new DBResult:history = db_query(gDatabase, query);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT LAPORAN DARURAT TERAKHIR ===");
+        if (db_num_rows(history))
+        {
+            do
+            {
+                db_get_field_assoc(history, "description", description, sizeof description);
+                db_get_field_assoc(history, "responder", responder, sizeof responder);
+                db_get_field_assoc(history, "created_at", created, sizeof created);
+                format(line, sizeof line, "#%d | %s | %s | %s",
+                    db_get_field_assoc_int(history, "ticket"),
+                    (db_get_field_assoc_int(history, "call_type") == 911) ? "911" : "112",
+                    db_get_field_assoc_int(history, "status") ? "AKTIF" : "SELESAI",
+                    description);
+                RP_SendClientMessage(playerid, COLOR_WHITE, line);
+                if (strlen(responder))
+                    format(line, sizeof line, "Petugas: %s | %s", responder, created);
+                else
+                    format(line, sizeof line, "Petugas: belum ditugaskan | %s", created);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+                count++;
+            }
+            while (db_next_row(history) && count < 5);
+        }
+        db_free_result(history);
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada riwayat laporan darurat.");
+        return 1;
+    }
     if (!strcmp(cmdtext, "/callstatus", true))
     {
         new caller = playerid, responder = INVALID_PLAYER_ID;
@@ -3372,6 +3406,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", (gEmergencyCallType[caller] == 911) ? "911" : "112", callerName, responderName);
         }
         RP_SendClientMessage(playerid, COLOR_YELLOW, statusText);
+        format(statusText, sizeof statusText, "Nomor tiket: #%d", gEmergencyTicket[caller]);
+        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
         format(statusText, sizeof statusText, "Keterangan: %s", gEmergencyCallDescription[caller]);
         RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
         format(statusText, sizeof statusText, "Koordinat: %.1f, %.1f, %.1f", gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
