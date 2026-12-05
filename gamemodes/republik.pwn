@@ -4425,12 +4425,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/servicehistory", true))
     {
-        new ownerName[MAX_PLAYER_NAME + 1], query[256];
-        SafeName(playerid, ownerName, sizeof ownerName);
-        format(query, sizeof query,
+        new serviceOwnerName[MAX_PLAYER_NAME + 1], serviceQuery[256];
+        SafeName(playerid, serviceOwnerName, sizeof serviceOwnerName);
+        format(serviceQuery, sizeof serviceQuery,
             "SELECT mechanic,cost,health_before,serviced_at FROM rp_service_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
-            ownerName);
-        new DBResult:history = db_query(gDatabase, query);
+            serviceOwnerName);
+        new DBResult:history = db_query(gDatabase, serviceQuery);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
         format(historyText, sizeof historyText, "MEKANIK\tBIAYA\tKONDISI\tTANGGAL\n");
         if (db_num_rows(history) == 0)
