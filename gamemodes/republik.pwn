@@ -155,16 +155,30 @@ stock SaveAssets(playerid)
 
 stock ShowAccountDialog(playerid)
 {
+    if (!IsPlayerConnected(playerid)) return 0;
+    if (gDatabase == DB:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
+        return 0;
+    }
     new name[MAX_PLAYER_NAME + 1], query[192];
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
     if (db_num_rows(result))
-        ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Login", "Masukkan password akun:", "Login", "Keluar");
+        ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Login", "Akun ditemukan. Masukkan password:", "Login", "Keluar");
     else
-        ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Daftar", "Buat password minimal 6 karakter:", "Daftar", "Keluar");
+        ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Daftar", "Akun belum ditemukan. Buat password minimal 6 karakter:", "Daftar", "Keluar");
     db_free_result(result);
     return 1;
+}
+
+forward DelayedAccountDialog(playerid);
+public DelayedAccountDialog(playerid)
+{
+    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid]) return 0;
+    print("[REPUBLIK ROLEPLAY] Menampilkan dialog akun pemain.");
+    return ShowAccountDialog(playerid);
 }
 
 stock SpawnCitizen(playerid)
@@ -267,7 +281,8 @@ public OnPlayerConnect(playerid)
             (name[i] >= '0' && name[i] <= '9') || name[i] == '_'))
         { SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
     SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
-    ShowAccountDialog(playerid);
+    SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
+    SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
     return 1;
 }
 
