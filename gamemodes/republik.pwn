@@ -78,27 +78,27 @@ stock LoadAccount(playerid)
     new DBResult:result = db_query(gDatabase, query);
     if (db_num_rows(result))
     {
-        db_get_field_assoc_int(result, "cash", gCash[playerid]);
-        db_get_field_assoc_int(result, "bank", gBank[playerid]);
-        db_get_field_assoc_int(result, "level", gLevel[playerid]);
-        db_get_field_assoc_int(result, "job", gJob[playerid]);
+        gCash[playerid] = db_get_field_assoc_int(result, "cash");
+        gBank[playerid] = db_get_field_assoc_int(result, "bank");
+        gLevel[playerid] = db_get_field_assoc_int(result, "level");
+        gJob[playerid] = db_get_field_assoc_int(result, "job");
     }
     db_free_result(result);
     format(query, sizeof query, "SELECT faction,jail FROM rp_profiles WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
     if (db_num_rows(result))
     {
-        db_get_field_assoc_int(result, "faction", gFaction[playerid]);
-        db_get_field_assoc_int(result, "jail", gJailMinutes[playerid]);
+        gFaction[playerid] = db_get_field_assoc_int(result, "faction");
+        gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
     }
     db_free_result(result);
     format(query, sizeof query, "SELECT house_id,business_id,vehicle_model FROM rp_assets WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
     if (db_num_rows(result))
     {
-        db_get_field_assoc_int(result, "house_id", gHouse[playerid]);
-        db_get_field_assoc_int(result, "business_id", gBusiness[playerid]);
-        db_get_field_assoc_int(result, "vehicle_model", gOwnedVehicleModel[playerid]);
+        gHouse[playerid] = db_get_field_assoc_int(result, "house_id");
+        gBusiness[playerid] = db_get_field_assoc_int(result, "business_id");
+        gOwnedVehicleModel[playerid] = db_get_field_assoc_int(result, "vehicle_model");
     }
     db_free_result(result);
     return 1;
@@ -194,7 +194,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
-    r = db_query(gDatabase, "ALTER TABLE rp_profiles ADD COLUMN jail INTEGER NOT NULL DEFAULT 0"); db_free_result(r);\n    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
+    r = db_query(gDatabase, "ALTER TABLE rp_profiles ADD COLUMN jail INTEGER NOT NULL DEFAULT 0"); db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
@@ -371,11 +372,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gFaction[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
         gOnDuty[playerid] = !gOnDuty[playerid];
-        SendClientMessage(playerid, COLOR_GREEN, gOnDuty[playerid] ? "Status: ON DUTY." : "Status: OFF DUTY."); return 1;
+        if (gOnDuty[playerid])
+            SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
+        else
+            SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/faction", true))
     {
-        format(msg, sizeof msg, "Fraksi: %s | %s", gFaction[playerid] == 1 ? "Polisi" : (gFaction[playerid] == 2 ? "EMS" : (gFaction[playerid] == 3 ? "Mekanik" : "Warga")), gOnDuty[playerid] ? "ON DUTY" : "OFF DUTY");
+        new factionName[16], dutyName[12];
+        if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "Polisi");
+        else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
+        else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "Mekanik");
+        else format(factionName, sizeof factionName, "Warga");
+        if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
+        else format(dutyName, sizeof dutyName, "OFF DUTY");
+        format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
         SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/houseinfo", true))
