@@ -496,7 +496,7 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "BARANG\\tJUMLAH\\tAKSI\\n[ROTI]\\t%d\\tPILIH\\n[AIR]\\t%d\\tPILIH\\n[P3K]\\t%d\\tPILIH\\n\\nKAPASITAS: %d/30\\nPilih baris barang untuk menggunakannya.",
+        "BARANG\tJUMLAH\tAKSI\n[ROTI]\t%d\tPILIH\n[AIR]\t%d\tPILIH\n[P3K]\t%d\tPILIH\n\nKAPASITAS: %d/30\nPilih baris barang untuk menggunakannya.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
         "REPUBLIK ROLEPLAY | INVENTORY", text, "GUNAKAN", "TUTUP");
