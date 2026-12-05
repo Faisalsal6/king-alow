@@ -1666,11 +1666,9 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
     if (newstate == PLAYER_STATE_DRIVER && gLoggedIn[playerid] && gCharacterReady[playerid] &&
         !gDrivingLicense[playerid] && gLicenseTestStage[playerid] <= 0)
     {
-        new unauthorizedVehicle = GetPlayerVehicleID(playerid);
         RemovePlayerFromVehicle(playerid);
         RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki SIM mobil. Ikuti ujian dengan /simtest sebelum mengemudi.");
         AuditLog(playerid, -1, "UNLICENSED_DRIVING_BLOCKED", "Pemain tanpa SIM mencoba mengemudikan kendaraan.");
-        #pragma unused unauthorizedVehicle
         return 1;
     }
 
