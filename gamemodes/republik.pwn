@@ -3391,6 +3391,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/stats", true))
     {
         new statsText[768], jobName[24], factionName[24], genderName[16];
+        new licenseName[16], houseName[16], businessName[16], vehicleName[16];
         switch (gJob[playerid])
         {
             case 1: format(jobName, sizeof jobName, "Kurir");
@@ -3407,6 +3408,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         if (gCharacterGender[playerid] == 1) format(genderName, sizeof genderName, "Pria");
         else format(genderName, sizeof genderName, "Wanita");
+        if (gDrivingLicense[playerid]) format(licenseName, sizeof licenseName, "AKTIF");
+        else format(licenseName, sizeof licenseName, "BELUM ADA");
+        if (gHouse[playerid] > 0) format(houseName, sizeof houseName, "Dimiliki");
+        else format(houseName, sizeof houseName, "Tidak ada");
+        if (gBusiness[playerid] > 0) format(businessName, sizeof businessName, "Dimiliki");
+        else format(businessName, sizeof businessName, "Tidak ada");
+        if (gOwnedVehicleModel[playerid] > 0) format(vehicleName, sizeof vehicleName, "Dimiliki");
+        else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
             "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\n"
@@ -3415,12 +3424,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "KONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n"
             "ASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
-            gLevel[playerid], jobName, factionName, gAdminLevel[playerid],
-            gDrivingLicense[playerid] ? ("AKTIF") : ("BELUM ADA"),
+            gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
-            gHouse[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"),
-            gBusiness[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"),
-            gOwnedVehicleModel[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"));
+            houseName, businessName, vehicleName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
             "REPUBLIK ROLEPLAY | STATUS KARAKTER", statsText, "TUTUP", "");
         return 1;
