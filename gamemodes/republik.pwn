@@ -28,7 +28,7 @@ new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
-new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS];
+new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
 new bool:gCharacterReady[MAX_PLAYERS];
 new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
@@ -323,6 +323,8 @@ stock ShowCharacterSetup(playerid)
         db_get_field_assoc(r, "fullname", gCharacterName[playerid], 25);
         gCharacterAge[playerid] = db_get_field_assoc_int(r, "age");
         gCharacterGender[playerid] = db_get_field_assoc_int(r, "gender");
+        gCharacterSkin[playerid] = db_get_field_assoc_int(r, "skin");
+        if (gCharacterSkin[playerid] < 0 || gCharacterSkin[playerid] > 311) gCharacterSkin[playerid] = (gCharacterGender[playerid] == 0) ? 60 : 41;
         gCharacterReady[playerid] = true;
         db_free_result(r);
         SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Memuat kehidupan karakter...");
@@ -382,12 +384,12 @@ stock SpawnCitizen(playerid)
 {
     if (gJailMinutes[playerid] > 0)
     {
-        SetSpawnInfo(playerid, 0, 0, 197.6, 173.4, 1003.0, 0.0, 0, 0, 0, 0, 0, 0);
+        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 197.6, 173.4, 1003.0, 0.0, 0, 0, 0, 0, 0, 0);
         SetPlayerInterior(playerid, 3);
     }
     else
     {
-        SetSpawnInfo(playerid, 0, 60, 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
+        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
         SetPlayerInterior(playerid, 0);
     }
     SpawnPlayer(playerid);
@@ -481,6 +483,7 @@ public OnPlayerConnect(playerid)
     gCharacterName[playerid][0] = '\0';
     gCharacterAge[playerid] = 0;
     gCharacterGender[playerid] = 0;
+    gCharacterSkin[playerid] = 60;
     gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
@@ -561,7 +564,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "LANJUT", "KELUAR");
             return 1;
         }
-        if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
+        if (dialogid == DIALOG_CHAR_AGE)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+                "Masukkan nama lengkap karakter IC (3-24 huruf dan spasi).", "LANJUT", "KELUAR");
+            return 1;
+        }
+        if (dialogid == DIALOG_CHAR_GENDER)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
+                "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
+            return 1;
+        }
+        if (dialogid == DIALOG_CHAR_NAME || dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
         return 1;
     }
     if (dialogid == DIALOG_CHAR_NAME)
@@ -605,6 +620,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         gCharacterGender[playerid] = listitem;
         new name[MAX_PLAYER_NAME + 1], query[256], skin = (listitem == 0) ? 60 : 41;
+        gCharacterSkin[playerid] = skin;
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "INSERT OR REPLACE INTO rp_characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
             name, gCharacterName[playerid], gCharacterAge[playerid], gCharacterGender[playerid], skin);
