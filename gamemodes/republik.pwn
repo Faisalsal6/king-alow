@@ -3649,10 +3649,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
-        if (!IsPlayerInAnyVehicle(playerid) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan yang ingin diperbaiki."), 1;
+        if (IsPlayerInAnyVehicle(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan untuk melakukan perbaikan."), 1;
 
-        new repairedVehicle = GetPlayerVehicleID(playerid);
+        new repairedVehicle = INVALID_VEHICLE_ID;
+        new Float:nearestDistance = 5.0;
+        for (new vehicleid = 1; vehicleid < MAX_VEHICLES; vehicleid++)
+        {
+            if (!IsValidVehicle(vehicleid)) continue;
+            if (GetVehicleVirtualWorld(vehicleid) != GetPlayerVirtualWorld(playerid)) continue;
+
+            new Float:vehicleX, Float:vehicleY, Float:vehicleZ;
+            GetVehiclePos(vehicleid, vehicleX, vehicleY, vehicleZ);
+            new Float:distance = GetPlayerDistanceFromPoint(playerid, vehicleX, vehicleY, vehicleZ);
+            if (distance <= nearestDistance)
+            {
+                repairedVehicle = vehicleid;
+                nearestDistance = distance;
+            }
+        }
+        if (repairedVehicle == INVALID_VEHICLE_ID)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada kendaraan dalam jarak 5 meter untuk diperbaiki."), 1;
+
+        for (new target; target < MAX_PLAYERS; target++)
+        {
+            if (IsPlayerConnected(target) && IsPlayerInVehicle(target, repairedVehicle))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan harus kosong sebelum diperbaiki."), 1;
+        }
+
         RepairVehicle(repairedVehicle);
 
         new repairedOwner = INVALID_PLAYER_ID;
@@ -3669,7 +3693,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         if (repairedOwner != INVALID_PLAYER_ID)
         {
-            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan pribadi dan menyimpan kondisi mesin.");
+            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan pribadi di dekat kendaraan dan menyimpan kondisi mesin.");
             RP_SendClientMessage(repairedOwner, COLOR_GREEN, "Kendaraan pribadimu telah diperbaiki oleh mekanik.");
             RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Kondisi tersimpan.");
         }
