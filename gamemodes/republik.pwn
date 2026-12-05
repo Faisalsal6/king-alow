@@ -66,6 +66,7 @@ new gCriticalNeedsClock[MAX_PLAYERS];
 new gNeedsTimer;
 new gAutoSaveTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
+new gAccountDialogTimer[MAX_PLAYERS], gAccountDialogRetries[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
 new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
@@ -1436,8 +1437,11 @@ stock ShowCharacterSetup(playerid)
 stock ShowAccountDialog(playerid)
 {
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
+    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
+    gAccountDialogTimer[playerid] = 0;
     if (gDatabase == DB:0)
     {
+        printf("[RP-LOGIN-DEBUG] Dialog ditunda: database belum siap, playerid=%d", playerid);
         RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
         return 0;
     }
@@ -1447,10 +1451,12 @@ stock ShowAccountDialog(playerid)
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0)
     {
+        printf("[RP-LOGIN-DEBUG] Query akun gagal, playerid=%d nickname=%s", playerid, name);
         RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca akun. Coba masuk kembali beberapa saat lagi.");
         return 0;
     }
     new dialogResult;
+    printf("[RP-LOGIN-DEBUG] Database siap playerid=%d account_exists=%d", playerid, db_num_rows(result) > 0);
     if (db_num_rows(result))
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "SELAMAT DATANG KEMBALI!\n\nAkun kamu sudah terdaftar.\nMasukkan password untuk melanjutkan ke kota.", "MASUK", "KELUAR");
     else
@@ -1459,12 +1465,13 @@ stock ShowAccountDialog(playerid)
     if (dialogResult)
     {
         gAccountDialogShown[playerid] = true;
+        gAccountDialogRetries[playerid] = 0;
         ShowLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
     }
     else
     {
-        print("[REPUBLIK ROLEPLAY] ShowPlayerDialog gagal ditampilkan.");
+        printf("[RP-LOGIN-DEBUG] ShowPlayerDialog mengembalikan 0, playerid=%d", playerid);
         RP_SendClientMessage(playerid, COLOR_RED, "Dialog akun gagal ditampilkan. Hubungi admin.");
     }
     return dialogResult;
@@ -1473,9 +1480,19 @@ stock ShowAccountDialog(playerid)
 forward DelayedAccountDialog(playerid);
 public DelayedAccountDialog(playerid)
 {
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gAccountDialogTimer[playerid] = 0;
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
-    print("[REPUBLIK ROLEPLAY] Menampilkan dialog akun pemain.");
-    return ShowAccountDialog(playerid);
+    printf("[RP-LOGIN-DEBUG] Timer dialog aktif playerid=%d connected=%d logged=%d class/retry=%d database=%d",
+        playerid, IsPlayerConnected(playerid), gLoggedIn[playerid], gAccountDialogRetries[playerid], _:gDatabase);
+    if (ShowAccountDialog(playerid)) return 1;
+    if (IsPlayerConnected(playerid) && !gLoggedIn[playerid] && !gAccountDialogShown[playerid] && gAccountDialogRetries[playerid] < 3)
+    {
+        gAccountDialogRetries[playerid]++;
+        printf("[RP-LOGIN-DEBUG] Menjadwalkan ulang dialog playerid=%d percobaan=%d", playerid, gAccountDialogRetries[playerid]);
+        gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 3000, false, "i", playerid);
+    }
+    return 0;
 }
 
 stock SpawnCitizen(playerid)
@@ -2054,6 +2071,8 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
+    gAccountDialogTimer[playerid] = 0;
+    gAccountDialogRetries[playerid] = 0;
     gLoginAttempts[playerid] = 0;
     gEmergencyCallTime[playerid] = 0;
     gEmergencyTicket[playerid] = 0;
@@ -2108,8 +2127,11 @@ public OnPlayerConnect(playerid)
     AuditLog(-1, playerid, "PLAYER_CONNECT", "Pemain terhubung ke server.");
     RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
-    // Dialog dijadwalkan setelah callback pemilihan kelas agar klien Android
-    // selesai memuat antarmuka koneksi sebelum menerima dialog akun.
+    // Timer cadangan: beberapa klien Android tidak selalu memicu callback kelas
+    // dengan timing yang sama seperti klien PC.
+    gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 5000, false, "i", playerid);
+    printf("[RP-LOGIN-DEBUG] Connect playerid=%d nickname=%s database=%d fallback_timer=%d",
+        playerid, name, _:gDatabase, gAccountDialogTimer[playerid]);
     return 1;
 }
 
@@ -2364,6 +2386,8 @@ public AutoSavePlayers()
 public OnPlayerDisconnect(playerid, reason)
 {
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
+    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
+    gAccountDialogTimer[playerid] = 0;
     #pragma unused reason
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gJailTimer[playerid] = 0;
@@ -2443,10 +2467,14 @@ public OnPlayerDisconnect(playerid, reason)
 public OnPlayerRequestClass(playerid, classid)
 {
     #pragma unused classid
-    // Tampilkan dialog setelah klien selesai memasuki layar pemilihan kelas.
-    // Pola ini lebih stabil pada klien Android yang terlambat memuat UI dialog.
+    // Utamakan dialog setelah layar pemilihan kelas siap; timer fallback dari
+    // OnPlayerConnect tetap menjadi pengaman jika callback ini tidak terpanggil.
     if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
-        SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
+    {
+        if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
+        gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
+        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d dialog_timer=%d", playerid, classid, gAccountDialogTimer[playerid]);
+    }
     return 1;
 }
 
