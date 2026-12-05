@@ -943,6 +943,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
@@ -1825,9 +1827,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50) dan /minum ($25) untuk memulihkan kebutuhan.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
@@ -1890,6 +1892,37 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, playerid, "BANK_WITHDRAW", "Penarikan 100 dari rekening.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
     }
+    if (!strcmp(cmdtext, "/pay", true) || strfind(cmdtext, "/pay ", true) == 0)
+    {
+        if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id >= MAX_PLAYERS ||
+            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
+            id == playerid || amount < 1 || amount > 100000000)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /pay ID JUMLAH (pemain harus online)."), 1;
+        if (!gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (amount > gCash[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai kamu tidak cukup."), 1;
+        if (gCash[id] > 100000000 - amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo tunai penerima mencapai batas maksimum."), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
+        gCash[playerid] -= amount;
+        gCash[id] += amount;
+        SyncMoney(playerid);
+        SyncMoney(id);
+        SaveAccount(playerid);
+        SaveAccount(id);
+        format(msg, sizeof msg, "Kamu memberikan uang tunai $%d kepada ID %d.", amount, id);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        format(msg, sizeof msg, "Kamu menerima uang tunai $%d dari ID %d.", amount, playerid);
+        RP_SendClientMessage(id, COLOR_GREEN, msg);
+        format(msg, sizeof msg, "Transfer tunai $%d dari ID %d ke ID %d.", amount, playerid, id);
+        AuditLog(playerid, id, "PLAYER_CASH_TRANSFER", msg);
+        return 1;
+    }
+
     if (!strcmp(cmdtext, "/kerja", true))
     {
         ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | Pilih Pekerjaan",
@@ -1918,8 +1951,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (model != -1)
     {
         if (gFaction[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki fraksi."), 1;
-        gFaction[playerid] = model; SaveAccount(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendaftaran fraksi berhasil (server pengembangan)."); return 1;
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query,
+            "INSERT OR REPLACE INTO rp_faction_apps (name,faction,status,submitted_at) VALUES ('%s',%d,0,datetime('now','localtime'))",
+            name, model);
+        new DBResult:application = db_query(gDatabase, query);
+        db_free_result(application);
+        if (model == 1) format(msg, sizeof msg, "Permohonan bergabung ke fraksi Polisi telah dikirim.");
+        else if (model == 2) format(msg, sizeof msg, "Permohonan bergabung ke fraksi EMS telah dikirim.");
+        else format(msg, sizeof msg, "Permohonan bergabung ke fraksi Mekanik telah dikirim.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        for (new admin; admin < MAX_PLAYERS; admin++)
+            if (IsPlayerConnected(admin) && gLoggedIn[admin] && gAdminLevel[admin] >= 3)
+                RP_SendClientMessage(admin, COLOR_YELLOW, "Ada permohonan fraksi baru. Ketik /factionapps untuk meninjau.");
+        AuditLog(playerid, playerid, "FACTION_APPLICATION_SUBMITTED", msg);
+        return 1;
     }
     if (!strcmp(cmdtext, "/duty", true))
     {
@@ -1943,6 +1989,80 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
+    if (!strcmp(cmdtext, "/factionapps", true))
+    {
+        if (gAdminLevel[playerid] < 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
+        new appList[1200], appLine[96], applicant[MAX_PLAYER_NAME + 1], appFaction, count;
+        appList[0] = '\0';
+        new DBResult:appRows = db_query(gDatabase, "SELECT name,faction FROM rp_faction_apps WHERE status=0 ORDER BY submitted_at LIMIT 20");
+        while (db_num_rows(appRows) && count < 20)
+        {
+            db_get_field_assoc(appRows, "name", applicant, sizeof applicant);
+            appFaction = db_get_field_assoc_int(appRows, "faction");
+            if (appFaction == 1) format(appLine, sizeof appLine, "%s | Polisi\n", applicant);
+            else if (appFaction == 2) format(appLine, sizeof appLine, "%s | EMS\n", applicant);
+            else format(appLine, sizeof appLine, "%s | Mekanik\n", applicant);
+            if (strlen(appList) + strlen(appLine) < sizeof appList - 1) strcat(appList, appLine);
+            count++;
+            if (!db_next_row(appRows)) break;
+        }
+        db_free_result(appRows);
+        if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
+        else strcat(appList, "\nPemain harus online untuk disetujui. Gunakan /approvefaction ID atau /rejectfaction ID.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, appList);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/approvefaction", true))
+    {
+        if (gAdminLevel[playerid] < 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || id < 0 || id >= MAX_PLAYERS ||
+            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /approvefaction ID"), 1;
+        if (gFaction[id] != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah menjadi anggota fraksi."), 1;
+        SafeName(id, targetName, sizeof targetName);
+        format(query, sizeof query, "SELECT faction FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", targetName);
+        new DBResult:appCheck = db_query(gDatabase, query), requestedFaction = 0;
+        if (db_num_rows(appCheck)) requestedFaction = db_get_field_assoc_int(appCheck, "faction");
+        db_free_result(appCheck);
+        if (requestedFaction < 1 || requestedFaction > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada permohonan fraksi aktif untuk pemain tersebut."), 1;
+        format(query, sizeof query, "UPDATE rp_faction_apps SET status=1 WHERE name='%s' AND status=0", targetName);
+        new DBResult:appUpdate = db_query(gDatabase, query);
+        db_free_result(appUpdate);
+        gFaction[id] = requestedFaction;
+        gOnDuty[id] = false;
+        SaveAccount(id);
+        new factionName[16];
+        if (requestedFaction == 1) format(factionName, sizeof factionName, "Polisi");
+        else if (requestedFaction == 2) format(factionName, sizeof factionName, "EMS");
+        else format(factionName, sizeof factionName, "Mekanik");
+        format(msg, sizeof msg, "Permohonan %s ID %d disetujui.", factionName, id);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        RP_SendClientMessage(id, COLOR_GREEN, "Permohonan fraksimu disetujui. Gunakan /faction untuk melihat status.");
+        AuditLog(playerid, id, "FACTION_APPLICATION_APPROVED", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/rejectfaction", true))
+    {
+        if (gAdminLevel[playerid] < 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || id < 0 || id >= MAX_PLAYERS ||
+            !IsPlayerConnected(id) || !gLoggedIn[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /rejectfaction ID"), 1;
+        SafeName(id, targetName, sizeof targetName);
+        format(query, sizeof query, "UPDATE rp_faction_apps SET status=2 WHERE name='%s' AND status=0", targetName);
+        new DBResult:appReject = db_query(gDatabase, query);
+        db_free_result(appReject);
+        format(msg, sizeof msg, "Permohonan fraksi pemain ID %d ditolak atau tidak ditemukan.", id);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
+        RP_SendClientMessage(id, COLOR_RED, "Permohonan fraksimu ditolak atau tidak aktif.");
+        AuditLog(playerid, id, "FACTION_APPLICATION_REJECTED", msg);
+        return 1;
+    }
+
     if (!strcmp(cmdtext, "/houseinfo", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "Rumah #1 $25.000 (LS), #2 $40.000 (LS), #3 $65.000 (LS). Gunakan /buyhouse ID."); return 1;
