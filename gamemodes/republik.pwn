@@ -320,6 +320,16 @@ stock LoadEmergencyCall(playerid)
     return 1;
 }
 
+
+stock CountUnassignedEmergencyCalls()
+{
+    new count;
+    for (new caller = 0; caller < MAX_PLAYERS; caller++)
+        if (IsPlayerConnected(caller) && gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == INVALID_PLAYER_ID)
+            count++;
+    return count;
+}
+
 forward HidePlayerToast(playerid);
 public HidePlayerToast(playerid)
 {
@@ -2905,6 +2915,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Statistik dispatch: /dispatchstats.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3363,6 +3374,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(dispatchText, sizeof dispatchText, "Kamu menerima laporan dari %s. Lokasi: %.1f, %.1f, %.1f", callerName, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
         RP_SendClientMessage(playerid, COLOR_GREEN, dispatchText);
         AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil panggilan darurat.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/dispatchstats", true))
+    {
+        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Statistik dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
+        new activeCount, closedCount, totalCount, dutyPolice, dutyEMS, statsLine[160];
+        new DBResult:stats = db_query(gDatabase, "SELECT COUNT(*) AS total,SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN status=0 THEN 1 ELSE 0 END) AS closed FROM rp_emergency_calls");
+        if (db_num_rows(stats))
+        {
+            totalCount = db_get_field_assoc_int(stats, "total");
+            activeCount = db_get_field_assoc_int(stats, "active");
+            closedCount = db_get_field_assoc_int(stats, "closed");
+        }
+        db_free_result(stats);
+        for (new member = 0; member < MAX_PLAYERS; member++)
+        {
+            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member] || !gOnDuty[member]) continue;
+            if (gFaction[member] == 1) dutyPolice++;
+            else if (gFaction[member] == 2) dutyEMS++;
+        }
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== STATISTIK PUSAT DISPATCH ===");
+        format(statsLine, sizeof statsLine, "Total tiket: %d | Aktif: %d | Selesai: %d", totalCount, activeCount, closedCount);
+        RP_SendClientMessage(playerid, COLOR_WHITE, statsLine);
+        format(statsLine, sizeof statsLine, "Petugas duty: Polisi %d | EMS %d", dutyPolice, dutyEMS);
+        RP_SendClientMessage(playerid, COLOR_WHITE, statsLine);
+        format(statsLine, sizeof statsLine, "Laporan belum ditangani online: %d", CountUnassignedEmergencyCalls());
+        RP_SendClientMessage(playerid, COLOR_GREEN, statsLine);
         return 1;
     }
     if (!strcmp(cmdtext, "/dispatchhistory", true))
