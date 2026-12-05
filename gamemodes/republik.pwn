@@ -1403,6 +1403,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new DBResult:adminResult = db_query(gDatabase, query);
         db_free_result(adminResult);
         gAdminLevel[id] = amount;
+        format(msg, sizeof msg, "Level admin diatur menjadi %d melalui RCON.", amount);
+        AuditLog(playerid, id, "RCON_MAKEADMIN", msg);
         format(msg, sizeof msg, "Level admin %s sekarang: %d.", targetName, amount);
         SendClientMessage(playerid, COLOR_GREEN, msg);
         SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
@@ -1687,6 +1689,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
         SafeName(id, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+        {
+            AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Faisal288.");
+            return SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan level adminnya tidak dapat diubah."), 1;
+        }
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
         new DBResult:setAdminResult = db_query(gDatabase, query);
