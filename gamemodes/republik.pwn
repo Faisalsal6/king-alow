@@ -6344,6 +6344,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 if (warrantStatus) format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | %s", warrantID, warrantStatusText, warrantReason, warrantDate);
                 else format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | Eksekusi: %s", warrantID, warrantStatusText, warrantReason, warrantExecuted);
                 RP_SendClientMessage(playerid, COLOR_WHITE, warrantLine);
+                if (!warrantStatus)
+                {
+                    new recordQuery[256], recordLine[160], arrestOfficer[MAX_PLAYER_NAME + 1], releasedBy[MAX_PLAYER_NAME + 1], arrestDate[32], releaseDate[32], recordRows;
+                    format(recordQuery, sizeof recordQuery, "SELECT officer,minutes,status,arrested_at,released_by,released_at FROM rp_criminal_records WHERE suspect='%s' AND reason='Penahanan berdasarkan surat #%d' ORDER BY id DESC LIMIT 3", suspectName, warrantID);
+                    new DBResult:recordResult = db_query(gDatabase, recordQuery);
+                    if (recordResult != DBResult:0)
+                    {
+                        while (db_num_rows(recordResult) && recordRows < 3)
+                        {
+                            new jailMinutes = db_get_field_assoc_int(recordResult, "minutes");
+                            new recordStatus = db_get_field_assoc_int(recordResult, "status");
+                            db_get_field_assoc(recordResult, "officer", arrestOfficer, sizeof arrestOfficer);
+                            db_get_field_assoc(recordResult, "released_by", releasedBy, sizeof releasedBy);
+                            db_get_field_assoc(recordResult, "arrested_at", arrestDate, sizeof arrestDate);
+                            db_get_field_assoc(recordResult, "released_at", releaseDate, sizeof releaseDate);
+                            if (recordStatus) format(recordLine, sizeof recordLine, "RIWAYAT: %d menit | Petugas %s | %s | MASIH AKTIF", jailMinutes, arrestOfficer, arrestDate);
+                            else format(recordLine, sizeof recordLine, "RIWAYAT: %d menit | Petugas %s | %s | Bebas %s (%s)", jailMinutes, arrestOfficer, arrestDate, releasedBy, releaseDate);
+                            RP_SendClientMessage(playerid, COLOR_YELLOW, recordLine);
+                            recordRows++;
+                            if (!db_next_row(recordResult)) break;
+                        }
+                        db_free_result(recordResult);
+                    }
+                }
                 if (!db_next_row(caseRow)) break;
             }
             db_free_result(caseRow);
@@ -6444,7 +6468,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 8.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "Tahanan harus berada dalam jarak 8 meter dan interior/world yang sama."), 1;
-        CompleteJailSentence(id, playerid);
+        if (!CompleteJailSentence(id, playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembebasan gagal disimpan ke database. Tahanan tetap tercatat di penjara."), 1;
         return 1;
     }
     if (!strcmp(cmdtext, "/jailstatus", true))
