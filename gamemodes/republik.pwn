@@ -17,6 +17,7 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
+new PlayerText:gNativeHudCover[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
@@ -73,6 +74,19 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
+
+    // Tutup area HUD bawaan GTA yang menampilkan bar darah dan uang hijau.
+    // Posisi ini sengaja tidak menutupi ikon senjata di atasnya.
+    gNativeHudCover[playerid] = CreatePlayerTextDraw(playerid, 489.0, 49.0, " ");
+    PlayerTextDrawFont(playerid, gNativeHudCover[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gNativeHudCover[playerid], 0.0, 0.0);
+    PlayerTextDrawUseBox(playerid, gNativeHudCover[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gNativeHudCover[playerid], 0x080B10FF);
+    PlayerTextDrawTextSize(playerid, gNativeHudCover[playerid], 638.0, 88.0);
+    PlayerTextDrawAlignment(playerid, gNativeHudCover[playerid], 1);
+    PlayerTextDrawSetOutline(playerid, gNativeHudCover[playerid], 0);
+    PlayerTextDrawSetShadow(playerid, gNativeHudCover[playerid], 0);
+    PlayerTextDrawHide(playerid, gNativeHudCover[playerid]);
 
     // Baris CASH dan BANK dipisah agar label dan nominal mudah dibaca.
     gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH     $0");
@@ -144,13 +158,17 @@ stock UpdatePlayerHUD(playerid)
     new moneyText[2][40], rowText[4][32];
     new Float:health;
     GetPlayerHealth(playerid, health);
+    new healthPercent = floatround(health);
+    if (healthPercent < 0) healthPercent = 0;
+    if (healthPercent > 100) healthPercent = 100;
     format(moneyText[0], sizeof moneyText[], "CASH     $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "BANK     $%d", gBank[playerid]);
     format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
     format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
-    format(rowText[2], sizeof rowText[], "DARAH       %.0f%%", health);
+    format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawShow(playerid, gNativeHudCover[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++)
     {
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][moneyRow], moneyText[moneyRow]);
@@ -168,8 +186,9 @@ stock UpdatePlayerHUD(playerid)
 
 stock SyncMoney(playerid)
 {
+    // Uang gameplay disimpan di gCash dan ditampilkan lewat HUD custom.
+    // Jangan GivePlayerMoney: itu memunculkan angka hijau bawaan GTA.
     ResetPlayerMoney(playerid);
-    GivePlayerMoney(playerid, gCash[playerid]);
     return 1;
 }
 
@@ -408,6 +427,7 @@ public OnPlayerDisconnect(playerid, reason)
         SaveAssets(playerid);
     }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gNativeHudCover[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
@@ -431,7 +451,8 @@ public OnPlayerRequestClass(playerid, classid)
 public OnPlayerSpawn(playerid)
 {
     if (!gLoggedIn[playerid]) return 1;
-    // Pastikan bar darah dan armor tetap tersembunyi setelah pemain spawn.
+    // Pastikan uang bawaan GTA tetap nol; darah karakter dimulai normal.
+    SetPlayerHealth(playerid, 100.0);
     SyncMoney(playerid);
     UpdatePlayerHUD(playerid);
     SetPlayerScore(playerid, gLevel[playerid]);
