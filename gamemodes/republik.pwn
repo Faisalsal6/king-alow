@@ -2655,6 +2655,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
 
+    // /cc membersihkan chat standar dan panel notifikasi server milik pemain.
+    if (!strcmp(cmdtext, "/cc", true))
+    {
+        for (new line = 0; line < 100; line++)
+            SendClientMessage(playerid, COLOR_WHITE, " ");
+
+        if (gToastTimer[playerid])
+        {
+            KillTimer(gToastTimer[playerid]);
+            gToastTimer[playerid] = 0;
+        }
+        gToastBuffer[playerid][0] = '\0';
+        PlayerTextDrawHide(playerid, gToastHUD[playerid]);
+        SendClientMessage(playerid, COLOR_GREEN, "Chat dan riwayat notifikasi layar berhasil dibersihkan.");
+        return 1;
+    }
+
     if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
     if (!gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
