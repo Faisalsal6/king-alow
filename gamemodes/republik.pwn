@@ -79,7 +79,7 @@ stock CreatePlayerHUD(playerid)
     // Posisi ini sengaja tidak menutupi ikon senjata di atasnya.
     gNativeHudCover[playerid] = CreatePlayerTextDraw(playerid, 489.0, 49.0, " ");
     PlayerTextDrawFont(playerid, gNativeHudCover[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gNativeHudCover[playerid], 0.0, 0.0);
+    PlayerTextDrawLetterSize(playerid, gNativeHudCover[playerid], 0.15, 0.80);
     PlayerTextDrawUseBox(playerid, gNativeHudCover[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNativeHudCover[playerid], 0x080B10FF);
     PlayerTextDrawTextSize(playerid, gNativeHudCover[playerid], 638.0, 88.0);
