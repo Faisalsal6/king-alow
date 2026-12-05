@@ -2768,7 +2768,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionstatus /cancelfactionapp.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
@@ -3067,6 +3068,49 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (IsPlayerConnected(admin) && gLoggedIn[admin] && gAdminLevel[admin] >= 3)
                 RP_SendClientMessage(admin, COLOR_YELLOW, "Ada permohonan fraksi baru. Ketik /factionapps untuk meninjau.");
         AuditLog(playerid, playerid, "FACTION_APPLICATION_SUBMITTED", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/factionstatus", true))
+    {
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "SELECT faction,status,submitted_at FROM rp_faction_apps WHERE name='%s' LIMIT 1", name);
+        new DBResult:statusRow = db_query(gDatabase, query);
+        if (!db_num_rows(statusRow))
+        {
+            db_free_result(statusRow);
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum pernah mengajukan permohonan fraksi."), 1;
+        }
+        new requestedFaction = db_get_field_assoc_int(statusRow, "faction");
+        new applicationStatus = db_get_field_assoc_int(statusRow, "status");
+        new submittedAt[32], factionLabel[16];
+        db_get_field_assoc(statusRow, "submitted_at", submittedAt, sizeof submittedAt);
+        db_free_result(statusRow);
+        if (requestedFaction == 1) format(factionLabel, sizeof factionLabel, "Polisi");
+        else if (requestedFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
+        else format(factionLabel, sizeof factionLabel, "Mekanik");
+        if (applicationStatus == 0)
+            format(msg, sizeof msg, "Pengajuan %s: MENUNGGU | Dikirim: %s", factionLabel, submittedAt);
+        else if (applicationStatus == 1)
+            format(msg, sizeof msg, "Pengajuan %s: DISETUJUI | Dikirim: %s", factionLabel, submittedAt);
+        else
+            format(msg, sizeof msg, "Pengajuan %s: DITOLAK | Dikirim: %s", factionLabel, submittedAt);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/cancelfactionapp", true))
+    {
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "DELETE FROM rp_faction_apps WHERE name='%s' AND status=0", name);
+        new DBResult:cancelResult = db_query(gDatabase, query);
+        db_free_result(cancelResult);
+        format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
+        new DBResult:stillPending = db_query(gDatabase, query);
+        new pendingExists = db_num_rows(stillPending);
+        db_free_result(stillPending);
+        if (pendingExists)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Permohonan belum berhasil dibatalkan. Coba lagi."), 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Jika ada permohonan yang menunggu, permohonan tersebut telah dibatalkan.");
+        AuditLog(playerid, playerid, "FACTION_APPLICATION_CANCELLED", "Pemain membatalkan permohonan fraksi yang menunggu.");
         return 1;
     }
     if (!strcmp(cmdtext, "/duty", true))
