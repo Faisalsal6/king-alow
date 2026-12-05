@@ -2181,9 +2181,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             GetHouseOwner(houseid, targetName, sizeof targetName);
             if (!strlen(targetName)) format(targetName, sizeof targetName, "TERSEDIA");
             new price = houseid == 1 ? 25000 : (houseid == 2 ? 40000 : 65000);
-            if (houseid == 1) format(line, sizeof line, "Rumah #1 Jefferson | $%d | Pemilik: %s", price, targetName);
-            else if (houseid == 2) format(line, sizeof line, "Rumah #2 Grove Street | $%d | Pemilik: %s", price, targetName);
-            else format(line, sizeof line, "Rumah #3 Idlewood | $%d | Pemilik: %s", price, targetName);
+            format(line, sizeof line, "Rumah #%d | $%d | Pemilik: %s", houseid, price, targetName);
             RP_SendClientMessage(playerid, COLOR_YELLOW, line);
             new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
             GetHouseExterior(houseid, doorX, doorY, doorZ, doorA);
