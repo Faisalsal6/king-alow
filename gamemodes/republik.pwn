@@ -3079,14 +3079,15 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             db_free_result(r);
             gLoggedIn[playerid] = true;
             if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
-                !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !LoadEmergencyCall(playerid))
+                !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid))
             {
                 gLoggedIn[playerid] = false;
                 RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
                 Kick(playerid);
                 return 1;
             }
-            LoadEmergencyCall(playerid); // Tidak wajib: tidak adanya laporan aktif bukan kegagalan login.
+            // Laporan darurat bersifat opsional: akun tanpa laporan aktif tetap boleh login.
+            LoadEmergencyCall(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
