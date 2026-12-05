@@ -105,6 +105,16 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 7. Jalankan server dan periksa log startup. Gamemode harus menampilkan pesan database berhasil dimuat tanpa error SQLite.
 8. Uji akun baru, login ulang, transaksi ekonomi, inventory, pekerjaan, properti, kendaraan, dispatch, restart server, dan reconnect sebelum server dibuka untuk publik.
 
+## Build otomatis GitHub Actions
+
+Repository menyediakan workflow `.github/workflows/pawn-build.yml` dan konfigurasi `pawn.json`.
+
+- Build berjalan otomatis setiap ada push ke `main` atau pull request yang menargetkan `main`.
+- Workflow memasang `sampctl` versi 1.16.0, memakai include SA-MP `0.3.7-R2-2-1`, lalu menjalankan `sampctl ensure` dan `sampctl build`.
+- Buka tab **Actions** di GitHub dan pilih **Pawn build** untuk melihat hasil serta log compile.
+- Jika build berhasil, artifact bernama `republik-roleplay-amx` berisi `gamemodes/republik.amx` tersedia untuk diunduh selama 14 hari.
+- Build CI hanya membuktikan source dapat dikompilasi pada lingkungan tersebut. CI tidak menjalankan server SA-MP secara penuh dan tidak menggantikan pengujian lokal dengan paket server yang benar-benar akan dipakai.
+
 ## Database dan backup
 
 - Database utama: `scriptfiles/republic.db`.
