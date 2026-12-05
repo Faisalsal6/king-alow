@@ -576,7 +576,7 @@ stock GetHouseExterior(houseid, &Float:x, &Float:y, &Float:z, &Float:a)
 {
     switch (houseid)
     {
-        case 1: { x = 2495.3; y = -1692.5; z = 13.5; a = 180.0; }
+        case 1: { x = 2495.3; y = -1685.4; z = 13.5; a = 180.0; }
         case 2: { x = 2468.4; y = -1646.2; z = 13.5; a = 90.0; }
         case 3: { x = 2412.7; y = -1646.0; z = 13.5; a = 90.0; }
         default: return 0;
@@ -588,9 +588,9 @@ stock GetHouseInterior(houseid, &interior, &Float:x, &Float:y, &Float:z, &Float:
 {
     switch (houseid)
     {
-        case 1: { interior = 1; x = 223.0; y = 1287.0; z = 1082.1; a = 0.0; }
-        case 2: { interior = 2; x = 225.6; y = 1022.5; z = 1084.0; a = 0.0; }
-        case 3: { interior = 5; x = 2233.7; y = -1112.9; z = 1050.9; a = 0.0; }
+        case 1: { interior = 3; x = 2496.05; y = -1693.93; z = 1014.74; a = 0.0; }
+        case 2: { interior = 7; x = 225.63; y = 1022.48; z = 1084.07; a = 0.0; }
+        case 3: { interior = 5; x = 2233.69; y = -1112.81; z = 1050.88; a = 0.0; }
         default: return 0;
     }
     return 1;
