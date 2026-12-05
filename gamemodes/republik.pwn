@@ -49,7 +49,7 @@ new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
-new gToastBuffer[MAX_PLAYERS][512];
+new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
@@ -263,7 +263,7 @@ stock RP_SendClientMessage(playerid, color, const message[])
     PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
     PlayerTextDrawShow(playerid, gToastHUD[playerid]);
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 4500, false, "i", playerid);
+    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 15000, false, "i", playerid);
     return 1;
 }
 
