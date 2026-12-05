@@ -2513,6 +2513,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/useitem", true) || strfind(cmdtext, "/useitem ", true) == 0)
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        new Float:itemUserHealth;
+        GetPlayerHealth(playerid, itemUserHealth);
+        if (itemUserHealth <= 0.0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat menggunakan barang saat pingsan atau mati."), 1;
         if (ParseInts(cmdtext, model, amount) < 1 || model < 1 || model > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /useitem ID | 1=Roti, 2=Air, 3=P3K."), 1;
         if (gInventory[playerid][model] < 1)
@@ -2555,6 +2559,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
             id == playerid || model < 1 || model > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /giveitem ID_PEMAIN ITEMID (1=Roti, 2=Air, 3=P3K)."), 1;
+        new Float:senderHealth, Float:receiverHealth;
+        GetPlayerHealth(playerid, senderHealth);
+        GetPlayerHealth(id, receiverHealth);
+        if (senderHealth <= 0.0 || receiverHealth <= 0.0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kedua pemain harus dalam kondisi sadar untuk memindahkan barang."), 1;
         if (gInventory[playerid][model] < 1)
             return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
         if (InventoryTotal(id) >= 30)
