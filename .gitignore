@@ -1,0 +1,6 @@
+*.amx
+*.db
+*.db-journal
+*.log
+*.exe
+*.so
