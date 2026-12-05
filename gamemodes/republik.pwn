@@ -57,17 +57,17 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    // HUD kecil di sudut kanan atas; PlayerTextDraw hanya terlihat oleh pemiliknya.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 630.0, 42.0, "REPUBLIK ROLEPLAY");
+    // Panel uang minimalis di pojok kiri atas, transparan dan khusus per pemain.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 18.0, "CASH  $0\nBANK  $0");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.92);
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FAFF);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.20, 1.05);
+    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF4F7FAFF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820CC);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 630.0, 0.0);
-    PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 3);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820B0);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 145.0, 42.0);
+    PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     return 1;
 }
@@ -75,12 +75,8 @@ stock CreatePlayerHUD(playerid)
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new factionName[16], hudText[192];
-    if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "POLISI");
-    else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
-    else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "MEKANIK");
-    else format(factionName, sizeof factionName, "WARGA");
-    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\nLEVEL %d  |  %s\nCASH  $%d\nBANK  $%d", gLevel[playerid], factionName, gCash[playerid], gBank[playerid]);
+    new hudText[96];
+    format(hudText, sizeof hudText, "CASH  $%d\nBANK  $%d", gCash[playerid], gBank[playerid]);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     return 1;
@@ -302,6 +298,7 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gAccountDialogShown[playerid] = false;
     CreatePlayerHUD(playerid);
+    ShowPlayerHudComponent(playerid, HUD_MONEY, 0);
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
