@@ -537,12 +537,12 @@ stock IsNearOwnVehicleForTrunk(playerid)
 {
     if (gOwnedVehicleModel[playerid] <= 0) return 0;
     if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
+    // Bagasi hanya dapat diakses saat kendaraan benar-benar dipanggil ke dunia.
+    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return -2;
     if (gVehicleLocked[playerid]) return -1;
 
-    new Float:carX = gVehicleX[playerid], Float:carY = gVehicleY[playerid], Float:carZ = gVehicleZ[playerid];
-    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
-
+    new Float:carX, Float:carY, Float:carZ;
+    GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
     if (!IsPlayerInRangeOfPoint(playerid, 5.0, carX, carY, carZ)) return 0;
     return 1;
 }
@@ -2396,15 +2396,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         if (gOwnedVehicleModel[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan pribadi."), 1;
-        if (IsNearOwnVehicleForTrunk(playerid) == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Buka kunci kendaraan terlebih dahulu dengan /vlock."), 1;
-        if (!IsNearOwnVehicleForTrunk(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraan pribadimu."), 1;
+        new trunkAccess = IsNearOwnVehicleForTrunk(playerid);
+        if (trunkAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
+        if (trunkAccess == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Buka kunci kendaraan terlebih dahulu dengan /vlock."), 1;
+        if (trunkAccess == 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraan pribadimu."), 1;
         ShowVehicleTrunk(playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/putitem", true) || strfind(cmdtext, "/putitem ", true) == 0)
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (IsNearOwnVehicleForTrunk(playerid) != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci untuk membuka bagasi."), 1;
+        new putAccess = IsNearOwnVehicleForTrunk(playerid);
+        if (putAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
+        if (putAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
         if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /putitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
         if (gInventory[playerid][model] < amount)
@@ -2423,7 +2427,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/takeitem", true) || strfind(cmdtext, "/takeitem ", true) == 0)
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (IsNearOwnVehicleForTrunk(playerid) != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci untuk membuka bagasi."), 1;
+        new takeAccess = IsNearOwnVehicleForTrunk(playerid);
+        if (takeAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
+        if (takeAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
         if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /takeitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
         if (gVehicleTrunk[playerid][model] < amount)
