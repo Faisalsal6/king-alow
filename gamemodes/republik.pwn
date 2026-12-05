@@ -82,6 +82,7 @@ new gOwnerAssetTarget[MAX_PLAYERS];
 new gAuditReady;
 new gServerWorldTime = 12, gServerWeather = 10;
 new gInventory[MAX_PLAYERS][4];
+new gVehicleTrunk[MAX_PLAYERS][4];
 
 
 stock AuditLog(actorid, targetid, const action[], const details[])
@@ -491,6 +492,63 @@ stock ShowInventory(playerid)
         InventoryTotal(playerid), gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
         "REPUBLIK ROLEPLAY | INVENTORY", text, "TUTUP", "");
+    return 1;
+}
+
+stock VehicleTrunkTotal(playerid)
+{
+    return gVehicleTrunk[playerid][1] + gVehicleTrunk[playerid][2] + gVehicleTrunk[playerid][3];
+}
+
+stock SaveVehicleTrunkItem(playerid, itemid)
+{
+    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    if (gVehicleTrunk[playerid][itemid] <= 0)
+        format(query, sizeof query, "DELETE FROM rp_vehicle_trunk WHERE owner='%s' AND item_id=%d", name, itemid);
+    else
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_vehicle_trunk (owner,item_id,quantity) VALUES ('%s',%d,%d)",
+            name, itemid, gVehicleTrunk[playerid][itemid]);
+    new DBResult:result = db_query(gDatabase, query);
+    db_free_result(result);
+    return 1;
+}
+
+stock LoadVehicleTrunk(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    for (new itemid = 1; itemid <= 3; itemid++)
+    {
+        gVehicleTrunk[playerid][itemid] = 0;
+        format(query, sizeof query, "SELECT quantity FROM rp_vehicle_trunk WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
+        new DBResult:result = db_query(gDatabase, query);
+        if (db_num_rows(result)) gVehicleTrunk[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
+        db_free_result(result);
+        if (gVehicleTrunk[playerid][itemid] < 0) gVehicleTrunk[playerid][itemid] = 0;
+        if (gVehicleTrunk[playerid][itemid] > 50) gVehicleTrunk[playerid][itemid] = 50;
+    }
+    return 1;
+}
+
+stock IsNearOwnVehicleForTrunk(playerid)
+{
+    if (gOwnedVehicleModel[playerid] <= 0) return 0;
+    if (gVehicleLocked[playerid]) return -1;
+    if (!IsPlayerInRangeOfPoint(playerid, 5.0, gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid])) return 0;
+    return 1;
+}
+
+stock ShowVehicleTrunk(playerid)
+{
+    new text[256];
+    format(text, sizeof text,
+        "BAGASI KENDARAAN | KAPASITAS %d/50\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nSimpan: /putitem ID JUMLAH\nAmbil: /takeitem ID JUMLAH\nID: 1=Roti, 2=Air, 3=P3K",
+        VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
+    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
+        "REPUBLIK ROLEPLAY | BAGASI", text, "TUTUP", "");
     return 1;
 }
 
@@ -1312,6 +1370,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_inventory (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_vehicle_trunk (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)");
@@ -1394,7 +1454,11 @@ public OnPlayerConnect(playerid)
     gCharacterGender[playerid] = 0;
     gCharacterSkin[playerid] = 60;
     gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
-    for (new itemid = 1; itemid <= 3; itemid++) gInventory[playerid][itemid] = 0;
+    for (new itemid = 1; itemid <= 3; itemid++)
+    {
+        gInventory[playerid][itemid] = 0;
+        gVehicleTrunk[playerid][itemid] = 0;
+    }
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
@@ -2113,6 +2177,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         LoadAccount(playerid);
         LoadAdminLevel(playerid);
         LoadInventory(playerid);
+        LoadVehicleTrunk(playerid);
         SaveAssets(playerid);
         HideLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
@@ -2134,7 +2199,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid);
+            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
@@ -2290,6 +2355,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inventory, /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -2318,6 +2384,53 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         ShowInventory(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/trunk", true))
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (gOwnedVehicleModel[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan pribadi."), 1;
+        if (IsNearOwnVehicleForTrunk(playerid) == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Buka kunci kendaraan terlebih dahulu dengan /vlock."), 1;
+        if (!IsNearOwnVehicleForTrunk(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraan pribadimu."), 1;
+        ShowVehicleTrunk(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/putitem", true) || strfind(cmdtext, "/putitem ", true) == 0)
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (IsNearOwnVehicleForTrunk(playerid) != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci untuk membuka bagasi."), 1;
+        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /putitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
+        if (gInventory[playerid][model] < amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di inventory tidak mencukupi."), 1;
+        if (VehicleTrunkTotal(playerid) + amount > 50)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bagasi penuh. Kapasitas maksimal 50 barang."), 1;
+        gInventory[playerid][model] -= amount;
+        gVehicleTrunk[playerid][model] += amount;
+        SaveInventoryItem(playerid, model);
+        SaveVehicleTrunkItem(playerid, model);
+        format(msg, sizeof msg, "%d barang ID %d berhasil disimpan ke bagasi.", amount, model);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "VEHICLE_TRUNK_STORE", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/takeitem", true) || strfind(cmdtext, "/takeitem ", true) == 0)
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (IsNearOwnVehicleForTrunk(playerid) != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci untuk membuka bagasi."), 1;
+        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /takeitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
+        if (gVehicleTrunk[playerid][model] < amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di bagasi tidak mencukupi."), 1;
+        if (InventoryTotal(playerid) + amount > 30)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penuh. Kapasitas maksimal 30 barang."), 1;
+        gVehicleTrunk[playerid][model] -= amount;
+        gInventory[playerid][model] += amount;
+        SaveVehicleTrunkItem(playerid, model);
+        SaveInventoryItem(playerid, model);
+        format(msg, sizeof msg, "%d barang ID %d berhasil diambil dari bagasi.", amount, model);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "VEHICLE_TRUNK_TAKE", msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
