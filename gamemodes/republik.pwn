@@ -5940,6 +5940,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, -1, "SERVICE_CALL", serviceMsg);
         return 1;
     }
+    if (!strcmp(cmdtext, "/tow", true))
+    {
+        if (gFaction[playerid] != 3 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik ON DUTY yang dapat menderek."), 1;
+        if (!IsPlayerInAnyVehicle(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan derek terlebih dahulu."), 1;
+        new truck = GetPlayerVehicleID(playerid);
+        if (GetVehicleModel(truck) != 525 || GetPlayerVehicleSeat(playerid) != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi Towtruck."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || id < 1 || id >= MAX_VEHICLES || !IsValidVehicle(id) || id == truck)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /tow ID_KENDARAAN"), 1;
+        for (new occupant; occupant < MAX_PLAYERS; occupant++)
+        {
+            if (IsPlayerConnected(occupant) && IsPlayerInVehicle(occupant, id))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan harus kosong sebelum diderek."), 1;
+        }
+        new Float:tx, Float:ty, Float:tz;
+        GetVehiclePos(id, tx, ty, tz);
+        if (GetPlayerDistanceFromPoint(playerid, tx, ty, tz) > 10.0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan target harus berjarak maksimal 10 meter."), 1;
+        AttachTrailerToVehicle(id, truck);
+        AuditLog(playerid, -1, "MECHANIC_TOW", "Kendaraan berhasil dipasang pada Towtruck.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dikaitkan. Bawa ke lokasi tujuan."), 1;
+    }
     if (!strcmp(cmdtext, "/fgear", true))
     {
         if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
