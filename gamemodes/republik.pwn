@@ -4948,8 +4948,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan pribadimu untuk memarkirkannya."), 1;
         if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan hanya dapat diparkir di dunia luar."), 1;
+        new bool:oldEngineState = gVehicleEngineOn[playerid];
         SetOwnedVehicleEngine(playerid, false);
-        SaveVehicleData(playerid);
+        if (!SaveVehicleData(playerid))
+        {
+            SetOwnedVehicleEngine(playerid, oldEngineState);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Kendaraan tetap berada di tempat dan tidak diparkir."), 1;
+        }
         RemovePlayerFromVehicle(playerid);
         DestroyVehicle(gVehicle[playerid]);
         gVehicle[playerid] = INVALID_VEHICLE_ID;
@@ -5091,11 +5096,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id > 255 || amount < 0 || amount > 255)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /carcolor WARNA1 WARNA2 (0-255)."), 1;
+        new oldColor1 = gVehicleColor1[playerid];
+        new oldColor2 = gVehicleColor2[playerid];
         gVehicleColor1[playerid] = id;
         gVehicleColor2[playerid] = amount;
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
             ChangeVehicleColor(gVehicle[playerid], id, amount);
-        SaveVehicleData(playerid);
+        if (!SaveVehicleData(playerid))
+        {
+            gVehicleColor1[playerid] = oldColor1;
+            gVehicleColor2[playerid] = oldColor2;
+            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+                ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
+            SaveVehicleData(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan warna gagal disimpan. Warna lama dipulihkan; coba lagi."), 1;
+        }
         AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Warna kendaraan berhasil diubah dan disimpan.");
         return 1;
