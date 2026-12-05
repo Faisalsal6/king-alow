@@ -2667,9 +2667,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             // Kepemilikan sudah dicabut; kegagalan pembersihan kunci dilaporkan terpisah.
             format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
-            new bool:houseCleanupOk = ExecuteDatabaseStatement(query);
+            new houseCleanupOk = ExecuteDatabaseStatement(query);
             format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
-            if (!ExecuteDatabaseStatement(query)) houseCleanupOk = false;
+            if (!ExecuteDatabaseStatement(query)) houseCleanupOk = 0;
             RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
             if (!houseCleanupOk)
                 RP_SendClientMessage(target, COLOR_RED, "Pembersihan kunci rumah belum lengkap. Hubungi admin sebelum rumah dijual kembali.");
@@ -2679,7 +2679,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new businessId = gBusiness[target], businessOwner[MAX_PLAYER_NAME + 1];
             if (businessId < 1 || businessId > 2)
                 return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki bisnis yang valid."), ShowOwnerPanel(playerid), 1;
-            targetName[0] = '\0';
+            businessOwner[0] = '\0';
             format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
             new DBResult:businessCheck = db_query(gDatabase, query);
             if (businessCheck == DBResult:0)
