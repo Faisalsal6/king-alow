@@ -2437,23 +2437,28 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             auditList[0] = '\0';
             format(query, sizeof query, "SELECT event_time,actor,target,action,details FROM server_audit ORDER BY id DESC LIMIT 10");
             new DBResult:auditRows = db_query(gDatabase, query);
-            if (db_num_rows(auditRows))
+            if (auditRows == DBResult:0)
+                format(auditList, sizeof auditList, "Riwayat audit gagal dibaca. Periksa koneksi database.");
+            else
             {
-                for (new n; n < db_num_rows(auditRows); n++)
+                if (db_num_rows(auditRows))
                 {
-                    db_get_field_assoc(auditRows, "event_time", eventTime, sizeof eventTime);
-                    db_get_field_assoc(auditRows, "actor", actor, sizeof actor);
-                    db_get_field_assoc(auditRows, "target", target, sizeof target);
-                    db_get_field_assoc(auditRows, "action", action, sizeof action);
-                    db_get_field_assoc(auditRows, "details", details, sizeof details);
-                    format(row, sizeof row, "[%s]\nPelaku: %s | Target: %s\nAksi: %s\nDetail: %s\n\n",
-                        eventTime, actor, target, action, details);
-                    if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
-                    db_next_row(auditRows);
+                    for (new n; n < db_num_rows(auditRows); n++)
+                    {
+                        db_get_field_assoc(auditRows, "event_time", eventTime, sizeof eventTime);
+                        db_get_field_assoc(auditRows, "actor", actor, sizeof actor);
+                        db_get_field_assoc(auditRows, "target", target, sizeof target);
+                        db_get_field_assoc(auditRows, "action", action, sizeof action);
+                        db_get_field_assoc(auditRows, "details", details, sizeof details);
+                        format(row, sizeof row, "[%s]\nPelaku: %s | Target: %s\nAksi: %s\nDetail: %s\n\n",
+                            eventTime, actor, target, action, details);
+                        if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
+                        db_next_row(auditRows);
+                    }
                 }
+                else format(auditList, sizeof auditList, "Belum ada aktivitas tercatat.");
+                db_free_result(auditRows);
             }
-            else format(auditList, sizeof auditList, "Belum ada aktivitas tercatat.");
-            db_free_result(auditRows);
             ShowPlayerDialog(playerid, DIALOG_OWNER_AUDIT, DIALOG_STYLE_MSGBOX,
                 "OWNER PANEL | 10 AKTIVITAS TERAKHIR", auditList, "KEMBALI", "");
         }
@@ -2765,7 +2770,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else format(query, sizeof query,
             "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')",
             targetName, level);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
         new DBResult:ownerAdminResult = db_query(gDatabase, query);
+        if (ownerAdminResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), ShowOwnerPanel(playerid), 1;
         db_free_result(ownerAdminResult);
         gAdminLevel[id] = level;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
@@ -3636,7 +3645,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(query, sizeof query,
             "INSERT OR REPLACE INTO rp_faction_apps (name,faction,status,submitted_at) VALUES ('%s',%d,0,datetime('now','localtime'))",
             name, model);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengajuan fraksi tidak dikirim."), 1;
         new DBResult:application = db_query(gDatabase, query);
+        if (application == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan fraksi gagal disimpan. Coba lagi."), 1;
         db_free_result(application);
         if (model == 1) format(msg, sizeof msg, "Permohonan bergabung ke fraksi Polisi telah dikirim.");
         else if (model == 2) format(msg, sizeof msg, "Permohonan bergabung ke fraksi EMS telah dikirim.");
@@ -3653,6 +3666,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "SELECT faction,status,submitted_at FROM rp_faction_apps WHERE name='%s' LIMIT 1", name);
         new DBResult:statusRow = db_query(gDatabase, query);
+        if (statusRow == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca status pengajuan fraksi."), 1;
         if (!db_num_rows(statusRow))
         {
             db_free_result(statusRow);
@@ -3680,12 +3695,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
         new DBResult:pendingRow = db_query(gDatabase, query);
+        if (pendingRow == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan yang menunggu."), 1;
         new hasPending = db_num_rows(pendingRow);
         db_free_result(pendingRow);
         if (!hasPending)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada permohonan fraksi yang sedang menunggu untuk dibatalkan."), 1;
         format(query, sizeof query, "DELETE FROM rp_faction_apps WHERE name='%s' AND status=0", name);
         new DBResult:cancelResult = db_query(gDatabase, query);
+        if (cancelResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan gagal dibatalkan karena database tidak dapat menyimpan perubahan."), 1;
         db_free_result(cancelResult);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Permohonan fraksi berhasil dibatalkan.");
         AuditLog(playerid, playerid, "FACTION_APPLICATION_CANCELLED", "Pemain membatalkan permohonan fraksi yang menunggu.");
@@ -3776,6 +3795,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "SELECT caller,responder,call_type,description,x,y,z,status,created_at,closed_at FROM rp_emergency_calls WHERE ticket=%d LIMIT 1",
             ticket);
         new DBResult:info = db_query(gDatabase, callInfoQuery);
+        if (info == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca detail tiket darurat."), 1;
         if (!db_num_rows(info))
         {
             db_free_result(info);
@@ -4321,6 +4342,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new appList[1200], appLine[112], applicant[MAX_PLAYER_NAME + 1], onlineName[MAX_PLAYER_NAME + 1], appFaction, count;
         appList[0] = '\0';
         new DBResult:appRows = db_query(gDatabase, "SELECT name,faction FROM rp_faction_apps WHERE status=0 ORDER BY submitted_at LIMIT 20");
+        if (appRows == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca daftar pengajuan fraksi."), 1;
         while (db_num_rows(appRows) && count < 20)
         {
             db_get_field_assoc(appRows, "name", applicant, sizeof applicant);
@@ -4366,16 +4389,29 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(id, targetName, sizeof targetName);
         format(query, sizeof query, "SELECT faction FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", targetName);
         new DBResult:appCheck = db_query(gDatabase, query), requestedFaction = 0;
+        if (appCheck == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan fraksi."), 1;
         if (db_num_rows(appCheck)) requestedFaction = db_get_field_assoc_int(appCheck, "faction");
         db_free_result(appCheck);
         if (requestedFaction < 1 || requestedFaction > 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada permohonan fraksi aktif untuk pemain tersebut."), 1;
         format(query, sizeof query, "UPDATE rp_faction_apps SET status=1 WHERE name='%s' AND status=0", targetName);
         new DBResult:appUpdate = db_query(gDatabase, query);
+        if (appUpdate == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan tidak dapat disetujui karena database gagal diperbarui."), 1;
         db_free_result(appUpdate);
+        new oldFaction = gFaction[id];
         gFaction[id] = requestedFaction;
         gOnDuty[id] = false;
-        SaveAccount(id);
+        if (!SaveAccount(id))
+        {
+            gFaction[id] = oldFaction;
+            SaveAccount(id);
+            format(query, sizeof query, "UPDATE rp_faction_apps SET status=0 WHERE name='%s' AND status=1", targetName);
+            new DBResult:rollbackApp = db_query(gDatabase, query);
+            if (rollbackApp != DBResult:0) db_free_result(rollbackApp);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Persetujuan gagal disimpan ke akun. Pengajuan dikembalikan ke status menunggu."), 1;
+        }
         new factionName[16];
         if (requestedFaction == 1) format(factionName, sizeof factionName, "Polisi");
         else if (requestedFaction == 2) format(factionName, sizeof factionName, "EMS");
@@ -4396,6 +4432,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(id, targetName, sizeof targetName);
         format(query, sizeof query, "UPDATE rp_faction_apps SET status=2 WHERE name='%s' AND status=0", targetName);
         new DBResult:appReject = db_query(gDatabase, query);
+        if (appReject == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penolakan pengajuan gagal disimpan."), 1;
         db_free_result(appReject);
         format(msg, sizeof msg, "Permohonan fraksi pemain ID %d ditolak atau tidak ditemukan.", id);
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
@@ -5229,6 +5267,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new DBResult:history = db_query(gDatabase, serviceQuery);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
         format(historyText, sizeof historyText, "MEKANIK\tBIAYA\tKONDISI\tTANGGAL\n");
+        if (history == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal dibaca dari database."), 1;
         if (db_num_rows(history) == 0)
             strcat(historyText, "Belum ada riwayat servis kendaraan.\t-\t-\t-");
         else
@@ -5402,7 +5442,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
         new DBResult:setAdminResult = db_query(gDatabase, query);
+        if (setAdminResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
         db_free_result(setAdminResult);
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
