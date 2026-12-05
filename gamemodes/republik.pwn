@@ -2863,7 +2863,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, amount, model) >= 1) litres = amount;
         if (litres < 1 || litres > 100)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /refuel 1-100 (liter). Harga $10 per liter."), 1;
-        new available = floatround(100.0 - gVehicleFuel[playerid]);
+        new available = floatround(100.0 - gVehicleFuel[playerid], floatround_floor);
         if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tangki sudah penuh."), 1;
         if (litres > available) litres = available;
         new cost = litres * 10;
@@ -2871,6 +2871,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
         gCash[playerid] -= cost;
         gVehicleFuel[playerid] += float(litres);
+        if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
         SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
         format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
