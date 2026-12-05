@@ -3850,7 +3850,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
         if (InventoryTotal(id) >= 30)
             return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penerima penuh."), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
             GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
@@ -3964,7 +3964,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai kamu tidak cukup."), 1;
         if (gCash[id] > 100000000 - amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo tunai penerima mencapai batas maksimum."), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
@@ -5898,7 +5898,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
         if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_RED, "Borgol target terlebih dahulu dengan /cuff ID."), 1;
         if (gJailMinutes[id] > 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter dan interior/world yang sama."), 1;
@@ -5940,7 +5940,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat membebaskan tahanan."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || gJailMinutes[id] <= 0)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 8.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "Tahanan harus berada dalam jarak 8 meter dan interior/world yang sama."), 1;
@@ -6010,7 +6010,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
@@ -6038,7 +6038,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid || amount < 1 || amount > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /seize ID ITEM (1=Roti, 2=Air, 3=P3K)"), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
@@ -6057,7 +6057,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS ON DUTY."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /medic ID"), 1;
-        new Float:px, Float:py;
+        new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berjarak maksimal 5 meter."), 1;
