@@ -62,6 +62,7 @@ new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYER
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
+new gJobStage[MAX_PLAYERS], gJobVehicle[MAX_PLAYERS];
 new gOwnerTarget[MAX_PLAYERS];
 new gOwnerAssetTarget[MAX_PLAYERS];
 new gAuditReady;
@@ -842,6 +843,87 @@ public NeedsTick()
     return 1;
 }
 
+stock SetJobCheckpoint(playerid)
+{
+    new Float:x, Float:y, Float:z;
+    if (gJobStage[playerid] < 1 || gJobStage[playerid] > 4) return 0;
+
+    if (gJob[playerid] == 1)
+    {
+        if (gJobStage[playerid] == 1) { x = 1437.0; y = -1710.0; z = 13.5; }
+        else if (gJobStage[playerid] == 2) { x = 1170.0; y = -1323.0; z = 14.1; }
+        else if (gJobStage[playerid] == 3) { x = 1834.0; y = -1682.0; z = 13.3; }
+        else { x = 2100.0; y = -1800.0; z = 13.5; }
+    }
+    else if (gJob[playerid] == 2)
+    {
+        if (gJobStage[playerid] == 1) { x = 1481.0; y = -1740.0; z = 13.5; }
+        else if (gJobStage[playerid] == 2) { x = 1172.0; y = -1323.0; z = 14.1; }
+        else if (gJobStage[playerid] == 3) { x = 1830.0; y = -1682.0; z = 13.3; }
+        else { x = 2100.0; y = -1800.0; z = 13.5; }
+    }
+    else if (gJob[playerid] == 3)
+    {
+        if (gJobStage[playerid] == 1) { x = 1685.0; y = -2240.0; z = 13.5; }
+        else if (gJobStage[playerid] == 2) { x = 1552.0; y = -1675.0; z = 16.2; }
+        else if (gJobStage[playerid] == 3) { x = 1177.0; y = -1323.0; z = 14.1; }
+        else { x = 1481.0; y = -1740.0; z = 13.5; }
+    }
+    else return 0;
+
+    SetPlayerCheckpoint(playerid, x, y, z, 5.0);
+    return 1;
+}
+
+stock StartJobRoute(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
+    if (gJob[playerid] < 1 || gJob[playerid] > 3)
+        return RP_SendClientMessage(playerid, COLOR_RED, "Pilih pekerjaan melalui /kerja terlebih dahulu."), 0;
+    if (gJobStage[playerid] > 0)
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja masih aktif. Selesaikan checkpoint atau gunakan /batalkerja."), 0;
+
+    if (gJob[playerid] == 2)
+    {
+        new Float:x, Float:y, Float:z, Float:a;
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+        gJobVehicle[playerid] = CreateVehicle(431, x + 4.0, y, z, a, 1, 1, 600);
+        if (gJobVehicle[playerid] == INVALID_VEHICLE_ID)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bus kerja gagal dibuat. Coba lagi."), 0;
+        PutPlayerInVehicle(playerid, gJobVehicle[playerid], 0);
+    }
+
+    gJobStage[playerid] = 1;
+    SetJobCheckpoint(playerid);
+    if (gJob[playerid] == 1)
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift KURIR dimulai. Antar 4 paket melalui checkpoint yang ditandai.");
+    else if (gJob[playerid] == 2)
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift SUPIR BUS dimulai. Tetap gunakan bus dinas dan kunjungi 4 halte.");
+    else
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift PEKERJA UMUM dimulai. Selesaikan 4 titik pekerjaan.");
+    AuditLog(playerid, -1, "JOB_ROUTE_START", "Pemain memulai rute pekerjaan.");
+    return 1;
+}
+
+stock CancelJobRoute(playerid)
+{
+    if (gJobStage[playerid] == 0)
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada rute kerja yang sedang aktif."), 0;
+    DisablePlayerCheckpoint(playerid);
+    gJobStage[playerid] = 0;
+    if (gJobVehicle[playerid])
+    {
+        if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(gJobVehicle[playerid]);
+        gJobVehicle[playerid] = 0;
+    }
+    AuditLog(playerid, -1, "JOB_ROUTE_CANCEL", "Pemain membatalkan rute pekerjaan.");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja dibatalkan. Tidak ada bonus penyelesaian.");
+    return 1;
+}
+
 stock FindHouse()
 {
     return 1;
@@ -914,6 +996,8 @@ public OnPlayerConnect(playerid)
     gCriticalNeedsClock[playerid] = 0;
     gToastTimer[playerid] = 0;
     gToastBuffer[playerid][0] = '\0';
+    gJobStage[playerid] = 0;
+    gJobVehicle[playerid] = 0;
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
     CreateLoginBrand(playerid);
@@ -962,6 +1046,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
+    if (gJobVehicle[playerid]) DestroyVehicle(gJobVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
     return 1;
@@ -1504,11 +1589,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_JOB)
     {
         if (!response) return 1;
+        if (listitem < 0 || listitem > 2) return 1;
+        if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
         gJob[playerid] = listitem + 1;
         SaveAccount(playerid);
-        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir aktif. Gaji $350 setiap 5 menit.");
-        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus aktif. Gaji $400 setiap 5 menit.");
-        else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum aktif. Gaji $250 setiap 5 menit.");
+        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir dipilih. Upah dibayar per checkpoint.");
+        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus dipilih. Bus dinas disediakan saat shift dimulai.");
+        else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum dipilih. Upah dibayar per checkpoint.");
+        StartJobRoute(playerid);
         return 1;
     }
     if (dialogid == DIALOG_REGISTER)
@@ -1630,6 +1718,60 @@ public OnPlayerUpdate(playerid)
     return 1;
 }
 
+public OnPlayerEnterCheckpoint(playerid)
+{
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid] || gJobStage[playerid] < 1)
+        return 1;
+
+    if (gJob[playerid] == 2 && (!gJobVehicle[playerid] || !IsPlayerInVehicle(playerid, gJobVehicle[playerid])))
+    {
+        SetJobCheckpoint(playerid);
+        RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di dalam bus dinas untuk melewati halte.");
+        return 1;
+    }
+
+    new reward, bonus, msg[144], stop = gJobStage[playerid];
+    if (gJob[playerid] == 1) reward = 150;
+    else if (gJob[playerid] == 2) reward = 200;
+    else reward = 125;
+
+    gCash[playerid] += reward;
+    SyncMoney(playerid);
+    format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah sementara +$%d.", stop, reward);
+    RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+    AuditLog(playerid, playerid, "JOB_ROUTE_CHECKPOINT", msg);
+    gJobStage[playerid]++;
+
+    if (gJobStage[playerid] <= 4)
+    {
+        SetJobCheckpoint(playerid);
+        format(msg, sizeof msg, "Tujuan berikutnya: checkpoint %d/4.", gJobStage[playerid]);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
+    }
+    else
+    {
+        if (gJob[playerid] == 1) bonus = 150;
+        else if (gJob[playerid] == 2) bonus = 200;
+        else bonus = 100;
+        gCash[playerid] += bonus;
+        DisablePlayerCheckpoint(playerid);
+        gJobStage[playerid] = 0;
+        if (gJobVehicle[playerid])
+        {
+            if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+            DestroyVehicle(gJobVehicle[playerid]);
+            gJobVehicle[playerid] = 0;
+        }
+        SaveAccount(playerid);
+        SyncMoney(playerid);
+        format(msg, sizeof msg, "Rute kerja selesai! Bonus penyelesaian +$%d. Total upah shift sudah masuk.", bonus);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "JOB_ROUTE_COMPLETE", msg);
+    }
+    SaveAccount(playerid);
+    return 1;
+}
+
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     new id, amount, model, targetName[MAX_PLAYER_NAME + 1], name[MAX_PLAYER_NAME + 1], query[256], msg[160];
@@ -1682,9 +1824,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /bank /deposit /withdraw");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50) dan /minum ($25) untuk memulihkan kebutuhan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
@@ -1756,16 +1898,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/ambilgaji", true))
     {
-        if (!gJob[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Ambil pekerjaan dengan /kerja."), 1;
-        if (GetTickCount() - gLastPayday[playerid] < 300000 && gLastPayday[playerid] != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gaji hanya dapat diambil setiap 5 menit."), 1;
-        gLastPayday[playerid] = GetTickCount();
-        if (gJob[playerid] == 1) amount = 350;
-        else if (gJob[playerid] == 2) amount = 400;
-        else amount = 250;
-        gCash[playerid] += amount; SyncMoney(playerid); SaveAccount(playerid);
-        format(msg, sizeof msg, "Gaji pekerjaan diterima: $%d.", amount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        if (gJobStage[playerid] > 0)
+        {
+            format(msg, sizeof msg, "Rute aktif: checkpoint %d/4. Upah dibayar setelah tiap tujuan.", gJobStage[playerid]);
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, msg), 1;
+        }
+        StartJobRoute(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/batalkerja", true))
+    {
+        CancelJobRoute(playerid);
+        return 1;
     }
     if (!strcmp(cmdtext, "/applypolice", true)) model = 1;
     else if (!strcmp(cmdtext, "/applyems", true)) model = 2;
