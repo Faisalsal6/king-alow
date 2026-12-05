@@ -16,7 +16,7 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
-new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS];
+new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
@@ -155,7 +155,7 @@ stock SaveAssets(playerid)
 
 stock ShowAccountDialog(playerid)
 {
-    if (!IsPlayerConnected(playerid)) return 0;
+    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
     if (gDatabase == DB:0)
     {
         SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
@@ -165,12 +165,23 @@ stock ShowAccountDialog(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
+    new dialogResult;
     if (db_num_rows(result))
-        ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Login", "Akun ditemukan. Masukkan password:", "Login", "Keluar");
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "Akun ditemukan. Masukkan password:", "LOGIN", "KELUAR");
     else
-        ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Daftar", "Akun belum ditemukan. Buat password minimal 6 karakter:", "Daftar", "Keluar");
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | DAFTAR", "Akun belum ditemukan. Buat password minimal 6 karakter:", "DAFTAR", "KELUAR");
     db_free_result(result);
-    return 1;
+    if (dialogResult)
+    {
+        gAccountDialogShown[playerid] = true;
+        SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
+    }
+    else
+    {
+        print("[REPUBLIK ROLEPLAY] ShowPlayerDialog gagal ditampilkan.");
+        SendClientMessage(playerid, COLOR_RED, "Dialog akun gagal ditampilkan. Hubungi admin.");
+    }
+    return dialogResult;
 }
 
 forward DelayedAccountDialog(playerid);
@@ -238,6 +249,7 @@ public OnGameModeInit()
     ShowNameTags(1);
     SetWorldTime(12);
     SetWeather(10);
+    AddPlayerClass(0, 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
     UsePlayerPedAnims();
     gDatabase = db_open("republic.db");
     if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
@@ -270,6 +282,7 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
+    gAccountDialogShown[playerid] = false;
     CreatePlayerHUD(playerid);
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
@@ -282,6 +295,7 @@ public OnPlayerConnect(playerid)
         { SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
     SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
+    TogglePlayerSpectating(playerid, true);
     SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
     return 1;
 }
@@ -294,6 +308,17 @@ public OnPlayerDisconnect(playerid, reason)
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
+    return 1;
+}
+
+public OnPlayerRequestClass(playerid, classid)
+{
+    #pragma unused classid
+    if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
+    {
+        TogglePlayerSpectating(playerid, true);
+        ShowAccountDialog(playerid);
+    }
     return 1;
 }
 
