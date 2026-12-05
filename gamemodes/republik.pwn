@@ -1584,6 +1584,26 @@ public OnPlayerRequestClass(playerid, classid)
     return 1;
 }
 
+public OnPlayerDeath(playerid, killerid, reason)
+{
+    if (gLoggedIn[playerid] && gCharacterReady[playerid])
+    {
+        new deathDetails[96];
+        format(deathDetails, sizeof deathDetails, "Killer ID: %d | Alasan kematian: %d", killerid, reason);
+        AuditLog(killerid, playerid, "PLAYER_DEATH", deathDetails);
+
+        // Jika pemain tewas saat mengemudikan kendaraan pribadi, matikan mesin
+        // dan simpan posisi serta kondisi kendaraan agar tidak terus berjalan.
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        {
+            SetOwnedVehicleEngine(playerid, false);
+            SaveVehicleData(playerid);
+            AuditLog(playerid, playerid, "VEHICLE_ENGINE_DEATH_SHUTDOWN", "Mesin kendaraan pribadi dimatikan saat pemilik tewas.");
+        }
+    }
+    return 1;
+}
+
 public OnPlayerSpawn(playerid)
 {
     if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
