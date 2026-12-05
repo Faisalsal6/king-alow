@@ -5350,15 +5350,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, paymentMessage), 1;
         }
 
-        RepairVehicle(repairedVehicle);
-
         if (repairedOwner != INVALID_PLAYER_ID)
         {
+            new oldCash = gCash[repairedOwner];
+            new Float:oldStoredHealth = gVehicleStoredHealth[repairedOwner];
+            RepairVehicle(repairedVehicle);
             gCash[repairedOwner] -= repairCost;
-            SyncMoney(repairedOwner);
-            SaveAccount(repairedOwner);
             gVehicleStoredHealth[repairedOwner] = 1000.0;
-            SaveVehicleData(repairedOwner);
+            if (!SaveAccount(repairedOwner) || !SaveVehicleData(repairedOwner))
+            {
+                gCash[repairedOwner] = oldCash;
+                gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
+                SetVehicleHealth(repairedVehicle, currentVehicleHealth);
+                SaveAccount(repairedOwner);
+                SaveVehicleData(repairedOwner);
+                SyncMoney(repairedOwner);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Perbaikan gagal disimpan. Uang dan kondisi kendaraan pemilik dipulihkan; coba lagi."), 1;
+            }
+            SyncMoney(repairedOwner);
 
             new ownerName[MAX_PLAYER_NAME + 1], mechanicName[MAX_PLAYER_NAME + 1], serviceQuery[512];
             SafeName(repairedOwner, ownerName, sizeof ownerName);
@@ -5367,7 +5376,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 "INSERT INTO rp_service_history (owner,mechanic,model,cost,health_before) VALUES ('%s','%s',%d,%d,%d)",
                 ownerName, mechanicName, gOwnedVehicleModel[repairedOwner], repairCost, floatround(currentVehicleHealth));
             new DBResult:serviceResult = db_query(gDatabase, serviceQuery);
-            db_free_result(serviceResult);
+            new bool:historySaved = (serviceResult != DBResult:0);
+            if (historySaved) db_free_result(serviceResult);
 
             new receipt[192], ownerNotice[160], mechanicNotice[160];
             format(receipt, sizeof receipt,
@@ -5379,9 +5389,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 "Perbaikan berhasil. Pemilik membayar $%d sesuai tingkat kerusakan.", repairCost);
             RP_SendClientMessage(repairedOwner, COLOR_GREEN, ownerNotice);
             RP_SendClientMessage(playerid, COLOR_GREEN, mechanicNotice);
+            if (!historySaved)
+            {
+                RP_SendClientMessage(repairedOwner, COLOR_YELLOW, "Catatan riwayat servis gagal disimpan. Perbaikan dan pembayaran tetap berhasil.");
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "Perbaikan berhasil, tetapi catatan riwayat servis gagal disimpan.");
+            }
         }
         else
         {
+            RepairVehicle(repairedVehicle);
             AuditLog(playerid, -1, "FACTION_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi tanpa biaya pemilik.");
             RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan non-pribadi berhasil diperbaiki tanpa biaya pribadi mekanik.");
         }
