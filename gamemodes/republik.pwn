@@ -1598,9 +1598,18 @@ stock StartDrivingTest(playerid)
         return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ujian gagal dibuat. Biaya tidak dipotong."), 0;
     }
 
+    new oldCash = gCash[playerid];
     gCash[playerid] -= 750;
+    if (!SaveAccount(playerid))
+    {
+        gCash[playerid] = oldCash;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        if (IsValidVehicle(gLicenseVehicle[playerid])) DestroyVehicle(gLicenseVehicle[playerid]);
+        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+        return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian gagal disimpan. Uang dikembalikan dan ujian belum dimulai."), 0;
+    }
     SyncMoney(playerid);
-    SaveAccount(playerid);
     // Rute pendek mengelilingi titik awal ujian; tidak bergantung pada arah kamera.
     gLicenseRouteX[playerid][0] = x + 45.0;
     gLicenseRouteY[playerid][0] = y;
@@ -3023,14 +3032,23 @@ public OnPlayerEnterCheckpoint(playerid)
         }
         else
         {
+            new oldLicense = gDrivingLicense[playerid];
+            gDrivingLicense[playerid] = 1;
+            if (!SaveDrivingLicense(playerid) || !SaveAccount(playerid))
+            {
+                gDrivingLicense[playerid] = oldLicense;
+                SaveDrivingLicense(playerid);
+                SaveAccount(playerid);
+                gLicenseTestStage[playerid] = 4;
+                SetDrivingTestCheckpoint(playerid);
+                return RP_SendClientMessage(playerid, COLOR_RED, "SIM gagal disimpan. Status ujian dipulihkan ke checkpoint terakhir; selesaikan lagi untuk mencoba penerbitan."), 1;
+            }
+
             DisablePlayerCheckpoint(playerid);
             gLicenseTestStage[playerid] = 0;
             if (gLicenseVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gLicenseVehicle[playerid]))
                 DestroyVehicle(gLicenseVehicle[playerid]);
             gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-            gDrivingLicense[playerid] = 1;
-            SaveDrivingLicense(playerid);
-            SaveAccount(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "SELAMAT! Ujian selesai. SIM mobil kelas C berhasil diterbitkan dan tersimpan permanen.");
             AuditLog(playerid, playerid, "DRIVING_LICENSE_ISSUED", "Pemain lulus ujian dan menerima SIM mobil kelas C.");
         }
