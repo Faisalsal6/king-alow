@@ -1,80 +1,140 @@
 # REPUBLIK ROLEPLAY
 
-Gamemode dasar GTA San Andreas Multiplayer (SA-MP) berbasis Pawn untuk server roleplay Indonesia.
+Gamemode roleplay Indonesia untuk GTA San Andreas Multiplayer (SA-MP) / runtime yang kompatibel, ditulis dengan Pawn dan menggunakan SQLite lokal.
 
-## Fitur yang sudah dibuat di source
-- Registrasi/login per nickname; password disimpan dengan SHA-256 PassHash.
-- Database SQLite lokal: akun, profil, fraksi, hukuman, aset, rumah, dan bisnis.
-- Ekonomi dasar: uang tunai, rekening bank, deposit, withdraw, pekerjaan dan gaji dengan cooldown sesi 5 menit.
-- Fraksi Polisi, EMS, dan Mekanik; status duty.
-- Polisi duty: /arrest dan /release; masa tahanan berkurang otomatis per menit.
-- EMS duty: /heal pemain dalam jarak 5 meter.
-- Mekanik duty: /repair kendaraan yang sedang dikendarai.
-- Properti: daftar dan pembelian/penjualan rumah; pembelian bisnis dan pengambilan pendapatan.
-- Kendaraan pribadi model Infernus: beli, panggil, dan simpan sementara.
-- Perintah admin RCON: /setcash, /setfaction, /kick.
-- Data akun dan kepemilikan aset disimpan ke SQLite.
+> **Status proyek: pengembangan aktif.** Source menyediakan banyak sistem inti roleplay, tetapi commit terbaru tetap harus di-compile dengan compiler server yang dipakai dan diuji di server lokal sebelum dipasang ke server publik. Keberhasilan commit GitHub atau pemeriksaan struktur source bukan bukti bahwa server sudah lolos uji runtime.
 
-## Perintah pemain
-| Perintah | Fungsi |
+## Fitur pada source
+
+### Akun, karakter, dan penyimpanan
+- Registrasi dan login berdasarkan nickname.
+- Password menggunakan native `SHA256_PassHash`; pastikan include dan runtime yang dipakai mendukung native tersebut.
+- Data karakter dasar: nama, umur, gender, dan skin.
+- SQLite lokal untuk akun, profil, karakter, kebutuhan, inventory, aset, kendaraan, properti, aktivitas admin, dan laporan darurat.
+- Penyimpanan kebutuhan lapar, haus, stamina, uang, dan data aset.
+- Validasi nickname untuk karakter yang hanya memakai huruf, angka, dan underscore.
+
+### HUD, kebutuhan, dan inventory
+- HUD uang serta status kebutuhan.
+- Kebutuhan lapar, haus, dan stamina dengan pembaruan berkala.
+- Inventory: tekan **N** atau gunakan `/inv`.
+- Item: `/buyitem ID JUMLAH`, `/useitem ID`.
+- ID item: `1 = roti`, `2 = air mineral`, `3 = kotak P3K`.
+- Bagasi kendaraan: `/trunk`, `/putitem ID JUMLAH`, `/takeitem ID JUMLAH`.
+- Perpindahan item antara inventory dan bagasi melakukan validasi kapasitas serta penyimpanan.
+
+### Pekerjaan dan ekonomi
+- Tiga rute pekerjaan: kurir, supir bus, dan pekerja umum.
+- Setiap rute memiliki empat checkpoint serta upah dan bonus penyelesaian.
+- `/kerja`, `/ambilgaji`, dan `/batalkerja`.
+- Bank: `/bank`, `/deposit`, dan `/withdraw`.
+- Transfer uang tunai ke pemain terdekat: `/pay ID JUMLAH`.
+- Pembelian makanan/minuman: `/makan` dan `/minum`.
+- Transaksi penting memeriksa hasil penyimpanan dan melakukan pemulihan data jika penulisan database gagal. Pemulihan berantai ini bukan transaksi SQLite atomik; backup dan pengujian tetap wajib.
+
+### Fraksi dan layanan darurat
+- Fraksi Polisi, EMS, dan Mekanik.
+- Pengajuan fraksi dan panel persetujuan admin.
+- Status bertugas/duty, radio fraksi, dan daftar anggota.
+- Polisi bertugas: `/arrest ID MENIT` dan `/release ID`.
+- EMS bertugas: `/heal ID` dengan validasi jarak.
+- Mekanik bertugas: `/repair` dan riwayat servis kendaraan.
+- Panggilan darurat: `/911 DESKRIPSI` untuk Polisi dan `/112 DESKRIPSI` untuk EMS.
+- Dispatch: `/calls`, `/respond NOMOR_TIKET`, `/closecall NOMOR_TIKET`, `/callinfo NOMOR_TIKET`, `/callstatus`, `/callhistory`, `/callgps`, `/stopcallgps`, `/dispatchhistory`, dan `/dispatchstats`.
+- Tiket darurat disimpan di SQLite. Penugasan petugas aktif dilepas saat server restart agar petugas dapat mengambil alih kembali.
+
+### Rumah dan bisnis
+- Tiga rumah katalog dengan interior, sistem kunci, dan akses kunci tamu.
+- Rumah: `/houseinfo`, `/buyhouse ID`, `/sellhouse`, `/enter`, `/exit`, `/lockhouse`, `/givehousekey ID`, dan `/removehousekey ID`.
+- Dua bisnis katalog.
+- Bisnis: `/businessinfo`, `/buybiz ID`, `/sellbiz`, dan `/collectbiz`.
+- Penjualan rumah/bisnis memberikan pengembalian 50% sesuai katalog. Pendapatan bisnis memiliki cooldown satu jam.
+- Transaksi properti memvalidasi pemilik, saldo, serta hasil query dan penyimpanan.
+
+### Kendaraan dan SIM
+- Dealer dengan empat pilihan kendaraan: Infernus, Sultan, Banshee, dan Elegy.
+- Kendaraan pribadi: `/dealer`, `/buycar`, `/mycar`, `/parkcar`, dan `/sellcar`.
+- Kontrol kendaraan: `/engine`, `/vlock`, `/fuel`, `/refuel LITER`, dan `/carcolor WARNA1 WARNA2`.
+- Bahan bakar, kondisi kendaraan, warna, dan lokasi parkir tersimpan ke SQLite.
+- Bagasi kendaraan terhubung dengan inventory.
+- Ujian SIM mobil: `/sim` dan `/simtest`.
+
+### Administrasi
+- Panel OWNER dan level admin berbasis database.
+- Perintah administrasi meliputi pengelolaan pemain, ekonomi, fraksi, pengumuman, waktu/cuaca, dan audit sesuai level akses.
+- RCON tetap merupakan kredensial server terpisah; jangan membagikan password RCON.
+
+## Perintah utama
+
+| Area | Perintah |
 |---|---|
-| /help | Daftar perintah |
-| /stats | Statistik dan sisa hukuman |
-| /kerja, /ambilgaji | Pekerjaan dan gaji (cooldown 5 menit) |
-| /bank, /deposit, /withdraw | Mengelola uang bank |
-| /applypolice, /applyems, /applymechanic | Bergabung ke fraksi |
-| /duty, /faction | Status fraksi |
-| /houseinfo, /buyhouse ID, /sellhouse | Rumah |
-| /businessinfo, /buybiz ID, /collectbiz | Bisnis |
-| /buycar, /mycar, /parkcar | Kendaraan pribadi |
-| /arrest ID MENIT, /release ID | Polisi duty |
-| /heal ID | EMS duty |
-| /repair | Mekanik duty, saat berada di kendaraan |
+| Umum | `/help`, `/tutorial`, `/stats`, `/spawn` |
+| Inventory | `/inv`, `/buyitem`, `/useitem`, `/trunk`, `/putitem`, `/takeitem` |
+| Ekonomi | `/bank`, `/deposit`, `/withdraw`, `/pay`, `/makan`, `/minum` |
+| Pekerjaan | `/kerja`, `/ambilgaji`, `/batalkerja` |
+| Fraksi | `/applypolice`, `/applyems`, `/applymechanic`, `/duty`, `/faction`, `/factionmembers` |
+| Rumah | `/houseinfo`, `/buyhouse`, `/sellhouse`, `/enter`, `/exit`, `/lockhouse` |
+| Bisnis | `/businessinfo`, `/buybiz`, `/sellbiz`, `/collectbiz` |
+| Kendaraan | `/dealer`, `/buycar`, `/mycar`, `/parkcar`, `/sellcar`, `/engine`, `/vlock`, `/fuel`, `/refuel`, `/carcolor` |
+| Darurat | `/911`, `/112`, `/calls`, `/respond`, `/closecall`, `/callstatus`, `/callhistory` |
+| SIM | `/sim`, `/simtest` |
 
-Perintah admin memerlukan login RCON in-game terlebih dahulu:
-- /setcash ID JUMLAH
-- /setfaction ID 0-3
-- /kick ID
+Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan gamemode. Beberapa perintah memiliki syarat login, jarak, status duty, kepemilikan aset, atau level admin.
 
 ## Struktur repository
-- `gamemodes/republik.pwn` — source gamemode.
-- `server.cfg` — konfigurasi server.
-- `sql/schema.sql` — referensi struktur tabel.
-- `README.md` — panduan ini.
 
-## Cara memasang
-1. Unduh paket server SA-MP 0.3.7 atau open.mp yang kompatibel.
-2. Salin `gamemodes/republik.pwn` ke folder `gamemodes`.
-3. Buka file dengan Pawno dan compile menjadi `gamemodes/republik.amx`.
-4. Salin `server.cfg` ke folder utama server.
-5. Ubah `rcon_password` menjadi password kuat dan unik.
-6. Jalankan server (`samp-server.exe` di Windows atau binary server di Linux).
-7. Buka UDP port 7777 dan sambungkan klien ke IP server:7777.
+- `gamemodes/republik.pwn` — source utama gamemode.
+- `server.cfg` — konfigurasi server contoh untuk nama mode, port, player limit, dan RCON.
+- `sql/schema.sql` — referensi skema SQLite lengkap yang digunakan source.
+- `README.md` — dokumentasi proyek.
+- Compiler Pawno, folder include, binary server, dan runtime **tidak disertakan** dalam repository ini; gunakan paket server yang kompatibel.
 
-## Dependensi dan kompatibilitas
-- Menggunakan SQLite native dan fungsi SA-MP.
-- Source ini tidak membutuhkan plugin MySQL, sscanf, atau streamer.
-- SHA256_PassHash harus tersedia pada server/include yang digunakan. Pastikan include `a_samp.inc` berasal dari distribusi yang mendukung native tersebut.
-- Compile menggunakan versi server yang sama dengan runtime. Periksa semua warning/error compiler sebelum menjalankan.
+## Instalasi dan compile
 
-## Catatan penting sebelum dibuka untuk publik
-Ini adalah **rilis pengembangan / fondasi gamemode**, bukan server publik siap produksi. Belum ada hasil compile dan uji runtime yang dapat diklaim dari repository ini. Lakukan pengujian pada server lokal terlebih dahulu.
+1. Siapkan paket server SA-MP 0.3.7 atau runtime kompatibel yang akan dipakai. Jangan mencampur include dari satu versi dengan binary server versi lain.
+2. Salin `gamemodes/republik.pwn` ke folder `gamemodes` pada paket server.
+3. Gunakan compiler Pawno/Pawn dari paket yang sama. Dari folder `pawno`, compile dengan:
 
-Batasan yang masih perlu dikerjakan:
-- Pendaftaran fraksi masih self-service; perlu persetujuan leader dan sistem rank.
-- Rumah/bisnis masih berupa katalog ID dan kepemilikan dasar; belum ada checkpoint/interior, lokasi transaksi, pajak, atau sistem bisnis penuh.
-- Kendaraan pribadi saat ini hanya model tetap dan spawn sementara; belum ada garasi berbasis lokasi, kunci, bensin, damage persistence, atau posisi parkir persisten.
-- Sistem penahanan masih sederhana; perlu validasi roleplay, bukti, log, dan perlindungan penyalahgunaan.
-- Admin memakai autentikasi RCON; belum ada level admin berbasis akun, log admin, ban, mute, atau sistem laporan.
-- Belum ada sistem karakter multi-slot, inventory, item, pekerjaan kompleks, faction HQ, dispatch, phone, inventory, anti-cheat, backup otomatis, maupun panel web.
-- Perlu rate-limit login, logging, pemeriksaan transaksi atomik, validasi jarak/roleplay, dan audit keamanan sebelum server publik.
+   ```powershell
+   .\pawncc.exe "..\gamemodes\republik.pwn" -i"include" -o"..\gamemodes\republik.amx"
+   ```
 
-## Keamanan operasional
-- Jangan pernah membagikan password RCON.
-- Ganti password RCON bawaan sebelum server online.
-- Backup `republic.db` secara berkala dan hentikan server sebelum menyalin database.
-- Jangan mengunggah database akun pemain ke repositori publik.
-- Gunakan VPS yang dikelola dengan firewall dan pembaruan keamanan.
+4. Pastikan `gamemodes/republik.amx` berhasil dibuat dan hasil compiler menunjukkan **0 error**. Target kualitas source adalah **0 warning**.
+5. Salin `server.cfg` ke folder utama server. Ganti nilai `rcon_password` dari placeholder menjadi password kuat dan unik sebelum menjalankan server.
+6. Pastikan folder `scriptfiles` ada dan dapat ditulis oleh proses server. Database dibuat/diakses sebagai `scriptfiles/republic.db` pada runtime SA-MP standar.
+7. Jalankan server dan periksa log startup. Gamemode harus menampilkan pesan database berhasil dimuat tanpa error SQLite.
+8. Uji akun baru, login ulang, transaksi ekonomi, inventory, pekerjaan, properti, kendaraan, dispatch, restart server, dan reconnect sebelum server dibuka untuk publik.
+
+## Database dan backup
+
+- Database utama: `scriptfiles/republic.db`.
+- Tabel dan data katalog awal dibuat otomatis oleh `OnGameModeInit`.
+- `sql/schema.sql` adalah referensi dokumentasi; gamemode tidak memerlukan langkah import manual untuk membuat tabel.
+- Jangan pernah mengunggah database pemain ke repository publik.
+- Backup database secara berkala. Untuk backup manual yang aman, hentikan server terlebih dahulu lalu salin file database.
+- Uji pemulihan backup, bukan hanya pembuatan backup.
+
+## Batasan dan checklist sebelum publik
+
+Repository ini **belum dinyatakan production-ready**. Hal berikut harus diuji atau ditingkatkan sebelum menerima pemain umum:
+
+- Compile commit terbaru dengan compiler yang benar-benar akan dipakai di server. Hasil compile dari commit lama tidak membuktikan commit terbaru bebas warning.
+- Uji runtime multi-pemain untuk transaksi bersamaan, reconnect, disconnect mendadak, dan restart server.
+- Verifikasi seluruh skenario kegagalan SQLite. Fungsi kompensasi mengembalikan state jika memungkinkan, tetapi bukan pengganti transaksi SQLite atomik.
+- Uji semua dialog, tombol, checkpoint, interior, kendaraan, dan command dengan akun berlevel berbeda.
+- Tinjau ulang balancing ekonomi, harga aset, upah, cooldown, dan batas saldo.
+- Tambahkan backup otomatis terjadwal dan prosedur pemulihan.
+- Lengkapi pengujian keamanan untuk login, spam command, penyalahgunaan admin, exploit uang/item, serta validasi input/jarak.
+- Siapkan monitoring uptime, firewall, proteksi DDoS dari penyedia hosting, dan prosedur update/rollback.
+- Sistem anti-cheat khusus, panel web, pembayaran eksternal, multi-slot karakter, serta fitur roleplay tambahan belum menjadi bagian yang bisa dianggap selesai hanya dari source saat ini.
+
+## Informasi keamanan
+
+- Jangan gunakan password RCON bawaan atau password yang sama dengan akun lain.
+- Jangan kirim password, token, atau database akun ke chat maupun repository publik.
+- Berikan akses repository hanya kepada pihak yang memang perlu.
+- Gunakan server uji terpisah sebelum mengganti gamemode di server aktif.
 
 ## Lisensi
+
 Bebas dimodifikasi untuk proyek REPUBLIK ROLEPLAY.
