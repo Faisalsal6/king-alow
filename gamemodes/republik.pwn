@@ -46,7 +46,7 @@ new gToastBuffer[MAX_PLAYERS][512];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
-new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS];
+new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
 new gNeedsTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
@@ -421,6 +421,7 @@ stock LoadNeeds(playerid)
     db_free_result(result);
     gHungerClock[playerid] = 0;
     gThirstClock[playerid] = 0;
+    gNeedsSaveClock[playerid] = 0;
     UpdatePlayerHUD(playerid);
     return 1;
 }
@@ -765,12 +766,12 @@ public NeedsTick()
         new oldHunger = gHunger[playerid], oldThirst = gThirst[playerid], oldStamina = gStamina[playerid];
         gHungerClock[playerid]++;
         gThirstClock[playerid]++;
-        if (gHungerClock[playerid] >= 5)
+        if (gHungerClock[playerid] >= 60)
         {
             gHungerClock[playerid] = 0;
             if (gHunger[playerid] > 0) gHunger[playerid]--;
         }
-        if (gThirstClock[playerid] >= 3)
+        if (gThirstClock[playerid] >= 36)
         {
             gThirstClock[playerid] = 0;
             if (gThirst[playerid] > 0) gThirst[playerid]--;
@@ -781,12 +782,12 @@ public NeedsTick()
         if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (keys & KEY_SPRINT) &&
             (updown != 0 || leftright != 0))
         {
-            if (gStamina[playerid] > 4) gStamina[playerid] -= 4;
+            if (gStamina[playerid] > 2) gStamina[playerid] -= 2;
             else gStamina[playerid] = 0;
         }
         else if (gStamina[playerid] < 100)
         {
-            gStamina[playerid] += 8;
+            gStamina[playerid] += 3;
             if (gStamina[playerid] > 100) gStamina[playerid] = 100;
         }
 
@@ -803,7 +804,20 @@ public NeedsTick()
             oldStamina != gStamina[playerid])
         {
             UpdatePlayerHUD(playerid);
-            SaveNeeds(playerid);
+            if (oldHunger != gHunger[playerid] || oldThirst != gThirst[playerid])
+            {
+                SaveNeeds(playerid);
+                gNeedsSaveClock[playerid] = 0;
+            }
+            else
+            {
+                gNeedsSaveClock[playerid]++;
+                if (gNeedsSaveClock[playerid] >= 12)
+                {
+                    gNeedsSaveClock[playerid] = 0;
+                    SaveNeeds(playerid);
+                }
+            }
         }
     }
     return 1;
@@ -850,7 +864,7 @@ public OnGameModeInit()
     db_free_result(r);
     gAuditReady = 1;
     LoadWorldSettings();
-    gNeedsTimer = SetTimer("NeedsTick", 60000, true);
+    gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
@@ -877,6 +891,7 @@ public OnPlayerConnect(playerid)
     gLoginAttempts[playerid] = 0;
     gHungerClock[playerid] = 0;
     gThirstClock[playerid] = 0;
+    gNeedsSaveClock[playerid] = 0;
     gToastTimer[playerid] = 0;
     gToastBuffer[playerid][0] = '\0';
     gPendingPassword[playerid][0] = '\0';
