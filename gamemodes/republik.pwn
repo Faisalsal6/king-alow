@@ -6075,23 +6075,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ticketID <= 0 || gDatabase == DB:0 || !gLoggedIn[playerid])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /payticket ID_TILANG"), 1;
         SafeName(playerid, owner, sizeof owner);
+        new DBResult:transaction = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
+        if (transaction == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba bayar kembali."), 1;
+        db_free_result(transaction);
         format(payQuery, sizeof payQuery, "SELECT amount FROM rp_police_tickets WHERE id=%d AND suspect='%s' AND status=1 LIMIT 1", ticketID, owner);
         new DBResult:payResult = db_query(gDatabase, payQuery);
-        if (payResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Database tilang gagal dibaca."), 1;
+        if (payResult == DBResult:0)
+        {
+            transaction = db_query(gDatabase, "ROLLBACK");
+            if (transaction != DBResult:0) db_free_result(transaction);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database tilang gagal dibaca."), 1;
+        }
         if (!db_num_rows(payResult))
         {
             db_free_result(payResult);
+            transaction = db_query(gDatabase, "ROLLBACK");
+            if (transaction != DBResult:0) db_free_result(transaction);
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tilang tidak ditemukan, bukan milikmu, atau sudah dibayar."), 1;
         }
         fineAmount = db_get_field_assoc_int(payResult, "amount");
         db_free_result(payResult);
         if (fineAmount <= 0 || gCash[playerid] < fineAmount)
+        {
+            transaction = db_query(gDatabase, "ROLLBACK");
+            if (transaction != DBResult:0) db_free_result(transaction);
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membayar tilang."), 1;
+        }
         new oldCash = gCash[playerid];
-        new DBResult:transaction = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
-        if (transaction == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba bayar kembali."), 1;
-        db_free_result(transaction);
         gCash[playerid] -= fineAmount;
         if (!SaveAccount(playerid))
         {
