@@ -604,8 +604,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         new msgAdmin[128];
         if (gAdminLevel[playerid] == 0) format(msgAdmin, sizeof msgAdmin, "Status: Player biasa | Tidak memiliki akses admin.");
-        else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: %d/5 | %s", gAdminLevel[playerid],
-            gAdminLevel[playerid] == 1 ? ("Moderator") : (gAdminLevel[playerid] == 2 ? ("Junior Admin") : (gAdminLevel[playerid] == 3 ? ("Senior Admin") : (gAdminLevel[playerid] == 4 ? ("Head Admin") : ("Owner")))));
+        else if (gAdminLevel[playerid] == 1) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 1/5 | Moderator");
+        else if (gAdminLevel[playerid] == 2) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 2/5 | Junior Admin");
+        else if (gAdminLevel[playerid] == 3) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 3/5 | Senior Admin");
+        else if (gAdminLevel[playerid] == 4) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 4/5 | Head Admin");
+        else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 5/5 | Owner");
         SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
         return 1;
     }
@@ -643,7 +646,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!count) SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
         return 1;
     }
-    if (!strcmp(cmdtext, "/a", true) || !strncmp(cmdtext, "/a ", 3, true))
+    if (!strcmp(cmdtext, "/a", true) || strfind(cmdtext, "/a ", true) == 0)
     {
         if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
         if (strlen(cmdtext) < 4) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
@@ -653,23 +656,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
         for (new i; i < MAX_PLAYERS; i++) if (IsPlayerConnected(i) && gAdminLevel[i] > 0) SendClientMessage(i, COLOR_YELLOW, adminChat);
         return 1;
     }
-    if (!strcmp(cmdtext, "/goto", true) || !strncmp(cmdtext, "/goto ", 6, true))
+    if (!strcmp(cmdtext, "/goto", true) || strfind(cmdtext, "/goto ", true) == 0)
     {
         if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
         SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
     }
-    if (!strcmp(cmdtext, "/gethere", true) || !strncmp(cmdtext, "/gethere ", 9, true))
+    if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
     {
         if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
-        new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x + 0.0, y + 0.0, z + 0.0);
-        GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
+        new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
         SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
     }
-    if (!strcmp(cmdtext, "/freeze", true) || !strncmp(cmdtext, "/freeze ", 8, true) ||
-        !strcmp(cmdtext, "/unfreeze", true) || !strncmp(cmdtext, "/unfreeze ", 10, true))
+    if (!strcmp(cmdtext, "/freeze", true) || strfind(cmdtext, "/freeze ", true) == 0 ||
+        !strcmp(cmdtext, "/unfreeze", true) || strfind(cmdtext, "/unfreeze ", true) == 0)
     {
         if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
@@ -677,7 +679,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else { TogglePlayerControllable(id, 1); SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin."); }
         SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
     }
-    if (!strcmp(cmdtext, "/setlevel", true) || !strncmp(cmdtext, "/setlevel ", 10, true))
+    if (!strcmp(cmdtext, "/setlevel", true) || strfind(cmdtext, "/setlevel ", true) == 0)
     {
         if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
@@ -685,7 +687,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
         SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
     }
-    if (!strcmp(cmdtext, "/setbank", true) || !strncmp(cmdtext, "/setbank ", 9, true))
+    if (!strcmp(cmdtext, "/setbank", true) || strfind(cmdtext, "/setbank ", true) == 0)
     {
         if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
