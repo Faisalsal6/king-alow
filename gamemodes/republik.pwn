@@ -2354,11 +2354,36 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     return 0;
 }
 
+stock SendNearbyRPMessage(playerid, color, const message[], Float:range)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    new interior = GetPlayerInterior(playerid);
+    new world = GetPlayerVirtualWorld(playerid);
+    for (new target; target < MAX_PLAYERS; target++)
+    {
+        if (!IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target]) continue;
+        if (GetPlayerInterior(target) != interior || GetPlayerVirtualWorld(target) != world) continue;
+        if (IsPlayerInRangeOfPoint(target, range, x, y, z))
+            SendClientMessage(target, color, message);
+    }
+    return 1;
+}
+
 public OnPlayerText(playerid, text[])
 {
-    #pragma unused text
-    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 0; }
-    return 1;
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+    {
+        RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu.");
+        return 0;
+    }
+    if (!strlen(text)) return 0;
+    new playerName[MAX_PLAYER_NAME + 1], chatLine[160];
+    GetPlayerName(playerid, playerName, sizeof playerName);
+    format(chatLine, sizeof chatLine, "%s berkata: %s", playerName, text);
+    SendNearbyRPMessage(playerid, COLOR_WHITE, chatLine, 20.0);
+    return 0;
 }
 
 public OnPlayerUpdate(playerid)
@@ -2455,6 +2480,33 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
 
     if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
+    if (!gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+
+    if (strfind(cmdtext, "/me ", true) == 0)
+    {
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /me AKSI"), 1;
+        GetPlayerName(playerid, targetName, sizeof targetName);
+        format(msg, sizeof msg, "* %s %s", targetName, cmdtext[4]);
+        SendNearbyRPMessage(playerid, 0x66CCFFFF, msg, 20.0);
+        return 1;
+    }
+    if (strfind(cmdtext, "/do ", true) == 0)
+    {
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /do KETERANGAN"), 1;
+        GetPlayerName(playerid, targetName, sizeof targetName);
+        format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], targetName);
+        SendNearbyRPMessage(playerid, COLOR_YELLOW, msg, 20.0);
+        return 1;
+    }
+    if (strfind(cmdtext, "/b ", true) == 0)
+    {
+        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /b PESAN OOC"), 1;
+        GetPlayerName(playerid, targetName, sizeof targetName);
+        format(msg, sizeof msg, "(( %s: %s ))", targetName, cmdtext[3]);
+        SendNearbyRPMessage(playerid, 0xB8B8B8FF, msg, 20.0);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/ownerpanel", true) || strfind(cmdtext, "/ownerpanel ", true) == 0)
     {
         if (!IsOwner(playerid))
@@ -2481,7 +2533,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
