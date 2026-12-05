@@ -1,5 +1,11 @@
 #include <a_samp>
 
+main()
+{
+    print("[REPUBLIK ROLEPLAY] Gamemode entry point aktif.");
+    return 1;
+}
+
 #define DIALOG_REGISTER 1000
 #define DIALOG_LOGIN 1001
 #define COLOR_WHITE 0xFFFFFFFF
