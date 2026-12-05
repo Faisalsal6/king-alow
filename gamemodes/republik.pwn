@@ -634,6 +634,25 @@ stock LoadVehicleData(playerid)
     }
     db_free_result(vehicleResult);
 
+    // Tolak model kendaraan yang tidak termasuk katalog resmi server.
+    // Ini melindungi CreateVehicle dari model rusak akibat database lama atau edit manual.
+    if (gOwnedVehicleModel[playerid] != 411 && gOwnedVehicleModel[playerid] != 560 &&
+        gOwnedVehicleModel[playerid] != 429 && gOwnedVehicleModel[playerid] != 562)
+    {
+        if (gOwnedVehicleModel[playerid] > 0)
+        {
+            new invalidModel = gOwnedVehicleModel[playerid];
+            gOwnedVehicleModel[playerid] = 0;
+            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
+            new DBResult:cleanupResult = db_query(gDatabase, query);
+            db_free_result(cleanupResult);
+            format(query, sizeof query, "Model kendaraan tidak dikenal (%d) dihapus dari data akun.", invalidModel);
+            AuditLog(-1, playerid, "INVALID_VEHICLE_MODEL_CLEANED", query);
+            RP_SendClientMessage(playerid, COLOR_RED, "Data kendaraan tidak valid ditemukan dan diamankan. Hubungi OWNER jika kendaraanmu hilang.");
+        }
+        return 1;
+    }
+
     if (gOwnedVehicleModel[playerid] > 0)
     {
         if (gVehicleX[playerid] < -3000.0 || gVehicleX[playerid] > 3000.0 ||
