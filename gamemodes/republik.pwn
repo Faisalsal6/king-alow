@@ -1089,6 +1089,30 @@ stock LoadAccount(playerid)
         gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
     }
     db_free_result(result);
+    // Sinkronkan deadline hukuman agar waktu tetap berjalan saat pemain offline.
+    format(query, sizeof query, "SELECT CAST((strftime('%%s',release_at)-strftime('%%s','now','localtime')+59)/60 AS INTEGER) AS remaining FROM rp_jail_state WHERE name='%s' LIMIT 1", name);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    if (db_num_rows(result))
+    {
+        gJailMinutes[playerid] = db_get_field_assoc_int(result, "remaining");
+        if (gJailMinutes[playerid] < 0) gJailMinutes[playerid] = 0;
+    }
+    else if (gJailMinutes[playerid] > 0)
+    {
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", name, gJailMinutes[playerid]);
+        new DBResult:migrateResult = db_query(gDatabase, query);
+        if (migrateResult == DBResult:0) { db_free_result(result); return 0; }
+        db_free_result(migrateResult);
+    }
+    db_free_result(result);
+    if (gJailMinutes[playerid] <= 0)
+    {
+        format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", name);
+        new DBResult:clearJailResult = db_query(gDatabase, query);
+        if (clearJailResult == DBResult:0) return 0;
+        db_free_result(clearJailResult);
+    }
     gFactionRank[playerid] = 0;
     if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
     {
@@ -1818,6 +1842,8 @@ public OnGameModeInit()
     if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_jail_state (name TEXT PRIMARY KEY,release_at TEXT NOT NULL)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_criminal_records (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,minutes INTEGER NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,arrested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,released_by TEXT NOT NULL DEFAULT '',released_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_ranks (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,rank INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,faction INTEGER NOT NULL,rank INTEGER NOT NULL,amount INTEGER NOT NULL,paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
