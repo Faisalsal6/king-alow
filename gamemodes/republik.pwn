@@ -4453,45 +4453,89 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/sellhouse", true))
     {
-        if (!gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
+        if (!gHouse[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
+        if (gHouse[playerid] < 1 || gHouse[playerid] > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data ID rumah tidak valid. Hubungi administrator."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Rumah tidak dijual."), 1;
         if (gInsideHouse[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari rumah sebelum menjualnya."), 1;
+
+        new houseId = gHouse[playerid];
         new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
-        GetHouseExterior(gHouse[playerid], doorX, doorY, doorZ, doorA);
+        GetHouseExterior(houseId, doorX, doorY, doorZ, doorA);
         if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Datangi pintu rumah milikmu untuk menjualnya."), 1;
+
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", gHouse[playerid]);
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseId);
         new DBResult:r = db_query(gDatabase, query);
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan rumah."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan. Hubungi administrator."), 1;
+        }
+        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strcmp(targetName, name, false))
-        {
-            gHouse[playerid] = 0;
-            SaveAssets(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Rumah ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
-        }
-        format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", gHouse[playerid], name);
-        r = db_query(gDatabase, query); db_free_result(r);
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", gHouse[playerid]);
+
+        new refund = houseId == 1 ? 12500 : (houseId == 2 ? 20000 : 32500);
+        if (gBank[playerid] > 100000000 - refund)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan rumah."), 1;
+
+        format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, name);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memproses penjualan rumah."), 1;
+        db_free_result(r);
+
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseId);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, houseId);
+            new DBResult:rollbackOwner = db_query(gDatabase, query);
+            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Rumah tetap milikmu."), 1;
+        }
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal. Saldo tidak berubah."), 1;
-        format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", gHouse[playerid]);
-        r = db_query(gDatabase, query); db_free_result(r);
-        format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", gHouse[playerid]);
-        r = db_query(gDatabase, query); db_free_result(r);
-        gBank[playerid] += gHouse[playerid] == 1 ? 12500 : (gHouse[playerid] == 2 ? 20000 : 32500);
+
+        new oldBank = gBank[playerid], oldHouse = gHouse[playerid];
+        gBank[playerid] += refund;
         gHouse[playerid] = 0;
-        SaveAssets(playerid);
-        SaveAccount(playerid);
+        if (!SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            gHouse[playerid] = oldHouse;
+            format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, houseId);
+            r = db_query(gDatabase, query);
+            if (r != DBResult:0) db_free_result(r);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal disimpan. Saldo dan kepemilikan dipulihkan; coba lagi."), 1;
+        }
+
+        // Kunci lama hanya berlaku untuk pemilik lama; bersihkan dan buka pintu untuk pemilik berikutnya.
+        format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
+        r = db_query(gDatabase, query);
+        if (r != DBResult:0) db_free_result(r);
+        format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
+        r = db_query(gDatabase, query);
+        if (r != DBResult:0) db_free_result(r);
+
         SyncMoney(playerid);
-        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen dan seluruh kunci tamu dicabut.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%. Semua kunci tamu telah dicabut.");
+        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen dan akses kunci tamu dibersihkan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%. Semua akses tamu telah dicabut.");
         return 1;
     }
     if (!strcmp(cmdtext, "/enter", true))
