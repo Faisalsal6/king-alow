@@ -3691,9 +3691,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
             break;
         }
 
-        new repairCost = 250;
+        // Biaya dihitung dari tingkat kerusakan: minimum $100, maksimum $500.
+        new repairCost = floatround((1000.0 - currentVehicleHealth) * 0.5) + 100;
+        if (repairCost < 100) repairCost = 100;
+        if (repairCost > 500) repairCost = 500;
+
         if (repairedOwner != INVALID_PLAYER_ID && gCash[repairedOwner] < repairCost)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pemilik kendaraan tidak memiliki uang tunai $250 untuk membayar perbaikan."), 1;
+        {
+            new paymentMessage[144];
+            format(paymentMessage, sizeof paymentMessage,
+                "Pemilik kendaraan membutuhkan uang tunai $%d untuk membayar perbaikan.", repairCost);
+            return RP_SendClientMessage(playerid, COLOR_RED, paymentMessage), 1;
+        }
 
         RepairVehicle(repairedVehicle);
 
@@ -3704,9 +3713,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveAccount(repairedOwner);
             gVehicleStoredHealth[repairedOwner] = 1000.0;
             SaveVehicleData(repairedOwner);
-            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Pemilik membayar biaya bengkel $250; mekanik memperbaiki kendaraan dan kondisi mesin disimpan.");
-            RP_SendClientMessage(repairedOwner, COLOR_GREEN, "Kendaraan pribadimu diperbaiki mekanik. Biaya bengkel $250 dipotong dari uang tunai.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Pemilik membayar biaya bengkel $250.");
+
+            new receipt[192], ownerNotice[160], mechanicNotice[160];
+            format(receipt, sizeof receipt,
+                "Biaya bengkel $%d berdasarkan kerusakan; kendaraan diperbaiki hingga kondisi 1000.", repairCost);
+            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", receipt);
+            format(ownerNotice, sizeof ownerNotice,
+                "Kendaraanmu selesai diperbaiki. Biaya $%d telah dipotong dari uang tunai.", repairCost);
+            format(mechanicNotice, sizeof mechanicNotice,
+                "Perbaikan berhasil. Pemilik membayar $%d sesuai tingkat kerusakan.", repairCost);
+            RP_SendClientMessage(repairedOwner, COLOR_GREEN, ownerNotice);
+            RP_SendClientMessage(playerid, COLOR_GREEN, mechanicNotice);
         }
         else
         {
