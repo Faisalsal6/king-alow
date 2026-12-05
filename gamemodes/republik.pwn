@@ -1520,6 +1520,16 @@ public OnPlayerConnect(playerid)
     return 1;
 }
 
+public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+{
+    if ((newkeys & KEY_NO) && !(oldkeys & KEY_NO))
+    {
+        if (gLoggedIn[playerid] && gCharacterReady[playerid])
+            ShowInventory(playerid);
+    }
+    return 1;
+}
+
 public OnPlayerStateChange(playerid, newstate, oldstate)
 {
     // Mesin kendaraan pribadi otomatis mati saat pengemudi meninggalkan kursi.
@@ -2472,7 +2482,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/inv, /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
