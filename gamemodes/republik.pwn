@@ -3486,7 +3486,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(cooldownText, sizeof cooldownText, "Tunggu %d detik sebelum mengirim laporan darurat berikutnya.", remaining);
             return RP_SendClientMessage(playerid, COLOR_RED, cooldownText), 1;
         }
-        new callerName[MAX_PLAYER_NAME + 1], dispatchMessage[220], callType[8];
+        new callerName[MAX_PLAYER_NAME + 1], dispatchMessage[220], ticketAudit[256], callType[8];
         new Float:callX, Float:callY, Float:callZ;
         GetPlayerName(playerid, callerName, sizeof callerName);
         GetPlayerPos(playerid, callX, callY, callZ);
@@ -3519,8 +3519,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gEmergencyCallDescription[playerid][0] = '\0';
             return RP_SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan ke database. Silakan coba lagi."), 1;
         }
-        format(dispatchMessage, sizeof dispatchMessage, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
-        AuditLog(playerid, -1, "EMERGENCY_DISPATCH", dispatchMessage);
+        format(ticketAudit, sizeof ticketAudit, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
+        AuditLog(playerid, -1, "EMERGENCY_DISPATCH", ticketAudit);
         new ticketMessage[96];
         format(ticketMessage, sizeof ticketMessage, "Laporan berhasil disimpan. Nomor tiket kamu: #%d", gEmergencyTicket[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, ticketMessage);
