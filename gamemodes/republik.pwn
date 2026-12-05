@@ -43,6 +43,7 @@ new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
+new gLoginAttempts[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
 new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
 new bool:gCharacterReady[MAX_PLAYERS];
@@ -682,6 +683,7 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
+    gLoginAttempts[playerid] = 0;
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
     CreateLoginBrand(playerid);
@@ -1333,14 +1335,31 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         db_free_result(r);
         if (!strcmp(hash, stored, false))
         {
+            gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
             gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid);
+            AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
             ShowCharacterSetup(playerid);
         }
-        else ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Login", "Password salah, coba lagi:", "Login", "Keluar");
+        else
+        {
+            gLoginAttempts[playerid]++;
+            new attemptDetail[96], loginMessage[192];
+            format(attemptDetail, sizeof attemptDetail, "Password salah. Percobaan ke-%d dari 5.", gLoginAttempts[playerid]);
+            AuditLog(playerid, -1, "ACCOUNT_LOGIN_FAILED", attemptDetail);
+            if (gLoginAttempts[playerid] >= 5)
+            {
+                AuditLog(playerid, -1, "ACCOUNT_LOGIN_LOCKOUT", "Akun/koneksi ditutup setelah 5 password salah.");
+                SendClientMessage(playerid, COLOR_RED, "Terlalu banyak password salah. Koneksi kamu akan diputus.");
+                Kick(playerid);
+                return 1;
+            }
+            format(loginMessage, sizeof loginMessage, "Password salah! Percobaan %d/5. Sisa %d kali.", gLoginAttempts[playerid], 5 - gLoginAttempts[playerid]);
+            ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", loginMessage, "MASUK", "KELUAR");
+        }
         return 1;
     }
     return 0;
