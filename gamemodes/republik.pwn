@@ -2919,8 +2919,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         ShowNewPlayerTutorial(playerid);
-        AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED",
-            (listitem == 1) ? "Pemain memilih lokasi terakhir." : "Pemain memilih Bandara Los Santos.");
+        if (listitem == 1)
+            AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED", "Pemain memilih lokasi terakhir.");
+        else
+            AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED", "Pemain memilih Bandara Los Santos.");
         return 1;
     }
     if (dialogid == DIALOG_CHAR_NAME)
