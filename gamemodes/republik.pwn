@@ -57,16 +57,16 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    // Panel uang minimalis di pojok kiri atas, transparan dan khusus per pemain.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 18.0, "CASH  $0\nBANK  $0");
+    // Panel uang ringkas di kiri atas, ditempatkan di bawah area chat.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 145.0, "CASH  $0\nBANK  $0");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.20, 1.05);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.18, 0.92);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF4F7FAFF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820B0);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 145.0, 42.0);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x10182088);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 126.0, 34.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     return 1;
