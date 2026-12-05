@@ -35,6 +35,7 @@ main()
 #define DIALOG_OWNER_SECURITY 1022
 #define DIALOG_FACTION_APPS 1023
 #define DIALOG_VEHICLE_DEALER 1024
+#define DIALOG_INVENTORY 1025
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -80,6 +81,7 @@ new gOwnerTarget[MAX_PLAYERS];
 new gOwnerAssetTarget[MAX_PLAYERS];
 new gAuditReady;
 new gServerWorldTime = 12, gServerWeather = 10;
+new gInventory[MAX_PLAYERS][4];
 
 
 stock AuditLog(actorid, targetid, const action[], const details[])
@@ -439,6 +441,56 @@ stock LoadNeeds(playerid)
     gNeedsSaveClock[playerid] = 0;
     gCriticalNeedsClock[playerid] = 0;
     UpdatePlayerHUD(playerid);
+    return 1;
+}
+
+
+stock InventoryTotal(playerid)
+{
+    return gInventory[playerid][1] + gInventory[playerid][2] + gInventory[playerid][3];
+}
+
+stock SaveInventoryItem(playerid, itemid)
+{
+    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    if (gInventory[playerid][itemid] <= 0)
+        format(query, sizeof query, "DELETE FROM rp_inventory WHERE owner='%s' AND item_id=%d", name, itemid);
+    else
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_inventory (owner,item_id,quantity) VALUES ('%s',%d,%d)",
+            name, itemid, gInventory[playerid][itemid]);
+    new DBResult:result = db_query(gDatabase, query);
+    db_free_result(result);
+    return 1;
+}
+
+stock LoadInventory(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    for (new itemid = 1; itemid <= 3; itemid++)
+    {
+        gInventory[playerid][itemid] = 0;
+        format(query, sizeof query, "SELECT quantity FROM rp_inventory WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
+        new DBResult:result = db_query(gDatabase, query);
+        if (db_num_rows(result))
+            gInventory[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
+        db_free_result(result);
+        if (gInventory[playerid][itemid] < 0) gInventory[playerid][itemid] = 0;
+    }
+    return 1;
+}
+
+stock ShowInventory(playerid)
+{
+    new text[256];
+    format(text, sizeof text,
+        "KAPASITAS: %d/30\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nGunakan /useitem ID untuk memakai barang.",
+        InventoryTotal(playerid), gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3]);
+    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
+        "REPUBLIK ROLEPLAY | INVENTORY", text, "TUTUP", "");
     return 1;
 }
 
@@ -1258,6 +1310,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_inventory (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)");
@@ -1340,6 +1394,7 @@ public OnPlayerConnect(playerid)
     gCharacterGender[playerid] = 0;
     gCharacterSkin[playerid] = 60;
     gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
+    for (new itemid = 1; itemid <= 3; itemid++) gInventory[playerid][itemid] = 0;
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
@@ -2057,6 +2112,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gLoggedIn[playerid] = true;
         LoadAccount(playerid);
         LoadAdminLevel(playerid);
+        LoadInventory(playerid);
         SaveAssets(playerid);
         HideLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
@@ -2078,7 +2134,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid);
+            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
@@ -2233,6 +2289,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/inventory, /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -2256,6 +2313,103 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(msg, sizeof msg, "Saldo bank: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
+
+    if (!strcmp(cmdtext, "/inventory", true))
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        ShowInventory(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 10)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyitem ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
+        new price;
+        if (model == 1) price = 50;
+        else if (model == 2) price = 25;
+        else price = 250;
+        if (InventoryTotal(playerid) + amount > 30)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
+        if (gCash[playerid] < price * amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
+        gCash[playerid] -= price * amount;
+        gInventory[playerid][model] += amount;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        SaveInventoryItem(playerid, model);
+        format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "INVENTORY_PURCHASE", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/useitem", true) || strfind(cmdtext, "/useitem ", true) == 0)
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (ParseInts(cmdtext, model, amount) < 1 || model < 1 || model > 3)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /useitem ID | 1=Roti, 2=Air, 3=P3K."), 1;
+        if (gInventory[playerid][model] < 1)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
+        if (model == 1)
+        {
+            if (gHunger[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
+            gHunger[playerid] += 30;
+            if (gHunger[playerid] > 100) gHunger[playerid] = 100;
+            SaveNeeds(playerid);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
+        }
+        else if (model == 2)
+        {
+            if (gThirst[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
+            gThirst[playerid] += 30;
+            if (gThirst[playerid] > 100) gThirst[playerid] = 100;
+            SaveNeeds(playerid);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+        }
+        else
+        {
+            new Float:health;
+            GetPlayerHealth(playerid, health);
+            if (health >= 100.0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
+            health += 35.0;
+            if (health > 100.0) health = 100.0;
+            SetPlayerHealth(playerid, health);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan kotak P3K. Darah bertambah.");
+        }
+        gInventory[playerid][model]--;
+        SaveInventoryItem(playerid, model);
+        AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/giveitem", true) || strfind(cmdtext, "/giveitem ", true) == 0)
+    {
+        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        if (ParseInts(cmdtext, id, model) < 2 || id < 0 || id >= MAX_PLAYERS ||
+            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
+            id == playerid || model < 1 || model > 3)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /giveitem ID_PEMAIN ITEMID (1=Roti, 2=Air, 3=P3K)."), 1;
+        if (gInventory[playerid][model] < 1)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
+        if (InventoryTotal(id) >= 30)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penerima penuh."), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
+            GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
+            !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
+        gInventory[playerid][model]--;
+        gInventory[id][model]++;
+        SaveInventoryItem(playerid, model);
+        SaveInventoryItem(id, model);
+        format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        format(msg, sizeof msg, "Kamu menerima 1 barang ID %d dari pemain ID %d.", model, playerid);
+        RP_SendClientMessage(id, COLOR_GREEN, msg);
+        AuditLog(playerid, id, "INVENTORY_TRANSFER", "Pemain memberikan satu barang kepada pemain lain.");
+        return 1;
+    }
+
     if (!strcmp(cmdtext, "/makan", true))
     {
         if (gHunger[playerid] >= 100)
