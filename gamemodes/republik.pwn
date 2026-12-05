@@ -1,5 +1,9 @@
 #include <a_samp>
 
+#if !defined IsValidVehicle
+native IsValidVehicle(vehicleid);
+#endif
+
 main()
 {
     print("[REPUBLIK ROLEPLAY] Gamemode entry point aktif.");
@@ -1214,6 +1218,7 @@ public OnGameModeInit()
     ShowNameTags(1);
     AddPlayerClass(0, 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
     UsePlayerPedAnims();
+    ManualVehicleEngineAndLights();
     gDatabase = db_open("republic.db");
     if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
     new DBResult:r;
@@ -1328,6 +1333,18 @@ public OnPlayerConnect(playerid)
     RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
     SetTimerEx("DelayedAccountDialog", 1000, false, "i", playerid);
+    return 1;
+}
+
+public OnVehicleStreamIn(vehicleid, forplayerid)
+{
+    for (new owner; owner < MAX_PLAYERS; owner++)
+    {
+        if (!IsPlayerConnected(owner) || gVehicle[owner] != vehicleid) continue;
+        SetVehicleParamsForPlayer(vehicleid, forplayerid, 0,
+            (gVehicleLocked[owner] && owner != forplayerid) ? 1 : 0);
+        break;
+    }
     return 1;
 }
 
