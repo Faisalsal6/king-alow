@@ -1172,6 +1172,7 @@ stock GetHouseOwner(houseid, owner[], size)
     new query[128];
     format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseid);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     new found = 0;
     owner[0] = '\0';
     if (db_num_rows(result))
@@ -1193,13 +1194,15 @@ stock IsHouseOwner(playerid, houseid)
 
 stock IsHouseKey(playerid, houseid, const owner[])
 {
-    if (!strlen(owner) || !IsPlayerConnected(playerid)) return 0;
+    if (!strlen(owner) || !IsPlayerConnected(playerid) || gDatabase == DB:0 ||
+        houseid < 1 || houseid > 3) return 0;
     new guest[MAX_PLAYER_NAME + 1], query[256];
     SafeName(playerid, guest, sizeof guest);
     format(query, sizeof query,
         "SELECT 1 FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s' LIMIT 1",
         houseid, owner, guest);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     new hasKey = db_num_rows(result) > 0;
     db_free_result(result);
     return hasKey;
@@ -4589,12 +4592,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini hanya untuk pemilik rumah."), 1;
         format(query, sizeof query, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", gHouse[playerid]);
         new DBResult:r = db_query(gDatabase, query);
-        new locked;
-        if (db_num_rows(r)) locked = db_get_field_assoc_int(r, "locked");
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca status kunci rumah."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data kunci rumah tidak ditemukan. Hubungi administrator."), 1;
+        }
+        new locked = db_get_field_assoc_int(r, "locked");
         db_free_result(r);
         locked = locked ? 0 : 1;
         format(query, sizeof query, "UPDATE rp_house_locks SET locked=%d WHERE house_id=%d", locked, gHouse[playerid]);
-        r = db_query(gDatabase, query); db_free_result(r);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan kunci gagal disimpan. Status tidak diubah."), 1;
+        db_free_result(r);
         if (locked)
         {
             AuditLog(playerid, playerid, "HOUSE_LOCKED", "Pemilik mengunci pintu rumah.");
@@ -4616,10 +4628,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (id == playerid) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki akses sebagai pemilik."), 1;
         SafeName(playerid, name, sizeof name);
         SafeName(id, targetName, sizeof targetName);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak diberikan."), 1;
         format(query, sizeof query,
             "INSERT OR REPLACE INTO rp_house_keys (house_id,owner,guest,granted_at) VALUES (%d,'%s','%s',datetime('now','localtime'))",
             gHouse[playerid], name, targetName);
         new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kunci rumah gagal disimpan. Coba lagi."), 1;
         db_free_result(r);
         AuditLog(playerid, id, "HOUSE_KEY_GIVEN", "Pemilik memberikan kunci rumah kepada pemain.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kunci rumah berhasil diberikan.");
@@ -4634,10 +4650,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
         SafeName(playerid, name, sizeof name);
         SafeName(id, targetName, sizeof targetName);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak dicabut."), 1;
         format(query, sizeof query,
             "DELETE FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s'",
             gHouse[playerid], name, targetName);
         new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kunci gagal disimpan. Coba lagi."), 1;
         db_free_result(r);
         AuditLog(playerid, id, "HOUSE_KEY_REMOVED", "Pemilik mencabut kunci rumah pemain.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Permintaan pencabutan kunci telah diproses.");
