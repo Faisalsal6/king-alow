@@ -230,6 +230,19 @@ stock ParseInts(const cmdtext[], &first, &second)
     return count;
 }
 
+// Parse satu angka setelah nama command. Nilai default dipakai jika argumen kosong.
+stock ParseCommandInteger(const cmdtext[], defaultValue)
+{
+    new i, j, token[24];
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
+    while (cmdtext[i] == ' ') i++;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
+        token[j++] = cmdtext[i++];
+    token[j] = '\0';
+    if (j == 0) return defaultValue;
+    return strval(token);
+}
+
 stock IsValidPassword(const password[])
 {
     new hasLetter, hasDigit, length = strlen(password);
@@ -5038,10 +5051,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Dekati pom bensin untuk mengisi BBM."), 1;
         if (gVehicleEngineOn[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Matikan mesin dengan /engine sebelum mengisi BBM."), 1;
-        new litres = 20;
-        if (ParseInts(cmdtext, amount, model) >= 1) litres = amount;
-        if (litres < 1 || litres > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /refuel 1-100 (liter). Harga $10 per liter."), 1;
+        new litres = ParseCommandInteger(cmdtext, 20);
+        if (litres < 1)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Jumlah minimal pengisian adalah 1 liter."), 1;
+        if (litres > 100)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Maksimal pengisian adalah 100 liter per transaksi."), 1;
         new available = floatround(100.0 - gVehicleFuel[playerid], floatround_floor);
         if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tangki sudah penuh."), 1;
         if (litres > available) litres = available;
