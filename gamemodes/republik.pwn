@@ -945,6 +945,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_business_income (name TEXT PRIMARY KEY,last_collect INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
@@ -2096,11 +2098,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
         SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", gHouse[playerid]);
+        new DBResult:r = db_query(gDatabase, query);
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strcmp(targetName, name, false))
+        {
+            gHouse[playerid] = 0;
+            SaveAssets(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Rumah ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
+        }
         format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", gHouse[playerid], name);
-        new DBResult:r = db_query(gDatabase, query); db_free_result(r);
+        r = db_query(gDatabase, query); db_free_result(r);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", gHouse[playerid]);
+        r = db_query(gDatabase, query);
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strlen(targetName))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal. Saldo tidak berubah."), 1;
         gBank[playerid] += gHouse[playerid] == 1 ? 12500 : (gHouse[playerid] == 2 ? 20000 : 32500);
-        gHouse[playerid] = 0; SaveAssets(playerid); SaveAccount(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah dijual kembali dengan harga 50%."); return 1;
+        gHouse[playerid] = 0;
+        SaveAssets(playerid);
+        SaveAccount(playerid);
+        SyncMoney(playerid);
+        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
@@ -2134,10 +2159,42 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
         if (!gBusiness[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
-        if (GetTickCount() - gLastBizPay[playerid] < 3600000 && gLastBizPay[playerid] != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan bisnis tersedia setiap 1 jam selama sesi aktif."), 1;
-        gLastBizPay[playerid] = GetTickCount(); gBank[playerid] += 1000; SaveAccount(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank."); return 1;
+        SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:r = db_query(gDatabase, query);
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strcmp(targetName, name, false))
+        {
+            gBusiness[playerid] = 0;
+            SaveAssets(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
+        }
+        format(query, sizeof query,
+            "SELECT CAST(strftime('%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed",
+            name);
+        r = db_query(gDatabase, query);
+        new elapsed = 0;
+        if (db_num_rows(r)) elapsed = db_get_field_assoc_int(r, "elapsed");
+        db_free_result(r);
+        if (elapsed < 3600)
+        {
+            new remaining = 3600 - elapsed, waitMessage[128];
+            format(waitMessage, sizeof waitMessage, "Pendapatan bisnis tersedia lagi dalam %d menit.", (remaining + 59) / 60);
+            return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
+        }
+        format(query, sizeof query,
+            "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%s','now') AS INTEGER))",
+            name);
+        r = db_query(gDatabase, query);
+        db_free_result(r);
+        gBank[playerid] += 1000;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        AuditLog(playerid, playerid, "BUSINESS_INCOME_COLLECTED", "Pendapatan bisnis sebesar 1000 masuk ke rekening.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank. Waktu klaim tersimpan.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/buycar", true))
     {
