@@ -2228,6 +2228,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         if (gBank[playerid] < price)
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli kendaraan ini."), 1;
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan lama masih aktif. Hubungi administrator."), 1;
+
+        new oldBank = gBank[playerid];
+        new oldModel = gOwnedVehicleModel[playerid];
+        new Float:oldX = gVehicleX[playerid], Float:oldY = gVehicleY[playerid];
+        new Float:oldZ = gVehicleZ[playerid], Float:oldAngle = gVehicleAngle[playerid];
+        new Float:oldFuel = gVehicleFuel[playerid], Float:oldStoredHealth = gVehicleStoredHealth[playerid];
+        new oldColor1 = gVehicleColor1[playerid], oldColor2 = gVehicleColor2[playerid];
+        new bool:oldLocked = gVehicleLocked[playerid];
+        new vehicleNameForQuery[MAX_PLAYER_NAME + 1], deleteQuery[192];
 
         gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
         gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
@@ -2236,11 +2247,37 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gOwnedVehicleModel[playerid] = model;
         if (!SpawnOwnedVehicle(playerid))
         {
-            gOwnedVehicleModel[playerid] = 0;
+            gOwnedVehicleModel[playerid] = oldModel;
+            gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
+            gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
+            gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
+            gVehicleLocked[playerid] = oldLocked;
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer gagal membuat kendaraan. Saldo tidak dipotong."), 1;
         }
+
         gBank[playerid] -= price;
-        SaveAssets(playerid); SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
+        if (!SaveVehicleData(playerid) || !SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+                DestroyVehicle(gVehicle[playerid]);
+            gVehicle[playerid] = INVALID_VEHICLE_ID;
+            gBank[playerid] = oldBank;
+            gOwnedVehicleModel[playerid] = oldModel;
+            gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
+            gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
+            gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
+            gVehicleLocked[playerid] = oldLocked;
+            SafeName(playerid, vehicleNameForQuery, sizeof vehicleNameForQuery);
+            format(deleteQuery, sizeof deleteQuery, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", vehicleNameForQuery);
+            new DBResult:cleanupResult = db_query(gDatabase, deleteQuery);
+            if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Kendaraan dan saldo dipulihkan; silakan coba lagi."), 1;
+        }
+
+        SyncMoney(playerid);
         PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
         GetVehicleDisplayName(model, vehicleName, sizeof vehicleName);
         format(purchaseMessage, sizeof purchaseMessage, "Kamu membeli %s seharga $%d. Kendaraan tersimpan permanen.", vehicleName, price);
