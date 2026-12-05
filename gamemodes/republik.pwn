@@ -3287,7 +3287,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/useitem", true) || strfind(cmdtext, "/useitem ", true) == 0)
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        new Float:itemUserHealth;
+        new Float:itemUserHealth, Float:oldHealth;
         GetPlayerHealth(playerid, itemUserHealth);
         if (itemUserHealth <= 0.0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat menggunakan barang saat pingsan atau mati."), 1;
@@ -3295,34 +3295,54 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /useitem ID | 1=Roti, 2=Air, 3=P3K."), 1;
         if (gInventory[playerid][model] < 1)
             return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
+
+        new oldQuantity = gInventory[playerid][model];
+        new oldHunger = gHunger[playerid];
+        new oldThirst = gThirst[playerid];
+        new bool:needsChanged = false;
+        GetPlayerHealth(playerid, oldHealth);
+
         if (model == 1)
         {
             if (gHunger[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
             gHunger[playerid] += 30;
             if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-            SaveNeeds(playerid);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
+            needsChanged = true;
         }
         else if (model == 2)
         {
             if (gThirst[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
             gThirst[playerid] += 30;
             if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-            SaveNeeds(playerid);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+            needsChanged = true;
         }
         else
         {
-            new Float:health;
-            GetPlayerHealth(playerid, health);
-            if (health >= 100.0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
-            health += 35.0;
-            if (health > 100.0) health = 100.0;
-            SetPlayerHealth(playerid, health);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan kotak P3K. Darah bertambah.");
+            if (oldHealth >= 100.0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
+            oldHealth += 35.0;
+            if (oldHealth > 100.0) oldHealth = 100.0;
+            SetPlayerHealth(playerid, oldHealth);
         }
+
         gInventory[playerid][model]--;
-        SaveInventoryItem(playerid, model);
+        if ((needsChanged && !SaveNeeds(playerid)) || !SaveInventoryItem(playerid, model))
+        {
+            gInventory[playerid][model] = oldQuantity;
+            gHunger[playerid] = oldHunger;
+            gThirst[playerid] = oldThirst;
+            SetPlayerHealth(playerid, itemUserHealth);
+            UpdatePlayerHUD(playerid);
+            if (needsChanged) SaveNeeds(playerid);
+            SaveInventoryItem(playerid, model);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penggunaan barang gagal disimpan. Status dan stok dipulihkan; silakan coba lagi."), 1;
+        }
+
+        if (model == 1)
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
+        else if (model == 2)
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+        else
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan kotak P3K. Darah bertambah.");
         AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
         ShowInventory(playerid);
         return 1;
