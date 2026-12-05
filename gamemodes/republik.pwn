@@ -1591,6 +1591,7 @@ public OnPlayerConnect(playerid)
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gLoginAttempts[playerid] = 0;
+    gEmergencyCallTime[playerid] = 0;
     gHungerClock[playerid] = 0;
     gThirstClock[playerid] = 0;
     gNeedsSaveClock[playerid] = 0;
