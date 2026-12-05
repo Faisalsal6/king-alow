@@ -27,6 +27,7 @@ main()
 #define DIALOG_OWNER_ASSET_TARGET 1018
 #define DIALOG_OWNER_ASSET_ACTION 1019
 #define DIALOG_OWNER_ECONOMY 1020
+#define DIALOG_OWNER_AUDIT 1021
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -85,7 +86,7 @@ stock ShowOwnerPanel(playerid)
     if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nTutup Panel",
+        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -731,7 +732,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
         dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
         dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
-        dialogid == DIALOG_OWNER_ECONOMY)
+        dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT)
     {
         if (!response) return 1;
     }
@@ -837,6 +838,31 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else if (listitem == 9)
             ShowPlayerDialog(playerid, DIALOG_OWNER_ECONOMY, DIALOG_STYLE_INPUT,
                 "OWNER PANEL | EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
+        else if (listitem == 10)
+        {
+            new auditList[2048], row[192], actor[32], target[32], action[40], details[80], query[128];
+            auditList[0] = '\0';
+            format(query, sizeof query, "SELECT event_time,actor,target,action,details FROM server_audit ORDER BY id DESC LIMIT 10");
+            new DBResult:auditRows = db_query(gDatabase, query);
+            if (db_num_rows(auditRows))
+            {
+                for (new n; n < db_num_rows(auditRows); n++)
+                {
+                    db_get_field_assoc(auditRows, "event_time", row, sizeof row);
+                    db_get_field_assoc(auditRows, "actor", actor, sizeof actor);
+                    db_get_field_assoc(auditRows, "target", target, sizeof target);
+                    db_get_field_assoc(auditRows, "action", action, sizeof action);
+                    db_get_field_assoc(auditRows, "details", details, sizeof details);
+                    format(row, sizeof row, "%s | %s -> %s | %s\n", row, actor, target, action);
+                    if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
+                    db_next_row(auditRows);
+                }
+            }
+            else format(auditList, sizeof auditList, "Belum ada aktivitas tercatat.");
+            db_free_result(auditRows);
+            ShowPlayerDialog(playerid, DIALOG_OWNER_AUDIT, DIALOG_STYLE_MSGBOX,
+                "OWNER PANEL | 10 AKTIVITAS TERAKHIR", auditList, "KEMBALI", "");
+        }
         return 1;
     }
     if (dialogid == DIALOG_OWNER_TIME)
