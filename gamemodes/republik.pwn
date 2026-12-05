@@ -2814,8 +2814,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI atau /112 DESKRIPSI (laporan ke Polisi dan EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond ID, /closecall ID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "GPS laporan aktif otomatis setelah /respond; gunakan /stopcallgps untuk menghapus penanda.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond ID, /closecall ID, /callstatus.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3267,11 +3267,49 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil panggilan darurat.");
         return 1;
     }
+    if (!strcmp(cmdtext, "/callstatus", true))
+    {
+        new caller = playerid, responder = INVALID_PLAYER_ID;
+        if (!gEmergencyCallActive[caller])
+        {
+            caller = gEmergencyGPSCaller[playerid];
+            if (caller < 0 || caller >= MAX_PLAYERS || !gEmergencyCallActive[caller] ||
+                gEmergencyAssignedTo[caller] != playerid)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki laporan darurat aktif atau tugas dispatch."), 1;
+            responder = playerid;
+        }
+        else responder = gEmergencyAssignedTo[caller];
+
+        new statusText[180], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
+        GetPlayerName(caller, callerName, sizeof callerName);
+        if (responder == INVALID_PLAYER_ID)
+            format(statusText, sizeof statusText, "Laporan %s dari %s belum diambil petugas.", (gEmergencyCallType[caller] == 911) ? "911" : "112", callerName);
+        else
+        {
+            GetPlayerName(responder, responderName, sizeof responderName);
+            format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", (gEmergencyCallType[caller] == 911) ? "911" : "112", callerName, responderName);
+        }
+        RP_SendClientMessage(playerid, COLOR_YELLOW, statusText);
+        format(statusText, sizeof statusText, "Keterangan: %s", gEmergencyCallDescription[caller]);
+        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
+        format(statusText, sizeof statusText, "Koordinat: %.1f, %.1f, %.1f", gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
+        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/callgps", true))
+    {
+        new caller = gEmergencyGPSCaller[playerid];
+        if (caller < 0 || caller >= MAX_PLAYERS || !gEmergencyCallActive[caller] ||
+            gEmergencyAssignedTo[caller] != playerid)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada laporan aktif yang ditugaskan kepadamu."), 1;
+        SetPlayerMapIcon(playerid, 50, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller], 0, 0xFF3333FF);
+        RP_SendClientMessage(playerid, COLOR_GREEN, "GPS laporan darurat berhasil diaktifkan kembali.");
+        return 1;
+    }
     if (!strcmp(cmdtext, "/stopcallgps", true))
     {
         RemovePlayerMapIcon(playerid, 50);
-        gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penanda GPS laporan darurat dihapus.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Penanda GPS disembunyikan. Gunakan /callgps untuk menampilkannya kembali.");
         return 1;
     }
     if (strfind(cmdtext, "/closecall ", true) == 0)
@@ -3283,11 +3321,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Panggilan tidak ditemukan atau sudah ditutup."), 1;
         if (playerid != caller && gEmergencyAssignedTo[caller] != playerid && gAdminLevel[playerid] < 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pelapor, petugas yang menangani, atau admin level 3+ yang dapat menutup laporan."), 1;
-        if (gEmergencyAssignedTo[caller] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[caller]))
-        {
-            RemovePlayerMapIcon(gEmergencyAssignedTo[caller], 50);
-            gEmergencyGPSCaller[gEmergencyAssignedTo[caller]] = INVALID_PLAYER_ID;
-        }
         if (gEmergencyAssignedTo[caller] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[caller]))
         {
             RemovePlayerMapIcon(gEmergencyAssignedTo[caller], 50);
