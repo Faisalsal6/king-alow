@@ -1477,20 +1477,50 @@ stock ShowAccountDialog(playerid)
     return dialogResult;
 }
 
+stock ScheduleAccountDialog(playerid, delay)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) ||
+        gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
+
+    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
+    gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", delay, false, "i", playerid);
+
+    if (!gAccountDialogTimer[playerid])
+    {
+        printf("[RP-LOGIN-ERROR] Timer dialog gagal dibuat; mencoba menampilkan dialog langsung. playerid=%d", playerid);
+        return ShowAccountDialog(playerid);
+    }
+    printf("[RP-LOGIN-DEBUG] Timer dialog dijadwalkan playerid=%d delay=%d timer=%d",
+        playerid, delay, gAccountDialogTimer[playerid]);
+    return 1;
+}
+
 forward DelayedAccountDialog(playerid);
 public DelayedAccountDialog(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
     gAccountDialogTimer[playerid] = 0;
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
-    printf("[RP-LOGIN-DEBUG] Timer dialog aktif playerid=%d connected=%d logged=%d class/retry=%d database=%d",
+
+    printf("[RP-LOGIN-DEBUG] Timer dialog aktif playerid=%d connected=%d logged=%d retry=%d database=%d",
         playerid, IsPlayerConnected(playerid), gLoggedIn[playerid], gAccountDialogRetries[playerid], _:gDatabase);
+
     if (ShowAccountDialog(playerid)) return 1;
-    if (IsPlayerConnected(playerid) && !gLoggedIn[playerid] && !gAccountDialogShown[playerid] && gAccountDialogRetries[playerid] < 3)
+
+    // Coba ulang lebih lama untuk klien lambat atau saat SQLite belum siap.
+    // Login tetap dikunci sampai database berhasil memverifikasi akun.
+    if (IsPlayerConnected(playerid) && !gLoggedIn[playerid] &&
+        !gAccountDialogShown[playerid] && gAccountDialogRetries[playerid] < 10)
     {
         gAccountDialogRetries[playerid]++;
-        printf("[RP-LOGIN-DEBUG] Menjadwalkan ulang dialog playerid=%d percobaan=%d", playerid, gAccountDialogRetries[playerid]);
-        gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 3000, false, "i", playerid);
+        printf("[RP-LOGIN-WARN] Dialog belum tampil; percobaan ulang %d/10 untuk playerid=%d",
+            gAccountDialogRetries[playerid], playerid);
+        ScheduleAccountDialog(playerid, 3000);
+    }
+    else if (IsPlayerConnected(playerid) && !gAccountDialogShown[playerid])
+    {
+        printf("[RP-LOGIN-ERROR] Dialog akun gagal setelah 11 percobaan. playerid=%d", playerid);
+        RP_SendClientMessage(playerid, COLOR_RED, "Dialog akun belum dapat ditampilkan. Ketik /loginulang atau hubungi admin.");
     }
     return 0;
 }
@@ -2129,9 +2159,9 @@ public OnPlayerConnect(playerid)
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
     // Timer cadangan: beberapa klien Android tidak selalu memicu callback kelas
     // dengan timing yang sama seperti klien PC.
-    gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 5000, false, "i", playerid);
-    printf("[RP-LOGIN-DEBUG] Connect playerid=%d nickname=%s database=%d fallback_timer=%d",
-        playerid, name, _:gDatabase, gAccountDialogTimer[playerid]);
+    ScheduleAccountDialog(playerid, 3000);
+    printf("[RP-LOGIN-DEBUG] Connect playerid=%d nickname=%s database=%d",
+        playerid, name, _:gDatabase);
     return 1;
 }
 
@@ -2471,9 +2501,8 @@ public OnPlayerRequestClass(playerid, classid)
     // OnPlayerConnect tetap menjadi pengaman jika callback ini tidak terpanggil.
     if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
     {
-        if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
-        gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
-        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d dialog_timer=%d", playerid, classid, gAccountDialogTimer[playerid]);
+        ScheduleAccountDialog(playerid, 1500);
+        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d", playerid, classid);
     }
     return 1;
 }
