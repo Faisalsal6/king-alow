@@ -1858,7 +1858,6 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-            SafeName(playerid, callerName, sizeof callerName);
             format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
             new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
             db_free_result(releaseResult);
@@ -2905,6 +2904,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond ID, /closecall ID, /callstatus.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3363,6 +3363,40 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(dispatchText, sizeof dispatchText, "Kamu menerima laporan dari %s. Lokasi: %.1f, %.1f, %.1f", callerName, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
         RP_SendClientMessage(playerid, COLOR_GREEN, dispatchText);
         AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil panggilan darurat.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/dispatchhistory", true))
+    {
+        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat pusat dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
+        new line[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[90], created[32], count;
+        new DBResult:dispatchRows = db_query(gDatabase, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls ORDER BY ticket DESC LIMIT 10");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== PUSAT DISPATCH | 10 LAPORAN TERBARU ===");
+        if (db_num_rows(dispatchRows))
+        {
+            do
+            {
+                db_get_field_assoc(dispatchRows, "caller", callerName, sizeof callerName);
+                db_get_field_assoc(dispatchRows, "responder", responderName, sizeof responderName);
+                db_get_field_assoc(dispatchRows, "description", description, sizeof description);
+                db_get_field_assoc(dispatchRows, "created_at", created, sizeof created);
+                format(line, sizeof line, "#%d | %s | %s | %s",
+                    db_get_field_assoc_int(dispatchRows, "ticket"),
+                    (db_get_field_assoc_int(dispatchRows, "call_type") == 911) ? "911" : "112",
+                    db_get_field_assoc_int(dispatchRows, "status") ? "AKTIF" : "SELESAI",
+                    callerName);
+                RP_SendClientMessage(playerid, COLOR_WHITE, line);
+                if (strlen(responderName))
+                    format(line, sizeof line, "%s | Petugas: %s | %s", description, responderName, created);
+                else
+                    format(line, sizeof line, "%s | Belum ditangani | %s", description, created);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+                count++;
+            }
+            while (db_next_row(dispatchRows) && count < 10);
+        }
+        db_free_result(dispatchRows);
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada laporan yang tercatat di pusat dispatch.");
         return 1;
     }
     if (!strcmp(cmdtext, "/callhistory", true))
