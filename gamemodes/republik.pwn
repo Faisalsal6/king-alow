@@ -2769,6 +2769,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3161,6 +3162,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
         format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
         RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/f", true) || strfind(cmdtext, "/f ", true) == 0)
+    {
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+        if (strlen(cmdtext) <= 3)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /f PESAN"), 1;
+        new senderName[MAX_PLAYER_NAME + 1], factionMessage[180], factionLabel[16];
+        GetPlayerName(playerid, senderName, sizeof senderName);
+        if (gFaction[playerid] == 1) format(factionLabel, sizeof factionLabel, "POLISI");
+        else if (gFaction[playerid] == 2) format(factionLabel, sizeof factionLabel, "EMS");
+        else format(factionLabel, sizeof factionLabel, "MEKANIK");
+        format(factionMessage, sizeof factionMessage, "[RADIO %s] %s: %s", factionLabel, senderName, cmdtext[3]);
+        new recipients;
+        for (new member = 0; member < MAX_PLAYERS; member++)
+        {
+            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member]) continue;
+            if (gFaction[member] != gFaction[playerid]) continue;
+            RP_SendClientMessage(member, COLOR_BLUE, factionMessage);
+            recipients++;
+        }
+        if (!recipients)
+            RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada anggota fraksi yang menerima pesan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/factionapps", true))
