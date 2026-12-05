@@ -5062,10 +5062,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new cost = litres * 10;
         if (gCash[playerid] < cost)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
+        new oldCash = gCash[playerid];
+        new Float:oldFuel = gVehicleFuel[playerid];
         gCash[playerid] -= cost;
         gVehicleFuel[playerid] += float(litres);
         if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
-        SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
+
+        if (!SaveVehicleData(playerid) || !SaveAccount(playerid))
+        {
+            // Kompensasi jika salah satu bagian transaksi gagal tersimpan.
+            gCash[playerid] = oldCash;
+            gVehicleFuel[playerid] = oldFuel;
+            SaveVehicleData(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengisian BBM gagal disimpan. Uang dan jumlah BBM dipulihkan; coba lagi."), 1;
+        }
+
+        SyncMoney(playerid);
         format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_REFUELED", msg);
