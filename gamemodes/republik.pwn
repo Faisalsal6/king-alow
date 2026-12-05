@@ -335,7 +335,8 @@ stock LoadEmergencyCall(playerid)
             new officerName[MAX_PLAYER_NAME + 1];
             SafeName(officer, officerName, sizeof officerName);
             if (!strcmp(officerName, responderName, true) &&
-                (gFaction[officer] == 1 || gFaction[officer] == 2) && gOnDuty[officer])
+                ((gEmergencyCallType[playerid] == 911 && gFaction[officer] == 1) ||
+                 (gEmergencyCallType[playerid] == 112 && gFaction[officer] == 2)) && gOnDuty[officer])
             {
                 gEmergencyAssignedTo[playerid] = officer;
                 gEmergencyGPSCaller[officer] = playerid;
@@ -3527,6 +3528,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(callRow);
         if (!status)
             return RP_SendClientMessage(playerid, COLOR_RED, "Laporan pada tiket tersebut sudah selesai."), 1;
+        if ((callType == 911 && gFaction[playerid] != 1) ||
+            (callType == 112 && gFaction[playerid] != 2))
+        {
+            if (callType == 911)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 911 hanya dapat ditangani petugas Polisi yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 112 hanya dapat ditangani petugas EMS yang sedang duty."), 1;
+        }
         if (strlen(existingResponder))
             return RP_SendClientMessage(playerid, COLOR_RED, "Tiket sudah diambil petugas lain."), 1;
         new responderName[MAX_PLAYER_NAME + 1], safeResponder[MAX_PLAYER_NAME + 1], updateQuery[320], updateText[220];
@@ -3813,17 +3821,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(dispatchMessage, sizeof dispatchMessage, "[DARURAT %s] %s (ID %d): %s | Lokasi: %.1f, %.1f, %.1f",
             callType, callerName, playerid, cmdtext[5], callX, callY, callZ);
         new responders;
+        gEmergencyCallType[playerid] = (cmdtext[1] == '9') ? 911 : 112;
+        new requiredFaction = (gEmergencyCallType[playerid] == 911) ? 1 : 2;
         for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
         {
             if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
-            if ((gFaction[receiver] != 1 && gFaction[receiver] != 2) || !gOnDuty[receiver]) continue;
+            if (gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
             responders++;
         }
         if (!responders)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan tidak terkirim: belum ada petugas Polisi atau EMS yang sedang duty."), 1;
+        {
+            if (requiredFaction == 1)
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan 911 belum terkirim: tidak ada petugas Polisi yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan 112 belum terkirim: tidak ada petugas EMS yang sedang duty."), 1;
+        }
         gEmergencyCallActive[playerid] = true;
         gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-        gEmergencyCallType[playerid] = (cmdtext[1] == '9') ? 911 : 112;
         format(gEmergencyCallDescription[playerid], 128, "%s", cmdtext[5]);
         gEmergencyCallX[playerid] = callX;
         gEmergencyCallY[playerid] = callY;
@@ -3840,7 +3853,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
         {
             if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
-            if ((gFaction[receiver] != 1 && gFaction[receiver] != 2) || !gOnDuty[receiver]) continue;
+            if (gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
             RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
         }
         format(ticketAudit, sizeof ticketAudit, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
