@@ -75,7 +75,7 @@ new Float:gLastPosX[MAX_PLAYERS], Float:gLastPosY[MAX_PLAYERS], Float:gLastPosZ[
 new gLastInterior[MAX_PLAYERS], gLastWorld[MAX_PLAYERS];
 new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
-new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
+new gFaction[MAX_PLAYERS], gFactionRank[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new Float:gVehicleX[MAX_PLAYERS], Float:gVehicleY[MAX_PLAYERS], Float:gVehicleZ[MAX_PLAYERS], Float:gVehicleAngle[MAX_PLAYERS];
 new Float:gVehicleFuel[MAX_PLAYERS], Float:gVehicleStoredHealth[MAX_PLAYERS];
@@ -1087,6 +1087,20 @@ stock LoadAccount(playerid)
         gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
     }
     db_free_result(result);
+    gFactionRank[playerid] = 0;
+    if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
+    {
+        format(query, sizeof query, "SELECT rank FROM rp_faction_ranks WHERE name='%s' AND faction=%d LIMIT 1", name, gFaction[playerid]);
+        result = db_query(gDatabase, query);
+        if (result == DBResult:0) return 0;
+        if (db_num_rows(result)) gFactionRank[playerid] = db_get_field_assoc_int(result, "rank");
+        db_free_result(result);
+        if (gFactionRank[playerid] < 1 || gFactionRank[playerid] > 5) gFactionRank[playerid] = 1;
+        format(query, sizeof query, "INSERT OR IGNORE INTO rp_faction_ranks (name,faction,rank) VALUES ('%s',%d,1)", name, gFaction[playerid]);
+        result = db_query(gDatabase, query);
+        if (result == DBResult:0) return 0;
+        db_free_result(result);
+    }
     format(query, sizeof query, "SELECT house_id,business_id,vehicle_model FROM rp_assets WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
@@ -1802,6 +1816,7 @@ public OnGameModeInit()
     if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_ranks (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,rank INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_income (name TEXT PRIMARY KEY,last_collect INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)")) return AbortDatabaseStartup();
@@ -1902,7 +1917,7 @@ public OnPlayerConnect(playerid)
     }
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
-    gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
+    gFaction[playerid] = 0; gFactionRank[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleModel[playerid] = 0; gHouse[playerid] = 0; gBusiness[playerid] = 0; gLastBizPay[playerid] = 0;
     gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
@@ -4045,6 +4060,67 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         return 1;
     }
+    if (strfind(cmdtext, "/setfrank ", true) == 0)
+    {
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 5)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfrank ID RANK (1-5)."), 1;
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || gFaction[id] != gFaction[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus anggota fraksimu."), 1;
+        if (gAdminLevel[playerid] < 4 && gFactionRank[playerid] != 5)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pimpinan fraksi atau admin level 4+ yang dapat mengatur pangkat."), 1;
+        if (gAdminLevel[playerid] < 4 && (id == playerid || amount >= gFactionRank[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu hanya dapat mengatur pangkat lebih rendah dari pangkatmu sendiri."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia; pangkat tidak diubah."), 1;
+        SafeName(id, targetName, sizeof targetName);
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_faction_ranks (name,faction,rank,updated_at) VALUES ('%s',%d,%d,datetime('now','localtime'))",
+            targetName, gFaction[id], amount);
+        new DBResult:rankResult = db_query(gDatabase, query);
+        if (rankResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan pangkat ke database."), 1;
+        db_free_result(rankResult);
+        gFactionRank[id] = amount;
+        format(msg, sizeof msg, "Pangkat anggota %s berhasil diubah menjadi level %d.", targetName, amount);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        RP_SendClientMessage(id, COLOR_YELLOW, msg);
+        AuditLog(playerid, id, "FACTION_RANK_CHANGED", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/factionhistory", true))
+    {
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat tidak tersedia."), 1;
+        new historyQuery[320], historyLine[190], actorName[MAX_PLAYER_NAME + 1], targetHistory[MAX_PLAYER_NAME + 1];
+        format(historyQuery, sizeof historyQuery,
+            "SELECT event_time,actor,target,action,details FROM server_audit WHERE action LIKE 'FACTION_%%' ORDER BY id DESC LIMIT 5");
+        new DBResult:historyRows = db_query(gDatabase, historyQuery);
+        if (historyRows == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat aktivitas fraksi."), 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT AKTIVITAS FRAKSI TERBARU ===");
+        if (!db_num_rows(historyRows))
+            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada aktivitas fraksi yang tercatat.");
+        else
+        {
+            do
+            {
+                new eventTime[32], actionName[40], detailText[100];
+                db_get_field_assoc(historyRows, "event_time", eventTime, sizeof eventTime);
+                db_get_field_assoc(historyRows, "actor", actorName, sizeof actorName);
+                db_get_field_assoc(historyRows, "target", targetHistory, sizeof targetHistory);
+                db_get_field_assoc(historyRows, "action", actionName, sizeof actionName);
+                db_get_field_assoc(historyRows, "details", detailText, sizeof detailText);
+                format(historyLine, sizeof historyLine, "%s | %s -> %s | %s", eventTime, actorName, targetHistory, actionName);
+                RP_SendClientMessage(playerid, COLOR_WHITE, historyLine);
+                format(historyLine, sizeof historyLine, "  %s", detailText);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, historyLine);
+            }
+            while (db_next_row(historyRows));
+        }
+        db_free_result(historyRows);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/faction", true))
     {
         new factionName[16], dutyName[12];
@@ -4054,7 +4130,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(factionName, sizeof factionName, "Warga");
         if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
         else format(dutyName, sizeof dutyName, "OFF DUTY");
-        format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
+        if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
+            format(msg, sizeof msg, "Fraksi: %s | Pangkat: %d/5 | %s", factionName, gFactionRank[playerid], dutyName);
+        else
+            format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/factionmembers", true))
