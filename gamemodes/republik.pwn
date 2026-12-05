@@ -559,6 +559,7 @@ stock SaveNeeds(playerid)
         "INSERT OR REPLACE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',%d,%d,%d)",
         name, gHunger[playerid], gThirst[playerid], gStamina[playerid]);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
 }
@@ -605,7 +606,7 @@ stock InventoryTotal(playerid)
 
 stock SaveInventoryItem(playerid, itemid)
 {
-    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
+    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
     new name[MAX_PLAYER_NAME + 1], query[256];
     SafeName(playerid, name, sizeof name);
     if (gInventory[playerid][itemid] <= 0)
@@ -723,7 +724,7 @@ stock ShowVehicleTrunk(playerid)
 
 stock SaveAccount(playerid)
 {
-    if (!gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
     new name[MAX_PLAYER_NAME + 1], query[256];
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "UPDATE accounts SET cash=%d,bank=%d,level=%d,job=%d WHERE name='%s'",
@@ -737,7 +738,7 @@ stock SaveAccount(playerid)
     result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
-    SaveNeeds(playerid);
+    if (!SaveNeeds(playerid)) return 0;
     return 1;
 }
 
@@ -1080,11 +1081,13 @@ stock HideLoginBrand(playerid)
 
 stock LoadLastLocation(playerid)
 {
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
     new name[MAX_PLAYER_NAME + 1], query[192];
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT x,y,z,a,interior,world FROM rp_spawn_state WHERE account='%s' LIMIT 1", name);
     new DBResult:r = db_query(gDatabase, query);
     gHasLastLocation[playerid] = false;
+    if (r == DBResult:0) return 0;
     if (db_num_rows(r))
     {
         gLastPosX[playerid] = db_get_field_assoc_float(r, "x");
@@ -1497,6 +1500,7 @@ stock SaveDrivingLicense(playerid)
     else
         format(query, sizeof query, "DELETE FROM rp_driving_licenses WHERE owner='%s'", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
 }
