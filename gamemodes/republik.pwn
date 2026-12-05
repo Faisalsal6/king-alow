@@ -9,6 +9,7 @@ main()
 #define DIALOG_REGISTER 1000
 #define DIALOG_LOGIN 1001
 #define DIALOG_JOB 1002
+#define DIALOG_REGISTER_CONFIRM 1003
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -23,6 +24,7 @@ new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
+new gPendingPassword[MAX_PLAYERS][129];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
@@ -49,6 +51,19 @@ stock ParseInts(const cmdtext[], &first, &second)
         while (cmdtext[i] == ' ') i++;
     }
     return count;
+}
+
+stock IsValidPassword(const password[])
+{
+    new hasLetter, hasDigit, length = strlen(password);
+    if (length < 8 || length > 64) return 0;
+    for (new i; i < length; i++)
+    {
+        if (password[i] == ' ') return 0;
+        if ((password[i] >= 'a' && password[i] <= 'z') || (password[i] >= 'A' && password[i] <= 'Z')) hasLetter = 1;
+        if (password[i] >= '0' && password[i] <= '9') hasDigit = 1;
+    }
+    return (hasLetter && hasDigit);
 }
 
 stock SafeName(playerid, dest[], size)
@@ -282,9 +297,9 @@ stock ShowAccountDialog(playerid)
     new DBResult:result = db_query(gDatabase, query);
     new dialogResult;
     if (db_num_rows(result))
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "Akun ditemukan. Masukkan password:", "LOGIN", "KELUAR");
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "SELAMAT DATANG KEMBALI!\n\nAkun kamu sudah terdaftar.\nMasukkan password untuk melanjutkan ke kota.", "MASUK", "KELUAR");
     else
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | DAFTAR", "Akun belum ditemukan. Buat password minimal 6 karakter:", "DAFTAR", "KELUAR");
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN", "SELAMAT DATANG DI REPUBLIK ROLEPLAY!\n\nNama karakter mengikuti nickname SA-MP kamu.\nBuat password 8-64 karakter, wajib mengandung huruf dan angka.\nJangan gunakan password akun lain.", "LANJUT", "KELUAR");
     db_free_result(result);
     if (dialogResult)
     {
@@ -400,6 +415,7 @@ public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
     gAccountDialogShown[playerid] = false;
+    gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
     gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
@@ -469,7 +485,7 @@ public OnPlayerSpawn(playerid)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     #pragma unused listitem
-    if (!response) { if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid); return 1; }
+    if (!response) { if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_REGISTER_CONFIRM || dialogid == DIALOG_LOGIN) Kick(playerid); return 1; }
     if (dialogid == DIALOG_JOB)
     {
         if (!response) return 1;
@@ -482,20 +498,60 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_REGISTER)
     {
-        if (strlen(inputtext) < 6)
+        if (!IsValidPassword(inputtext))
         {
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Daftar", "Password minimal 6 karakter:", "Daftar", "Keluar"); return 1;
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+                "Password belum memenuhi syarat.\nGunakan 8-64 karakter, minimal satu huruf dan satu angka, tanpa spasi.",
+                "COBA LAGI", "KELUAR");
+            return 1;
         }
-        new name[MAX_PLAYER_NAME + 1], hash[65], query[256];
+        format(gPendingPassword[playerid], sizeof gPendingPassword[], "%s", inputtext);
+        ShowPlayerDialog(playerid, DIALOG_REGISTER_CONFIRM, DIALOG_STYLE_PASSWORD,
+            "REPUBLIK ROLEPLAY | KONFIRMASI",
+            "Satu langkah lagi!\nMasukkan ulang password yang sama untuk memastikan tidak salah ketik.",
+            "BUAT AKUN", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_REGISTER_CONFIRM)
+    {
+        if (strcmp(gPendingPassword[playerid], inputtext, false))
+        {
+            gPendingPassword[playerid][0] = '\0';
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+                "Konfirmasi password tidak cocok. Silakan buat password kembali.",
+                "ULANGI", "KELUAR");
+            return 1;
+        }
+        new name[MAX_PLAYER_NAME + 1], hash[65], stored[65], query[256];
         SafeName(playerid, name, sizeof name);
-        SHA256_PassHash(inputtext, name, hash, sizeof hash);
-        format(query, sizeof query, "INSERT INTO accounts (name,password,cash,bank,level,job) VALUES ('%s','%s',500,5000,1,0)", name, hash);
-        new DBResult:r = db_query(gDatabase, query); db_free_result(r);
+        SHA256_PassHash(gPendingPassword[playerid], name, hash, sizeof hash);
+        format(query, sizeof query, "INSERT OR IGNORE INTO accounts (name,password,cash,bank,level,job) VALUES ('%s','%s',500,5000,1,0)", name, hash);
+        new DBResult:r = db_query(gDatabase, query);
+        db_free_result(r);
+        format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
+        r = db_query(gDatabase, query);
+        stored[0] = '\0';
+        if (db_num_rows(r)) db_get_field_assoc(r, "password", stored, sizeof stored);
+        db_free_result(r);
+        if (strcmp(hash, stored, false))
+        {
+            gPendingPassword[playerid][0] = '\0';
+            SendClientMessage(playerid, COLOR_RED, "Pembuatan akun gagal atau nickname sudah digunakan. Hubungi admin jika masalah berlanjut.");
+            Kick(playerid);
+            return 1;
+        }
         format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
-        r = db_query(gDatabase, query); db_free_result(r);
-        gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); SaveAssets(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Akun berhasil dibuat. Selamat bermain!");
-        SpawnCitizen(playerid); return 1;
+        r = db_query(gDatabase, query);
+        db_free_result(r);
+        gPendingPassword[playerid][0] = '\0';
+        gLoggedIn[playerid] = true;
+        LoadAccount(playerid);
+        LoadAdminLevel(playerid);
+        SaveAssets(playerid);
+        SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
+        SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang, warga baru. Selamat memulai kehidupan roleplay!");
+        SpawnCitizen(playerid);
+        return 1;
     }
     if (dialogid == DIALOG_LOGIN)
     {
