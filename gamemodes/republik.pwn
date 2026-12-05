@@ -1474,10 +1474,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         else if (listitem == 1)
         {
+            format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id IN (SELECT id FROM houses WHERE owner='%s')", targetName);
+            new DBResult:keyCleanup = db_query(gDatabase, query); db_free_result(keyCleanup);
+            format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id IN (SELECT id FROM houses WHERE owner='%s')", targetName);
+            keyCleanup = db_query(gDatabase, query); db_free_result(keyCleanup);
             format(query, sizeof query, "UPDATE houses SET owner='' WHERE owner='%s'", targetName);
             new DBResult:assetResult = db_query(gDatabase, query); db_free_result(assetResult);
             gHouse[target] = 0; SaveAssets(target);
-            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
+            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER. Semua kunci tamu dicabut.");
         }
         else if (listitem == 2)
         {
@@ -2181,6 +2185,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             else if (houseid == 2) format(line, sizeof line, "Rumah #2 Grove Street | $%d | Pemilik: %s", price, targetName);
             else format(line, sizeof line, "Rumah #3 Idlewood | $%d | Pemilik: %s", price, targetName);
             RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+            new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
+            GetHouseExterior(houseid, doorX, doorY, doorZ, doorA);
+            format(line, sizeof line, "Pintu #%d: %.1f, %.1f, %.1f", houseid, doorX, doorY, doorZ);
+            RP_SendClientMessage(playerid, COLOR_WHITE, line);
         }
         RP_SendClientMessage(playerid, COLOR_WHITE, "Dekati pintu rumah lalu gunakan /buyhouse ID atau /enter.");
         return 1;
