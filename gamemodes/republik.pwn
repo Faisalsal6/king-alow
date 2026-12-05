@@ -29,6 +29,7 @@ new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
+new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
@@ -149,6 +150,17 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
+    // KANAN ATAS: ikon tangan custom sederhana (glyph Unicode; perlu diuji pada client).
+    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "✊");
+    PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.45, 1.80);
+    PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gHandIconHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gHandIconHUD[playerid], 0);
+    PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
+    PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
+
+    // Panel status lama tidak ditampilkan agar area kanan bawah tetap bersih.
     // KANAN BAWAH: panel STATUS KARAKTER dengan header dan empat baris rapi.
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 350.0, "STATUS KARAKTER");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
@@ -203,19 +215,15 @@ stock UpdatePlayerHUD(playerid)
     format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
-    PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    // HUD finansial/status disembunyikan; saldo tetap tersimpan dan pesan bank tetap berjalan.
+    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++)
-    {
-        PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][moneyRow], moneyText[moneyRow]);
-        PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][moneyRow]);
-    }
+        PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
-    PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
+    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++)
-    {
-        PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
-        PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
-    }
+        PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     return 1;
 }
 
@@ -648,6 +656,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
