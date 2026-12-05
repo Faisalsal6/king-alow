@@ -47,6 +47,7 @@ new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
+new gCriticalNeedsClock[MAX_PLAYERS];
 new gNeedsTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
@@ -422,6 +423,7 @@ stock LoadNeeds(playerid)
     gHungerClock[playerid] = 0;
     gThirstClock[playerid] = 0;
     gNeedsSaveClock[playerid] = 0;
+    gCriticalNeedsClock[playerid] = 0;
     UpdatePlayerHUD(playerid);
     return 1;
 }
@@ -800,6 +802,23 @@ public NeedsTick()
         if (oldThirst > 0 && gThirst[playerid] == 0)
             RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat haus! Segera gunakan /minum.");
 
+        if (gHunger[playerid] == 0 || gThirst[playerid] == 0)
+        {
+            gCriticalNeedsClock[playerid]++;
+            if (gCriticalNeedsClock[playerid] >= 12)
+            {
+                gCriticalNeedsClock[playerid] = 0;
+                new Float:health;
+                GetPlayerHealth(playerid, health);
+                if (health > 2.0) SetPlayerHealth(playerid, health - 2.0);
+                else SetPlayerHealth(playerid, 0.0);
+                UpdatePlayerHUD(playerid);
+                AuditLog(-1, playerid, "CRITICAL_NEEDS_DAMAGE", "Darah berkurang 2 kerana lapar atau haus mencapai 0.");
+                RP_SendClientMessage(playerid, COLOR_RED, "Peringatan: tubuh melemah! Darah berkurang kerana lapar/haus.");
+            }
+        }
+        else gCriticalNeedsClock[playerid] = 0;
+
         if (oldHunger != gHunger[playerid] || oldThirst != gThirst[playerid] ||
             oldStamina != gStamina[playerid])
         {
@@ -892,6 +911,7 @@ public OnPlayerConnect(playerid)
     gHungerClock[playerid] = 0;
     gThirstClock[playerid] = 0;
     gNeedsSaveClock[playerid] = 0;
+    gCriticalNeedsClock[playerid] = 0;
     gToastTimer[playerid] = 0;
     gToastBuffer[playerid][0] = '\0';
     gPendingPassword[playerid][0] = '\0';
