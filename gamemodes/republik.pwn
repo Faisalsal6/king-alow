@@ -1776,6 +1776,11 @@ public OnPlayerDisconnect(playerid, reason)
         CancelDrivingTest(playerid, "");
     if (gEmergencyCallActive[playerid])
     {
+        if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[playerid]))
+        {
+            RemovePlayerMapIcon(gEmergencyAssignedTo[playerid], 50);
+            gEmergencyGPSCaller[gEmergencyAssignedTo[playerid]] = INVALID_PLAYER_ID;
+        }
         gEmergencyCallActive[playerid] = false;
         for (new caller = 0; caller < MAX_PLAYERS; caller++)
         {
