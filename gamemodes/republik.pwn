@@ -880,6 +880,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return ShowOwnerPanel(playerid), 1;
         }
         SetWorldTime(hour);
+        new timeDetail[64];
+        format(timeDetail, sizeof timeDetail, "Waktu server diatur ke jam %d.", hour);
+        AuditLog(playerid, -1, "OWNER_SET_TIME", timeDetail);
         SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Waktu dunia diperbarui oleh OWNER.");
         ShowOwnerPanel(playerid);
         return 1;
@@ -894,6 +897,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return ShowOwnerPanel(playerid), 1;
         }
         SetWeather(weather);
+        new weatherDetail[64];
+        format(weatherDetail, sizeof weatherDetail, "Cuaca server diatur ke ID %d.", weather);
+        AuditLog(playerid, -1, "OWNER_SET_WEATHER", weatherDetail);
         SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Cuaca diperbarui oleh OWNER.");
         ShowOwnerPanel(playerid);
         return 1;
@@ -930,6 +936,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SaveAccount(id);
         SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
         SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
+        new factionDetail[64];
+        format(factionDetail, sizeof factionDetail, "Fraksi pemain diubah menjadi %d.", faction);
+        AuditLog(playerid, id, "OWNER_SET_FACTION", factionDetail);
         ShowOwnerPanel(playerid);
         return 1;
     }
@@ -951,6 +960,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gCash[target] = cash; SyncMoney(target); SaveAccount(target);
         SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
         SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
+        new economyDetail[80];
+        format(economyDetail, sizeof economyDetail, "Cash pemain diatur menjadi %d.", cash);
+        AuditLog(playerid, target, "OWNER_SET_CASH", economyDetail);
         ShowOwnerPanel(playerid); return 1;
     }
     if (dialogid == DIALOG_OWNER_ASSET_TARGET)
@@ -997,6 +1009,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gBusiness[target] = 0; SaveAssets(target);
             SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
         }
+        new assetDetail[96];
+        if (listitem == 0) format(assetDetail, sizeof assetDetail, "Kendaraan pribadi pemain dihapus.");
+        else if (listitem == 1) format(assetDetail, sizeof assetDetail, "Rumah pemain diambil kembali.");
+        else format(assetDetail, sizeof assetDetail, "Bisnis pemain diambil kembali.");
+        AuditLog(playerid, target, "OWNER_ASSET_ACTION", assetDetail);
         SendClientMessage(playerid, COLOR_GREEN, "Pengelolaan aset selesai.");
         ShowOwnerPanel(playerid); return 1;
     }
@@ -1071,6 +1088,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             SendClientMessage(target, COLOR_RED, "Kamu dikeluarkan dari server oleh OWNER.");
             Kick(target);
         }
+        new auditDetail[96];
+        if (listitem == 0) format(auditDetail, sizeof auditDetail, "OWNER teleport ke pemain ID %d.", target);
+        else if (listitem == 1) format(auditDetail, sizeof auditDetail, "OWNER membawa pemain ID %d.", target);
+        else if (listitem == 2) format(auditDetail, sizeof auditDetail, "OWNER membekukan pemain ID %d.", target);
+        else if (listitem == 3) format(auditDetail, sizeof auditDetail, "OWNER membebaskan pemain ID %d.", target);
+        else format(auditDetail, sizeof auditDetail, "OWNER kick pemain ID %d.", target);
+        AuditLog(playerid, target, "OWNER_PLAYER_ACTION", auditDetail);
         SendClientMessage(playerid, COLOR_GREEN, "Tindakan OWNER berhasil dijalankan.");
         ShowOwnerPanel(playerid);
         return 1;
@@ -1086,6 +1110,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new announcement[160];
         format(announcement, sizeof announcement, "[PENGUMUMAN OWNER] %s", inputtext);
         SendClientMessageToAll(COLOR_YELLOW, announcement);
+        AuditLog(playerid, -1, "OWNER_ANNOUNCE", inputtext);
         SendClientMessage(playerid, COLOR_GREEN, "Pengumuman berhasil dikirim ke seluruh pemain.");
         ShowOwnerPanel(playerid);
         return 1;
@@ -1125,6 +1150,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gAdminLevel[id] = level;
         SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
         SendClientMessage(id, COLOR_YELLOW, "Level admin akunmu telah diperbarui oleh OWNER.");
+        new adminDetail[96];
+        format(adminDetail, sizeof adminDetail, "Level admin diubah menjadi %d.", level);
+        AuditLog(playerid, id, "OWNER_SET_ADMIN", adminDetail);
         ShowOwnerPanel(playerid);
         return 1;
     }
