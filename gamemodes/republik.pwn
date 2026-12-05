@@ -176,21 +176,28 @@ stock ShowOwnerSecurityDashboard(playerid)
         strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts, ");
         strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
         new DBResult:securityRows = db_query(gDatabase, query);
-        if (db_num_rows(securityRows))
+        if (securityRows == DBResult:0)
         {
-            failedLogins = db_get_field_assoc_int(securityRows, "failed_logins");
-            deniedOwner = db_get_field_assoc_int(securityRows, "denied_owner");
-            protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
-            adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
-            format(securityText, sizeof securityText,
-                "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
-                failedLogins, deniedOwner, protectedAttempts, adminActions);
+            format(securityText, sizeof securityText, "STATUS AUDIT: TIDAK TERSEDIA\n\nQuery dashboard keamanan gagal. Periksa database server.");
         }
         else
         {
-            format(securityText, sizeof securityText, "Data dashboard keamanan belum dapat dibaca. Periksa tabel server_audit pada republic.db.");
+            if (db_num_rows(securityRows))
+            {
+                failedLogins = db_get_field_assoc_int(securityRows, "failed_logins");
+                deniedOwner = db_get_field_assoc_int(securityRows, "denied_owner");
+                protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
+                adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
+                format(securityText, sizeof securityText,
+                    "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
+                    failedLogins, deniedOwner, protectedAttempts, adminActions);
+            }
+            else
+            {
+                format(securityText, sizeof securityText, "Data dashboard keamanan belum dapat dibaca. Periksa tabel server_audit pada republic.db.");
+            }
+            db_free_result(securityRows);
         }
-        db_free_result(securityRows);
     }
 
     AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
@@ -396,6 +403,7 @@ stock CountUnassignedEmergencyCalls()
 {
     if (gDatabase == DB:0) return 0;
     new count, DBResult:r = db_query(gDatabase, "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder=''");
+    if (r == DBResult:0) return 0;
     if (db_num_rows(r)) count = db_get_field_assoc_int(r, "total");
     db_free_result(r);
     return count;
@@ -860,6 +868,11 @@ stock LoadVehicleData(playerid)
             gOwnedVehicleModel[playerid] = 0;
             format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
             new DBResult:cleanupResult = db_query(gDatabase, query);
+            if (cleanupResult == DBResult:0)
+            {
+                gOwnedVehicleModel[playerid] = invalidModel;
+                return 0;
+            }
             db_free_result(cleanupResult);
             format(query, sizeof query, "Model kendaraan tidak dikenal (%d) dihapus dari data akun.", invalidModel);
             AuditLog(-1, playerid, "INVALID_VEHICLE_MODEL_CLEANED", query);
@@ -1336,6 +1349,12 @@ stock ShowCharacterSetup(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT fullname,age,gender FROM rp_characters WHERE account='%s' LIMIT 1", name);
     new DBResult:r = db_query(gDatabase, query);
+    if (r == DBResult:0)
+    {
+        RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca identitas karakter. Login dibatalkan demi keamanan data.");
+        Kick(playerid);
+        return 0;
+    }
     if (db_num_rows(r))
     {
         db_get_field_assoc(r, "fullname", gCharacterName[playerid], 25);
@@ -2810,6 +2829,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         format(query, sizeof query, "INSERT OR REPLACE INTO rp_characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
             name, gCharacterName[playerid], gCharacterAge[playerid], gCharacterGender[playerid], skin);
         new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "Identitas karakter gagal disimpan. Silakan pilih jenis kelamin kembali.");
+            ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
+                "REPUBLIK ROLEPLAY | JENIS KELAMIN", "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
+            return 1;
+        }
         db_free_result(r);
         gCharacterReady[playerid] = true;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
@@ -2861,9 +2887,23 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SHA256_PassHash(gPendingPassword[playerid], name, hash, sizeof hash);
         format(query, sizeof query, "INSERT OR IGNORE INTO accounts (name,password,cash,bank,level,job) VALUES ('%s','%s',500,5000,1,0)", name, hash);
         new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            gPendingPassword[playerid][0] = '\0';
+            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membuat akun. Silakan coba kembali nanti.");
+            Kick(playerid);
+            return 1;
+        }
         db_free_result(r);
         format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            gPendingPassword[playerid][0] = '\0';
+            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi akun baru. Login dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
         stored[0] = '\0';
         if (db_num_rows(r)) db_get_field_assoc(r, "password", stored, sizeof stored);
         db_free_result(r);
@@ -3147,9 +3187,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
         new DBResult:adminResult = db_query(gDatabase, query);
+        if (adminResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
         db_free_result(adminResult);
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin diatur menjadi %d melalui RCON.", amount);
