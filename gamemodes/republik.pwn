@@ -3153,7 +3153,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gOnDuty[playerid])
             RP_SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
         else
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY.");
+        {
+            for (new caller = 0; caller < MAX_PLAYERS; caller++)
+            {
+                if (gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == playerid)
+                {
+                    gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
+                    if (IsPlayerConnected(caller))
+                        RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
+                }
+            }
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY. Penanganan laporan darurat dilepas.");
+        }
         return 1;
     }
     if (!strcmp(cmdtext, "/faction", true))
