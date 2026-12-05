@@ -15,6 +15,7 @@ main()
 #define COLOR_BLUE 0x3498DBFF
 
 new DB:gDatabase;
+new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
@@ -53,6 +54,36 @@ stock SafeName(playerid, dest[], size)
     return 1;
 }
 
+stock CreatePlayerHUD(playerid)
+{
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 125.0, "REPUBLIK ROLEPLAY");
+    PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.24, 1.25);
+    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
+    PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820DD);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 630.0, 0.0);
+    PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 3);
+    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
+    return 1;
+}
+
+stock UpdatePlayerHUD(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
+    new factionName[16], hudText[192];
+    if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "POLISI");
+    else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
+    else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "MEKANIK");
+    else format(factionName, sizeof factionName, "WARGA");
+    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\\nLEVEL: %d  |  CASH: $%d\\nBANK: $%d  |  %s", gLevel[playerid], gCash[playerid], gBank[playerid], factionName);
+    PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
+    PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    return 1;
+}
+
 stock SyncMoney(playerid)
 {
     ResetPlayerMoney(playerid);
@@ -69,6 +100,7 @@ stock SaveAccount(playerid)
         gCash[playerid], gBank[playerid], gLevel[playerid], gJob[playerid], name);
     new DBResult:result = db_query(gDatabase, query);
     db_free_result(result);
+    UpdatePlayerHUD(playerid);
     format(query, sizeof query, "UPDATE rp_profiles SET faction=%d,jail=%d WHERE name='%s'",
         gFaction[playerid], gJailMinutes[playerid], name);
     result = db_query(gDatabase, query);
@@ -200,7 +232,6 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
-    r = db_query(gDatabase, "ALTER TABLE rp_profiles ADD COLUMN jail INTEGER NOT NULL DEFAULT 0"); db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
@@ -225,6 +256,7 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
+    CreatePlayerHUD(playerid);
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
@@ -243,6 +275,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
     SaveAccount(playerid); SaveAssets(playerid);
+    PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
@@ -253,6 +286,7 @@ public OnPlayerSpawn(playerid)
 {
     if (!gLoggedIn[playerid]) return 1;
     SyncMoney(playerid);
+    UpdatePlayerHUD(playerid);
     SetPlayerScore(playerid, gLevel[playerid]);
     SetPlayerColor(playerid, COLOR_WHITE);
     if (gJailMinutes[playerid] > 0)
