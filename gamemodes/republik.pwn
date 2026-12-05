@@ -2768,7 +2768,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionstatus /cancelfactionapp.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
@@ -3134,6 +3135,33 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(dutyName, sizeof dutyName, "OFF DUTY");
         format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+    }
+    if (!strcmp(cmdtext, "/factionmembers", true))
+    {
+        new memberCount, onlineCount, memberName[MAX_PLAYER_NAME + 1], factionName[16], dutyName[12], memberLine[96];
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ANGGOTA FRAKSI ONLINE ===");
+        for (new member = 0; member < MAX_PLAYERS; member++)
+        {
+            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member])
+                continue;
+            onlineCount++;
+            if (gFaction[member] < 1 || gFaction[member] > 3)
+                continue;
+            GetPlayerName(member, memberName, sizeof memberName);
+            if (gFaction[member] == 1) format(factionName, sizeof factionName, "Polisi");
+            else if (gFaction[member] == 2) format(factionName, sizeof factionName, "EMS");
+            else format(factionName, sizeof factionName, "Mekanik");
+            if (gOnDuty[member]) format(dutyName, sizeof dutyName, "ON DUTY");
+            else format(dutyName, sizeof dutyName, "OFF DUTY");
+            format(memberLine, sizeof memberLine, "%s | %s | %s", memberName, factionName, dutyName);
+            RP_SendClientMessage(playerid, COLOR_WHITE, memberLine);
+            memberCount++;
+        }
+        if (!memberCount)
+            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
+        format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
+        RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
+        return 1;
     }
     if (!strcmp(cmdtext, "/factionapps", true))
     {
