@@ -571,9 +571,11 @@ stock LoadNeeds(playerid)
     format(query, sizeof query,
         "INSERT OR IGNORE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',100,100,100)", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     format(query, sizeof query, "SELECT hunger,thirst,stamina FROM rp_needs WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     if (db_num_rows(result))
     {
         gHunger[playerid] = db_get_field_assoc_int(result, "hunger");
@@ -777,6 +779,7 @@ stock LoadVehicleData(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT model,x,y,z,angle,color1,color2,fuel,health,locked FROM rp_owned_vehicles WHERE owner='%s' LIMIT 1", name);
     new DBResult:vehicleResult = db_query(gDatabase, query);
+    if (vehicleResult == DBResult:0) return 0;
     if (db_num_rows(vehicleResult))
     {
         gOwnedVehicleModel[playerid] = db_get_field_assoc_int(vehicleResult, "model");
@@ -1020,8 +1023,8 @@ stock LoadAccount(playerid)
         gOwnedVehicleModel[playerid] = db_get_field_assoc_int(result, "vehicle_model");
     }
     db_free_result(result);
-    LoadVehicleData(playerid);
-    LoadNeeds(playerid);
+    if (!LoadVehicleData(playerid)) return 0;
+    if (!LoadNeeds(playerid)) return 0;
     return 1;
 }
 
@@ -1308,6 +1311,11 @@ stock ShowAccountDialog(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0)
+    {
+        RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca akun. Coba masuk kembali beberapa saat lagi.");
+        return 0;
+    }
     new dialogResult;
     if (db_num_rows(result))
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "SELAMAT DATANG KEMBALI!\n\nAkun kamu sudah terdaftar.\nMasukkan password untuk melanjutkan ke kota.", "MASUK", "KELUAR");
@@ -1471,6 +1479,7 @@ stock LoadDrivingLicense(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT status FROM rp_driving_licenses WHERE owner='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     gDrivingLicense[playerid] = 0;
     if (db_num_rows(result)) gDrivingLicense[playerid] = db_get_field_assoc_int(result, "status");
     db_free_result(result);
@@ -2704,13 +2713,26 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_LOGIN)
     {
         new name[MAX_PLAYER_NAME + 1], hash[65], stored[65], query[192];
+        stored[0] = '\0';
+        if (gDatabase == DB:0)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia. Login dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
         SafeName(playerid, name, sizeof name);
         SHA256_PassHash(inputtext, name, hash, sizeof hash);
         format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
         new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi password. Coba lagi nanti.");
+            Kick(playerid);
+            return 1;
+        }
         if (db_num_rows(r)) db_get_field_assoc(r, "password", stored, sizeof stored);
         db_free_result(r);
-        if (!strcmp(hash, stored, false))
+        if (stored[0] != '\0' && !strcmp(hash, stored, false))
         {
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
