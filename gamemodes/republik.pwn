@@ -19,6 +19,8 @@ main()
 #define DIALOG_OWNER_PLAYERS 1010
 #define DIALOG_OWNER_ANNOUNCE 1011
 #define DIALOG_OWNER_ADMIN 1012
+#define DIALOG_OWNER_TARGET 1013
+#define DIALOG_OWNER_ACTIONS 1014
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -45,6 +47,7 @@ new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYER
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
+new gOwnerTarget[MAX_PLAYERS];
 
 
 stock IsOwner(playerid)
@@ -60,7 +63,7 @@ stock ShowOwnerPanel(playerid)
     if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nPengumuman Server\nAtur Level Admin\nTutup Panel",
+        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -699,7 +702,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     #pragma unused listitem
     if (dialogid == DIALOG_OWNER_PANEL || dialogid == DIALOG_OWNER_OVERVIEW ||
         dialogid == DIALOG_OWNER_PLAYERS || dialogid == DIALOG_OWNER_ANNOUNCE ||
-        dialogid == DIALOG_OWNER_ADMIN)
+        dialogid == DIALOG_OWNER_ADMIN || dialogid == DIALOG_OWNER_TARGET ||
+        dialogid == DIALOG_OWNER_ACTIONS)
     {
         if (!response) return 1;
     }
@@ -773,17 +777,98 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         else if (listitem == 2)
         {
+            ShowPlayerDialog(playerid, DIALOG_OWNER_TARGET, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | KELOLA PEMAIN",
+                "Masukkan ID pemain online yang ingin dikelola:", "LANJUT", "BATAL");
+        }
+        else if (listitem == 3)
+        {
             ShowPlayerDialog(playerid, DIALOG_OWNER_ANNOUNCE, DIALOG_STYLE_INPUT,
                 "OWNER PANEL | PENGUMUMAN",
                 "Masukkan pesan pengumuman untuk seluruh pemain:", "KIRIM", "BATAL");
         }
-        else if (listitem == 3)
+        else if (listitem == 4)
         {
             ShowPlayerDialog(playerid, DIALOG_OWNER_ADMIN, DIALOG_STYLE_INPUT,
                 "OWNER PANEL | ATUR ADMIN",
                 "Masukkan ID pemain dan level admin dipisahkan spasi.\nContoh: 3 2\nLevel yang dapat diberikan: 0-4.",
                 "SIMPAN", "BATAL");
         }
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_TARGET)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new target = strval(inputtext);
+        if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS ||
+            !IsPlayerConnected(target) || !gLoggedIn[target])
+        {
+            SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        if (target == playerid)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat mengelola akun sendiri dari menu ini.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        gOwnerTarget[playerid] = target;
+        new targetName[MAX_PLAYER_NAME + 1], actionTitle[64];
+        GetPlayerName(target, targetName, sizeof targetName);
+        format(actionTitle, sizeof actionTitle, "KELOLA PEMAIN | ID %d - %s", target, targetName);
+        ShowPlayerDialog(playerid, DIALOG_OWNER_ACTIONS, DIALOG_STYLE_LIST, actionTitle,
+            "Teleport ke pemain\nPindahkan pemain ke lokasiku\nBekukan pemain\nBebaskan pemain\nKick pemain",
+            "JALANKAN", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_ACTIONS)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new target = gOwnerTarget[playerid], targetName[MAX_PLAYER_NAME + 1];
+        if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
+        {
+            SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        GetPlayerName(target, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Akun OWNER utama dilindungi dari tindakan ini.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        if (listitem == 0)
+        {
+            new Float:x, Float:y, Float:z;
+            GetPlayerPos(target, x, y, z);
+            SetPlayerInterior(playerid, GetPlayerInterior(target));
+            SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(target));
+            SetPlayerPos(playerid, x + 1.0, y, z);
+        }
+        else if (listitem == 1)
+        {
+            new Float:x, Float:y, Float:z;
+            GetPlayerPos(playerid, x, y, z);
+            SetPlayerInterior(target, GetPlayerInterior(playerid));
+            SetPlayerVirtualWorld(target, GetPlayerVirtualWorld(playerid));
+            SetPlayerPos(target, x + 1.0, y, z);
+            SendClientMessage(target, COLOR_YELLOW, "Kamu dipindahkan oleh OWNER.");
+        }
+        else if (listitem == 2)
+        {
+            TogglePlayerControllable(target, 0);
+            SendClientMessage(target, COLOR_RED, "Kamu dibekukan oleh OWNER.");
+        }
+        else if (listitem == 3)
+        {
+            TogglePlayerControllable(target, 1);
+            SendClientMessage(target, COLOR_GREEN, "Kamu dibebaskan oleh OWNER.");
+        }
+        else if (listitem == 4)
+        {
+            SendClientMessage(target, COLOR_RED, "Kamu dikeluarkan dari server oleh OWNER.");
+            Kick(target);
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Tindakan OWNER berhasil dijalankan.");
+        ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_ANNOUNCE)
