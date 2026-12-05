@@ -3646,10 +3646,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/callhistory", true))
     {
-        new name[MAX_PLAYER_NAME + 1], query[256], line[190], description[100], responder[MAX_PLAYER_NAME + 1], created[32], count;
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "SELECT ticket,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE caller='%s' ORDER BY ticket DESC LIMIT 5", name);
-        new DBResult:history = db_query(gDatabase, query);
+        new historyName[MAX_PLAYER_NAME + 1], historyQuery[256], line[190], description[100], responder[MAX_PLAYER_NAME + 1], created[32], count;
+        SafeName(playerid, historyName, sizeof historyName);
+        format(historyQuery, sizeof historyQuery, "SELECT ticket,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE caller='%s' ORDER BY ticket DESC LIMIT 5", historyName);
+        new DBResult:history = db_query(gDatabase, historyQuery);
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT LAPORAN DARURAT TERAKHIR ===");
         if (db_num_rows(history))
         {
