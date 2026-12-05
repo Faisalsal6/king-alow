@@ -2706,13 +2706,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gPendingPassword[playerid][0] = '\0';
         gLoggedIn[playerid] = true;
         if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
-            !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !LoadEmergencyCall(playerid) || !SaveAssets(playerid))
+            !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !SaveAssets(playerid))
         {
             gLoggedIn[playerid] = false;
             RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
             Kick(playerid);
             return 1;
         }
+        LoadEmergencyCall(playerid); // Tidak wajib: akun baru biasanya belum memiliki laporan aktif.
         HideLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
         RP_SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
@@ -2762,6 +2763,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Kick(playerid);
                 return 1;
             }
+            LoadEmergencyCall(playerid); // Tidak wajib: tidak adanya laporan aktif bukan kegagalan login.
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
