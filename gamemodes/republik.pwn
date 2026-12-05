@@ -3034,10 +3034,22 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_JOB)
     {
         if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
         if (listitem < 0 || listitem > 2) return 1;
-        if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
+        if (gJobStage[playerid] > 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan atau batalkan shift aktif dengan /batalkerja sebelum mengganti pekerjaan."), 1;
+        if (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
+
+        new oldJob = gJob[playerid];
         gJob[playerid] = listitem + 1;
-        SaveAccount(playerid);
+        if (!SaveAccount(playerid))
+        {
+            gJob[playerid] = oldJob;
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan. Data pekerjaan lama dipulihkan."), 1;
+        }
         if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir dipilih. Upah dibayar per checkpoint.");
         else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus dipilih. Bus dinas disediakan saat shift dimulai.");
         else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum dipilih. Upah dibayar per checkpoint.");
@@ -3520,12 +3532,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/kerja pilih pekerjaan | /kerjastatus cek shift | /berhentikerja resign | /batalkerja batalkan shift.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI (Polisi) atau /112 DESKRIPSI (EMS).");
@@ -3855,8 +3867,51 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!strcmp(cmdtext, "/kerja", true))
     {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
+        if (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
+        if (gJobStage[playerid] > 0)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
         ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | Pilih Pekerjaan",
             "Kurir - Gaji $350\nSupir Bus - Gaji $400\nPekerja Umum - Gaji $250", "PILIH", "BATAL");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/kerjastatus", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
+        new jobName[24], statusLine[144];
+        if (gJob[playerid] == 1) format(jobName, sizeof jobName, "Kurir");
+        else if (gJob[playerid] == 2) format(jobName, sizeof jobName, "Supir Bus");
+        else if (gJob[playerid] == 3) format(jobName, sizeof jobName, "Pekerja Umum");
+        else format(jobName, sizeof jobName, "Belum dipilih");
+        if (gJobStage[playerid] > 0)
+            format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT AKTIF | Checkpoint %d/4", jobName, gJobStage[playerid]);
+        else
+            format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT TIDAK AKTIF", jobName);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== STATUS PEKERJAAN ===");
+        RP_SendClientMessage(playerid, COLOR_WHITE, statusLine);
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Upah dibayar per checkpoint setelah berhasil disimpan ke database.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/berhentikerja", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
+        if (gJob[playerid] == 0)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki pekerjaan."), 1;
+        new oldJob = gJob[playerid];
+        gJob[playerid] = 0;
+        if (!SaveAccount(playerid))
+        {
+            gJob[playerid] = oldJob;
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengunduran diri gagal disimpan. Pekerjaan lama dipulihkan."), 1;
+        }
+        if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu berhasil berhenti dari pekerjaan. Pilih pekerjaan baru melalui /kerja.");
+        AuditLog(playerid, playerid, "JOB_RESIGNED", "Pemain mengundurkan diri dari pekerjaan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/ambilgaji", true))
@@ -3952,7 +4007,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/duty", true))
     {
-        if (!gFaction[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+        if (!gOnDuty[playerid] && (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0 || gJobStage[playerid] > 0))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan status tahanan, ujian SIM, atau shift pekerjaan sebelum mulai duty."), 1;
         gOnDuty[playerid] = !gOnDuty[playerid];
         if (gOnDuty[playerid])
             RP_SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
