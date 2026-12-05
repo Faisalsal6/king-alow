@@ -6219,14 +6219,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             do
             {
                 new ticketID = db_get_field_assoc_int(ticketRows, "id");
-                new amount = db_get_field_assoc_int(ticketRows, "amount");
+                new ticketAmount = db_get_field_assoc_int(ticketRows, "amount");
                 new status = db_get_field_assoc_int(ticketRows, "status");
                 db_get_field_assoc(ticketRows, "reason", reason, sizeof reason);
                 db_get_field_assoc(ticketRows, "issued_at", issuedAt, sizeof issuedAt);
                 new statusText[12];
                 if (status) format(statusText, sizeof statusText, "BELUM BAYAR");
                 else format(statusText, sizeof statusText, "LUNAS");
-                format(ticketLine, sizeof ticketLine, "#%d $%d %s | %s | %s", ticketID, amount, statusText, reason, issuedAt);
+                format(ticketLine, sizeof ticketLine, "#%d $%d %s | %s | %s", ticketID, ticketAmount, statusText, reason, issuedAt);
                 RP_SendClientMessage(playerid, COLOR_WHITE, ticketLine);
                 rows++;
             }
