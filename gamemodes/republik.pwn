@@ -24,6 +24,9 @@ main()
 #define DIALOG_OWNER_TIME 1015
 #define DIALOG_OWNER_WEATHER 1016
 #define DIALOG_OWNER_FACTION 1017
+#define DIALOG_OWNER_ASSET_TARGET 1018
+#define DIALOG_OWNER_ASSET_ACTION 1019
+#define DIALOG_OWNER_ECONOMY 1020
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -51,6 +54,7 @@ new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], 
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
 new gOwnerTarget[MAX_PLAYERS];
+new gOwnerAssetTarget[MAX_PLAYERS];
 
 
 stock IsOwner(playerid)
@@ -66,7 +70,7 @@ stock ShowOwnerPanel(playerid)
     if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nTutup Panel",
+        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -707,7 +711,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         dialogid == DIALOG_OWNER_PLAYERS || dialogid == DIALOG_OWNER_ANNOUNCE ||
         dialogid == DIALOG_OWNER_ADMIN || dialogid == DIALOG_OWNER_TARGET ||
         dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
-        dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION)
+        dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
+        dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
+        dialogid == DIALOG_OWNER_ECONOMY)
     {
         if (!response) return 1;
     }
@@ -807,6 +813,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else if (listitem == 7)
             ShowPlayerDialog(playerid, DIALOG_OWNER_FACTION, DIALOG_STYLE_INPUT,
                 "OWNER PANEL | ATUR FRAKSI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
+        else if (listitem == 8)
+            ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_TARGET, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | KELOLA ASET", "Masukkan ID pemain online:", "LANJUT", "BATAL");
+        else if (listitem == 9)
+            ShowPlayerDialog(playerid, DIALOG_OWNER_ECONOMY, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
         return 1;
     }
     if (dialogid == DIALOG_OWNER_TIME)
@@ -871,6 +883,73 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
         ShowOwnerPanel(playerid);
         return 1;
+    }
+    if (dialogid == DIALOG_OWNER_ECONOMY)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new split = strfind(inputtext, " ", true), target = -1, cash = -1;
+        if (split == -1) return SendClientMessage(playerid, COLOR_RED, "Format: ID JUMLAH"), ShowOwnerPanel(playerid), 1;
+        new idText[12], amountText[20], targetName[MAX_PLAYER_NAME + 1];
+        strmid(idText, inputtext, 0, split, sizeof idText);
+        strmid(amountText, inputtext, split + 1, strlen(inputtext), sizeof amountText);
+        target = strval(idText); cash = strval(amountText);
+        if (!strlen(idText) || !strlen(amountText) || target < 0 || target >= MAX_PLAYERS ||
+            !IsPlayerConnected(target) || !gLoggedIn[target] || cash < 0 || cash > 100000000)
+            return SendClientMessage(playerid, COLOR_RED, "ID atau jumlah tidak valid (0-100.000.000)."), ShowOwnerPanel(playerid), 1;
+        GetPlayerName(target, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+            return SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+        gCash[target] = cash; SyncMoney(target); SaveAccount(target);
+        SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
+        SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
+        ShowOwnerPanel(playerid); return 1;
+    }
+    if (dialogid == DIALOG_OWNER_ASSET_TARGET)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new target = strval(inputtext), targetName[MAX_PLAYER_NAME + 1], title[64];
+        if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
+            return SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
+        GetPlayerName(target, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+            return SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+        gOwnerAssetTarget[playerid] = target;
+        format(title, sizeof title, "ASET PEMAIN | ID %d", target);
+        ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_ACTION, DIALOG_STYLE_LIST, title,
+            "Hapus kendaraan pribadi\nAmbil kembali rumah\nAmbil kembali bisnis", "JALANKAN", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_ASSET_ACTION)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new target = gOwnerAssetTarget[playerid], targetName[MAX_PLAYER_NAME + 1], query[256];
+        if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
+            return SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
+        GetPlayerName(target, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+            return SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+        if (listitem == 0)
+        {
+            if (gVehicle[target]) { DestroyVehicle(gVehicle[target]); gVehicle[target] = 0; }
+            gOwnedVehicleModel[target] = 0; SaveAssets(target);
+            SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
+        }
+        else if (listitem == 1)
+        {
+            format(query, sizeof query, "UPDATE houses SET owner='' WHERE owner='%s'", targetName);
+            new DBResult:assetResult = db_query(gDatabase, query); db_free_result(assetResult);
+            gHouse[target] = 0; SaveAssets(target);
+            SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
+        }
+        else if (listitem == 2)
+        {
+            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE owner='%s'", targetName);
+            new DBResult:bizResult = db_query(gDatabase, query); db_free_result(bizResult);
+            gBusiness[target] = 0; SaveAssets(target);
+            SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Pengelolaan aset selesai.");
+        ShowOwnerPanel(playerid); return 1;
     }
     if (dialogid == DIALOG_OWNER_TARGET)
     {
