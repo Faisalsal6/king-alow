@@ -3682,37 +3682,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (currentVehicleHealth >= 999.0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan ini masih dalam kondisi sangat baik, tidak perlu diperbaiki."), 1;
 
-        new repairCost = 250;
-        if (gCash[playerid] < repairCost)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Biaya perbaikan bengkel $250."), 1;
-
-        RepairVehicle(repairedVehicle);
-        gCash[playerid] -= repairCost;
-        SyncMoney(playerid);
-        SaveAccount(playerid);
-
         new repairedOwner = INVALID_PLAYER_ID;
         for (new owner; owner < MAX_PLAYERS; owner++)
         {
             if (!IsPlayerConnected(owner) || !gLoggedIn[owner]) continue;
             if (gVehicle[owner] != repairedVehicle) continue;
-
             repairedOwner = owner;
-            gVehicleStoredHealth[owner] = 1000.0;
-            SaveVehicleData(owner);
             break;
         }
 
+        new repairCost = 250;
+        if (repairedOwner != INVALID_PLAYER_ID && gCash[repairedOwner] < repairCost)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemilik kendaraan tidak memiliki uang tunai $250 untuk membayar perbaikan."), 1;
+
+        RepairVehicle(repairedVehicle);
+
         if (repairedOwner != INVALID_PLAYER_ID)
         {
-            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Biaya $250 dibayar mekanik; kendaraan pribadi diperbaiki dan kondisi mesin disimpan.");
-            RP_SendClientMessage(repairedOwner, COLOR_GREEN, "Kendaraan pribadimu telah diperbaiki oleh mekanik.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Biaya layanan $250 telah dibayar dan kondisi tersimpan.");
+            gCash[repairedOwner] -= repairCost;
+            SyncMoney(repairedOwner);
+            SaveAccount(repairedOwner);
+            gVehicleStoredHealth[repairedOwner] = 1000.0;
+            SaveVehicleData(repairedOwner);
+            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", "Pemilik membayar biaya bengkel $250; mekanik memperbaiki kendaraan dan kondisi mesin disimpan.");
+            RP_SendClientMessage(repairedOwner, COLOR_GREEN, "Kendaraan pribadimu diperbaiki mekanik. Biaya bengkel $250 dipotong dari uang tunai.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Pemilik membayar biaya bengkel $250.");
         }
         else
         {
-            AuditLog(playerid, -1, "VEHICLE_REPAIRED", "Biaya layanan $250 dibayar mekanik untuk memperbaiki kendaraan non-pribadi.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki. Biaya layanan $250 telah dibayar.");
+            AuditLog(playerid, -1, "FACTION_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi tanpa biaya pemilik.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan non-pribadi berhasil diperbaiki tanpa biaya pribadi mekanik.");
         }
         return 1;
     }
