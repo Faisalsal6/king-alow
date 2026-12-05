@@ -485,7 +485,19 @@ public OnPlayerSpawn(playerid)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     #pragma unused listitem
-    if (!response) { if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_REGISTER_CONFIRM || dialogid == DIALOG_LOGIN) Kick(playerid); return 1; }
+    if (!response)
+    {
+        if (dialogid == DIALOG_REGISTER_CONFIRM)
+        {
+            gPendingPassword[playerid][0] = '\0';
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+                "Masukkan password baru (8-64 karakter, huruf dan angka, tanpa spasi).",
+                "LANJUT", "KELUAR");
+            return 1;
+        }
+        if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
+        return 1;
+    }
     if (dialogid == DIALOG_JOB)
     {
         if (!response) return 1;
