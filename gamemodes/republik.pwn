@@ -63,6 +63,7 @@ new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
 new gCriticalNeedsClock[MAX_PLAYERS];
 new gNeedsTimer;
+new gAutoSaveTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
@@ -1834,6 +1835,7 @@ public OnGameModeInit()
     gAuditReady = 1;
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     gVehicleTimer = SetTimer("VehicleTick", 10000, true);
+    gAutoSaveTimer = SetTimer("AutoSavePlayers", 60000, true);
     print("[REPUBLIK ROLEPLAY] Database dan sistem inti berhasil dimuat.");
     return 1;
 }
@@ -1842,8 +1844,10 @@ public OnGameModeExit()
 {
     if (gNeedsTimer) KillTimer(gNeedsTimer);
     if (gVehicleTimer) KillTimer(gVehicleTimer);
+    if (gAutoSaveTimer) KillTimer(gAutoSaveTimer);
     gNeedsTimer = 0;
     gVehicleTimer = 0;
+    gAutoSaveTimer = 0;
     SaveWorldSettings();
     for (new i; i < MAX_PLAYERS; i++)
     {
@@ -2117,10 +2121,26 @@ stock SavePlayerData(playerid)
     {
         new name[MAX_PLAYER_NAME + 1];
         SafeName(playerid, name, sizeof name);
-        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s saat disconnect.", failed, name);
+        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s.", failed, name);
         return 0;
     }
 
+    return 1;
+}
+
+forward AutoSavePlayers();
+public AutoSavePlayers()
+{
+    if (gDatabase == DB:0) return 0;
+    new saved, failed;
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) continue;
+        if (SavePlayerData(playerid)) saved++;
+        else failed++;
+    }
+    if (saved > 0 || failed > 0)
+        printf("[RP-SAVE] Autosave selesai: %d pemain tersimpan, %d gagal.", saved, failed);
     return 1;
 }
 
