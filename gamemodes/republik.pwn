@@ -86,6 +86,7 @@ new gServerWorldTime = 12, gServerWeather = 10;
 new gInventory[MAX_PLAYERS][4];
 new gVehicleTrunk[MAX_PLAYERS][4];
 new gDrivingLicense[MAX_PLAYERS];
+new gEmergencyCallTime[MAX_PLAYERS];
 new gLicenseTestStage[MAX_PLAYERS], gLicenseVehicle[MAX_PLAYERS];
 new Float:gLicenseRouteX[MAX_PLAYERS][4], Float:gLicenseRouteY[MAX_PLAYERS][4], Float:gLicenseRouteZ[MAX_PLAYERS][4];
 
@@ -2770,6 +2771,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih /kerja untuk memulai shift dan ikuti 4 checkpoint. /batalkerja untuk membatalkan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI atau /112 DESKRIPSI (laporan ke Polisi dan EMS).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
@@ -3162,6 +3164,41 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
         format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
         RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/911", true) || strfind(cmdtext, "/911 ", true) == 0 ||
+        !strcmp(cmdtext, "/112", true) || strfind(cmdtext, "/112 ", true) == 0)
+    {
+        if (strlen(cmdtext) <= 5)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /911 DESKRIPSI KEJADIAN atau /112 DESKRIPSI KEJADIAN"), 1;
+        new currentTime = gettime();
+        if (gEmergencyCallTime[playerid] > 0 && currentTime - gEmergencyCallTime[playerid] < 60)
+        {
+            new remaining = 60 - (currentTime - gEmergencyCallTime[playerid]), cooldownText[96];
+            format(cooldownText, sizeof cooldownText, "Tunggu %d detik sebelum mengirim laporan darurat berikutnya.", remaining);
+            return RP_SendClientMessage(playerid, COLOR_RED, cooldownText), 1;
+        }
+        new callerName[MAX_PLAYER_NAME + 1], dispatchMessage[220], callType[8];
+        new Float:callX, Float:callY, Float:callZ;
+        GetPlayerName(playerid, callerName, sizeof callerName);
+        GetPlayerPos(playerid, callX, callY, callZ);
+        if (cmdtext[1] == '9') format(callType, sizeof callType, "911");
+        else format(callType, sizeof callType, "112");
+        format(dispatchMessage, sizeof dispatchMessage, "[DARURAT %s] %s (ID %d): %s | Lokasi: %.1f, %.1f, %.1f",
+            callType, callerName, playerid, cmdtext[5], callX, callY, callZ);
+        new responders;
+        for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
+        {
+            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
+            if (gFaction[receiver] != 1 && gFaction[receiver] != 2) continue;
+            RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
+            responders++;
+        }
+        if (!responders)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan tidak terkirim: belum ada petugas Polisi atau EMS yang online."), 1;
+        gEmergencyCallTime[playerid] = currentTime;
+        AuditLog(playerid, -1, "EMERGENCY_DISPATCH", dispatchMessage);
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Laporan darurat berhasil dikirim kepada petugas Polisi dan EMS.");
         return 1;
     }
     if (!strcmp(cmdtext, "/f", true) || strfind(cmdtext, "/f ", true) == 0)
