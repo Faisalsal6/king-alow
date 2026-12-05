@@ -2723,23 +2723,41 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/engine", true))
     {
-        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]) ||
-            !IsPlayerInVehicle(playerid, gVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan pribadimu."), 1;
-        if (!gVehicleEngineOn[playerid])
+        if (!IsPlayerInAnyVehicle(playerid) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi untuk mengatur mesin."), 1;
+        new currentVehicle = GetPlayerVehicleID(playerid);
+        if (currentVehicle == gVehicle[playerid] && IsValidVehicle(currentVehicle))
         {
-            new Float:health;
-            GetVehicleHealth(gVehicle[playerid], health);
-            if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
-            if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
-            SetOwnedVehicleEngine(playerid, true);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan dinyalakan.");
+            if (!gVehicleEngineOn[playerid])
+            {
+                new Float:health;
+                GetVehicleHealth(currentVehicle, health);
+                if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
+                if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
+                SetOwnedVehicleEngine(playerid, true);
+                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan pribadi dinyalakan.");
+            }
+            else
+            {
+                SetOwnedVehicleEngine(playerid, false);
+                SaveVehicleData(playerid);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi dimatikan.");
+            }
         }
         else
         {
-            SetOwnedVehicleEngine(playerid, false);
-            SaveVehicleData(playerid);
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan dimatikan.");
+            new engine, lights, alarm, doors, bonnet, boot, objective;
+            GetVehicleParamsEx(currentVehicle, engine, lights, alarm, doors, bonnet, boot, objective);
+            if (engine == 1)
+            {
+                SetVehicleParamsEx(currentVehicle, 0, lights, alarm, doors, bonnet, boot, objective);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan dinas dimatikan.");
+            }
+            else
+            {
+                SetVehicleParamsEx(currentVehicle, 1, lights, alarm, doors, bonnet, boot, objective);
+                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan dinyalakan.");
+            }
         }
         return 1;
     }
