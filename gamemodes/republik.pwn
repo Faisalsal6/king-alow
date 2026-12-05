@@ -73,10 +73,10 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
 
-    // TENGAH ATAS: hanya nama server, tanpa panel atau ikon tambahan.
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 15.0, "REPUBLIK ROLEPLAY");
+    // TENGAH ATAS: nama server dipusatkan pada koordinat X=320 (layar SA-MP 640px).
+    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.25, 1.15);
+    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.30, 1.25);
     PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
