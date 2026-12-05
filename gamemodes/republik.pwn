@@ -350,7 +350,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
 
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 18.0, 190.0, "NOTIFIKASI SERVER");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "RIWAYAT COMMAND / SERVER");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
@@ -358,7 +358,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x101923E8);
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 265.0, 260.0);
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
     return 1;
 }
