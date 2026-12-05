@@ -2108,7 +2108,8 @@ public OnPlayerConnect(playerid)
     AuditLog(-1, playerid, "PLAYER_CONNECT", "Pemain terhubung ke server.");
     RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
-    SetTimerEx("DelayedAccountDialog", 1000, false, "i", playerid);
+    // Dialog dijadwalkan setelah callback pemilihan kelas agar klien Android
+    // selesai memuat antarmuka koneksi sebelum menerima dialog akun.
     return 1;
 }
 
@@ -2442,8 +2443,10 @@ public OnPlayerDisconnect(playerid, reason)
 public OnPlayerRequestClass(playerid, classid)
 {
     #pragma unused classid
-    // Dialog akun dijadwalkan sekali dari OnPlayerConnect.
-    // Hindari timer kedua yang dapat memanggil alur dialog secara bersamaan.
+    // Tampilkan dialog setelah klien selesai memasuki layar pemilihan kelas.
+    // Pola ini lebih stabil pada klien Android yang terlambat memuat UI dialog.
+    if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
+        SetTimerEx("DelayedAccountDialog", 1500, false, "i", playerid);
     return 1;
 }
 
