@@ -1,0 +1,51 @@
+name: Pawn build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile REPUBLIK ROLEPLAY
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install 32-bit compiler runtime
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y g++-multilib libc6:i386 libstdc++6:i386
+
+      - name: Install pinned sampctl release
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/Southclaws/sampctl/releases/download/1.16.0/sampctl_1.16.0_linux_amd64.deb" \
+            --output /tmp/sampctl.deb
+          echo "4d761d81786304f219e511f5eb9f1dd8563ade96b5e2999b34de13cf54747d64  /tmp/sampctl.deb" | sha256sum --check -
+          sudo dpkg -i /tmp/sampctl.deb
+          sampctl version
+
+      - name: Resolve pinned Pawn dependencies
+        run: sampctl ensure
+
+      - name: Compile gamemode
+        run: sampctl build
+
+      - name: Upload compiled gamemode
+        uses: actions/upload-artifact@v4
+        with:
+          name: republik-roleplay-amx
+          path: gamemodes/republik.amx
+          if-no-files-found: error
+          retention-days: 14
