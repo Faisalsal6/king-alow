@@ -2628,8 +2628,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         locked = locked ? 0 : 1;
         format(query, sizeof query, "UPDATE rp_house_locks SET locked=%d WHERE house_id=%d", locked, gHouse[playerid]);
         r = db_query(gDatabase, query); db_free_result(r);
-        AuditLog(playerid, playerid, locked ? "HOUSE_LOCKED" : "HOUSE_UNLOCKED", locked ? "Pemilik mengunci pintu rumah." : "Pemilik membuka kunci pintu rumah.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, locked ? "Pintu rumah sekarang terkunci." : "Pintu rumah sekarang tidak terkunci.");
+        if (locked)
+        {
+            AuditLog(playerid, playerid, "HOUSE_LOCKED", "Pemilik mengunci pintu rumah.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Pintu rumah sekarang terkunci.");
+        }
+        else
+        {
+            AuditLog(playerid, playerid, "HOUSE_UNLOCKED", "Pemilik membuka kunci pintu rumah.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Pintu rumah sekarang tidak terkunci.");
+        }
         return 1;
     }
     if (!strcmp(cmdtext, "/givehousekey", true))
@@ -2834,9 +2842,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gVehicleLocked[playerid] = !gVehicleLocked[playerid];
         ApplyOwnedVehicleLock(playerid);
         SaveVehicleData(playerid);
-        AuditLog(playerid, playerid, gVehicleLocked[playerid] ? "VEHICLE_LOCKED" : "VEHICLE_UNLOCKED",
-            gVehicleLocked[playerid] ? "Mengunci kendaraan pribadi." : "Membuka kunci kendaraan pribadi.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, gVehicleLocked[playerid] ? "Kendaraan berhasil dikunci." : "Kendaraan berhasil dibuka.");
+        if (gVehicleLocked[playerid])
+        {
+            AuditLog(playerid, playerid, "VEHICLE_LOCKED", "Mengunci kendaraan pribadi.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dikunci.");
+        }
+        else
+        {
+            AuditLog(playerid, playerid, "VEHICLE_UNLOCKED", "Membuka kunci kendaraan pribadi.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dibuka.");
+        }
         return 1;
     }
     if (!strcmp(cmdtext, "/fuel", true))
@@ -2847,8 +2862,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
         {
             new Float:health; GetVehicleHealth(gVehicle[playerid], health);
-            format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: %s",
-                gVehicleFuel[playerid], health / 10.0, gVehicleEngineOn[playerid] ? "MESIN HIDUP" : "MESIN MATI");
+            if (gVehicleEngineOn[playerid])
+                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN HIDUP",
+                    gVehicleFuel[playerid], health / 10.0);
+            else
+                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN MATI",
+                    gVehicleFuel[playerid], health / 10.0);
         }
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
         return 1;
