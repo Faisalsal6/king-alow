@@ -1854,8 +1854,15 @@ public OnPlayerDisconnect(playerid, reason)
     {
         if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[playerid]))
         {
-            RemovePlayerMapIcon(gEmergencyAssignedTo[playerid], 50);
-            gEmergencyGPSCaller[gEmergencyAssignedTo[playerid]] = INVALID_PLAYER_ID;
+            new responder = gEmergencyAssignedTo[playerid], callerName[MAX_PLAYER_NAME + 1], releaseQuery[192];
+            RemovePlayerMapIcon(responder, 50);
+            gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
+            gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
+            SafeName(playerid, callerName, sizeof callerName);
+            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
+            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
+            db_free_result(releaseResult);
+            RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
         }
         gEmergencyCallActive[playerid] = false;
         for (new caller = 0; caller < MAX_PLAYERS; caller++)
@@ -1876,6 +1883,10 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(playerid, 50);
             gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
+            new releaseQuery[192];
+            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
+            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
+            db_free_result(releaseResult);
             if (IsPlayerConnected(caller))
                 RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
         }
@@ -3254,6 +3265,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     RemovePlayerMapIcon(playerid, 50);
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
+                    new releaseQuery[192];
+                    format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
+                    new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
+                    db_free_result(releaseResult);
                     if (IsPlayerConnected(caller))
                         RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
                 }
