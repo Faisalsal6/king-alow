@@ -1939,6 +1939,62 @@ public OnVehicleStreamIn(vehicleid, forplayerid)
     return 1;
 }
 
+stock MoveInventoryItem(playerid, targetid, itemid, amount)
+{
+    if (!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid) ||
+        !gLoggedIn[playerid] || !gLoggedIn[targetid] ||
+        itemid < 1 || itemid > 3 || amount < 1 || gDatabase == DB:0) return 0;
+
+    new sourceBefore = gInventory[playerid][itemid];
+    new targetBefore = gInventory[targetid][itemid];
+    if (sourceBefore < amount || InventoryTotal(targetid) + amount > 30) return 0;
+
+    gInventory[playerid][itemid] -= amount;
+    gInventory[targetid][itemid] += amount;
+
+    if (SaveInventoryItem(playerid, itemid) && SaveInventoryItem(targetid, itemid))
+        return 1;
+
+    // Kompensasi jika salah satu penulisan database gagal.
+    gInventory[playerid][itemid] = sourceBefore;
+    gInventory[targetid][itemid] = targetBefore;
+    SaveInventoryItem(playerid, itemid);
+    SaveInventoryItem(targetid, itemid);
+    return 0;
+}
+
+stock MoveInventoryToTrunk(playerid, itemid, amount, bool:toTrunk)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] ||
+        itemid < 1 || itemid > 3 || amount < 1 || gDatabase == DB:0) return 0;
+
+    new inventoryBefore = gInventory[playerid][itemid];
+    new trunkBefore = gVehicleTrunk[playerid][itemid];
+
+    if (toTrunk)
+    {
+        if (inventoryBefore < amount || VehicleTrunkTotal(playerid) + amount > 50) return 0;
+        gInventory[playerid][itemid] -= amount;
+        gVehicleTrunk[playerid][itemid] += amount;
+    }
+    else
+    {
+        if (trunkBefore < amount || InventoryTotal(playerid) + amount > 30) return 0;
+        gVehicleTrunk[playerid][itemid] -= amount;
+        gInventory[playerid][itemid] += amount;
+    }
+
+    if (SaveInventoryItem(playerid, itemid) && SaveVehicleTrunkItem(playerid, itemid))
+        return 1;
+
+    // Kembalikan nilai memori dan coba pulihkan kedua tabel.
+    gInventory[playerid][itemid] = inventoryBefore;
+    gVehicleTrunk[playerid][itemid] = trunkBefore;
+    SaveInventoryItem(playerid, itemid);
+    SaveVehicleTrunkItem(playerid, itemid);
+    return 0;
+}
+
 stock SavePlayerData(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
@@ -3132,10 +3188,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di inventory tidak mencukupi."), 1;
         if (VehicleTrunkTotal(playerid) + amount > 50)
             return RP_SendClientMessage(playerid, COLOR_RED, "Bagasi penuh. Kapasitas maksimal 50 barang."), 1;
-        gInventory[playerid][model] -= amount;
-        gVehicleTrunk[playerid][model] += amount;
-        SaveInventoryItem(playerid, model);
-        SaveVehicleTrunkItem(playerid, model);
+        if (!MoveInventoryToTrunk(playerid, model, amount, true))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penyimpanan gagal. Data barang dikembalikan; coba lagi."), 1;
         format(msg, sizeof msg, "%d barang ID %d berhasil disimpan ke bagasi.", amount, model);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_TRUNK_STORE", msg);
@@ -3153,10 +3207,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di bagasi tidak mencukupi."), 1;
         if (InventoryTotal(playerid) + amount > 30)
             return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penuh. Kapasitas maksimal 30 barang."), 1;
-        gVehicleTrunk[playerid][model] -= amount;
-        gInventory[playerid][model] += amount;
-        SaveVehicleTrunkItem(playerid, model);
-        SaveInventoryItem(playerid, model);
+        if (!MoveInventoryToTrunk(playerid, model, amount, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengambilan gagal. Data barang dikembalikan; coba lagi."), 1;
         format(msg, sizeof msg, "%d barang ID %d berhasil diambil dari bagasi.", amount, model);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_TRUNK_TAKE", msg);
@@ -3250,10 +3302,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
             !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
-        gInventory[playerid][model]--;
-        gInventory[id][model]++;
-        SaveInventoryItem(playerid, model);
-        SaveInventoryItem(id, model);
+        if (!MoveInventoryItem(playerid, id, model, 1))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer barang gagal. Data dikembalikan; coba lagi."), 1;
         format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         format(msg, sizeof msg, "Kamu menerima 1 barang ID %d dari pemain ID %d.", model, playerid);
