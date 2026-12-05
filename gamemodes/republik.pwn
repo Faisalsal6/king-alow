@@ -2598,40 +2598,112 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Faisal288", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Aset tidak diubah."), 1;
+        if (listitem < 0 || listitem > 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pilihan pengelolaan aset tidak valid."), 1;
+        SafeName(target, targetName, sizeof targetName);
+
         if (listitem == 0)
         {
-            if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
-            {
-                if (IsPlayerInVehicle(target, gVehicle[target])) RemovePlayerFromVehicle(target);
-                DestroyVehicle(gVehicle[target]);
-                gVehicle[target] = INVALID_VEHICLE_ID;
-            }
-            SafeName(target, targetName, sizeof targetName);
+            new oldModel = gOwnedVehicleModel[target];
+            new bool:oldLocked = gVehicleLocked[target];
+            new bool:oldEngine = gVehicleEngineOn[target];
+            if (oldModel <= 0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
+
             format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", targetName);
             new DBResult:removeVehicleResult = db_query(gDatabase, query);
+            if (removeVehicleResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menghapus kendaraan. Kendaraan tetap aktif."), 1;
             db_free_result(removeVehicleResult);
+
             gOwnedVehicleModel[target] = 0;
             gVehicleLocked[target] = false;
             gVehicleEngineOn[target] = false;
-            SaveAssets(target);
+            if (!SaveAssets(target))
+            {
+                gOwnedVehicleModel[target] = oldModel;
+                gVehicleLocked[target] = oldLocked;
+                gVehicleEngineOn[target] = oldEngine;
+                SaveVehicleData(target);
+                SaveAssets(target);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kendaraan gagal disimpan. Data kendaraan dipulihkan."), 1;
+            }
+
+            if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
+            {
+                for (new occupant; occupant < MAX_PLAYERS; occupant++)
+                    if (IsPlayerConnected(occupant) && IsPlayerInVehicle(occupant, gVehicle[target]))
+                        RemovePlayerFromVehicle(occupant);
+                DestroyVehicle(gVehicle[target]);
+            }
+            gVehicle[target] = INVALID_VEHICLE_ID;
             RP_SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
         }
         else if (listitem == 1)
         {
-            format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id IN (SELECT id FROM houses WHERE owner='%s')", targetName);
-            new DBResult:keyCleanup = db_query(gDatabase, query); db_free_result(keyCleanup);
-            format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id IN (SELECT id FROM houses WHERE owner='%s')", targetName);
-            keyCleanup = db_query(gDatabase, query); db_free_result(keyCleanup);
-            format(query, sizeof query, "UPDATE houses SET owner='' WHERE owner='%s'", targetName);
-            new DBResult:assetResult = db_query(gDatabase, query); db_free_result(assetResult);
-            gHouse[target] = 0; SaveAssets(target);
-            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER. Semua kunci tamu dicabut.");
+            new houseId = gHouse[target], houseOwner[MAX_PLAYER_NAME + 1];
+            if (houseId < 1 || houseId > 3)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki rumah yang valid."), ShowOwnerPanel(playerid), 1;
+            if (!GetHouseOwner(houseId, houseOwner, sizeof houseOwner) || strcmp(houseOwner, targetName, false))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan rumah tidak dapat diverifikasi. Tidak ada perubahan dilakukan."), 1;
+
+            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, targetName);
+            new DBResult:assetResult = db_query(gDatabase, query);
+            if (assetResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan rumah."), 1;
+            db_free_result(assetResult);
+            gHouse[target] = 0;
+            if (!SaveAssets(target))
+            {
+                gHouse[target] = houseId;
+                format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", targetName, houseId);
+                assetResult = db_query(gDatabase, query);
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                SaveAssets(target);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan rumah gagal disimpan. Kepemilikan dipulihkan."), 1;
+            }
+
+            // Kepemilikan sudah dicabut; kegagalan pembersihan kunci dilaporkan terpisah.
+            format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
+            new bool:houseCleanupOk = ExecuteDatabaseStatement(query);
+            format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
+            if (!ExecuteDatabaseStatement(query)) houseCleanupOk = false;
+            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
+            if (!houseCleanupOk)
+                RP_SendClientMessage(target, COLOR_RED, "Pembersihan kunci rumah belum lengkap. Hubungi admin sebelum rumah dijual kembali.");
         }
         else if (listitem == 2)
         {
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE owner='%s'", targetName);
-            new DBResult:bizResult = db_query(gDatabase, query); db_free_result(bizResult);
-            gBusiness[target] = 0; SaveAssets(target);
+            new businessId = gBusiness[target], businessOwner[MAX_PLAYER_NAME + 1];
+            if (businessId < 1 || businessId > 2)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki bisnis yang valid."), ShowOwnerPanel(playerid), 1;
+            targetName[0] = '\0';
+            format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
+            new DBResult:businessCheck = db_query(gDatabase, query);
+            if (businessCheck == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
+            if (db_num_rows(businessCheck)) db_get_field_assoc(businessCheck, "owner", businessOwner, sizeof businessOwner);
+            db_free_result(businessCheck);
+            if (strcmp(businessOwner, targetName, false))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan bisnis tidak cocok. Tidak ada perubahan dilakukan."), 1;
+
+            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, targetName);
+            new DBResult:bizResult = db_query(gDatabase, query);
+            if (bizResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan bisnis."), 1;
+            db_free_result(bizResult);
+            gBusiness[target] = 0;
+            if (!SaveAssets(target))
+            {
+                gBusiness[target] = businessId;
+                format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", targetName, businessId);
+                bizResult = db_query(gDatabase, query);
+                if (bizResult != DBResult:0) db_free_result(bizResult);
+                SaveAssets(target);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan bisnis gagal disimpan. Kepemilikan dipulihkan."), 1;
+            }
             RP_SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
         }
         new assetDetail[96];
