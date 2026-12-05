@@ -3421,8 +3421,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki akses untuk melihat detail tiket ini."), 1;
 
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DETAIL TIKET DISPATCH ===");
-        format(line, sizeof line, "Tiket #%d | %s | %s", ticket,
-            (callType == 911) ? "911 POLISI" : "112 EMS",
+        new callTypeLabel[16];
+        if (callType == 911) format(callTypeLabel, sizeof callTypeLabel, "911 POLISI");
+        else format(callTypeLabel, sizeof callTypeLabel, "112 EMS");
+        format(line, sizeof line, "Tiket #%d | %s | %s", ticket, callTypeLabel,
             status ? "AKTIF" : "SELESAI");
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         if (strlen(responderName))
@@ -3457,12 +3459,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(callRows, "caller", callerName, sizeof callerName);
                 db_get_field_assoc(callRows, "responder", responderName, sizeof responderName);
                 db_get_field_assoc(callRows, "description", description, sizeof description);
+                new callTypeLabel[5];
+                if (db_get_field_assoc_int(callRows, "call_type") == 911)
+                    format(callTypeLabel, sizeof callTypeLabel, "911");
+                else
+                    format(callTypeLabel, sizeof callTypeLabel, "112");
                 if (strlen(responderName))
                     format(callLine, sizeof callLine, "#%d | %s | %s | PETUGAS %s", db_get_field_assoc_int(callRows, "ticket"),
-                        (db_get_field_assoc_int(callRows, "call_type") == 911) ? "911" : "112", callerName, responderName);
+                        callTypeLabel, callerName, responderName);
                 else
                     format(callLine, sizeof callLine, "#%d | %s | %s | BELUM DITANGANI", db_get_field_assoc_int(callRows, "ticket"),
-                        (db_get_field_assoc_int(callRows, "call_type") == 911) ? "911" : "112", callerName);
+                        callTypeLabel, callerName);
                 RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
                 format(callLine, sizeof callLine, "Keterangan: %s", description);
                 RP_SendClientMessage(playerid, COLOR_YELLOW, callLine);
@@ -3613,9 +3620,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(dispatchRows, "responder", responderName, sizeof responderName);
                 db_get_field_assoc(dispatchRows, "description", description, sizeof description);
                 db_get_field_assoc(dispatchRows, "created_at", created, sizeof created);
+                new dispatchTypeLabel[5];
+                if (db_get_field_assoc_int(dispatchRows, "call_type") == 911)
+                    format(dispatchTypeLabel, sizeof dispatchTypeLabel, "911");
+                else
+                    format(dispatchTypeLabel, sizeof dispatchTypeLabel, "112");
                 format(line, sizeof line, "#%d | %s | %s | %s",
                     db_get_field_assoc_int(dispatchRows, "ticket"),
-                    (db_get_field_assoc_int(dispatchRows, "call_type") == 911) ? "911" : "112",
+                    dispatchTypeLabel,
                     db_get_field_assoc_int(dispatchRows, "status") ? "AKTIF" : "SELESAI",
                     callerName);
                 RP_SendClientMessage(playerid, COLOR_WHITE, line);
@@ -3646,9 +3658,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(history, "description", description, sizeof description);
                 db_get_field_assoc(history, "responder", responder, sizeof responder);
                 db_get_field_assoc(history, "created_at", created, sizeof created);
+                new historyTypeLabel[5];
+                if (db_get_field_assoc_int(history, "call_type") == 911)
+                    format(historyTypeLabel, sizeof historyTypeLabel, "911");
+                else
+                    format(historyTypeLabel, sizeof historyTypeLabel, "112");
                 format(line, sizeof line, "#%d | %s | %s | %s",
                     db_get_field_assoc_int(history, "ticket"),
-                    (db_get_field_assoc_int(history, "call_type") == 911) ? "911" : "112",
+                    historyTypeLabel,
                     db_get_field_assoc_int(history, "status") ? "AKTIF" : "SELESAI",
                     description);
                 RP_SendClientMessage(playerid, COLOR_WHITE, line);
@@ -3680,12 +3697,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         new statusText[180], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
         GetPlayerName(caller, callerName, sizeof callerName);
+        new activeCallTypeLabel[5];
+        if (gEmergencyCallType[caller] == 911)
+            format(activeCallTypeLabel, sizeof activeCallTypeLabel, "911");
+        else
+            format(activeCallTypeLabel, sizeof activeCallTypeLabel, "112");
         if (responder == INVALID_PLAYER_ID)
-            format(statusText, sizeof statusText, "Laporan %s dari %s belum diambil petugas.", (gEmergencyCallType[caller] == 911) ? "911" : "112", callerName);
+            format(statusText, sizeof statusText, "Laporan %s dari %s belum diambil petugas.", activeCallTypeLabel, callerName);
         else
         {
             GetPlayerName(responder, responderName, sizeof responderName);
-            format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", (gEmergencyCallType[caller] == 911) ? "911" : "112", callerName, responderName);
+            format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", activeCallTypeLabel, callerName, responderName);
         }
         RP_SendClientMessage(playerid, COLOR_YELLOW, statusText);
         format(statusText, sizeof statusText, "Nomor tiket: #%d", gEmergencyTicket[caller]);
