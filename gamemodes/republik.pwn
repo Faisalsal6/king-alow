@@ -2958,7 +2958,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI atau /112 DESKRIPSI (laporan ke Polisi dan EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond TIKET, /closecall TIKET, /callstatus.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /callinfo TIKET, /respond TIKET, /closecall TIKET.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Status laporan: /callstatus dan riwayat pribadi: /callhistory.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
@@ -3380,6 +3381,64 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
         format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
         RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
+        return 1;
+    }
+    if (strfind(cmdtext, "/callinfo ", true) == 0)
+    {
+        if (strlen(cmdtext) <= 10)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /callinfo NOMOR_TIKET"), 1;
+        new ticket = strval(cmdtext[10]), query[320];
+        if (ticket <= 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
+        format(query, sizeof query,
+            "SELECT caller,responder,call_type,description,x,y,z,status,created_at,closed_at FROM rp_emergency_calls WHERE ticket=%d LIMIT 1",
+            ticket);
+        new DBResult:info = db_query(gDatabase, query);
+        if (!db_num_rows(info))
+        {
+            db_free_result(info);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket laporan tidak ditemukan."), 1;
+        }
+        new callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
+        new description[128], createdAt[32], closedAt[32], line[190];
+        new callType = db_get_field_assoc_int(info, "call_type");
+        new status = db_get_field_assoc_int(info, "status");
+        new Float:callX = db_get_field_assoc_float(info, "x");
+        new Float:callY = db_get_field_assoc_float(info, "y");
+        new Float:callZ = db_get_field_assoc_float(info, "z");
+        db_get_field_assoc(info, "caller", callerName, sizeof callerName);
+        db_get_field_assoc(info, "responder", responderName, sizeof responderName);
+        db_get_field_assoc(info, "description", description, sizeof description);
+        db_get_field_assoc(info, "created_at", createdAt, sizeof createdAt);
+        db_get_field_assoc(info, "closed_at", closedAt, sizeof closedAt);
+        db_free_result(info);
+
+        new viewerName[MAX_PLAYER_NAME + 1];
+        SafeName(playerid, viewerName, sizeof viewerName);
+        if (strcmp(viewerName, callerName, true) && strcmp(viewerName, responderName, true) &&
+            gAdminLevel[playerid] < 3 &&
+            !((gFaction[playerid] == 1 || gFaction[playerid] == 2) && gOnDuty[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki akses untuk melihat detail tiket ini."), 1;
+
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DETAIL TIKET DISPATCH ===");
+        format(line, sizeof line, "Tiket #%d | %s | %s", ticket,
+            (callType == 911) ? "911 POLISI" : "112 EMS",
+            status ? "AKTIF" : "SELESAI");
+        RP_SendClientMessage(playerid, COLOR_WHITE, line);
+        format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName,
+            strlen(responderName) ? responderName : "Belum ditugaskan");
+        RP_SendClientMessage(playerid, COLOR_WHITE, line);
+        format(line, sizeof line, "Keterangan: %s", description);
+        RP_SendClientMessage(playerid, COLOR_WHITE, line);
+        format(line, sizeof line, "Lokasi: %.1f, %.1f, %.1f", callX, callY, callZ);
+        RP_SendClientMessage(playerid, COLOR_WHITE, line);
+        format(line, sizeof line, "Dibuat: %s", createdAt);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+        if (!status && strlen(closedAt))
+        {
+            format(line, sizeof line, "Ditutup: %s", closedAt);
+            RP_SendClientMessage(playerid, COLOR_YELLOW, line);
+        }
         return 1;
     }
     if (!strcmp(cmdtext, "/calls", true))
