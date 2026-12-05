@@ -28,6 +28,7 @@ main()
 #define DIALOG_OWNER_ASSET_ACTION 1019
 #define DIALOG_OWNER_ECONOMY 1020
 #define DIALOG_OWNER_AUDIT 1021
+#define DIALOG_OWNER_SECURITY 1022
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -114,12 +115,59 @@ stock IsOwner(playerid)
     return !strcmp(ownerName, "Faisal288", true);
 }
 
+stock ShowOwnerSecurityDashboard(playerid)
+{
+    if (!IsOwner(playerid))
+    {
+        AuditLog(playerid, -1, "OWNER_SECURITY_ACCESS_DENIED", "Percobaan membuka dashboard keamanan tanpa hak OWNER.");
+        return SendClientMessage(playerid, COLOR_RED, "Akses dashboard keamanan ditolak."), 0;
+    }
+
+    new failedLogins, deniedOwner, protectedAttempts, adminActions;
+    new securityText[640], query[1024];
+
+    if (gDatabase == DB:0 || !gAuditReady)
+    {
+        format(securityText, sizeof securityText, "STATUS AUDIT: TIDAK TERSEDIA\n\nDatabase audit belum aktif. Periksa koneksi database server.");
+    }
+    else
+    {
+        format(query, sizeof query,
+            "SELECT "
+            "(SELECT COUNT(*) FROM server_audit WHERE action='ACCOUNT_LOGIN_FAILED' AND event_time >= datetime('now','localtime','-1 day')) AS failed_logins,"
+            "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_ACCESS_DENIED' AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner,"
+            "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts,"
+            "(SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
+        new DBResult:securityRows = db_query(gDatabase, query);
+        if (db_num_rows(securityRows))
+        {
+            failedLogins = db_get_field_assoc_int(securityRows, "failed_logins");
+            deniedOwner = db_get_field_assoc_int(securityRows, "denied_owner");
+            protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
+            adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
+            format(securityText, sizeof securityText,
+                "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan membuka OWNER PANEL tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
+                failedLogins, deniedOwner, protectedAttempts, adminActions);
+        }
+        else
+        {
+            format(securityText, sizeof securityText, "Data dashboard keamanan belum dapat dibaca. Periksa tabel server_audit pada republic.db.");
+        }
+        db_free_result(securityRows);
+    }
+
+    AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
+    ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
+        "OWNER PANEL | DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
+    return 1;
+}
+
 stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nTutup Panel",
+        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -772,7 +820,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
         dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
         dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
-        dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT)
+        dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT ||
+        dialogid == DIALOG_OWNER_SECURITY)
     {
         if (!response) return 1;
     }
@@ -903,6 +952,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             db_free_result(auditRows);
             ShowPlayerDialog(playerid, DIALOG_OWNER_AUDIT, DIALOG_STYLE_MSGBOX,
                 "OWNER PANEL | 10 AKTIVITAS TERAKHIR", auditList, "KEMBALI", "");
+        }
+        else if (listitem == 11)
+        {
+            ShowOwnerSecurityDashboard(playerid);
         }
         return 1;
     }
