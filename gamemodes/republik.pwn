@@ -17,6 +17,7 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
+new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
@@ -60,18 +61,34 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    // KIRI ATAS: CASH dan BANK dalam kotak hitam transparan.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 20.0, "CASH   $0\\nBANK   $0");
-    PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.95);
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xFFFFFFFF);
+    // KIRI ATAS: panel FINANCIAL bergaya modern, transparan dan ringkas.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "FINANCIAL");
+    PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.17, 0.82);
+    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xEAF0F6FF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x00000099);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 145.0, 43.0);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x080B10E8);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
+
+    // Baris CASH dan BANK dipisah agar label dan nominal mudah dibaca.
+    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH     $0");
+    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 53.0, "BANK     $0");
+    PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][0], 1);
+    PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][1], 1);
+    PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][0], 0.16, 0.78);
+    PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][1], 0.16, 0.78);
+    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x71E0A0FF);
+    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x67C8F0FF);
+    PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][0], 1);
+    PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][1], 1);
+    PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][0], 0);
+    PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][1], 0);
+    PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][0]);
+    PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][1]);
 
     // TENGAH ATAS: nama server dipusatkan pada koordinat X=320 (layar SA-MP 640px).
     gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
@@ -124,16 +141,21 @@ stock CreatePlayerHUD(playerid)
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new hudText[96], rowText[4][32];
+    new moneyText[2][40], rowText[4][32];
     new Float:health;
     GetPlayerHealth(playerid, health);
-    format(hudText, sizeof hudText, "CASH   $%d\\nBANK   $%d", gCash[playerid], gBank[playerid]);
+    format(moneyText[0], sizeof moneyText[], "CASH     $%d", gCash[playerid]);
+    format(moneyText[1], sizeof moneyText[], "BANK     $%d", gBank[playerid]);
     format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
     format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "DARAH       %.0f%%", health);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
-    PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+    for (new moneyRow; moneyRow < 2; moneyRow++)
+    {
+        PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][moneyRow], moneyText[moneyRow]);
+        PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][moneyRow]);
+    }
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++)
@@ -386,6 +408,7 @@ public OnPlayerDisconnect(playerid, reason)
         SaveAssets(playerid);
     }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
+    for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
