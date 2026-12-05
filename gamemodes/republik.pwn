@@ -247,6 +247,13 @@ stock RP_SendClientMessage(playerid, color, const message[])
     return 1;
 }
 
+stock RP_RP_SendClientMessageToAll(color, const message[])
+{
+    for (new i; i < MAX_PLAYERS; i++)
+        if (IsPlayerConnected(i)) RP_SendClientMessage(i, color, message);
+    return 1;
+}
+
 stock CreatePlayerHUD(playerid)
 {
     gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "REPUBLIK | FINANCIAL");
@@ -1017,7 +1024,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new timeDetail[64];
         format(timeDetail, sizeof timeDetail, "Waktu server diatur ke jam %d.", hour);
         AuditLog(playerid, -1, "OWNER_SET_TIME", timeDetail);
-        SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Waktu dunia diperbarui oleh OWNER.");
+        RP_SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Waktu dunia diperbarui oleh OWNER.");
         ShowOwnerPanel(playerid);
         return 1;
     }
@@ -1036,7 +1043,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new weatherDetail[64];
         format(weatherDetail, sizeof weatherDetail, "Cuaca server diatur ke ID %d.", weather);
         AuditLog(playerid, -1, "OWNER_SET_WEATHER", weatherDetail);
-        SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Cuaca diperbarui oleh OWNER.");
+        RP_SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Cuaca diperbarui oleh OWNER.");
         ShowOwnerPanel(playerid);
         return 1;
     }
@@ -1245,7 +1252,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         new announcement[160];
         format(announcement, sizeof announcement, "[PENGUMUMAN OWNER] %s", inputtext);
-        SendClientMessageToAll(COLOR_YELLOW, announcement);
+        RP_SendClientMessageToAll(COLOR_YELLOW, announcement);
         AuditLog(playerid, -1, "OWNER_ANNOUNCE", inputtext);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Pengumuman berhasil dikirim ke seluruh pemain.");
         ShowOwnerPanel(playerid);
@@ -1775,7 +1782,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
         if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
         format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
-        SendClientMessageToAll(COLOR_YELLOW, msg);
+        RP_SendClientMessageToAll(COLOR_YELLOW, msg);
         AuditLog(playerid, -1, "ADMIN_ANNOUNCE", cmdtext[10]);
         return 1;
     }
