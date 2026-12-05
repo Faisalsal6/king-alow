@@ -5015,8 +5015,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         new oldModel = gOwnedVehicleModel[playerid];
         new oldBank = gBank[playerid];
-        new oldLocked = gVehicleLocked[playerid];
-        new oldEngine = gVehicleEngineOn[playerid];
+        new bool:oldLocked = gVehicleLocked[playerid];
+        new bool:oldEngine = gVehicleEngineOn[playerid];
         new refund = GetVehiclePurchasePrice(oldModel) / 2;
         if (refund <= 0) refund = 5000;
         if (oldBank > 100000000 - refund)
