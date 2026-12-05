@@ -103,10 +103,13 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][row], 1);
         PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][row], 0);
         PlayerTextDrawUseBox(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][row], 622.0, 369.0 + (row * 18.0));
         PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x151B24CC);
         PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     }
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 622.0, 369.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 622.0, 387.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 622.0, 405.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 622.0, 423.0);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
