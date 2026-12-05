@@ -21,6 +21,9 @@ main()
 #define DIALOG_OWNER_ADMIN 1012
 #define DIALOG_OWNER_TARGET 1013
 #define DIALOG_OWNER_ACTIONS 1014
+#define DIALOG_OWNER_TIME 1015
+#define DIALOG_OWNER_WEATHER 1016
+#define DIALOG_OWNER_FACTION 1017
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -63,7 +66,7 @@ stock ShowOwnerPanel(playerid)
     if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nTutup Panel",
+        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -703,7 +706,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_OWNER_PANEL || dialogid == DIALOG_OWNER_OVERVIEW ||
         dialogid == DIALOG_OWNER_PLAYERS || dialogid == DIALOG_OWNER_ANNOUNCE ||
         dialogid == DIALOG_OWNER_ADMIN || dialogid == DIALOG_OWNER_TARGET ||
-        dialogid == DIALOG_OWNER_ACTIONS)
+        dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
+        dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION)
     {
         if (!response) return 1;
     }
@@ -794,6 +798,78 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "Masukkan ID pemain dan level admin dipisahkan spasi.\nContoh: 3 2\nLevel yang dapat diberikan: 0-4.",
                 "SIMPAN", "BATAL");
         }
+        else if (listitem == 5)
+            ShowPlayerDialog(playerid, DIALOG_OWNER_TIME, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | WAKTU SERVER", "Masukkan jam server (0-23):", "SIMPAN", "BATAL");
+        else if (listitem == 6)
+            ShowPlayerDialog(playerid, DIALOG_OWNER_WEATHER, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | CUACA SERVER", "Masukkan ID cuaca (0-255):", "SIMPAN", "BATAL");
+        else if (listitem == 7)
+            ShowPlayerDialog(playerid, DIALOG_OWNER_FACTION, DIALOG_STYLE_INPUT,
+                "OWNER PANEL | ATUR FRAKSI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_TIME)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new hour = strval(inputtext);
+        if (!strlen(inputtext) || hour < 0 || hour > 23)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Jam harus antara 0 sampai 23.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        SetWorldTime(hour);
+        SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Waktu dunia diperbarui oleh OWNER.");
+        ShowOwnerPanel(playerid);
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_WEATHER)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new weather = strval(inputtext);
+        if (!strlen(inputtext) || weather < 0 || weather > 255)
+        {
+            SendClientMessage(playerid, COLOR_RED, "ID cuaca harus antara 0 sampai 255.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        SetWeather(weather);
+        SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Cuaca diperbarui oleh OWNER.");
+        ShowOwnerPanel(playerid);
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_FACTION)
+    {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        new split = strfind(inputtext, " ", true), id = -1, faction = -1;
+        if (split == -1)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 4 2");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        new idText[12], factionText[12];
+        strmid(idText, inputtext, 0, split, sizeof idText);
+        strmid(factionText, inputtext, split + 1, strlen(inputtext), sizeof factionText);
+        id = strval(idText);
+        faction = strval(factionText);
+        if (!strlen(idText) || !strlen(factionText) || id < 0 || id >= MAX_PLAYERS ||
+            !IsPlayerConnected(id) || !gLoggedIn[id] || faction < 0 || faction > 3)
+        {
+            SendClientMessage(playerid, COLOR_RED, "ID pemain atau fraksi tidak valid. Fraksi: 0-3.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        new targetName[MAX_PLAYER_NAME + 1];
+        GetPlayerName(id, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
+            return ShowOwnerPanel(playerid), 1;
+        }
+        gFaction[id] = faction;
+        gOnDuty[id] = false;
+        SaveAccount(id);
+        SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
+        SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
+        ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_TARGET)
