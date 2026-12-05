@@ -4379,34 +4379,73 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"), 1;
         if (id < 1 || id > 3 || gHouse[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pembelian rumah dibatalkan."), 1;
         if (gInsideHouse[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari interior rumah terlebih dahulu."), 1;
+
         new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
         GetHouseExterior(id, doorX, doorY, doorZ, doorA);
         if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari pintu rumah yang akan dibeli."), 1;
+
         targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", id);
         new DBResult:r = db_query(gDatabase, query);
-        if (!db_num_rows(r)) { db_free_result(r); return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1; }
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa data rumah."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1;
+        }
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strlen(targetName)) return RP_SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
+        if (strlen(targetName))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
+
         new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
-        if (gBank[playerid] < price) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        if (gBank[playerid] < price)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
+
         format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, id);
-        r = db_query(gDatabase, query); db_free_result(r);
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan kepemilikan rumah."), 1;
+        db_free_result(r);
+
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", id);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", id, name);
+            new DBResult:rollbackOwner = db_query(gDatabase, query);
+            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Perubahan kepemilikan dibatalkan."), 1;
+        }
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strcmp(targetName, name, false)) return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan rumah tidak berubah."), 1;
+        if (strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: rumah sudah dibeli pemain lain atau kepemilikan tidak berubah."), 1;
+
+        new oldBank = gBank[playerid], oldHouse = gHouse[playerid];
         gBank[playerid] -= price;
         gHouse[playerid] = id;
-        SaveAssets(playerid);
-        SaveAccount(playerid);
+        if (!SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            gHouse[playerid] = oldHouse;
+            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", id, name);
+            r = db_query(gDatabase, query);
+            if (r != DBResult:0) db_free_result(r);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian rumah gagal disimpan. Saldo dan kepemilikan dipulihkan; silakan coba lagi."), 1;
+        }
+
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "HOUSE_PURCHASED", "Membeli rumah dan menyimpan kepemilikan.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Sekarang kamu bisa mengatur pintu dan kunci tamu.");
@@ -4567,28 +4606,73 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
-        if (ParseInts(cmdtext, id, amount) < 1) { RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"); return 1; }
-        if (id < 1 || id > 2 || gBusiness[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"), 1;
+        if (id < 1 || id > 2 || gBusiness[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pembelian bisnis dibatalkan."), 1;
+
         new price = id == 1 ? 75000 : 120000;
         targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", id);
         new DBResult:r = db_query(gDatabase, query);
-        if (!db_num_rows(r)) { db_free_result(r); return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1; }
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa data bisnis."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1;
+        }
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strlen(targetName)) return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
-        if (gBank[playerid] < price) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+        if (strlen(targetName))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
+        if (gBank[playerid] < price)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
+
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
-        r = db_query(gDatabase, query); db_free_result(r);
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
         r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan kepemilikan bisnis."), 1;
+        db_free_result(r);
+
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", id);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
+            new DBResult:rollbackOwner = db_query(gDatabase, query);
+            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Perubahan kepemilikan dibatalkan."), 1;
+        }
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
-        if (strcmp(targetName, name, false)) return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan bisnis tidak berubah."), 1;
-        gBank[playerid] -= price; gBusiness[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli."); return 1;
+        if (strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: bisnis sudah dibeli pemain lain atau kepemilikan tidak berubah."), 1;
+
+        new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
+        gBank[playerid] -= price;
+        gBusiness[playerid] = id;
+        if (!SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            gBusiness[playerid] = oldBusiness;
+            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
+            r = db_query(gDatabase, query);
+            if (r != DBResult:0) db_free_result(r);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; silakan coba lagi."), 1;
+        }
+
+        SyncMoney(playerid);
+        AuditLog(playerid, playerid, "BUSINESS_PURCHASED", "Membeli bisnis dan menyimpan kepemilikan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
