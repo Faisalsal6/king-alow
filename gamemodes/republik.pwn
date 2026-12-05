@@ -62,6 +62,11 @@ new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
+new Float:gVehicleX[MAX_PLAYERS], Float:gVehicleY[MAX_PLAYERS], Float:gVehicleZ[MAX_PLAYERS], Float:gVehicleAngle[MAX_PLAYERS];
+new Float:gVehicleFuel[MAX_PLAYERS], Float:gVehicleStoredHealth[MAX_PLAYERS];
+new gVehicleColor1[MAX_PLAYERS], gVehicleColor2[MAX_PLAYERS], gVehicleSaveClock[MAX_PLAYERS];
+new bool:gVehicleLocked[MAX_PLAYERS], bool:gVehicleEngineOn[MAX_PLAYERS];
+new gVehicleTimer;
 new gLastBizPay[MAX_PLAYERS];
 new gJobStage[MAX_PLAYERS], gJobVehicle[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
@@ -466,6 +471,183 @@ stock LoadAdminLevel(playerid)
     return 1;
 }
 
+stock LoadVehicleData(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    gVehicleFuel[playerid] = 100.0;
+    gVehicleStoredHealth[playerid] = 1000.0;
+    gVehicleX[playerid] = 1680.0;
+    gVehicleY[playerid] = -2245.0;
+    gVehicleZ[playerid] = 13.3;
+    gVehicleAngle[playerid] = 90.0;
+    gVehicleColor1[playerid] = 1;
+    gVehicleColor2[playerid] = 1;
+    gVehicleLocked[playerid] = false;
+    gVehicleEngineOn[playerid] = false;
+    gVehicleSaveClock[playerid] = 0;
+    if (gOwnedVehicleModel[playerid] <= 0) return 1;
+
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT model,x,y,z,angle,color1,color2,fuel,health,locked FROM rp_owned_vehicles WHERE owner='%s' LIMIT 1", name);
+    new DBResult:vehicleResult = db_query(gDatabase, query);
+    if (db_num_rows(vehicleResult))
+    {
+        gOwnedVehicleModel[playerid] = db_get_field_assoc_int(vehicleResult, "model");
+        gVehicleX[playerid] = db_get_field_assoc_float(vehicleResult, "x");
+        gVehicleY[playerid] = db_get_field_assoc_float(vehicleResult, "y");
+        gVehicleZ[playerid] = db_get_field_assoc_float(vehicleResult, "z");
+        gVehicleAngle[playerid] = db_get_field_assoc_float(vehicleResult, "angle");
+        gVehicleColor1[playerid] = db_get_field_assoc_int(vehicleResult, "color1");
+        gVehicleColor2[playerid] = db_get_field_assoc_int(vehicleResult, "color2");
+        gVehicleFuel[playerid] = db_get_field_assoc_float(vehicleResult, "fuel");
+        gVehicleStoredHealth[playerid] = db_get_field_assoc_float(vehicleResult, "health");
+        gVehicleLocked[playerid] = db_get_field_assoc_int(vehicleResult, "locked") != 0;
+    }
+    db_free_result(vehicleResult);
+
+    if (gOwnedVehicleModel[playerid] > 0)
+    {
+        if (gVehicleX[playerid] < -3000.0 || gVehicleX[playerid] > 3000.0 ||
+            gVehicleY[playerid] < -3000.0 || gVehicleY[playerid] > 3000.0 ||
+            gVehicleZ[playerid] < -100.0 || gVehicleZ[playerid] > 1000.0)
+        {
+            gVehicleX[playerid] = 1680.0;
+            gVehicleY[playerid] = -2245.0;
+            gVehicleZ[playerid] = 13.3;
+            gVehicleAngle[playerid] = 90.0;
+        }
+        if (gVehicleFuel[playerid] < 0.0) gVehicleFuel[playerid] = 0.0;
+        if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
+        if (gVehicleStoredHealth[playerid] < 250.0) gVehicleStoredHealth[playerid] = 250.0;
+        if (gVehicleStoredHealth[playerid] > 1000.0) gVehicleStoredHealth[playerid] = 1000.0;
+        if (gVehicleColor1[playerid] < 0 || gVehicleColor1[playerid] > 255) gVehicleColor1[playerid] = 1;
+        if (gVehicleColor2[playerid] < 0 || gVehicleColor2[playerid] > 255) gVehicleColor2[playerid] = 1;
+        SaveVehicleData(playerid);
+    }
+    return 1;
+}
+
+stock SaveVehicleData(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0 || gOwnedVehicleModel[playerid] <= 0) return 0;
+    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+    {
+        GetVehiclePos(gVehicle[playerid], gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid]);
+        GetVehicleZAngle(gVehicle[playerid], gVehicleAngle[playerid]);
+        GetVehicleHealth(gVehicle[playerid], gVehicleStoredHealth[playerid]);
+        if (gVehicleStoredHealth[playerid] < 250.0) gVehicleStoredHealth[playerid] = 250.0;
+        if (gVehicleStoredHealth[playerid] > 1000.0) gVehicleStoredHealth[playerid] = 1000.0;
+    }
+    new name[MAX_PLAYER_NAME + 1], query[512];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query,
+        "INSERT OR REPLACE INTO rp_owned_vehicles (owner,model,x,y,z,angle,color1,color2,fuel,health,locked) VALUES ('%s',%d,%f,%f,%f,%f,%d,%d,%f,%f,%d)",
+        name, gOwnedVehicleModel[playerid], gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid],
+        gVehicleAngle[playerid], gVehicleColor1[playerid], gVehicleColor2[playerid],
+        gVehicleFuel[playerid], gVehicleStoredHealth[playerid], gVehicleLocked[playerid] ? 1 : 0);
+    new DBResult:saveResult = db_query(gDatabase, query);
+    db_free_result(saveResult);
+    return 1;
+}
+
+stock ApplyOwnedVehicleLock(playerid)
+{
+    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return 0;
+    for (new target; target < MAX_PLAYERS; target++)
+    {
+        if (!IsPlayerConnected(target)) continue;
+        SetVehicleParamsForPlayer(gVehicle[playerid], target, 0,
+            (gVehicleLocked[playerid] && target != playerid) ? 1 : 0);
+    }
+    return 1;
+}
+
+stock ApplyVehicleLocksToPlayer(targetid)
+{
+    if (!IsPlayerConnected(targetid)) return 0;
+    for (new owner; owner < MAX_PLAYERS; owner++)
+    {
+        if (owner == targetid || !IsPlayerConnected(owner)) continue;
+        if (gVehicle[owner] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[owner])) continue;
+        SetVehicleParamsForPlayer(gVehicle[owner], targetid, 0, gVehicleLocked[owner] ? 1 : 0);
+    }
+    return 1;
+}
+
+stock SetOwnedVehicleEngine(playerid, bool:enabled)
+{
+    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return 0;
+    new engine, lights, alarm, doors, bonnet, boot, objective;
+    GetVehicleParamsEx(gVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+    gVehicleEngineOn[playerid] = enabled;
+    SetVehicleParamsEx(gVehicle[playerid], enabled ? 1 : 0, lights, alarm, doors, bonnet, boot, objective);
+    return 1;
+}
+
+stock SpawnOwnedVehicle(playerid)
+{
+    if (gOwnedVehicleModel[playerid] <= 0) return 0;
+    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) return 0;
+    gVehicle[playerid] = CreateVehicle(gOwnedVehicleModel[playerid], gVehicleX[playerid], gVehicleY[playerid],
+        gVehicleZ[playerid], gVehicleAngle[playerid], gVehicleColor1[playerid], gVehicleColor2[playerid], -1);
+    if (gVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
+    SetVehicleHealth(gVehicle[playerid], gVehicleStoredHealth[playerid]);
+    gVehicleEngineOn[playerid] = false;
+    SetOwnedVehicleEngine(playerid, false);
+    ApplyOwnedVehicleLock(playerid);
+    return 1;
+}
+
+stock IsNearFuelStation(playerid)
+{
+    if (IsPlayerInRangeOfPoint(playerid, 12.0, 1940.8, -1772.8, 13.4)) return 1;
+    if (IsPlayerInRangeOfPoint(playerid, 12.0, 1004.0, -939.3, 42.2)) return 1;
+    if (IsPlayerInRangeOfPoint(playerid, 12.0, 655.3, -565.8, 16.3)) return 1;
+    if (IsPlayerInRangeOfPoint(playerid, 12.0, -1675.8, 412.3, 7.2)) return 1;
+    return 0;
+}
+
+forward VehicleTick();
+public VehicleTick()
+{
+    for (new playerid; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        {
+            if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
+                GetPlayerVehicleID(playerid) == gVehicle[playerid] && gVehicleEngineOn[playerid])
+            {
+                new Float:health;
+                GetVehicleHealth(gVehicle[playerid], health);
+                if (health <= 250.0)
+                {
+                    SetOwnedVehicleEngine(playerid, false);
+                    RP_SendClientMessage(playerid, COLOR_RED, "Mesin mati otomatis: kondisi kendaraan terlalu rusak. Hubungi mekanik.");
+                }
+                else if (gVehicleFuel[playerid] > 0.0)
+                {
+                    gVehicleFuel[playerid] -= 0.25;
+                    if (gVehicleFuel[playerid] <= 0.0)
+                    {
+                        gVehicleFuel[playerid] = 0.0;
+                        SetOwnedVehicleEngine(playerid, false);
+                        RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Mesin kendaraan dimatikan.");
+                    }
+                }
+            }
+            gVehicleSaveClock[playerid]++;
+            if (gVehicleSaveClock[playerid] >= 6)
+            {
+                gVehicleSaveClock[playerid] = 0;
+                SaveVehicleData(playerid);
+            }
+        }
+    }
+    return 1;
+}
+
 stock LoadAccount(playerid)
 {
     new name[MAX_PLAYER_NAME + 1], query[256];
@@ -497,6 +679,7 @@ stock LoadAccount(playerid)
         gOwnedVehicleModel[playerid] = db_get_field_assoc_int(result, "vehicle_model");
     }
     db_free_result(result);
+    LoadVehicleData(playerid);
     LoadNeeds(playerid);
     return 1;
 }
@@ -1054,6 +1237,10 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_owned_vehicles (owner TEXT PRIMARY KEY,model INTEGER NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,angle REAL NOT NULL,color1 INTEGER NOT NULL DEFAULT 1,color2 INTEGER NOT NULL DEFAULT 1,fuel REAL NOT NULL DEFAULT 100,health REAL NOT NULL DEFAULT 1000,locked INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
+    r = db_query(gDatabase, "INSERT OR IGNORE INTO rp_owned_vehicles (owner,model,x,y,z,angle,color1,color2,fuel,health,locked) SELECT name,vehicle_model,1680.0,-2245.0,13.3,90.0,1,1,100.0,1000.0,0 FROM rp_assets WHERE vehicle_model>0");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_house_locks (house_id INTEGER PRIMARY KEY,locked INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_house_keys (house_id INTEGER NOT NULL,owner TEXT NOT NULL,guest TEXT NOT NULL,granted_at TEXT NOT NULL,PRIMARY KEY(house_id,guest))");
@@ -1069,6 +1256,7 @@ public OnGameModeInit()
     gAuditReady = 1;
     LoadWorldSettings();
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
+    gVehicleTimer = SetTimer("VehicleTick", 10000, true);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (1,0),(2,0),(3,0)");
@@ -1082,9 +1270,16 @@ public OnGameModeInit()
 public OnGameModeExit()
 {
     if (gNeedsTimer) KillTimer(gNeedsTimer);
+    if (gVehicleTimer) KillTimer(gVehicleTimer);
     gNeedsTimer = 0;
+    gVehicleTimer = 0;
     SaveWorldSettings();
-    for (new i; i < MAX_PLAYERS; i++) { SaveAccount(i); if (gVehicle[i]) DestroyVehicle(gVehicle[i]); }
+    for (new i; i < MAX_PLAYERS; i++)
+    {
+        SaveAccount(i);
+        SaveVehicleData(i);
+        if (gVehicle[i] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[i])) DestroyVehicle(gVehicle[i]);
+    }
     if (gDatabase != DB:0) db_close(gDatabase);
     return 1;
 }
@@ -1117,8 +1312,13 @@ public OnPlayerConnect(playerid)
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
-    gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
+    gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleModel[playerid] = 0; gHouse[playerid] = 0; gBusiness[playerid] = 0; gLastBizPay[playerid] = 0;
+    gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
+    gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
+    gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1; gVehicleLocked[playerid] = false;
+    gVehicleEngineOn[playerid] = false; gVehicleSaveClock[playerid] = 0;
+    ApplyVehicleLocksToPlayer(playerid);
     new name[MAX_PLAYER_NAME + 1]; GetPlayerName(playerid, name, sizeof name);
     for (new i; name[i] != '\0'; i++)
         if (!((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z') ||
@@ -1140,6 +1340,7 @@ public OnPlayerDisconnect(playerid, reason)
         SaveLastLocation(playerid);
         SaveAccount(playerid);
         SaveAssets(playerid);
+        SaveVehicleData(playerid);
     }
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
     gToastTimer[playerid] = 0;
@@ -1468,8 +1669,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (listitem == 0)
         {
-            if (gVehicle[target]) { DestroyVehicle(gVehicle[target]); gVehicle[target] = 0; }
-            gOwnedVehicleModel[target] = 0; SaveAssets(target);
+            if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
+            {
+                if (IsPlayerInVehicle(target, gVehicle[target])) RemovePlayerFromVehicle(target);
+                DestroyVehicle(gVehicle[target]);
+                gVehicle[target] = INVALID_VEHICLE_ID;
+            }
+            SafeName(target, targetName, sizeof targetName);
+            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", targetName);
+            new DBResult:removeVehicleResult = db_query(gDatabase, query);
+            db_free_result(removeVehicleResult);
+            gOwnedVehicleModel[target] = 0;
+            gVehicleLocked[target] = false;
+            gVehicleEngineOn[target] = false;
+            SaveAssets(target);
             RP_SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
         }
         else if (listitem == 1)
@@ -1941,7 +2154,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
@@ -2444,27 +2658,158 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /mycar."), 1;
         if (gBank[playerid] < 10000) return RP_SendClientMessage(playerid, COLOR_RED, "Butuh $10.000 di bank."), 1;
-        gVehicle[playerid] = CreateVehicle(411, 1680.0, -2245.0, 13.3, 90.0, 1, 1, -1);
-        if (gVehicle[playerid] == INVALID_VEHICLE_ID)
+        gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
+        gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
+        gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1; gVehicleLocked[playerid] = false;
+        gOwnedVehicleModel[playerid] = 411;
+        if (!SpawnOwnedVehicle(playerid))
+        {
+            gOwnedVehicleModel[playerid] = 0;
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dibuat. Uang tidak dipotong."), 1;
-        gBank[playerid] -= 10000; gOwnedVehicleModel[playerid] = 411; SaveAssets(playerid); SaveAccount(playerid);
+        }
+        gBank[playerid] -= 10000;
+        SaveAssets(playerid); SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
         PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Infernus berhasil dibeli ($10.000)."); return 1;
+        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", "Membeli Infernus dan menyimpan data kendaraan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Infernus berhasil dibeli ($10.000). Data kendaraan tersimpan permanen.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/mycar", true))
     {
         if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya kendaraan."), 1;
-        if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
-        new Float:x, Float:y, Float:z, Float:a; GetPlayerPos(playerid, x, y, z); GetPlayerFacingAngle(playerid, a);
-        gVehicle[playerid] = CreateVehicle(gOwnedVehicleModel[playerid], x + 3.0, y, z, a, 1, 1, -1);
-        if (gVehicle[playerid] == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil."), 1;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil."); return 1;
+        if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan dari luar interior dan dunia privat."), 1;
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan pribadimu sudah berada di dunia. Gunakan /vlock atau /parkcar."), 1;
+        if (!SpawnOwnedVehicle(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil. Pastikan lokasi parkir aman."), 1;
+        SaveVehicleData(playerid);
+        AuditLog(playerid, playerid, "VEHICLE_SPAWNED", "Memanggil kendaraan pribadi dari lokasi parkir tersimpan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil ke lokasi parkir terakhir.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/parkcar", true))
     {
-        if (!gVehicle[playerid] || !IsPlayerInVehicle(playerid, gVehicle[playerid])) return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan pribadimu dahulu."), 1;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan disimpan. Gunakan /mycar untuk memanggil kembali."); DestroyVehicle(gVehicle[playerid]); gVehicle[playerid] = 0; return 1;
+        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]) ||
+            !IsPlayerInVehicle(playerid, gVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan pribadimu untuk memarkirkannya."), 1;
+        if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan hanya dapat diparkir di dunia luar."), 1;
+        SetOwnedVehicleEngine(playerid, false);
+        SaveVehicleData(playerid);
+        RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(gVehicle[playerid]);
+        gVehicle[playerid] = INVALID_VEHICLE_ID;
+        AuditLog(playerid, playerid, "VEHICLE_PARKED", "Memarkir kendaraan dan menyimpan koordinat, bahan bakar, dan kondisi.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan diparkir. Lokasi, bahan bakar, dan kondisi sudah disimpan.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/engine", true))
+    {
+        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]) ||
+            !IsPlayerInVehicle(playerid, gVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan pribadimu."), 1;
+        if (!gVehicleEngineOn[playerid])
+        {
+            new Float:health;
+            GetVehicleHealth(gVehicle[playerid], health);
+            if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
+            if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
+            SetOwnedVehicleEngine(playerid, true);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan dinyalakan.");
+        }
+        else
+        {
+            SetOwnedVehicleEngine(playerid, false);
+            SaveVehicleData(playerid);
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan dimatikan.");
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/vlock", true))
+    {
+        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dipanggil. Gunakan /mycar."), 1;
+        if (!IsPlayerInVehicle(playerid, gVehicle[playerid]))
+        {
+            new Float:carX, Float:carY, Float:carZ;
+            GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
+            if (GetPlayerDistanceFromPoint(playerid, carX, carY, carZ) > 5.0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadimu maksimal 5 meter untuk mengunci."), 1;
+        }
+        gVehicleLocked[playerid] = !gVehicleLocked[playerid];
+        ApplyOwnedVehicleLock(playerid);
+        SaveVehicleData(playerid);
+        AuditLog(playerid, playerid, gVehicleLocked[playerid] ? "VEHICLE_LOCKED" : "VEHICLE_UNLOCKED",
+            gVehicleLocked[playerid] ? "Mengunci kendaraan pribadi." : "Membuka kunci kendaraan pribadi.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, gVehicleLocked[playerid] ? "Kendaraan berhasil dikunci." : "Kendaraan berhasil dibuka.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/fuel", true))
+    {
+        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
+        format(msg, sizeof msg, "Bahan bakar kendaraan: %.1f/100 | Kondisi mesin: %.0f/1000",
+            gVehicleFuel[playerid], gVehicleStoredHealth[playerid] / 10.0);
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        {
+            new Float:health; GetVehicleHealth(gVehicle[playerid], health);
+            format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: %s",
+                gVehicleFuel[playerid], health / 10.0, gVehicleEngineOn[playerid] ? "MESIN HIDUP" : "MESIN MATI");
+        }
+        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/refuel", true))
+    {
+        if (!gOwnedVehicleModel[playerid] || gVehicle[playerid] == INVALID_VEHICLE_ID ||
+            !IsValidVehicle(gVehicle[playerid]) || !IsPlayerInVehicle(playerid, gVehicle[playerid]) ||
+            GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Masuk sebagai pengemudi kendaraan pribadimu sebelum mengisi BBM."), 1;
+        if (!IsNearFuelStation(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Dekati pom bensin untuk mengisi BBM."), 1;
+        if (gVehicleEngineOn[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Matikan mesin dengan /engine sebelum mengisi BBM."), 1;
+        new litres = 20;
+        if (ParseInts(cmdtext, amount, model) >= 1) litres = amount;
+        if (litres < 1 || litres > 100)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /refuel 1-100 (liter). Harga $10 per liter."), 1;
+        new available = floatround(100.0 - gVehicleFuel[playerid]);
+        if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tangki sudah penuh."), 1;
+        if (litres > available) litres = available;
+        new cost = litres * 10;
+        if (gCash[playerid] < cost)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
+        gCash[playerid] -= cost;
+        gVehicleFuel[playerid] += float(litres);
+        SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
+        format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "VEHICLE_REFUELED", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/sellcar", true))
+    {
+        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        {
+            for (new target; target < MAX_PLAYERS; target++)
+                if (target != playerid && IsPlayerConnected(target) && IsPlayerInVehicle(target, gVehicle[playerid]))
+                    return RP_SendClientMessage(playerid, COLOR_RED, "Keluarkan penumpang dari kendaraan sebelum menjualnya."), 1;
+            if (IsPlayerInVehicle(playerid, gVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+            DestroyVehicle(gVehicle[playerid]);
+            gVehicle[playerid] = INVALID_VEHICLE_ID;
+        }
+        gBank[playerid] += 5000;
+        gOwnedVehicleModel[playerid] = 0;
+        gVehicleLocked[playerid] = false;
+        gVehicleEngineOn[playerid] = false;
+        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", (SafeName(playerid, name, sizeof name), name));
+        new DBResult:deleteVehicle = db_query(gDatabase, query);
+        db_free_result(deleteVehicle);
+        SaveAssets(playerid); SaveAccount(playerid); SyncMoney(playerid);
+        AuditLog(playerid, playerid, "VEHICLE_SOLD", "Menjual kendaraan dan menerima pengembalian $5.000.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual. Pengembalian $5.000 masuk ke bank.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/heal", true))
     {
