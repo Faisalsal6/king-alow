@@ -230,6 +230,10 @@ stock LoadAdminLevel(playerid)
     gAdminLevel[playerid] = 0;
     if (db_num_rows(result)) gAdminLevel[playerid] = db_get_field_assoc_int(result, "level");
     db_free_result(result);
+
+    // OWNER tetap ditentukan oleh akun SA-MP yang sudah lolos autentikasi.
+    // Level 5 tidak disimpan sebagai hak sementara di tabel admin_levels.
+    if (!strcmp(name, "Faisal288", true)) gAdminLevel[playerid] = 5;
     return 1;
 }
 
@@ -870,6 +874,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
         SafeName(id, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+            return SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
         new DBResult:adminResult = db_query(gDatabase, query);
@@ -1229,6 +1235,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
+            GetPlayerName(id, targetName, sizeof targetName);
+            if (!strcmp(targetName, "Faisal288", true) && gAdminLevel[playerid] < 5)
+                return SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
             Kick(id); return 1;
         }
         if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
