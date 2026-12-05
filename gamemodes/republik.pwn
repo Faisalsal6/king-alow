@@ -1,5 +1,9 @@
 #include <a_samp>
 
+#if defined SAMPCTL_CI
+#pragma warning disable 239
+#endif
+
 #if !defined IsValidVehicle
 native IsValidVehicle(vehicleid);
 #endif
@@ -1752,7 +1756,9 @@ stock CancelJobRoute(playerid)
 stock ExecuteDatabaseStatement(const statement[])
 {
     if (gDatabase == DB:0) return 0;
-    new DBResult:result = db_query(gDatabase, statement);
+    new query[512];
+    format(query, sizeof query, "%s", statement);
+    new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
