@@ -83,6 +83,9 @@ new gAuditReady;
 new gServerWorldTime = 12, gServerWeather = 10;
 new gInventory[MAX_PLAYERS][4];
 new gVehicleTrunk[MAX_PLAYERS][4];
+new gDrivingLicense[MAX_PLAYERS];
+new gLicenseTestStage[MAX_PLAYERS], gLicenseVehicle[MAX_PLAYERS];
+new Float:gLicenseRouteX[MAX_PLAYERS][4], Float:gLicenseRouteY[MAX_PLAYERS][4], Float:gLicenseRouteZ[MAX_PLAYERS][4];
 
 
 stock AuditLog(actorid, targetid, const action[], const details[])
@@ -1300,6 +1303,112 @@ public NeedsTick()
     return 1;
 }
 
+stock LoadDrivingLicense(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT status FROM rp_driving_licenses WHERE owner='%s' LIMIT 1", name);
+    new DBResult:result = db_query(gDatabase, query);
+    gDrivingLicense[playerid] = 0;
+    if (db_num_rows(result)) gDrivingLicense[playerid] = db_get_field_assoc_int(result, "status");
+    db_free_result(result);
+    if (gDrivingLicense[playerid] != 1) gDrivingLicense[playerid] = 0;
+    return 1;
+}
+
+stock SaveDrivingLicense(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    if (gDrivingLicense[playerid])
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_driving_licenses (owner,status) VALUES ('%s',1)", name);
+    else
+        format(query, sizeof query, "DELETE FROM rp_driving_licenses WHERE owner='%s'", name);
+    new DBResult:result = db_query(gDatabase, query);
+    db_free_result(result);
+    return 1;
+}
+
+stock CancelDrivingTest(playerid, const reason[])
+{
+    if (gLicenseTestStage[playerid] <= 0) return 0;
+    DisablePlayerCheckpoint(playerid);
+    gLicenseTestStage[playerid] = 0;
+    if (gLicenseVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gLicenseVehicle[playerid]))
+    {
+        if (IsPlayerInVehicle(playerid, gLicenseVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(gLicenseVehicle[playerid]);
+    }
+    gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+    if (reason[0] != '\0') RP_SendClientMessage(playerid, COLOR_RED, reason);
+    AuditLog(playerid, playerid, "DRIVING_TEST_CANCELLED", "Ujian SIM dibatalkan sebelum selesai.");
+    return 1;
+}
+
+stock SetDrivingTestCheckpoint(playerid)
+{
+    new stage = gLicenseTestStage[playerid] - 1;
+    if (stage < 0 || stage > 3) return 0;
+    SetPlayerCheckpoint(playerid, gLicenseRouteX[playerid][stage],
+        gLicenseRouteY[playerid][stage], gLicenseRouteZ[playerid][stage], 6.0);
+    return 1;
+}
+
+stock StartDrivingTest(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
+    if (gDrivingLicense[playerid])
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu sudah memiliki SIM kendaraan kelas C."), 0;
+    if (gLicenseTestStage[playerid] > 0)
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan."), 0;
+    if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+        return RP_SendClientMessage(playerid, COLOR_RED, "Ujian SIM hanya dapat dimulai di dunia utama dan bukan saat ditahan."), 0;
+    if (IsPlayerInAnyVehicle(playerid) || gJobStage[playerid] > 0)
+        return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan dan selesaikan rute pekerjaan sebelum ujian SIM."), 0;
+    if (gCash[playerid] < 750)
+        return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian SIM adalah $750 tunai."), 0;
+
+    new Float:x, Float:y, Float:z, Float:a, Float:rad, Float:forwardX, Float:forwardY;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    rad = a * 3.14159265 / 180.0;
+    forwardX = floatsin(rad, radian);
+    forwardY = floatcos(rad, radian);
+
+    gLicenseVehicle[playerid] = CreateVehicle(560, x + 3.0, y, z, a, 1, 1, 300);
+    if (gLicenseVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gLicenseVehicle[playerid]))
+    {
+        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+        return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ujian gagal dibuat. Biaya tidak dipotong."), 0;
+    }
+
+    gCash[playerid] -= 750;
+    SyncMoney(playerid);
+    SaveAccount(playerid);
+    gLicenseRouteX[playerid][0] = x + forwardX * 45.0;
+    gLicenseRouteY[playerid][0] = y + forwardY * 45.0;
+    gLicenseRouteZ[playerid][0] = z;
+    gLicenseRouteX[playerid][1] = x + forwardX * 45.0 - forwardY * 45.0;
+    gLicenseRouteY[playerid][1] = y + forwardY * 45.0 + forwardX * 45.0;
+    gLicenseRouteZ[playerid][1] = z;
+    gLicenseRouteX[playerid][2] = x - forwardY * 45.0;
+    gLicenseRouteY[playerid][2] = y + forwardX * 45.0;
+    gLicenseRouteZ[playerid][2] = z;
+    gLicenseRouteX[playerid][3] = x - forwardX * 25.0;
+    gLicenseRouteY[playerid][3] = y - forwardY * 25.0;
+    gLicenseRouteZ[playerid][3] = z;
+
+    gLicenseTestStage[playerid] = 1;
+    PutPlayerInVehicle(playerid, gLicenseVehicle[playerid], 0);
+    SetDrivingTestCheckpoint(playerid);
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian SIM dimulai! Ikuti 4 checkpoint menggunakan mobil ujian. Jangan keluar dari kendaraan.");
+    AuditLog(playerid, playerid, "DRIVING_TEST_STARTED", "Pemain membayar $750 dan memulai ujian SIM mobil.");
+    return 1;
+}
+
 stock SetJobCheckpoint(playerid)
 {
     new Float:x, Float:y, Float:z;
@@ -1409,6 +1518,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_inventory (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_driving_licenses (owner TEXT PRIMARY KEY,status INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_vehicle_trunk (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
@@ -1482,6 +1593,9 @@ public OnPlayerConnect(playerid)
     gToastBuffer[playerid][0] = '\0';
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
+    gDrivingLicense[playerid] = 0;
+    gLicenseTestStage[playerid] = 0;
+    gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
     gInsideHouse[playerid] = false;
     gInsideHouseId[playerid] = 0;
     gPendingPassword[playerid][0] = '\0';
@@ -1544,6 +1658,9 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
         AuditLog(playerid, playerid, "VEHICLE_ENGINE_AUTO_OFF", "Mesin mati otomatis saat pengemudi meninggalkan kendaraan.");
     }
 
+    if (gLicenseTestStage[playerid] > 0 && oldstate == PLAYER_STATE_DRIVER && newstate != PLAYER_STATE_DRIVER)
+        CancelDrivingTest(playerid, "Ujian SIM gagal karena kamu keluar dari kursi pengemudi.");
+
     if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER)
     {
         new vehicleid = GetPlayerVehicleID(playerid);
@@ -1604,6 +1721,8 @@ public OnVehicleStreamIn(vehicleid, forplayerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
+    if (gLicenseTestStage[playerid] > 0)
+        CancelDrivingTest(playerid, "");
     if (gLoggedIn[playerid])
     {
         AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
@@ -1642,6 +1761,8 @@ public OnPlayerRequestClass(playerid, classid)
 
 public OnPlayerDeath(playerid, killerid, reason)
 {
+    if (gLicenseTestStage[playerid] > 0)
+        CancelDrivingTest(playerid, "Ujian SIM dibatalkan karena karaktermu tewas.");
     if (gLoggedIn[playerid] && gCharacterReady[playerid])
     {
         new deathDetails[96];
@@ -2327,7 +2448,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid);
+            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid); LoadDrivingLicense(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
@@ -2401,9 +2522,40 @@ public OnPlayerUpdate(playerid)
 
 public OnPlayerEnterCheckpoint(playerid)
 {
-    if (!gLoggedIn[playerid] || !gCharacterReady[playerid] || gJobStage[playerid] < 1)
-        return 1;
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
 
+    if (gLicenseTestStage[playerid] > 0)
+    {
+        if (gLicenseVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gLicenseVehicle[playerid]) ||
+            !IsPlayerInVehicle(playerid, gLicenseVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return CancelDrivingTest(playerid, "Ujian SIM gagal: kamu harus mengemudikan mobil ujian."), 1;
+
+        new completedStage = gLicenseTestStage[playerid];
+        gLicenseTestStage[playerid]++;
+        if (gLicenseTestStage[playerid] <= 4)
+        {
+            SetDrivingTestCheckpoint(playerid);
+            new testMessage[96];
+            format(testMessage, sizeof testMessage, "Checkpoint ujian SIM %d/4 berhasil. Lanjut ke titik berikutnya.", completedStage);
+            RP_SendClientMessage(playerid, COLOR_YELLOW, testMessage);
+        }
+        else
+        {
+            DisablePlayerCheckpoint(playerid);
+            gLicenseTestStage[playerid] = 0;
+            if (gLicenseVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gLicenseVehicle[playerid]))
+                DestroyVehicle(gLicenseVehicle[playerid]);
+            gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+            gDrivingLicense[playerid] = 1;
+            SaveDrivingLicense(playerid);
+            SaveAccount(playerid);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "SELAMAT! Ujian selesai. SIM mobil kelas C berhasil diterbitkan dan tersimpan permanen.");
+            AuditLog(playerid, playerid, "DRIVING_LICENSE_ISSUED", "Pemain lulus ujian dan menerima SIM mobil kelas C.");
+        }
+        return 1;
+    }
+
+    if (gJobStage[playerid] < 1) return 1;
     if (gJob[playerid] == 2 && (!gJobVehicle[playerid] || !IsPlayerInVehicle(playerid, gJobVehicle[playerid])))
     {
         SetJobCheckpoint(playerid);
@@ -2529,10 +2681,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
         ShowSpawnSelection(playerid);
         return 1;
     }
+    if (!strcmp(cmdtext, "/sim", true))
+    {
+        if (gDrivingLicense[playerid])
+            RP_SendClientMessage(playerid, COLOR_GREEN, "STATUS SIM: AKTIF | Kelas C (mobil) | Terdaftar permanen.");
+        else
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS SIM: BELUM MEMILIKI SIM | Gunakan /simtest untuk ujian mobil (biaya $750).");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/simtest", true))
+    {
+        StartDrivingTest(playerid);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /ambilgaji /batalkerja /bank /deposit /withdraw");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
