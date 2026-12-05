@@ -15,6 +15,29 @@ new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], 
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
 
+
+stock ParseInts(const cmdtext[], &first, &second)
+{
+    new i, token[24], count;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
+    while (cmdtext[i] == ' ') i++;
+    while (cmdtext[i] != '\0' && count < 2)
+    {
+        new j;
+        while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
+            token[j++] = cmdtext[i++];
+        token[j] = '\0';
+        if (j > 0)
+        {
+            if (count == 0) first = strval(token);
+            else second = strval(token);
+            count++;
+        }
+        while (cmdtext[i] == ' ') i++;
+    }
+    return count;
+}
+
 stock SafeName(playerid, dest[], size)
 {
     GetPlayerName(playerid, dest, size);
@@ -171,7 +194,7 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
-    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
+    r = db_query(gDatabase, "ALTER TABLE rp_profiles ADD COLUMN jail INTEGER NOT NULL DEFAULT 0"); db_free_result(r);\n    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
@@ -361,7 +384,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/buyhouse", true))
     {
-        if (sscanf(cmdtext, "s[16]i", targetName, id) != 0) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"); return 1; }
+        if (ParseInts(cmdtext, id, amount) < 1) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"); return 1; }
         if (id < 1 || id > 3 || gHouse[playerid]) return SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
         new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
         format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
@@ -394,7 +417,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (id < 1 || id > 2 || gBusiness[playerid]) return SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
         new price = id == 1 ? 75000 : 120000;
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
-        new DBResult:r = db_query(gDatabase, query); db_get_field_assoc(r, 0, targetName, sizeof targetName); db_free_result(r);
+        new DBResult:r = db_query(gDatabase, query); db_get_field_assoc(r, "owner", targetName, sizeof targetName); db_free_result(r);
         if (strlen(targetName)) return SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
         if (gBank[playerid] < price) return SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
@@ -452,7 +475,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/arrest", true))
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
-        if (sscanf(cmdtext, "s[16]ii", targetName, id, amount) != 0 || !IsPlayerConnected(id) || !gLoggedIn[id] || amount < 1 || amount > 60)
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || amount < 1 || amount > 60)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
         new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter."), 1;
