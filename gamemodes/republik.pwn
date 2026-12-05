@@ -4548,12 +4548,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!houseid) return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada pintu rumah di dekatmu."), 1;
         new houseOwner[MAX_PLAYER_NAME + 1], playerName[MAX_PLAYER_NAME + 1], queryLock[128];
         if (!GetHouseOwner(houseid, houseOwner, sizeof houseOwner))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan atau database gagal membacanya."), 1;
         SafeName(playerid, playerName, sizeof playerName);
         new locked;
         format(queryLock, sizeof queryLock, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", houseid);
         new DBResult:lockResult = db_query(gDatabase, queryLock);
-        if (db_num_rows(lockResult)) locked = db_get_field_assoc_int(lockResult, "locked");
+        if (lockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kunci rumah. Akses ditolak sementara."), 1;
+        if (!db_num_rows(lockResult))
+        {
+            db_free_result(lockResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data kunci rumah tidak ditemukan. Akses ditolak sementara."), 1;
+        }
+        locked = db_get_field_assoc_int(lockResult, "locked");
         db_free_result(lockResult);
         if (locked && strcmp(houseOwner, playerName, false) && !IsHouseKey(playerid, houseid, houseOwner))
             return RP_SendClientMessage(playerid, COLOR_RED, "Pintu rumah terkunci. Kamu tidak memiliki kunci."), 1;
