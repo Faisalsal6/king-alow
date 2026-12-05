@@ -675,7 +675,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
-        if (!strncmp(cmdtext, "/freeze", 7, true)) { TogglePlayerControllable(id, 0); SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin."); }
+        if (strfind(cmdtext, "/freeze", true) == 0) { TogglePlayerControllable(id, 0); SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin."); }
         else { TogglePlayerControllable(id, 1); SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin."); }
         SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
     }
