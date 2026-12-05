@@ -8,6 +8,7 @@ main()
 
 #define DIALOG_REGISTER 1000
 #define DIALOG_LOGIN 1001
+#define DIALOG_JOB 1002
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -361,6 +362,16 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     #pragma unused listitem
     if (!response) { if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid); return 1; }
+    if (dialogid == DIALOG_JOB)
+    {
+        if (!response) return 1;
+        gJob[playerid] = listitem + 1;
+        SaveAccount(playerid);
+        if (gJob[playerid] == 1) SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir aktif. Gaji $350 setiap 5 menit.");
+        else if (gJob[playerid] == 2) SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus aktif. Gaji $400 setiap 5 menit.");
+        else SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum aktif. Gaji $250 setiap 5 menit.");
+        return 1;
+    }
     if (dialogid == DIALOG_REGISTER)
     {
         if (strlen(inputtext) < 6)
@@ -435,11 +446,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         SendClientMessage(playerid, COLOR_WHITE, "/stats /kerja /ambilgaji /bank /deposit /withdraw");
+        SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
         SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
         SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
         SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
         SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
-        SendClientMessage(playerid, COLOR_WHITE, "Admin senior: /setlevel ID LEVEL /setbank ID JUMLAH | RCON: /makeadmin ID LEVEL");
+        SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
+        SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
+        SendClientMessage(playerid, COLOR_WHITE, "RCON: /makeadmin ID LEVEL");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
@@ -466,16 +480,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/kerja", true))
     {
-        if (!gJob[playerid]) gJob[playerid] = 1;
-        SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum aktif. Gaji tersedia setiap 5 menit."); SaveAccount(playerid); return 1;
+        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | Pilih Pekerjaan",
+            "Kurir - Gaji $350\nSupir Bus - Gaji $400\nPekerja Umum - Gaji $250", "PILIH", "BATAL");
+        return 1;
     }
     if (!strcmp(cmdtext, "/ambilgaji", true))
     {
         if (!gJob[playerid]) return SendClientMessage(playerid, COLOR_RED, "Ambil pekerjaan dengan /kerja."), 1;
         if (GetTickCount() - gLastPayday[playerid] < 300000 && gLastPayday[playerid] != 0)
             return SendClientMessage(playerid, COLOR_RED, "Gaji hanya dapat diambil setiap 5 menit."), 1;
-        gLastPayday[playerid] = GetTickCount(); gCash[playerid] += 250; SyncMoney(playerid); SaveAccount(playerid);
-        SendClientMessage(playerid, COLOR_GREEN, "Gaji $250 diterima."); return 1;
+        gLastPayday[playerid] = GetTickCount();
+        if (gJob[playerid] == 1) amount = 350;
+        else if (gJob[playerid] == 2) amount = 400;
+        else amount = 250;
+        gCash[playerid] += amount; SyncMoney(playerid); SaveAccount(playerid);
+        format(msg, sizeof msg, "Gaji pekerjaan diterima: $%d.", amount);
+        SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/applypolice", true)) model = 1;
     else if (!strcmp(cmdtext, "/applyems", true)) model = 2;
@@ -646,6 +666,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else if (gAdminLevel[playerid] == 4) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 4/5 | Head Admin");
         else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 5/5 | Owner");
         SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
+    {
+        if (gAdminLevel[playerid] < 4) return SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
+        if (strlen(cmdtext) < 11) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
+        format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
+        SendClientMessageToAll(COLOR_YELLOW, msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/setadmin", true) || strfind(cmdtext, "/setadmin ", true) == 0)
+    {
+        if (gAdminLevel[playerid] < 5) return SendClientMessage(playerid, COLOR_RED, "Khusus Owner (level 5)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
+            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
+        SafeName(id, targetName, sizeof targetName);
+        if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
+        else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
+        new DBResult:setAdminResult = db_query(gDatabase, query);
+        db_free_result(setAdminResult);
+        gAdminLevel[id] = amount;
+        format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
+        SendClientMessage(playerid, COLOR_GREEN, msg);
+        SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
         return 1;
     }
     if (!strcmp(cmdtext, "/admins", true))
