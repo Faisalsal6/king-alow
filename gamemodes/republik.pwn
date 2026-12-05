@@ -349,10 +349,10 @@ stock LoadEmergencyCall(playerid)
 
 stock CountUnassignedEmergencyCalls()
 {
-    new count;
-    for (new caller = 0; caller < MAX_PLAYERS; caller++)
-        if (IsPlayerConnected(caller) && gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == INVALID_PLAYER_ID)
-            count++;
+    if (gDatabase == DB:0) return 0;
+    new count, DBResult:r = db_query(gDatabase, "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder=''");
+    if (db_num_rows(r)) count = db_get_field_assoc_int(r, "total");
+    db_free_result(r);
     return count;
 }
 
@@ -3357,19 +3357,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS yang sedang duty."), 1;
-        new callLine[220], callerName[MAX_PLAYER_NAME + 1], count;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH: PANGGILAN DARURAT AKTIF ===");
-        for (new caller = 0; caller < MAX_PLAYERS; caller++)
+        new callLine[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[128], count;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH: SEMUA TIKET AKTIF ===");
+        new DBResult:callRows = db_query(gDatabase, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 ORDER BY ticket DESC LIMIT 15");
+        if (db_num_rows(callRows))
         {
-            if (!gEmergencyCallActive[caller] || !IsPlayerConnected(caller)) continue;
-            GetPlayerName(caller, callerName, sizeof callerName);
-            if (gEmergencyAssignedTo[caller] == INVALID_PLAYER_ID)
-                format(callLine, sizeof callLine, "ID %d | TIKET #%d | %s | %s | %s | BELUM DITANGANI", caller, gEmergencyTicket[caller], callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller]);
-            else
-                format(callLine, sizeof callLine, "ID %d | TIKET #%d | %s | %s | %s | PETUGAS %d", caller, gEmergencyTicket[caller], callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller], gEmergencyAssignedTo[caller]);
-            RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
-            count++;
+            do
+            {
+                db_get_field_assoc(callRows, "caller", callerName, sizeof callerName);
+                db_get_field_assoc(callRows, "responder", responderName, sizeof responderName);
+                db_get_field_assoc(callRows, "description", description, sizeof description);
+                if (strlen(responderName))
+                    format(callLine, sizeof callLine, "#%d | %s | %s | PETUGAS %s", db_get_field_assoc_int(callRows, "ticket"),
+                        (db_get_field_assoc_int(callRows, "call_type") == 911) ? "911" : "112", callerName, responderName);
+                else
+                    format(callLine, sizeof callLine, "#%d | %s | %s | BELUM DITANGANI", db_get_field_assoc_int(callRows, "ticket"),
+                        (db_get_field_assoc_int(callRows, "call_type") == 911) ? "911" : "112", callerName);
+                RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
+                format(callLine, sizeof callLine, "Keterangan: %s", description);
+                RP_SendClientMessage(playerid, COLOR_YELLOW, callLine);
+                count++;
+            }
+            while (db_next_row(callRows) && count < 15);
         }
+        db_free_result(callRows);
         if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Tidak ada panggilan darurat aktif.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Gunakan /respond NOMOR_TIKET untuk mengambil laporan.");
         return 1;
