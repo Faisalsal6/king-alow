@@ -76,6 +76,8 @@ new gLastInterior[MAX_PLAYERS], gLastWorld[MAX_PLAYERS];
 new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gFactionRank[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
+new bool:gCuffed[MAX_PLAYERS];
+new gFactionVehicle[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new Float:gVehicleX[MAX_PLAYERS], Float:gVehicleY[MAX_PLAYERS], Float:gVehicleZ[MAX_PLAYERS], Float:gVehicleAngle[MAX_PLAYERS];
 new Float:gVehicleFuel[MAX_PLAYERS], Float:gVehicleStoredHealth[MAX_PLAYERS];
@@ -1817,6 +1819,7 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_ranks (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,rank INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,faction INTEGER NOT NULL,rank INTEGER NOT NULL,amount INTEGER NOT NULL,paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_income (name TEXT PRIMARY KEY,last_collect INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)")) return AbortDatabaseStartup();
@@ -1852,6 +1855,7 @@ public OnGameModeInit()
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     gVehicleTimer = SetTimer("VehicleTick", 10000, true);
     gAutoSaveTimer = SetTimer("AutoSavePlayers", 60000, true);
+    SetTimer("FactionPayday", 3600000, true);
     print("[REPUBLIK ROLEPLAY] Database dan sistem inti berhasil dimuat.");
     return 1;
 }
@@ -1918,6 +1922,7 @@ public OnPlayerConnect(playerid)
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gFactionRank[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
+    gCuffed[playerid] = false; gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleModel[playerid] = 0; gHouse[playerid] = 0; gBusiness[playerid] = 0; gLastBizPay[playerid] = 0;
     gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
@@ -2141,6 +2146,31 @@ stock SavePlayerData(playerid)
         return 0;
     }
 
+    return 1;
+}
+
+forward FactionPayday();
+public FactionPayday()
+{
+    if (gDatabase == DB:0) return 0;
+    new paid, query[256], name[MAX_PLAYER_NAME + 1], notice[96];
+    for (new playerid; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
+        if (!gOnDuty[playerid] || gFaction[playerid] < 1 || gFaction[playerid] > 3) continue;
+        new salary = 500 + (gFactionRank[playerid] * 250);
+        gBank[playerid] += salary;
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "INSERT INTO rp_faction_payments (name,faction,rank,amount) VALUES ('%s',%d,%d,%d)", name, gFaction[playerid], gFactionRank[playerid], salary);
+        new DBResult:payResult = db_query(gDatabase, query);
+        if (payResult != DBResult:0) db_free_result(payResult);
+        SaveAccount(playerid);
+        format(notice, sizeof notice, "Gaji fraksi $%d masuk ke rekening bank.", salary);
+        RP_SendClientMessage(playerid, COLOR_GREEN, notice);
+        AuditLog(-1, playerid, "FACTION_PAYDAY", notice);
+        paid++;
+    }
+    printf("[FACTION PAYDAY] Gaji dibayarkan kepada %d anggota.", paid);
     return 1;
 }
 
@@ -5803,6 +5833,159 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJailTimer[id]) KillTimer(gJailTimer[id]);
         gJailTimer[id] = SetTimerEx("JailTick", 60000, true, "i", id);
         SaveAccount(id); RP_SendClientMessage(id, COLOR_RED, "Kamu ditahan oleh polisi."); RP_SendClientMessage(playerid, COLOR_GREEN, "Target berhasil ditahan."); return 1;
+    }
+    if (!strcmp(cmdtext, "/id", true))
+    {
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /id ID"), 1;
+        new identity[180], genderName[12];
+        if (gCharacterGender[id] == 0) format(genderName, sizeof genderName, "Pria");
+        else format(genderName, sizeof genderName, "Wanita");
+        format(identity, sizeof identity, "IDENTITAS: %s | Umur: %d | %s | Fraksi: %d", gCharacterName[id], gCharacterAge[id], genderName, gFaction[id]);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, identity);
+        AuditLog(playerid, id, "IDENTITY_CHECK", "Identitas karakter diperiksa.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/cuff", true) || !strcmp(cmdtext, "/uncuff", true))
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
+        if (!strcmp(cmdtext, "/cuff", true))
+        {
+            if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah diborgol."), 1;
+            gCuffed[id] = true;
+            TogglePlayerControllable(id, 0);
+            RP_SendClientMessage(id, COLOR_RED, "Kamu diborgol polisi.");
+            AuditLog(playerid, id, "POLICE_CUFF", "Pemain diborgol.");
+        }
+        else
+        {
+            if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target tidak diborgol."), 1;
+            gCuffed[id] = false;
+            TogglePlayerControllable(id, 1);
+            RP_SendClientMessage(id, COLOR_GREEN, "Borgol dilepas.");
+            AuditLog(playerid, id, "POLICE_UNCUFF", "Borgol dilepas.");
+        }
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah borgol selesai."), 1;
+    }
+    if (!strcmp(cmdtext, "/seize", true))
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid || amount < 1 || amount > 3)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /seize ID ITEM (1=Roti, 2=Air, 3=P3K)"), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
+        if (gInventory[id][amount] <= 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target tidak memiliki item tersebut."), 1;
+        gInventory[id][amount] = 0;
+        SaveInventoryItem(id, amount);
+        RP_SendClientMessage(id, COLOR_RED, "Polisi menyita seluruh stok item kategori tersebut.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Penyitaan berhasil.");
+        AuditLog(playerid, id, "POLICE_SEIZE", "Seluruh stok satu kategori item disita.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/medic", true))
+    {
+        if (gFaction[playerid] != 2 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS ON DUTY."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /medic ID"), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berjarak maksimal 5 meter."), 1;
+        if (gInventory[playerid][3] <= 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "P3K EMS habis. Ambil perlengkapan dengan /fgear."), 1;
+        gInventory[playerid][3]--;
+        SaveInventoryItem(playerid, 3);
+        SetPlayerHealth(id, 75.0);
+        gLastHealthPercent[id] = -1;
+        RP_SendClientMessage(id, COLOR_GREEN, "EMS memberikan pertolongan. Kesehatan pulih menjadi 75%.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Perawatan selesai; satu P3K digunakan.");
+        AuditLog(playerid, id, "EMS_TREATMENT", "Perawatan medis diberikan.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/medcall", true) || !strcmp(cmdtext, "/mechaniccall", true) || !strcmp(cmdtext, "/towcall", true))
+    {
+        if (strlen(cmdtext) < 10)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /medcall DESKRIPSI, /mechaniccall DESKRIPSI, atau /towcall DESKRIPSI."), 1;
+        new Float:cx, Float:cy, Float:cz, serviceMsg[220], serviceKind[16], requiredFaction;
+        GetPlayerPos(playerid, cx, cy, cz);
+        if (!strcmp(cmdtext, "/medcall", true)) { format(serviceKind, sizeof serviceKind, "EMS"); requiredFaction = 2; }
+        else if (!strcmp(cmdtext, "/towcall", true)) { format(serviceKind, sizeof serviceKind, "DEREK"); requiredFaction = 3; }
+        else { format(serviceKind, sizeof serviceKind, "MEKANIK"); requiredFaction = 3; }
+        new description[128];
+        if (strfind(cmdtext, " ", true) == -1)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Tambahkan deskripsi panggilan."), 1;
+        format(description, sizeof description, "%s", cmdtext[strfind(cmdtext, " ", true) + 1]);
+        format(serviceMsg, sizeof serviceMsg, "[PANGGILAN %s] %s (ID %d): %s | Lokasi %.1f %.1f %.1f", serviceKind, gCharacterName[playerid], playerid, description, cx, cy, cz);
+        new receivers;
+        for (new receiver; receiver < MAX_PLAYERS; receiver++)
+        {
+            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
+            RP_SendClientMessage(receiver, COLOR_YELLOW, serviceMsg);
+            receivers++;
+        }
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Panggilan layanan telah disiarkan kepada petugas duty.");
+        if (!receivers) RP_SendClientMessage(playerid, COLOR_YELLOW, "Saat ini belum ada petugas terkait yang sedang duty.");
+        AuditLog(playerid, -1, "SERVICE_CALL", serviceMsg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/fgear", true))
+    {
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perlengkapan hanya untuk anggota fraksi ON DUTY."), 1;
+        if (gFaction[playerid] == 1)
+        {
+            GivePlayerWeapon(playerid, 3, 1);
+            GivePlayerWeapon(playerid, 24, 50);
+        }
+        else if (gFaction[playerid] == 2)
+        {
+            if (gInventory[playerid][3] < 5) gInventory[playerid][3] = 5;
+            SaveInventoryItem(playerid, 3);
+        }
+        else GivePlayerWeapon(playerid, 41, 100);
+        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "Perlengkapan fraksi diberikan.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Perlengkapan fraksi diberikan."), 1;
+    }
+    if (!strcmp(cmdtext, "/fvehicle", true))
+    {
+        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan dinas hanya untuk fraksi ON DUTY."), 1;
+        if (gFactionVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gFactionVehicle[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan dinasmu masih aktif."), 1;
+        new Float:vx, Float:vy, Float:vz, Float:va, vehicleModel;
+        GetPlayerPos(playerid, vx, vy, vz);
+        GetPlayerFacingAngle(playerid, va);
+        if (gFaction[playerid] == 1) vehicleModel = 596;
+        else if (gFaction[playerid] == 2) vehicleModel = 416;
+        else vehicleModel = 525;
+        gFactionVehicle[playerid] = CreateVehicle(vehicleModel, vx + 3.0, vy, vz, va, 1, 1, -1);
+        if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat kendaraan dinas; slot kendaraan mungkin penuh."), 1;
+        PutPlayerInVehicle(playerid, gFactionVehicle[playerid], 0);
+        AuditLog(playerid, playerid, "FACTION_VEHICLE_SPAWN", "Kendaraan dinas dikeluarkan.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan dinas dikeluarkan."), 1;
+    }
+    if (!strcmp(cmdtext, "/fvehiclepark", true))
+    {
+        if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gFactionVehicle[playerid]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada kendaraan dinas aktif."), 1;
+        if (IsPlayerInVehicle(playerid, gFactionVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(gFactionVehicle[playerid]);
+        gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
+        AuditLog(playerid, playerid, "FACTION_VEHICLE_PARK", "Kendaraan dinas dikembalikan.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan dinas dikembalikan."), 1;
     }
     if (!strcmp(cmdtext, "/release", true))
     {
