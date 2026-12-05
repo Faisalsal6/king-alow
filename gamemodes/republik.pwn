@@ -1112,6 +1112,11 @@ stock LoadAccount(playerid)
         new DBResult:clearJailResult = db_query(gDatabase, query);
         if (clearJailResult == DBResult:0) return 0;
         db_free_result(clearJailResult);
+        // Tandai perkara terakhir selesai jika waktu hukuman habis saat pemain offline.
+        format(query, sizeof query, "UPDATE rp_criminal_records SET status=0,released_by='AUTO',released_at=CURRENT_TIMESTAMP WHERE suspect='%s' AND status=1", name);
+        new DBResult:expiredRecordResult = db_query(gDatabase, query);
+        if (expiredRecordResult == DBResult:0) return 0;
+        db_free_result(expiredRecordResult);
     }
     gFactionRank[playerid] = 0;
     if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
@@ -2252,6 +2257,8 @@ public OnPlayerDisconnect(playerid, reason)
 {
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
     #pragma unused reason
+    if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
+    gJailTimer[playerid] = 0;
     if (gLicenseTestStage[playerid] > 0)
         CancelDrivingTest(playerid, "");
     if (gEmergencyCallActive[playerid])
