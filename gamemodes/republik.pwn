@@ -413,7 +413,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
-        if (sscanf(cmdtext, "s[16]i", targetName, id) != 0) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"); return 1; }
+        if (ParseInts(cmdtext, id, amount) < 1) { SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"); return 1; }
         if (id < 1 || id > 2 || gBusiness[playerid]) return SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
         new price = id == 1 ? 75000 : 120000;
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
@@ -459,7 +459,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/heal", true))
     {
         if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya EMS yang sedang duty."), 1;
-        if (sscanf(cmdtext, "s[16]i", targetName, id) != 0 || !IsPlayerConnected(id) || !gLoggedIn[id]) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
         if (!IsPlayerInRangeOfPoint(playerid, 5.0, 0.0, 0.0, 0.0) && !IsPlayerInRangeOfPoint(id, 5.0, 0.0, 0.0, 0.0))
         { /* Jarak diverifikasi di bawah menggunakan posisi aktual. */ }
         new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
@@ -487,7 +487,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/release", true))
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
-        if (sscanf(cmdtext, "s[16]i", targetName, id) != 0 || !IsPlayerConnected(id) || !gLoggedIn[id])
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
         gJailMinutes[id] = 0; if (gJailTimer[id]) KillTimer(gJailTimer[id]); gJailTimer[id] = 0;
         SetPlayerInterior(id, 0); SetPlayerPos(id, 1552.0, -1675.0, 16.2); SaveAccount(id);
@@ -498,16 +498,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerAdmin(playerid)) return SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin RCON."), 1;
         if (!strcmp(cmdtext, "/kick", true))
         {
-            if (sscanf(cmdtext, "s[16]i", targetName, id) != 0 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
+            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
             Kick(id); return 1;
         }
         if (!strcmp(cmdtext, "/setcash", true))
         {
-            if (sscanf(cmdtext, "s[16]ii", targetName, id, amount) != 0 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
+            if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
                 return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
             gCash[id] = amount; SyncMoney(id); SaveAccount(id); SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
         }
-        if (sscanf(cmdtext, "s[16]ii", targetName, id, amount) != 0 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
         gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id); SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
     }
