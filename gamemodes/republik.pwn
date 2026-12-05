@@ -42,6 +42,7 @@ main()
 #define DIALOG_INVENTORY 1025
 #define DIALOG_PLAYER_INVENTORY 1026
 #define DIALOG_SERVICE_HISTORY 1027
+#define DIALOG_PLAYER_STATS 1028
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -3387,6 +3388,44 @@ public OnPlayerCommandText(playerid, cmdtext[])
         StartDrivingTest(playerid);
         return 1;
     }
+    if (!strcmp(cmdtext, "/stats", true))
+    {
+        new statsText[768], jobName[24], factionName[24], genderName[16];
+        switch (gJob[playerid])
+        {
+            case 1: format(jobName, sizeof jobName, "Kurir");
+            case 2: format(jobName, sizeof jobName, "Supir Bus");
+            case 3: format(jobName, sizeof jobName, "Pekerja Umum");
+            default: format(jobName, sizeof jobName, "Belum ada");
+        }
+        switch (gFaction[playerid])
+        {
+            case 1: format(factionName, sizeof factionName, "Kepolisian");
+            case 2: format(factionName, sizeof factionName, "EMS");
+            case 3: format(factionName, sizeof factionName, "Mekanik");
+            default: format(factionName, sizeof factionName, "Warga Sipil");
+        }
+        if (gCharacterGender[playerid] == 1) format(genderName, sizeof genderName, "Pria");
+        else format(genderName, sizeof genderName, "Wanita");
+
+        format(statsText, sizeof statsText,
+            "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\n"
+            "PROGRES ROLEPLAY\\nLevel: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n"
+            "KEUANGAN\\nUang tunai: $%d\\nSaldo bank: $%d\\n\\n"
+            "KONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n"
+            "ASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
+            gCharacterName[playerid], gCharacterAge[playerid], genderName,
+            gLevel[playerid], jobName, factionName, gAdminLevel[playerid],
+            gDrivingLicense[playerid] ? ("AKTIF") : ("BELUM ADA"),
+            gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
+            gHouse[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"),
+            gBusiness[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"),
+            gOwnedVehicleModel[playerid] > 0 ? ("Dimiliki") : ("Tidak ada"));
+        ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
+            "REPUBLIK ROLEPLAY | STATUS KARAKTER", statsText, "TUTUP", "");
+        return 1;
+    }
+
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
