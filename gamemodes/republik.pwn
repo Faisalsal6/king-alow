@@ -1867,16 +1867,16 @@ stock CancelJobRoute(playerid)
 stock ParsePlayerRemainder(const cmdtext[], &targetid, remainder[], size)
 {
     new i, j;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0') i++;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
     while (cmdtext[i] == ' ') i++;
     new token[16];
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
         token[j++] = cmdtext[i++];
-    token[j] = '\\0';
+    token[j] = '\0';
     if (j == 0) return 0;
     targetid = strval(token);
     while (cmdtext[i] == ' ') i++;
-    if (cmdtext[i] == '\\0') return 1;
+    if (cmdtext[i] == '\0') return 1;
     format(remainder, size, "%s", cmdtext[i]);
     return 2;
 }
@@ -1884,22 +1884,22 @@ stock ParsePlayerRemainder(const cmdtext[], &targetid, remainder[], size)
 stock ParsePlayerAmountReason(const cmdtext[], &targetid, &amount, reason[], size)
 {
     new i, j, token[16];
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0') i++;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
     while (cmdtext[i] == ' ') i++;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
         token[j++] = cmdtext[i++];
-    token[j] = '\\0';
+    token[j] = '\0';
     if (j == 0) return 0;
     targetid = strval(token);
     while (cmdtext[i] == ' ') i++;
     j = 0;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
         token[j++] = cmdtext[i++];
-    token[j] = '\\0';
+    token[j] = '\0';
     if (j == 0) return 1;
     amount = strval(token);
     while (cmdtext[i] == ' ') i++;
-    if (cmdtext[i] == '\\0') return 2;
+    if (cmdtext[i] == '\0') return 2;
     format(reason, size, "%s", cmdtext[i]);
     return 3;
 }
