@@ -1939,6 +1939,40 @@ public OnVehicleStreamIn(vehicleid, forplayerid)
     return 1;
 }
 
+stock SavePlayerData(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+
+    new failed = 0;
+    if (!SaveAccount(playerid)) failed++;
+    if (!SaveAssets(playerid)) failed++;
+    if (!SaveDrivingLicense(playerid)) failed++;
+
+    if (gOwnedVehicleModel[playerid] > 0 && !SaveVehicleData(playerid)) failed++;
+
+    for (new itemid = 1; itemid <= 3; itemid++)
+    {
+        if (!SaveInventoryItem(playerid, itemid)) failed++;
+        if (!SaveVehicleTrunkItem(playerid, itemid)) failed++;
+    }
+
+    // Posisi tidak disimpan saat karakter belum siap atau sedang dipenjara.
+    if (gCharacterReady[playerid] && gJailMinutes[playerid] <= 0)
+    {
+        if (!SaveLastLocation(playerid)) failed++;
+    }
+
+    if (failed > 0)
+    {
+        new name[MAX_PLAYER_NAME + 1];
+        SafeName(playerid, name, sizeof name);
+        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s saat disconnect.", failed, name);
+        return 0;
+    }
+
+    return 1;
+}
+
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
@@ -1995,10 +2029,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (gLoggedIn[playerid])
     {
         AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
-        SaveLastLocation(playerid);
-        SaveAccount(playerid);
-        SaveAssets(playerid);
-        SaveVehicleData(playerid);
+        SavePlayerData(playerid);
     }
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
     gToastTimer[playerid] = 0;
