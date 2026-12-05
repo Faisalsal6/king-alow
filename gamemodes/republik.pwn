@@ -1391,9 +1391,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
 
     if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
-    if (!strcmp(cmdtext, "/ownerpanel", true))
+    if (!strcmp(cmdtext, "/ownerpanel", true) || strfind(cmdtext, "/ownerpanel ", true) == 0)
     {
-        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Panel ini khusus OWNER."), 1;
+        if (!IsOwner(playerid))
+        {
+            AuditLog(playerid, -1, "OWNER_ACCESS_DENIED", "Percobaan membuka OWNER PANEL tanpa hak akses.");
+            SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER.");
+            return 1;
+        }
         AuditLog(playerid, -1, "OPEN_OWNER_PANEL", "OWNER membuka panel kontrol.");
         ShowOwnerPanel(playerid);
         return 1;
