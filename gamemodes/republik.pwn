@@ -3424,6 +3424,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new Float:callX, Float:callY, Float:callZ, callType, description[128], status;
         if (ticket <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
+
+        // Satu petugas hanya boleh memegang satu tiket aktif agar GPS tidak saling menimpa.
+        new safeResponderCheck[MAX_PLAYER_NAME + 1], assignmentQuery[256];
+        SafeName(playerid, safeResponderCheck, sizeof safeResponderCheck);
+        format(assignmentQuery, sizeof assignmentQuery,
+            "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder='%s'",
+            safeResponderCheck);
+        new DBResult:assignmentResult = db_query(gDatabase, assignmentQuery);
+        new activeAssignments;
+        if (db_num_rows(assignmentResult))
+            activeAssignments = db_get_field_assoc_int(assignmentResult, "total");
+        db_free_result(assignmentResult);
+        if (activeAssignments > 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu masih menangani tiket aktif. Selesaikan dengan /closecall TIKET atau kembali OFF DUTY sebelum mengambil laporan lain."), 1;
+
         format(query, sizeof query, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
         new DBResult:callRow = db_query(gDatabase, query);
         if (!db_num_rows(callRow))
