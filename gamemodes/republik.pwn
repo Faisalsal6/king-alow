@@ -17,7 +17,7 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
-new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS], PlayerText:gMicHUD[MAX_PLAYERS];
+new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
@@ -59,50 +59,41 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    // Kiri atas: panel CASH dan BANK transparan.
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 145.0, "CASH  $0\\nBANK  $0");
+    // KIRI ATAS: CASH dan BANK dalam kotak hitam transparan.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 14.0, 20.0, "CASH   $0\\nBANK   $0");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.18, 0.92);
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.95);
+    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x10182088);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 126.0, 34.0);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x00000099);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 145.0, 43.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
 
-    // Kanan atas: logo server, elemen HUD GTA lainnya tidak disentuh.
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 500.0, 18.0, "REPUBLIK~n~ROLEPLAY");
+    // TENGAH ATAS: hanya nama server, tanpa panel atau ikon tambahan.
+    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 15.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.19, 0.90);
-    PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.25, 1.15);
+    PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    // Kanan bawah: satu panel status karakter.
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 375.0, "LAPAR  100%\\nHAUS  100%\\nDARAH  100%\\nSTAMINA  100%");
+    // KANAN BAWAH: satu panel hitam transparan untuk status karakter.
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 486.0, 354.0, "LAPAR     100%\\nHAUS      100%\\nDARAH     100%\\nSTAMINA   100%");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.82);
-    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xF4F7FAFF);
+    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.18, 0.95);
+    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x10182099);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, 0.0);
+    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x00000099);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 630.0, 425.0);
     PlayerTextDrawAlignment(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-
-    // Label mikrofon di dekat minimap bawaan.
-    gMicHUD[playerid] = CreatePlayerTextDraw(playerid, 18.0, 420.0, "[MIC]");
-    PlayerTextDrawFont(playerid, gMicHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gMicHUD[playerid], 0.16, 0.80);
-    PlayerTextDrawColor(playerid, gMicHUD[playerid], 0xF4F7FAFF);
-    PlayerTextDrawSetOutline(playerid, gMicHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gMicHUD[playerid], 0);
-    PlayerTextDrawHide(playerid, gMicHUD[playerid]);
     return 1;
 }
 
@@ -112,14 +103,13 @@ stock UpdatePlayerHUD(playerid)
     new hudText[96], needsText[128];
     new Float:health;
     GetPlayerHealth(playerid, health);
-    format(hudText, sizeof hudText, "CASH  $%d\\nBANK  $%d", gCash[playerid], gBank[playerid]);
-    format(needsText, sizeof needsText, "LAPAR  %d%%\\nHAUS  %d%%\\nDARAH  %.0f%%\\nSTAMINA  %d%%", gHunger[playerid], gThirst[playerid], health, gStamina[playerid]);
+    format(hudText, sizeof hudText, "CASH   $%d\\nBANK   $%d", gCash[playerid], gBank[playerid]);
+    format(needsText, sizeof needsText, "LAPAR     %d%%\\nHAUS      %d%%\\nDARAH     %.0f%%\\nSTAMINA   %d%%", gHunger[playerid], gThirst[playerid], health, gStamina[playerid]);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
     PlayerTextDrawSetString(playerid, gNeedsHUD[playerid], needsText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
-    PlayerTextDrawShow(playerid, gMicHUD[playerid]);
     return 1;
 }
 
@@ -367,7 +357,6 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gMicHUD[playerid]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
