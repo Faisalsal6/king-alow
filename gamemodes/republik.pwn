@@ -3553,7 +3553,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
         return 1;
     }
-    if (!strcmp(cmdtext, "/refuel", true))
+    if (!strcmp(cmdtext, "/refuel", true) || strfind(cmdtext, "/refuel ", true) == 0)
     {
         if (!gOwnedVehicleModel[playerid] || gVehicle[playerid] == INVALID_VEHICLE_ID ||
             !IsValidVehicle(gVehicle[playerid]) || !IsPlayerInVehicle(playerid, gVehicle[playerid]) ||
