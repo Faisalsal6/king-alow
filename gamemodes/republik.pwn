@@ -13,6 +13,7 @@ main()
 #define DIALOG_CHAR_NAME 1004
 #define DIALOG_CHAR_AGE 1005
 #define DIALOG_CHAR_GENDER 1006
+#define DIALOG_SPAWN_SELECT 1007
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -30,6 +31,9 @@ new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogS
 new gPendingPassword[MAX_PLAYERS][129];
 new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
 new bool:gCharacterReady[MAX_PLAYERS];
+new bool:gHasLastLocation[MAX_PLAYERS];
+new Float:gLastPosX[MAX_PLAYERS], Float:gLastPosY[MAX_PLAYERS], Float:gLastPosZ[MAX_PLAYERS], Float:gLastPosA[MAX_PLAYERS];
+new gLastInterior[MAX_PLAYERS], gLastWorld[MAX_PLAYERS];
 new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
@@ -312,6 +316,106 @@ stock HideLoginBrand(playerid)
     return 1;
 }
 
+stock LoadLastLocation(playerid)
+{
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT x,y,z,a,interior,world FROM rp_spawn_state WHERE account='%s' LIMIT 1", name);
+    new DBResult:r = db_query(gDatabase, query);
+    gHasLastLocation[playerid] = false;
+    if (db_num_rows(r))
+    {
+        gLastPosX[playerid] = db_get_field_assoc_float(r, "x");
+        gLastPosY[playerid] = db_get_field_assoc_float(r, "y");
+        gLastPosZ[playerid] = db_get_field_assoc_float(r, "z");
+        gLastPosA[playerid] = db_get_field_assoc_float(r, "a");
+        gLastInterior[playerid] = db_get_field_assoc_int(r, "interior");
+        gLastWorld[playerid] = db_get_field_assoc_int(r, "world");
+        if (gLastPosX[playerid] != 0.0 || gLastPosY[playerid] != 0.0)
+            gHasLastLocation[playerid] = true;
+    }
+    db_free_result(r);
+    return gHasLastLocation[playerid];
+}
+
+stock SaveLastLocation(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid] || gJailMinutes[playerid] > 0)
+        return 0;
+    new name[MAX_PLAYER_NAME + 1], query[384];
+    new Float:x, Float:y, Float:z, Float:a;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query,
+        "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
+        name, x, y, z, a, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
+    new DBResult:r = db_query(gDatabase, query);
+    db_free_result(r);
+    return 1;
+}
+
+stock SpawnAtAirport(playerid)
+{
+    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SpawnPlayer(playerid);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerPos(playerid, 1685.0, -2240.0, 13.5);
+    SetPlayerFacingAngle(playerid, 180.0);
+    return 1;
+}
+
+stock SpawnAtLastLocation(playerid)
+{
+    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid], gLastPosA[playerid], 0, 0, 0, 0, 0, 0);
+    SpawnPlayer(playerid);
+    SetPlayerInterior(playerid, gLastInterior[playerid]);
+    SetPlayerVirtualWorld(playerid, gLastWorld[playerid]);
+    SetPlayerPos(playerid, gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid]);
+    SetPlayerFacingAngle(playerid, gLastPosA[playerid]);
+    return 1;
+}
+
+stock ShowSpawnSelection(playerid)
+{
+    if (gJailMinutes[playerid] > 0)
+    {
+        SpawnCitizen(playerid);
+        return 1;
+    }
+    LoadLastLocation(playerid);
+    if (gHasLastLocation[playerid])
+    {
+        ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
+            "REPUBLIK ROLEPLAY | PILIH LOKASI",
+            "Bandara Los Santos\nLokasi terakhir saya",
+            "SPAWN", "KELUAR");
+    }
+    else
+    {
+        ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
+            "REPUBLIK ROLEPLAY | PILIH LOKASI",
+            "Bandara Los Santos",
+            "SPAWN", "KELUAR");
+    }
+    return 1;
+}
+
+stock ShowNewPlayerTutorial(playerid)
+{
+    SendClientMessage(playerid, COLOR_YELLOW, "========== PANDUAN WARGA REPUBLIK ==========");
+    SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
+    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
+    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
+    SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang.");
+    SendClientMessage(playerid, COLOR_WHITE, "Jaga perilaku roleplay, hormati pemain lain, dan patuhi arahan admin.");
+    SendClientMessage(playerid, COLOR_GREEN, "Panduan selesai. Selamat bermain di REPUBLIK ROLEPLAY!");
+    return 1;
+}
+
 stock ShowCharacterSetup(playerid)
 {
     new name[MAX_PLAYER_NAME + 1], query[192];
@@ -327,8 +431,8 @@ stock ShowCharacterSetup(playerid)
         if (gCharacterSkin[playerid] < 0 || gCharacterSkin[playerid] > 311) gCharacterSkin[playerid] = (gCharacterGender[playerid] == 0) ? 60 : 41;
         gCharacterReady[playerid] = true;
         db_free_result(r);
-        SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Memuat kehidupan karakter...");
-        SpawnCitizen(playerid);
+        SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Pilih lokasi untuk memulai.");
+        ShowSpawnSelection(playerid);
         return 1;
     }
     db_free_result(r);
@@ -448,6 +552,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
@@ -506,6 +612,7 @@ public OnPlayerDisconnect(playerid, reason)
     #pragma unused reason
     if (gLoggedIn[playerid])
     {
+        SaveLastLocation(playerid);
         SaveAccount(playerid);
         SaveAssets(playerid);
     }
@@ -576,7 +683,15 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
             return 1;
         }
+        if (dialogid == DIALOG_SPAWN_SELECT) { Kick(playerid); return 1; }
         if (dialogid == DIALOG_CHAR_NAME || dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
+        return 1;
+    }
+    if (dialogid == DIALOG_SPAWN_SELECT)
+    {
+        if (listitem == 1 && gHasLastLocation[playerid]) SpawnAtLastLocation(playerid);
+        else SpawnAtAirport(playerid);
+        ShowNewPlayerTutorial(playerid);
         return 1;
     }
     if (dialogid == DIALOG_CHAR_NAME)
@@ -629,7 +744,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gCharacterReady[playerid] = true;
         SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
         SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang di Republik. Selamat membangun cerita roleplay kamu.");
-        SpawnCitizen(playerid);
+        ShowSpawnSelection(playerid);
         return 1;
     }
     if (dialogid == DIALOG_JOB)
@@ -767,10 +882,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
 
     if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
+    if (!strcmp(cmdtext, "/tutorial", true))
+    {
+        ShowNewPlayerTutorial(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/spawn", true))
+    {
+        ShowSpawnSelection(playerid);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/help", true))
     {
         SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        SendClientMessage(playerid, COLOR_WHITE, "/stats /kerja /ambilgaji /bank /deposit /withdraw");
+        SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /bank /deposit /withdraw");
         SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
         SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
         SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
