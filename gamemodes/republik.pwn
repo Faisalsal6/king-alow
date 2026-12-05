@@ -6161,7 +6161,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(caseRows, "case_type", typeName, sizeof typeName);
                 db_get_field_assoc(caseRows, "summary", summary, sizeof summary);
                 db_get_field_assoc(caseRows, "created_at", createdAt, sizeof createdAt);
-                format(line, sizeof line, "#%d %s | %s | %s | %s", caseID, typeName, suspectName, status ? "AKTIF" : "SELESAI", createdAt);
+                new caseStatusText[12];
+                if (status) format(caseStatusText, sizeof caseStatusText, "AKTIF");
+                else format(caseStatusText, sizeof caseStatusText, "SELESAI");
+                format(line, sizeof line, "#%d %s | %s | %s | %s", caseID, typeName, suspectName, caseStatusText, createdAt);
                 RP_SendClientMessage(playerid, COLOR_WHITE, line);
                 rows++;
             }
