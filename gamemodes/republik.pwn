@@ -3197,8 +3197,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/calls", true))
     {
-        if (gFaction[playerid] != 1 && gFaction[playerid] != 2)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS."), 1;
+        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS yang sedang duty."), 1;
         new callLine[180], callerName[MAX_PLAYER_NAME + 1], count;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH: PANGGILAN DARURAT AKTIF ===");
         for (new caller = 0; caller < MAX_PLAYERS; caller++)
@@ -3218,8 +3218,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (strfind(cmdtext, "/respond ", true) == 0)
     {
-        if (gFaction[playerid] != 1 && gFaction[playerid] != 2)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya Polisi dan EMS yang dapat menangani panggilan."), 1;
+        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya Polisi dan EMS yang sedang duty yang dapat menangani panggilan."), 1;
         if (strlen(cmdtext) <= 9)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /respond ID_PELAPOR"), 1;
         new caller = strval(cmdtext[9]), responderName[MAX_PLAYER_NAME + 1], callerName[MAX_PLAYER_NAME + 1], dispatchText[180];
@@ -3280,12 +3280,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
         {
             if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
-            if (gFaction[receiver] != 1 && gFaction[receiver] != 2) continue;
+            if ((gFaction[receiver] != 1 && gFaction[receiver] != 2) || !gOnDuty[receiver]) continue;
             RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
             responders++;
         }
         if (!responders)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan tidak terkirim: belum ada petugas Polisi atau EMS yang online."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan tidak terkirim: belum ada petugas Polisi atau EMS yang sedang duty."), 1;
         gEmergencyCallTime[playerid] = currentTime;
         gEmergencyCallActive[playerid] = true;
         gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
