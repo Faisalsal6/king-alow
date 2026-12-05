@@ -1422,7 +1422,7 @@ stock ShowAccountDialog(playerid)
 forward DelayedAccountDialog(playerid);
 public DelayedAccountDialog(playerid)
 {
-    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid]) return 0;
+    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
     print("[REPUBLIK ROLEPLAY] Menampilkan dialog akun pemain.");
     return ShowAccountDialog(playerid);
 }
@@ -2203,10 +2203,8 @@ public OnPlayerDisconnect(playerid, reason)
 public OnPlayerRequestClass(playerid, classid)
 {
     #pragma unused classid
-    if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
-    {
-        SetTimerEx("DelayedAccountDialog", 500, false, "i", playerid);
-    }
+    // Dialog akun dijadwalkan sekali dari OnPlayerConnect.
+    // Hindari timer kedua yang dapat memanggil alur dialog secara bersamaan.
     return 1;
 }
 
