@@ -3167,23 +3167,39 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gAdminLevel[playerid] < 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
-        new appList[1200], appLine[96], applicant[MAX_PLAYER_NAME + 1], appFaction, count;
+        new appList[1200], appLine[112], applicant[MAX_PLAYER_NAME + 1], onlineName[MAX_PLAYER_NAME + 1], appFaction, count;
         appList[0] = '\0';
         new DBResult:appRows = db_query(gDatabase, "SELECT name,faction FROM rp_faction_apps WHERE status=0 ORDER BY submitted_at LIMIT 20");
         while (db_num_rows(appRows) && count < 20)
         {
             db_get_field_assoc(appRows, "name", applicant, sizeof applicant);
             appFaction = db_get_field_assoc_int(appRows, "faction");
-            if (appFaction == 1) format(appLine, sizeof appLine, "%s | Polisi\n", applicant);
-            else if (appFaction == 2) format(appLine, sizeof appLine, "%s | EMS\n", applicant);
-            else format(appLine, sizeof appLine, "%s | Mekanik\n", applicant);
+            new applicantId = INVALID_PLAYER_ID;
+            for (new online = 0; online < MAX_PLAYERS; online++)
+            {
+                if (!IsPlayerConnected(online) || !gLoggedIn[online] || !gCharacterReady[online]) continue;
+                GetPlayerName(online, onlineName, sizeof onlineName);
+                if (!strcmp(onlineName, applicant, true))
+                {
+                    applicantId = online;
+                    break;
+                }
+            }
+            new factionLabel[16];
+            if (appFaction == 1) format(factionLabel, sizeof factionLabel, "Polisi");
+            else if (appFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
+            else format(factionLabel, sizeof factionLabel, "Mekanik");
+            if (applicantId == INVALID_PLAYER_ID)
+                format(appLine, sizeof appLine, "%s | %s | OFFLINE\n", applicant, factionLabel);
+            else
+                format(appLine, sizeof appLine, "%s | %s | ID %d\n", applicant, factionLabel, applicantId);
             if (strlen(appList) + strlen(appLine) < sizeof appList - 1) strcat(appList, appLine);
             count++;
             if (!db_next_row(appRows)) break;
         }
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
-        else strcat(appList, "\nPemain harus online untuk disetujui. Gunakan /approvefaction ID atau /rejectfaction ID.");
+        else strcat(appList, "\nID hanya ditampilkan untuk pemain online. Gunakan /approvefaction ID atau /rejectfaction ID.");
         ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "PERMOHONAN FRAKSI | MENUNGGU", appList, "TUTUP", "");
         return 1;
     }
