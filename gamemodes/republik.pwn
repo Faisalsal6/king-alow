@@ -18,6 +18,7 @@ main()
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
+new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
@@ -82,34 +83,63 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    // KANAN BAWAH: satu panel hitam transparan untuk status karakter.
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 486.0, 354.0, "LAPAR     100%\\nHAUS      100%\\nDARAH     100%\\nSTAMINA   100%");
+    // KANAN BAWAH: panel status karakter berbentuk tabel ringkas.
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 484.0, 350.0, " ");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.18, 0.95);
-    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x00000099);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 630.0, 425.0);
-    PlayerTextDrawAlignment(playerid, gNeedsHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x080B10DD);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 630.0, 432.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
+
+    // Setiap baris memiliki aksen warna berbeda agar mudah dibaca.
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 493.0, 356.0, "LAPAR       100%");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 493.0, 374.0, "HAUS        100%");
+    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 493.0, 392.0, "DARAH       100%");
+    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 493.0, 410.0, "STAMINA     100%");
+    PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][0], 1);
+    PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][1], 1);
+    PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][2], 1);
+    PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][3], 1);
+    PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][0], 0.17, 0.82);
+    PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][1], 0.17, 0.82);
+    PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][2], 0.17, 0.82);
+    PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][3], 0.17, 0.82);
+    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
+    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
+    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
+    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
+    PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][0], 1);
+    PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][1], 1);
+    PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][2], 1);
+    PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][3], 1);
+    PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][0], 0);
+    PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][1], 0);
+    PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][2], 0);
+    PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][3], 0);
+    for (new row; row < 4; row++) PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     return 1;
 }
 
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new hudText[96], needsText[128];
+    new hudText[96], rowText[4][32];
     new Float:health;
     GetPlayerHealth(playerid, health);
     format(hudText, sizeof hudText, "CASH   $%d\\nBANK   $%d", gCash[playerid], gBank[playerid]);
-    format(needsText, sizeof needsText, "LAPAR     %d%%\\nHAUS      %d%%\\nDARAH     %.0f%%\\nSTAMINA   %d%%", gHunger[playerid], gThirst[playerid], health, gStamina[playerid]);
+    format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
+    format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
+    format(rowText[2], sizeof rowText[], "DARAH       %.0f%%", health);
+    format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
-    PlayerTextDrawSetString(playerid, gNeedsHUD[playerid], needsText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
+    for (new row; row < 4; row++)
+    {
+        PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
+        PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
+    }
     return 1;
 }
 
@@ -357,6 +387,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
+    for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
