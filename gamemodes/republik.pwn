@@ -1404,7 +1404,7 @@ stock ShowCharacterSetup(playerid)
 {
     new name[MAX_PLAYER_NAME + 1], query[192];
     SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT fullname,age,gender FROM rp_characters WHERE account='%s' LIMIT 1", name);
+    format(query, sizeof query, "SELECT fullname,age,gender,skin FROM rp_characters WHERE account='%s' LIMIT 1", name);
     new DBResult:r = db_query(gDatabase, query);
     if (r == DBResult:0)
     {
