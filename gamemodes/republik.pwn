@@ -325,6 +325,7 @@ stock LoadEmergencyCall(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT ticket,call_type,description,x,y,z,responder FROM rp_emergency_calls WHERE caller='%s' AND status=1 ORDER BY ticket DESC LIMIT 1", name);
     new DBResult:r = db_query(gDatabase, query);
+    if (r == DBResult:0) return 0;
     if (!db_num_rows(r))
     {
         db_free_result(r);
@@ -363,7 +364,7 @@ stock LoadEmergencyCall(playerid)
         {
             format(query, sizeof query, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
             r = db_query(gDatabase, query);
-            db_free_result(r);
+            if (r != DBResult:0) db_free_result(r);
         }
     }
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan darurat aktif dari sesi sebelumnya berhasil dipulihkan.");
@@ -1924,7 +1925,7 @@ public OnPlayerDisconnect(playerid, reason)
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
             format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
             new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            db_free_result(releaseResult);
+            if (releaseResult != DBResult:0) db_free_result(releaseResult);
             RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
         }
         gEmergencyCallActive[playerid] = false;
@@ -1949,7 +1950,7 @@ public OnPlayerDisconnect(playerid, reason)
             new releaseQuery[192];
             format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
             new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            db_free_result(releaseResult);
+            if (releaseResult != DBResult:0) db_free_result(releaseResult);
             if (IsPlayerConnected(caller))
                 RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
         }
@@ -1960,7 +1961,7 @@ public OnPlayerDisconnect(playerid, reason)
         SafeName(playerid, disconnectedResponder, sizeof disconnectedResponder);
         format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", disconnectedResponder);
         new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-        db_free_result(releaseOfflineResult);
+        if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
     }
     if (gLoggedIn[playerid])
     {
@@ -3342,7 +3343,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     new releaseQuery[192];
                     format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
                     new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-                    db_free_result(releaseResult);
+                    if (releaseResult != DBResult:0) db_free_result(releaseResult);
                     if (IsPlayerConnected(caller))
                         RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
                 }
@@ -3353,7 +3354,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
                 format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", offDutyResponder);
                 new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-                db_free_result(releaseOfflineResult);
+                if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
             }
             RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY. Penanganan laporan darurat dilepas.");
         }
@@ -3625,6 +3626,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Statistik dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
         new activeCount, closedCount, totalCount, dutyPolice, dutyEMS, statsLine[160];
         new DBResult:stats = db_query(gDatabase, "SELECT COUNT(*) AS total,SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN status=0 THEN 1 ELSE 0 END) AS closed FROM rp_emergency_calls");
+        if (stats == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database statistik dispatch sedang bermasalah. Coba lagi nanti."), 1;
         if (db_num_rows(stats))
         {
             totalCount = db_get_field_assoc_int(stats, "total");
@@ -3656,6 +3659,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new dispatchQuery[256];
         format(dispatchQuery, sizeof dispatchQuery, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE call_type=%d ORDER BY ticket DESC LIMIT 10", requiredHistoryType);
         new DBResult:dispatchRows = db_query(gDatabase, dispatchQuery);
+        if (dispatchRows == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat dispatch sedang bermasalah. Coba lagi nanti."), 1;
         if (requiredHistoryType == 911)
             RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH POLISI | 911 ===");
         else
@@ -3698,6 +3703,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, historyName, sizeof historyName);
         format(historyQuery, sizeof historyQuery, "SELECT ticket,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE caller='%s' ORDER BY ticket DESC LIMIT 5", historyName);
         new DBResult:history = db_query(gDatabase, historyQuery);
+        if (history == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat laporan sedang bermasalah. Coba lagi nanti."), 1;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT LAPORAN DARURAT TERAKHIR ===");
         if (db_num_rows(history))
         {
