@@ -1485,6 +1485,39 @@ stock SpawnCitizen(playerid)
     return 1;
 }
 
+stock CompleteJailSentence(playerid, officerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
+    new suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], query[320];
+    SafeName(playerid, suspectName, sizeof suspectName);
+    if (officerid >= 0 && IsPlayerConnected(officerid)) SafeName(officerid, officerName, sizeof officerName);
+    else format(officerName, sizeof officerName, "AUTO");
+    format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    format(query, sizeof query, "UPDATE rp_criminal_records SET status=0,released_by='%s',released_at=CURRENT_TIMESTAMP WHERE id=(SELECT id FROM rp_criminal_records WHERE suspect='%s' AND status=1 ORDER BY id DESC LIMIT 1)", officerName, suspectName);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    gJailMinutes[playerid] = 0;
+    if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
+    gJailTimer[playerid] = 0;
+    gCuffed[playerid] = false;
+    TogglePlayerControllable(playerid, 1);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerPos(playerid, 1552.0, -1675.0, 16.2);
+    SaveAccount(playerid);
+    if (officerid >= 0 && IsPlayerConnected(officerid))
+        AuditLog(officerid, playerid, "PRISON_EARLY_RELEASE", "Petugas membebaskan tahanan sebelum masa hukuman selesai.");
+    else
+        AuditLog(-1, playerid, "PRISON_SENTENCE_COMPLETED", "Masa hukuman selesai dan tahanan dibebaskan otomatis.");
+    if (officerid >= 0 && IsPlayerConnected(officerid)) RP_SendClientMessage(officerid, COLOR_GREEN, "Tahanan berhasil dibebaskan.");
+    RP_SendClientMessage(playerid, COLOR_GREEN, "Masa hukuman selesai. Kamu telah dibebaskan.");
+    return 1;
+}
+
 forward JailTick(playerid);
 public JailTick(playerid)
 {
@@ -1494,22 +1527,21 @@ public JailTick(playerid)
         gJailTimer[playerid] = 0;
         return 0;
     }
-    gJailMinutes[playerid]--;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT CAST((strftime('%%s',release_at)-strftime('%%s','now','localtime')+59)/60 AS INTEGER) AS remaining FROM rp_jail_state WHERE name='%s' LIMIT 1", name);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    if (db_num_rows(result)) gJailMinutes[playerid] = db_get_field_assoc_int(result, "remaining");
+    db_free_result(result);
     if (gJailMinutes[playerid] <= 0)
     {
-        gJailMinutes[playerid] = 0;
-        if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
-        gJailTimer[playerid] = 0;
-        SetPlayerInterior(playerid, 0);
-        SetPlayerPos(playerid, 1552.0, -1675.0, 16.2);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Masa hukuman selesai. Kamu telah dibebaskan.");
+        CompleteJailSentence(playerid, -1);
+        return 1;
     }
-    else
-    {
-        new msg[80];
-        format(msg, sizeof msg, "Sisa hukuman: %d menit.", gJailMinutes[playerid]);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-    }
+    new msg[80];
+    format(msg, sizeof msg, "Sisa hukuman: %d menit.", gJailMinutes[playerid]);
+    RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
     SaveAccount(playerid);
     return 1;
 }
