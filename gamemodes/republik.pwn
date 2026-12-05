@@ -1755,18 +1755,29 @@ stock CancelJobRoute(playerid)
 
 stock ExecuteDatabaseStatement(const statement[])
 {
-    if (gDatabase == DB:0) return 0;
+    if (gDatabase == DB:0)
+    {
+        print("[DATABASE][ERROR] Query tidak dijalankan: handle database tidak valid.");
+        return 0;
+    }
     new query[512];
     format(query, sizeof query, "%s", statement);
     new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
+    if (result == DBResult:0)
+    {
+        print("[DATABASE][ERROR] SQLite menolak perintah berikut:");
+        print(query);
+        print("[DATABASE][ERROR] Periksa file database, izin tulis folder scriptfiles, dan sintaks SQL.");
+        return 0;
+    }
     db_free_result(result);
     return 1;
 }
 
 stock AbortDatabaseStartup()
 {
-    print("[DATABASE] Inisialisasi skema atau data awal gagal. Server dihentikan agar tidak berjalan dengan database parsial.");
+    print("[DATABASE][FATAL] Inisialisasi skema/data awal gagal. Server dihentikan untuk mencegah database parsial.");
+    print("[DATABASE][FATAL] Lihat pesan [DATABASE][ERROR] tepat sebelum pesan ini untuk mengetahui query yang gagal.");
     if (gDatabase != DB:0)
     {
         db_close(gDatabase);
