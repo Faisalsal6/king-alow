@@ -34,6 +34,7 @@ main()
 #define DIALOG_OWNER_AUDIT 1021
 #define DIALOG_OWNER_SECURITY 1022
 #define DIALOG_FACTION_APPS 1023
+#define DIALOG_VEHICLE_DEALER 1024
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -610,6 +611,31 @@ stock IsNearFuelStation(playerid)
     if (IsPlayerInRangeOfPoint(playerid, 12.0, 655.3, -565.8, 16.3)) return 1;
     if (IsPlayerInRangeOfPoint(playerid, 12.0, -1675.8, 412.3, 7.2)) return 1;
     return 0;
+}
+
+stock GetVehiclePurchasePrice(model)
+{
+    switch (model)
+    {
+        case 411: return 10000;
+        case 560: return 15000;
+        case 429: return 18000;
+        case 562: return 20000;
+    }
+    return 0;
+}
+
+stock GetVehicleDisplayName(model, vehicleName[], size)
+{
+    switch (model)
+    {
+        case 411: format(vehicleName, size, "Infernus");
+        case 560: format(vehicleName, size, "Sultan");
+        case 429: format(vehicleName, size, "Banshee");
+        case 562: format(vehicleName, size, "Elegy");
+        default: format(vehicleName, size, "Kendaraan");
+    }
+    return 1;
 }
 
 forward VehicleTick();
@@ -1408,7 +1434,45 @@ public OnPlayerSpawn(playerid)
 
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
-    #pragma unused listitem
+    if (dialogid == DIALOG_VEHICLE_DEALER)
+    {
+        if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        if (gOwnedVehicleModel[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /sellcar terlebih dahulu."), 1;
+
+        new model, price, vehicleName[24];
+        switch (listitem)
+        {
+            case 0: { model = 411; price = 10000; }
+            case 1: { model = 560; price = 15000; }
+            case 2: { model = 429; price = 18000; }
+            case 3: { model = 562; price = 20000; }
+            default: return 1;
+        }
+        if (gBank[playerid] < price)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli kendaraan ini."), 1;
+
+        gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
+        gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
+        gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1;
+        gVehicleLocked[playerid] = false; gVehicleEngineOn[playerid] = false;
+        gOwnedVehicleModel[playerid] = model;
+        if (!SpawnOwnedVehicle(playerid))
+        {
+            gOwnedVehicleModel[playerid] = 0;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer gagal membuat kendaraan. Saldo tidak dipotong."), 1;
+        }
+        gBank[playerid] -= price;
+        SaveAssets(playerid); SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
+        PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
+        GetVehicleDisplayName(model, vehicleName, sizeof vehicleName);
+        format(msg, sizeof msg, "Kamu membeli %s seharga $%d. Kendaraan tersimpan permanen.", vehicleName, price);
+        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", msg);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        return 1;
+    }
     if (dialogid == DIALOG_OWNER_PANEL || dialogid == DIALOG_OWNER_OVERVIEW ||
         dialogid == DIALOG_OWNER_PLAYERS || dialogid == DIALOG_OWNER_ANNOUNCE ||
         dialogid == DIALOG_OWNER_ADMIN || dialogid == DIALOG_OWNER_TARGET ||
@@ -2171,7 +2235,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
@@ -2671,24 +2736,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank. Waktu klaim tersimpan.");
         return 1;
     }
-    if (!strcmp(cmdtext, "/buycar", true))
+    if (!strcmp(cmdtext, "/buycar", true) || !strcmp(cmdtext, "/dealer", true))
     {
-        if (gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /mycar."), 1;
-        if (gBank[playerid] < 10000) return RP_SendClientMessage(playerid, COLOR_RED, "Butuh $10.000 di bank."), 1;
-        gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
-        gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
-        gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1; gVehicleLocked[playerid] = false;
-        gOwnedVehicleModel[playerid] = 411;
-        if (!SpawnOwnedVehicle(playerid))
-        {
-            gOwnedVehicleModel[playerid] = 0;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dibuat. Uang tidak dipotong."), 1;
-        }
-        gBank[playerid] -= 10000;
-        SaveAssets(playerid); SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
-        PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
-        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", "Membeli Infernus dan menyimpan data kendaraan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Infernus berhasil dibeli ($10.000). Data kendaraan tersimpan permanen.");
+        if (gOwnedVehicleModel[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Jual kendaraan lama dengan /sellcar sebelum membeli lagi."), 1;
+        ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
+            "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
+            "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000",
+            "BELI", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/mycar", true))
@@ -2822,6 +2877,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, playerid, "VEHICLE_REFUELED", msg);
         return 1;
     }
+    if (!strcmp(cmdtext, "/carcolor", true))
+    {
+        if (!gOwnedVehicleModel[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id > 255 || amount < 0 || amount > 255)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /carcolor WARNA1 WARNA2 (0-255)."), 1;
+        gVehicleColor1[playerid] = id;
+        gVehicleColor2[playerid] = amount;
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+            ChangeVehicleColor(gVehicle[playerid], id, amount);
+        SaveVehicleData(playerid);
+        AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Warna kendaraan berhasil diubah dan disimpan.");
+        return 1;
+    }
     if (!strcmp(cmdtext, "/sellcar", true))
     {
         if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
@@ -2834,7 +2904,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             DestroyVehicle(gVehicle[playerid]);
             gVehicle[playerid] = INVALID_VEHICLE_ID;
         }
-        gBank[playerid] += 5000;
+        new refund = GetVehiclePurchasePrice(gOwnedVehicleModel[playerid]) / 2;
+        if (refund <= 0) refund = 5000;
+        gBank[playerid] += refund;
         gOwnedVehicleModel[playerid] = 0;
         gVehicleLocked[playerid] = false;
         gVehicleEngineOn[playerid] = false;
@@ -2843,8 +2915,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new DBResult:deleteVehicle = db_query(gDatabase, query);
         db_free_result(deleteVehicle);
         SaveAssets(playerid); SaveAccount(playerid); SyncMoney(playerid);
-        AuditLog(playerid, playerid, "VEHICLE_SOLD", "Menjual kendaraan dan menerima pengembalian $5.000.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual. Pengembalian $5.000 masuk ke bank.");
+        format(msg, sizeof msg, "Kendaraan berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
+        AuditLog(playerid, playerid, "VEHICLE_SOLD", msg);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/heal", true))
