@@ -1533,6 +1533,33 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
     return 1;
 }
 
+public OnVehicleDeath(vehicleid, killerid)
+{
+    for (new owner; owner < MAX_PLAYERS; owner++)
+    {
+        if (!IsPlayerConnected(owner) || !gLoggedIn[owner] ||
+            gVehicle[owner] != vehicleid) continue;
+
+        // Simpan titik kendaraan terakhir sebelum kendaraan dihancurkan.
+        GetVehiclePos(vehicleid, gVehicleX[owner], gVehicleY[owner], gVehicleZ[owner]);
+        GetVehicleZAngle(vehicleid, gVehicleAngle[owner]);
+        gVehicleStoredHealth[owner] = 250.0;
+        gVehicleEngineOn[owner] = false;
+        gVehicle[owner] = INVALID_VEHICLE_ID;
+
+        SaveVehicleData(owner);
+
+        new deathDetails[96];
+        format(deathDetails, sizeof deathDetails, "Kendaraan hancur. Killer ID: %d | Model: %d",
+            killerid, gOwnedVehicleModel[owner]);
+        AuditLog(killerid, owner, "PERSONAL_VEHICLE_DESTROYED", deathDetails);
+        RP_SendClientMessage(owner, COLOR_RED,
+            "Kendaraan pribadimu hancur! Data tersimpan. Perbaiki di mekanik sebelum digunakan kembali.");
+        break;
+    }
+    return 1;
+}
+
 public OnVehicleStreamIn(vehicleid, forplayerid)
 {
     for (new owner; owner < MAX_PLAYERS; owner++)
