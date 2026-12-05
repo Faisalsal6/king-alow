@@ -1371,12 +1371,12 @@ stock StartDrivingTest(playerid)
     if (gCash[playerid] < 750)
         return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian SIM adalah $750 tunai."), 0;
 
-    new Float:x, Float:y, Float:z, Float:a, Float:rad, Float:forwardX, Float:forwardY;
+    new Float:x, Float:y, Float:z, Float:a, Float:health;
+    GetPlayerHealth(playerid, health);
+    if (health <= 0.0)
+        return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus dalam kondisi sadar untuk mengikuti ujian SIM."), 0;
     GetPlayerPos(playerid, x, y, z);
     GetPlayerFacingAngle(playerid, a);
-    rad = a * 3.14159265 / 180.0;
-    forwardX = floatsin(rad, radian);
-    forwardY = floatcos(rad, radian);
 
     gLicenseVehicle[playerid] = CreateVehicle(560, x + 3.0, y, z, a, 1, 1, 300);
     if (gLicenseVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gLicenseVehicle[playerid]))
@@ -1388,17 +1388,18 @@ stock StartDrivingTest(playerid)
     gCash[playerid] -= 750;
     SyncMoney(playerid);
     SaveAccount(playerid);
-    gLicenseRouteX[playerid][0] = x + forwardX * 45.0;
-    gLicenseRouteY[playerid][0] = y + forwardY * 45.0;
+    // Rute pendek mengelilingi titik awal ujian; tidak bergantung pada arah kamera.
+    gLicenseRouteX[playerid][0] = x + 45.0;
+    gLicenseRouteY[playerid][0] = y;
     gLicenseRouteZ[playerid][0] = z;
-    gLicenseRouteX[playerid][1] = x + forwardX * 45.0 - forwardY * 45.0;
-    gLicenseRouteY[playerid][1] = y + forwardY * 45.0 + forwardX * 45.0;
+    gLicenseRouteX[playerid][1] = x + 45.0;
+    gLicenseRouteY[playerid][1] = y + 45.0;
     gLicenseRouteZ[playerid][1] = z;
-    gLicenseRouteX[playerid][2] = x - forwardY * 45.0;
-    gLicenseRouteY[playerid][2] = y + forwardX * 45.0;
+    gLicenseRouteX[playerid][2] = x;
+    gLicenseRouteY[playerid][2] = y + 45.0;
     gLicenseRouteZ[playerid][2] = z;
-    gLicenseRouteX[playerid][3] = x - forwardX * 25.0;
-    gLicenseRouteY[playerid][3] = y - forwardY * 25.0;
+    gLicenseRouteX[playerid][3] = x - 25.0;
+    gLicenseRouteY[playerid][3] = y;
     gLicenseRouteZ[playerid][3] = z;
 
     gLicenseTestStage[playerid] = 1;
@@ -1681,6 +1682,19 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
 
 public OnVehicleDeath(vehicleid, killerid)
 {
+    for (new tester; tester < MAX_PLAYERS; tester++)
+    {
+        if (IsPlayerConnected(tester) && gLicenseTestStage[tester] > 0 &&
+            gLicenseVehicle[tester] == vehicleid)
+        {
+            gLicenseTestStage[tester] = 0;
+            gLicenseVehicle[tester] = INVALID_VEHICLE_ID;
+            DisablePlayerCheckpoint(tester);
+            RP_SendClientMessage(tester, COLOR_RED, "Ujian SIM gagal karena kendaraan ujian hancur. Biaya ujian tidak dikembalikan.");
+            AuditLog(-1, tester, "DRIVING_TEST_VEHICLE_DESTROYED", "Kendaraan ujian SIM hancur.");
+            break;
+        }
+    }
     for (new owner; owner < MAX_PLAYERS; owner++)
     {
         if (!IsPlayerConnected(owner) || !gLoggedIn[owner] ||
