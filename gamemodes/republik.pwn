@@ -78,7 +78,7 @@ stock UpdatePlayerHUD(playerid)
     else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
     else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "MEKANIK");
     else format(factionName, sizeof factionName, "WARGA");
-    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\\nLEVEL: %d  |  CASH: $%d\\nBANK: $%d  |  %s", gLevel[playerid], gCash[playerid], gBank[playerid], factionName);
+    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\nLEVEL: %d  |  CASH: $%d\nBANK: $%d  |  %s", gLevel[playerid], gCash[playerid], gBank[playerid], factionName);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     return 1;
