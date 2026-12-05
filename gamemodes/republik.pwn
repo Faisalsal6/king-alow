@@ -1496,19 +1496,46 @@ stock SpawnCitizen(playerid)
 
 stock CompleteJailSentence(playerid, officerid)
 {
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], query[320];
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], query[512];
     SafeName(playerid, suspectName, sizeof suspectName);
     if (officerid >= 0 && IsPlayerConnected(officerid)) SafeName(officerid, officerName, sizeof officerName);
     else format(officerName, sizeof officerName, "AUTO");
-    format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
-    new DBResult:result = db_query(gDatabase, query);
+
+    // Perubahan status tahanan dan catatan kriminal harus berhasil bersama-sama.
+    new DBResult:result = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
     if (result == DBResult:0) return 0;
     db_free_result(result);
+
     format(query, sizeof query, "UPDATE rp_criminal_records SET status=0,released_by='%s',released_at=CURRENT_TIMESTAMP WHERE id=(SELECT id FROM rp_criminal_records WHERE suspect='%s' AND status=1 ORDER BY id DESC LIMIT 1)", officerName, suspectName);
     result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
+    if (result == DBResult:0)
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        return 0;
+    }
     db_free_result(result);
+
+    format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0)
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        return 0;
+    }
+    db_free_result(result);
+
+    result = db_query(gDatabase, "COMMIT");
+    if (result == DBResult:0)
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        return 0;
+    }
+    db_free_result(result);
+
     gJailMinutes[playerid] = 0;
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gJailTimer[playerid] = 0;
@@ -6008,12 +6035,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid)
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
+        if (gJailMinutes[id] > 0)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
+        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz) ||
+            GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
+            GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter dan berada di interior/world yang sama."), 1;
         if (!strcmp(cmdtext, "/cuff", true))
         {
             if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah diborgol."), 1;
@@ -6168,15 +6199,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
         AuditLog(playerid, playerid, "FACTION_VEHICLE_PARK", "Kendaraan dinas dikembalikan.");
         return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan dinas dikembalikan."), 1;
-    }
-    if (!strcmp(cmdtext, "/release", true))
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
-        gJailMinutes[id] = 0; if (gJailTimer[id]) KillTimer(gJailTimer[id]); gJailTimer[id] = 0;
-        SetPlayerInterior(id, 0); SetPlayerPos(id, 1552.0, -1675.0, 16.2); SaveAccount(id);
-        RP_SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh polisi."); return 1;
     }
     if (!strcmp(cmdtext, "/admin", true))
     {
