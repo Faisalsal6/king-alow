@@ -3418,11 +3418,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\n"
-            "PROGRES ROLEPLAY\\nLevel: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n"
-            "KEUANGAN\\nUang tunai: $%d\\nSaldo bank: $%d\\n\\n"
-            "KONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n"
-            "ASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
+            "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\nPROGRES ROLEPLAY\\nLevel: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\nKEUANGAN\\nUang tunai: $%d\\nSaldo bank: $%d\\n\\nKONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\nASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
