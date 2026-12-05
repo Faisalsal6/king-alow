@@ -536,8 +536,14 @@ stock LoadVehicleTrunk(playerid)
 stock IsNearOwnVehicleForTrunk(playerid)
 {
     if (gOwnedVehicleModel[playerid] <= 0) return 0;
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
     if (gVehicleLocked[playerid]) return -1;
-    if (!IsPlayerInRangeOfPoint(playerid, 5.0, gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid])) return 0;
+
+    new Float:carX = gVehicleX[playerid], Float:carY = gVehicleY[playerid], Float:carZ = gVehicleZ[playerid];
+    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
+
+    if (!IsPlayerInRangeOfPoint(playerid, 5.0, carX, carY, carZ)) return 0;
     return 1;
 }
 
