@@ -37,6 +37,7 @@ main()
 #define DIALOG_VEHICLE_DEALER 1024
 #define DIALOG_INVENTORY 1025
 #define DIALOG_PLAYER_INVENTORY 1026
+#define DIALOG_SERVICE_HISTORY 1027
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -1536,6 +1537,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_owned_vehicles (owner TEXT PRIMARY KEY,model INTEGER NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,angle REAL NOT NULL,color1 INTEGER NOT NULL DEFAULT 1,color2 INTEGER NOT NULL DEFAULT 1,fuel REAL NOT NULL DEFAULT 100,health REAL NOT NULL DEFAULT 1000,locked INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_service_history (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,mechanic TEXT NOT NULL,model INTEGER NOT NULL,cost INTEGER NOT NULL,health_before INTEGER NOT NULL,serviced_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO rp_owned_vehicles (owner,model,x,y,z,angle,color1,color2,fuel,health,locked) SELECT name,vehicle_model,1680.0,-2245.0,13.3,90.0,1,1,100.0,1000.0,0 FROM rp_assets WHERE vehicle_model>0");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_house_locks (house_id INTEGER PRIMARY KEY,locked INTEGER NOT NULL DEFAULT 0)");
@@ -2770,7 +2773,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair /servicehistory");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
@@ -3645,6 +3648,38 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berada dalam jarak 5 meter."), 1;
         SetPlayerHealth(id, 100.0); RP_SendClientMessage(id, COLOR_GREEN, "EMS memulihkan kesehatanmu."); RP_SendClientMessage(playerid, COLOR_GREEN, "Pasien berhasil ditangani."); return 1;
     }
+    if (!strcmp(cmdtext, "/servicehistory", true))
+    {
+        new ownerName[MAX_PLAYER_NAME + 1], query[256];
+        SafeName(playerid, ownerName, sizeof ownerName);
+        format(query, sizeof query,
+            "SELECT mechanic,cost,health_before,serviced_at FROM rp_service_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
+            ownerName);
+        new DBResult:history = db_query(gDatabase, query);
+        new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
+        format(historyText, sizeof historyText, "MEKANIK\\tBIAYA\\tKONDISI\\n");
+        if (db_num_rows(history) == 0)
+            strcat(historyText, "Belum ada riwayat servis kendaraan.\\t-\\t-");
+        else
+        {
+            do
+            {
+                db_get_field(history, 0, mechanicName, sizeof mechanicName);
+                db_get_field(history, 3, servicedAt, sizeof servicedAt);
+                new cost = db_get_field_int(history, 1);
+                new healthBefore = db_get_field_int(history, 2);
+                new rowText[192];
+                format(rowText, sizeof rowText, "%s\\t$%d\\t%d/1000\\n", mechanicName, cost, healthBefore);
+                if (strlen(historyText) + strlen(rowText) < sizeof historyText) strcat(historyText, rowText);
+                rowCount++;
+            }
+            while (db_next_row(history) && rowCount < 5);
+        }
+        db_free_result(history);
+        ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
+            "RIWAYAT SERVIS KENDARAAN", historyText, "Tutup", "");
+        return 1;
+    }
     if (!strcmp(cmdtext, "/repair", true))
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid])
@@ -3713,6 +3748,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveAccount(repairedOwner);
             gVehicleStoredHealth[repairedOwner] = 1000.0;
             SaveVehicleData(repairedOwner);
+
+            new ownerName[MAX_PLAYER_NAME + 1], mechanicName[MAX_PLAYER_NAME + 1], serviceQuery[512];
+            SafeName(repairedOwner, ownerName, sizeof ownerName);
+            SafeName(playerid, mechanicName, sizeof mechanicName);
+            format(serviceQuery, sizeof serviceQuery,
+                "INSERT INTO rp_service_history (owner,mechanic,model,cost,health_before) VALUES ('%s','%s',%d,%d,%d)",
+                ownerName, mechanicName, gOwnedVehicleModel[repairedOwner], repairCost, floatround(currentVehicleHealth));
+            new DBResult:serviceResult = db_query(gDatabase, serviceQuery);
+            db_free_result(serviceResult);
 
             new receipt[192], ownerNotice[160], mechanicNotice[160];
             format(receipt, sizeof receipt,
