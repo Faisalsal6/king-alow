@@ -87,6 +87,7 @@ new gInventory[MAX_PLAYERS][4];
 new gVehicleTrunk[MAX_PLAYERS][4];
 new gDrivingLicense[MAX_PLAYERS];
 new gEmergencyCallTime[MAX_PLAYERS];
+new gEmergencyTicket[MAX_PLAYERS];
 new gEmergencyGPSCaller[MAX_PLAYERS];
 new bool:gEmergencyCallActive[MAX_PLAYERS];
 new gEmergencyAssignedTo[MAX_PLAYERS];
@@ -246,6 +247,76 @@ stock SafeName(playerid, dest[], size)
     for (new i = 0; dest[i] != '\0'; i++)
         if (!((dest[i] >= 'a' && dest[i] <= 'z') || (dest[i] >= 'A' && dest[i] <= 'Z') ||
             (dest[i] >= '0' && dest[i] <= '9') || dest[i] == '_')) dest[i] = '_';
+    return 1;
+}
+
+
+stock SQLSafeText(const source[], dest[], size)
+{
+    new output;
+    for (new i; source[i] != '\0' && output < size - 1; i++)
+    {
+        if (source[i] == 39)
+        {
+            if (output + 2 >= size) break;
+            dest[output++] = 39;
+            dest[output++] = 39;
+        }
+        else if (source[i] == ';' || source[i] == '\n' || source[i] == '\r')
+            dest[output++] = ' ';
+        else
+            dest[output++] = source[i];
+    }
+    dest[output] = '\0';
+    return output;
+}
+
+stock SaveEmergencyCall(playerid)
+{
+    if (gDatabase == DB:0 || !gEmergencyCallActive[playerid]) return 0;
+    new name[MAX_PLAYER_NAME + 1], safeDescription[256], query[768], DBResult:r;
+    SafeName(playerid, name, sizeof name);
+    SQLSafeText(gEmergencyCallDescription[playerid], safeDescription, sizeof safeDescription);
+    if (gEmergencyTicket[playerid] <= 0)
+    {
+        format(query, sizeof query,
+            "INSERT INTO rp_emergency_calls (caller,call_type,description,x,y,z,status,responder,created_at,updated_at) VALUES ('%s',%d,'%s',%f,%f,%f,1,'',datetime('now','localtime'),datetime('now','localtime'))",
+            name, gEmergencyCallType[playerid], safeDescription, gEmergencyCallX[playerid], gEmergencyCallY[playerid], gEmergencyCallZ[playerid]);
+        r = db_query(gDatabase, query);
+        db_free_result(r);
+        r = db_query(gDatabase, "SELECT last_insert_rowid() AS ticket");
+        if (db_num_rows(r)) gEmergencyTicket[playerid] = db_get_field_assoc_int(r, "ticket");
+        db_free_result(r);
+    }
+    return gEmergencyTicket[playerid] > 0;
+}
+
+stock LoadEmergencyCall(playerid)
+{
+    if (gDatabase == DB:0 || !IsPlayerConnected(playerid)) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT ticket,call_type,description,x,y,z FROM rp_emergency_calls WHERE caller='%s' AND status=1 ORDER BY ticket DESC LIMIT 1", name);
+    new DBResult:r = db_query(gDatabase, query);
+    if (!db_num_rows(r))
+    {
+        db_free_result(r);
+        return 0;
+    }
+    gEmergencyTicket[playerid] = db_get_field_assoc_int(r, "ticket");
+    gEmergencyCallType[playerid] = db_get_field_assoc_int(r, "call_type");
+    db_get_field_assoc(r, "description", gEmergencyCallDescription[playerid], sizeof gEmergencyCallDescription[]);
+    gEmergencyCallX[playerid] = db_get_field_assoc_float(r, "x");
+    gEmergencyCallY[playerid] = db_get_field_assoc_float(r, "y");
+    gEmergencyCallZ[playerid] = db_get_field_assoc_float(r, "z");
+    db_free_result(r);
+    gEmergencyCallActive[playerid] = true;
+    gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
+    gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
+    format(query, sizeof query, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
+    r = db_query(gDatabase, query);
+    db_free_result(r);
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan darurat aktif dari sesi sebelumnya berhasil dipulihkan dan menunggu petugas.");
     return 1;
 }
 
@@ -1558,6 +1629,10 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS server_settings (id INTEGER PRIMARY KEY,world_time INTEGER NOT NULL DEFAULT 12,weather INTEGER NOT NULL DEFAULT 10)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_emergency_calls (ticket INTEGER PRIMARY KEY AUTOINCREMENT,caller TEXT NOT NULL,call_type INTEGER NOT NULL,description TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,status INTEGER NOT NULL DEFAULT 1,responder TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,closed_at TEXT NOT NULL DEFAULT '')");
+    db_free_result(r);
+    r = db_query(gDatabase, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1");
+    db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO server_settings (id,world_time,weather) VALUES (1,12,10)");
     db_free_result(r);
     gAuditReady = 1;
@@ -1598,6 +1673,7 @@ public OnPlayerConnect(playerid)
     gAccountDialogShown[playerid] = false;
     gLoginAttempts[playerid] = 0;
     gEmergencyCallTime[playerid] = 0;
+    gEmergencyTicket[playerid] = 0;
     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
     gEmergencyCallActive[playerid] = false;
     gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
@@ -2515,6 +2591,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gPendingPassword[playerid][0] = '\0';
         gLoggedIn[playerid] = true;
         LoadAccount(playerid);
+        LoadEmergencyCall(playerid);
         LoadAdminLevel(playerid);
         LoadInventory(playerid);
         LoadVehicleTrunk(playerid);
@@ -2539,7 +2616,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid); LoadDrivingLicense(playerid);
+            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); LoadInventory(playerid); LoadVehicleTrunk(playerid); LoadDrivingLicense(playerid); LoadEmergencyCall(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
@@ -3259,6 +3336,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerName(caller, callerName, sizeof callerName);
         gEmergencyAssignedTo[caller] = playerid;
         gEmergencyGPSCaller[playerid] = caller;
+        new safeResponder[MAX_PLAYER_NAME + 1], updateQuery[256];
+        SafeName(playerid, safeResponder, sizeof safeResponder);
+        format(updateQuery, sizeof updateQuery, "UPDATE rp_emergency_calls SET responder='%s',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", safeResponder, gEmergencyTicket[caller]);
+        new DBResult:updateResult = db_query(gDatabase, updateQuery);
+        db_free_result(updateResult);
         SetPlayerMapIcon(playerid, 50, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller], 0, 0xFF3333FF);
         format(dispatchText, sizeof dispatchText, "Petugas %s sedang menangani laporanmu. Tetap di lokasi jika aman.", responderName);
         RP_SendClientMessage(caller, COLOR_GREEN, dispatchText);
@@ -3326,9 +3408,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RemovePlayerMapIcon(gEmergencyAssignedTo[caller], 50);
             gEmergencyGPSCaller[gEmergencyAssignedTo[caller]] = INVALID_PLAYER_ID;
         }
+        new closeQuery[256];
+        format(closeQuery, sizeof closeQuery, "UPDATE rp_emergency_calls SET status=0,closed_at=datetime('now','localtime'),updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
+        new DBResult:closeResult = db_query(gDatabase, closeQuery);
+        db_free_result(closeResult);
         gEmergencyCallActive[caller] = false;
         gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
         gEmergencyCallDescription[caller][0] = '\0';
+        gEmergencyTicket[caller] = 0;
         RP_SendClientMessage(caller, COLOR_GREEN, "Laporan daruratmu telah ditutup.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Panggilan darurat berhasil ditutup.");
         AuditLog(playerid, caller, "EMERGENCY_CLOSED", "Panggilan darurat ditutup.");
@@ -3374,8 +3461,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gEmergencyCallX[playerid] = callX;
         gEmergencyCallY[playerid] = callY;
         gEmergencyCallZ[playerid] = callZ;
+        gEmergencyTicket[playerid] = 0;
+        if (!SaveEmergencyCall(playerid))
+        {
+            gEmergencyCallActive[playerid] = false;
+            gEmergencyCallDescription[playerid][0] = '\0';
+            return RP_SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan ke database. Silakan coba lagi."), 1;
+        }
+        format(dispatchMessage, sizeof dispatchMessage, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
         AuditLog(playerid, -1, "EMERGENCY_DISPATCH", dispatchMessage);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Laporan darurat berhasil dikirim kepada petugas Polisi dan EMS.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Laporan darurat berhasil dikirim dan disimpan. Nomor tiket tersedia di status laporan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/f", true) || strfind(cmdtext, "/f ", true) == 0)
