@@ -2172,7 +2172,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
         }
         format(query, sizeof query,
-            "SELECT CAST(strftime('%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed",
+            "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed",
             name);
         r = db_query(gDatabase, query);
         new elapsed = 0;
@@ -2185,7 +2185,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
         }
         format(query, sizeof query,
-            "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%s','now') AS INTEGER))",
+            "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%%s','now') AS INTEGER))",
             name);
         r = db_query(gDatabase, query);
         db_free_result(r);
