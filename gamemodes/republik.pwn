@@ -1777,10 +1777,14 @@ public OnPlayerDisconnect(playerid, reason)
     if (gEmergencyCallActive[playerid])
     {
         gEmergencyCallActive[playerid] = false;
-        for (new responder = 0; responder < MAX_PLAYERS; responder++)
+        for (new caller = 0; caller < MAX_PLAYERS; caller++)
         {
-            if (IsPlayerConnected(responder) && gEmergencyAssignedTo[responder] == playerid)
-                gEmergencyAssignedTo[responder] = INVALID_PLAYER_ID;
+            if (gEmergencyAssignedTo[caller] == playerid)
+            {
+                RemovePlayerMapIcon(playerid, 50);
+                gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
+                gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
+            }
         }
     }
     for (new caller = 0; caller < MAX_PLAYERS; caller++)
@@ -3273,6 +3277,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Panggilan tidak ditemukan atau sudah ditutup."), 1;
         if (playerid != caller && gEmergencyAssignedTo[caller] != playerid && gAdminLevel[playerid] < 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pelapor, petugas yang menangani, atau admin level 3+ yang dapat menutup laporan."), 1;
+        if (gEmergencyAssignedTo[caller] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[caller]))
+        {
+            RemovePlayerMapIcon(gEmergencyAssignedTo[caller], 50);
+            gEmergencyGPSCaller[gEmergencyAssignedTo[caller]] = INVALID_PLAYER_ID;
+        }
         if (gEmergencyAssignedTo[caller] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[caller]))
         {
             RemovePlayerMapIcon(gEmergencyAssignedTo[caller], 50);
