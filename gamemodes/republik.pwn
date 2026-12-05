@@ -6183,7 +6183,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new statusText[16];
                 if (status) format(statusText, sizeof statusText, "AKTIF");
                 else format(statusText, sizeof statusText, "DILAKSANAKAN");
-                format(warrantLine, sizeof warrantLine, "#%d %s | %s | %s", warrantID, suspectName, statusText, issuedAt);
+                format(warrantLine, sizeof warrantLine, "#%d %s | %s | %s | %s", warrantID, suspectName, statusText, reason, issuedAt);
                 RP_SendClientMessage(playerid, COLOR_WHITE, warrantLine);
                 rows++;
             }
@@ -6215,7 +6215,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new statusText[12];
                 if (status) format(statusText, sizeof statusText, "BELUM BAYAR");
                 else format(statusText, sizeof statusText, "LUNAS");
-                format(ticketLine, sizeof ticketLine, "#%d $%d %s | %s", ticketID, amount, statusText, reason);
+                format(ticketLine, sizeof ticketLine, "#%d $%d %s | %s | %s", ticketID, amount, statusText, reason, issuedAt);
                 RP_SendClientMessage(playerid, COLOR_WHITE, ticketLine);
                 rows++;
             }
@@ -6288,7 +6288,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(caseRow, "details", evidenceText, sizeof evidenceText);
                 db_get_field_assoc(caseRow, "submitted_by", submitter, sizeof submitter);
                 db_get_field_assoc(caseRow, "submitted_at", submittedAt, sizeof submittedAt);
-                format(detailLine, sizeof detailLine, "BUKTI: %s | %s | %s", evidenceType, evidenceText, submitter);
+                format(detailLine, sizeof detailLine, "BUKTI: %s | %s | %s | %s", evidenceType, evidenceText, submitter, submittedAt);
                 RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
                 if (!db_next_row(caseRow)) break;
             }
@@ -6309,7 +6309,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(caseRow, "paid_at", paidDate, sizeof paidDate);
                 if (ticketStatus) format(ticketStatusText, sizeof ticketStatusText, "BELUM BAYAR");
                 else format(ticketStatusText, sizeof ticketStatusText, "LUNAS");
-                format(ticketLine, sizeof ticketLine, "TILANG #%d $%d %s | %s", ticketID, ticketAmount, ticketStatusText, ticketReason);
+                if (ticketStatus) format(ticketLine, sizeof ticketLine, "TILANG #%d $%d %s | %s | %s", ticketID, ticketAmount, ticketStatusText, ticketReason, ticketDate);
+                else format(ticketLine, sizeof ticketLine, "TILANG #%d $%d %s | %s | Lunas: %s", ticketID, ticketAmount, ticketStatusText, ticketReason, paidDate);
                 RP_SendClientMessage(playerid, COLOR_WHITE, ticketLine);
                 if (!db_next_row(caseRow)) break;
             }
@@ -6329,7 +6330,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 db_get_field_assoc(caseRow, "executed_at", warrantExecuted, sizeof warrantExecuted);
                 if (warrantStatus) format(warrantStatusText, sizeof warrantStatusText, "AKTIF");
                 else format(warrantStatusText, sizeof warrantStatusText, "DILAKSANAKAN");
-                format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s", warrantID, warrantStatusText, warrantReason);
+                if (warrantStatus) format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | %s", warrantID, warrantStatusText, warrantReason, warrantDate);
+                else format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | Eksekusi: %s", warrantID, warrantStatusText, warrantReason, warrantExecuted);
                 RP_SendClientMessage(playerid, COLOR_WHITE, warrantLine);
                 if (!db_next_row(caseRow)) break;
             }
