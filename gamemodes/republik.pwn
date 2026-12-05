@@ -2945,7 +2945,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI atau /112 DESKRIPSI (laporan ke Polisi dan EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond ID, /closecall ID, /callstatus.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /respond TIKET, /closecall TIKET, /callstatus.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
