@@ -156,6 +156,8 @@ stock LoadAccount(playerid)
 
 stock SaveAssets(playerid)
 {
+    // Jangan menulis aset sebelum pemain berhasil login dan database siap.
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
     new name[MAX_PLAYER_NAME + 1], query[256];
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,%d)",
@@ -316,7 +318,11 @@ public OnPlayerConnect(playerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
-    SaveAccount(playerid); SaveAssets(playerid);
+    if (gLoggedIn[playerid])
+    {
+        SaveAccount(playerid);
+        SaveAssets(playerid);
+    }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
