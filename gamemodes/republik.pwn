@@ -3476,6 +3476,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new callsQuery[256];
         format(callsQuery, sizeof callsQuery, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 AND call_type=%d ORDER BY ticket DESC LIMIT 15", requiredCallType);
         new DBResult:callRows = db_query(gDatabase, callsQuery);
+        if (callRows == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database dispatch sedang bermasalah. Coba lagi nanti."), 1;
         if (db_num_rows(callRows))
         {
             do
@@ -3524,6 +3526,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder='%s'",
             safeResponderCheck);
         new DBResult:assignmentResult = db_query(gDatabase, assignmentQuery);
+        if (assignmentResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memeriksa tugas aktif. Tiket tidak diambil."), 1;
         new activeAssignments;
         if (db_num_rows(assignmentResult))
             activeAssignments = db_get_field_assoc_int(assignmentResult, "total");
@@ -3533,6 +3537,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         format(responseQuery, sizeof responseQuery, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
         new DBResult:callRow = db_query(gDatabase, responseQuery);
+        if (callRow == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca tiket. Coba lagi."), 1;
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
@@ -3563,8 +3569,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, safeResponder, sizeof safeResponder);
         format(updateQuery, sizeof updateQuery, "UPDATE rp_emergency_calls SET responder='%s',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1 AND responder=''", safeResponder, ticket);
         new DBResult:updateResult = db_query(gDatabase, updateQuery);
+        if (updateResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan penugasan tiket."), 1;
         db_free_result(updateResult);
-        new DBResult:verifyResult = db_query(gDatabase, query);
+        // Verifikasi harus membaca tiket yang sama, bukan buffer query umum.
+        new DBResult:verifyResult = db_query(gDatabase, responseQuery);
+        if (verifyResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penugasan tersimpan, tetapi verifikasi database gagal. Hubungi admin."), 1;
         if (!db_num_rows(verifyResult))
         {
             db_free_result(verifyResult);
@@ -3780,6 +3791,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
         format(closeCallQuery, sizeof closeCallQuery, "SELECT caller,responder,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
         new DBResult:callRow = db_query(gDatabase, closeCallQuery);
+        if (callRow == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca tiket. Tiket belum ditutup."), 1;
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
@@ -3798,6 +3811,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new closeQuery[256];
         format(closeQuery, sizeof closeQuery, "UPDATE rp_emergency_calls SET status=0,closed_at=datetime('now','localtime'),updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", ticket);
         new DBResult:closeResult = db_query(gDatabase, closeQuery);
+        if (closeResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menutup tiket. Silakan coba lagi."), 1;
         db_free_result(closeResult);
         new caller = INVALID_PLAYER_ID, responder = INVALID_PLAYER_ID;
         for (new candidate = 0; candidate < MAX_PLAYERS; candidate++)
