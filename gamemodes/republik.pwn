@@ -3418,7 +3418,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, viewerName, sizeof viewerName);
         if (strcmp(viewerName, callerName, true) && strcmp(viewerName, responderName, true) &&
             gAdminLevel[playerid] < 3 &&
-            !((gFaction[playerid] == 1 || gFaction[playerid] == 2) && gOnDuty[playerid]))
+            !((callType == 911 && gFaction[playerid] == 1 && gOnDuty[playerid]) ||
+              (callType == 112 && gFaction[playerid] == 2 && gOnDuty[playerid])))
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki akses untuk melihat detail tiket ini."), 1;
 
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DETAIL TIKET DISPATCH ===");
@@ -3453,8 +3454,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS yang sedang duty."), 1;
         new callLine[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[128], count;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH: SEMUA TIKET AKTIF ===");
-        new DBResult:callRows = db_query(gDatabase, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 ORDER BY ticket DESC LIMIT 15");
+        new requiredCallType = (gFaction[playerid] == 1) ? 911 : 112;
+        if (requiredCallType == 911)
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH POLISI | TIKET 911 AKTIF ===");
+        else
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH EMS | TIKET 112 AKTIF ===");
+        new callsQuery[256];
+        format(callsQuery, sizeof callsQuery, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 AND call_type=%d ORDER BY ticket DESC LIMIT 15", requiredCallType);
+        new DBResult:callRows = db_query(gDatabase, callsQuery);
         if (db_num_rows(callRows))
         {
             do
@@ -3620,8 +3627,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat pusat dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
         new line[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[90], created[32], count;
-        new DBResult:dispatchRows = db_query(gDatabase, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls ORDER BY ticket DESC LIMIT 10");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== PUSAT DISPATCH | 10 LAPORAN TERBARU ===");
+        new requiredHistoryType = (gFaction[playerid] == 1) ? 911 : 112;
+        new dispatchQuery[256];
+        format(dispatchQuery, sizeof dispatchQuery, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE call_type=%d ORDER BY ticket DESC LIMIT 10", requiredHistoryType);
+        new DBResult:dispatchRows = db_query(gDatabase, dispatchQuery);
+        if (requiredHistoryType == 911)
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH POLISI | 911 ===");
+        else
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH EMS | 112 ===");
         if (db_num_rows(dispatchRows))
         {
             do
