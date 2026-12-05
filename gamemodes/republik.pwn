@@ -878,7 +878,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "OWNER PANEL | EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
         else if (listitem == 10)
         {
-            new auditList[2048], row[192], eventTime[32], actor[32], target[32], action[40], details[80], query[128];
+            new auditList[4096], row[320], eventTime[32], actor[32], target[32], action[40], details[112], query[128];
             auditList[0] = '\0';
             format(query, sizeof query, "SELECT event_time,actor,target,action,details FROM server_audit ORDER BY id DESC LIMIT 10");
             new DBResult:auditRows = db_query(gDatabase, query);
@@ -891,7 +891,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     db_get_field_assoc(auditRows, "target", target, sizeof target);
                     db_get_field_assoc(auditRows, "action", action, sizeof action);
                     db_get_field_assoc(auditRows, "details", details, sizeof details);
-                    format(row, sizeof row, "%s | %s -> %s | %s\n", eventTime, actor, target, action);
+                    format(row, sizeof row, "[%s]\nPelaku: %s | Target: %s\nAksi: %s\nDetail: %s\n\n",
+                        eventTime, actor, target, action, details);
                     if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
                     db_next_row(auditRows);
                 }
