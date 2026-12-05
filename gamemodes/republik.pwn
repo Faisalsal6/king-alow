@@ -18,13 +18,13 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
-new PlayerText:gNativeHudCover[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
+new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
@@ -89,19 +89,6 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-
-    // Tutup area HUD bawaan GTA yang menampilkan bar darah dan uang hijau.
-    // Posisi ini sengaja tidak menutupi ikon senjata di atasnya.
-    gNativeHudCover[playerid] = CreatePlayerTextDraw(playerid, 489.0, 49.0, " ");
-    PlayerTextDrawFont(playerid, gNativeHudCover[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gNativeHudCover[playerid], 0.15, 0.80);
-    PlayerTextDrawUseBox(playerid, gNativeHudCover[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNativeHudCover[playerid], 0x080B10FF);
-    PlayerTextDrawTextSize(playerid, gNativeHudCover[playerid], 638.0, 88.0);
-    PlayerTextDrawAlignment(playerid, gNativeHudCover[playerid], 1);
-    PlayerTextDrawSetOutline(playerid, gNativeHudCover[playerid], 0);
-    PlayerTextDrawSetShadow(playerid, gNativeHudCover[playerid], 0);
-    PlayerTextDrawHide(playerid, gNativeHudCover[playerid]);
 
     // Baris CASH dan BANK dipisah agar label dan nominal mudah dibaca.
     gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH     $0");
@@ -176,6 +163,7 @@ stock UpdatePlayerHUD(playerid)
     new healthPercent = floatround(health);
     if (healthPercent < 0) healthPercent = 0;
     if (healthPercent > 100) healthPercent = 100;
+    gLastHealthPercent[playerid] = healthPercent;
     format(moneyText[0], sizeof moneyText[], "CASH     $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "BANK     $%d", gBank[playerid]);
     format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
@@ -183,7 +171,6 @@ stock UpdatePlayerHUD(playerid)
     format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
-    PlayerTextDrawShow(playerid, gNativeHudCover[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++)
     {
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][moneyRow], moneyText[moneyRow]);
@@ -414,6 +401,7 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
+    gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
@@ -443,7 +431,6 @@ public OnPlayerDisconnect(playerid, reason)
         SaveAssets(playerid);
     }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gNativeHudCover[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
@@ -469,6 +456,7 @@ public OnPlayerSpawn(playerid)
     if (!gLoggedIn[playerid]) return 1;
     // Pastikan uang bawaan GTA tetap nol; darah karakter dimulai normal.
     SetPlayerHealth(playerid, 100.0);
+    gLastHealthPercent[playerid] = -1;
     SyncMoney(playerid);
     UpdatePlayerHUD(playerid);
     SetPlayerScore(playerid, gLevel[playerid]);
@@ -592,6 +580,19 @@ public OnPlayerText(playerid, text[])
 {
     #pragma unused text
     if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 0; }
+    return 1;
+}
+
+public OnPlayerUpdate(playerid)
+{
+    if (!gLoggedIn[playerid]) return 1;
+    new Float:health;
+    GetPlayerHealth(playerid, health);
+    new healthPercent = floatround(health);
+    if (healthPercent < 0) healthPercent = 0;
+    if (healthPercent > 100) healthPercent = 100;
+    if (healthPercent != gLastHealthPercent[playerid])
+        UpdatePlayerHUD(playerid);
     return 1;
 }
 
