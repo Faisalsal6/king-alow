@@ -283,10 +283,23 @@ stock SaveEmergencyCall(playerid)
             "INSERT INTO rp_emergency_calls (caller,call_type,description,x,y,z,status,responder,created_at,updated_at) VALUES ('%s',%d,'%s',%f,%f,%f,1,'',datetime('now','localtime'),datetime('now','localtime'))",
             name, gEmergencyCallType[playerid], safeDescription, gEmergencyCallX[playerid], gEmergencyCallY[playerid], gEmergencyCallZ[playerid]);
         r = db_query(gDatabase, query);
+        if (r == DB:0) return 0;
         db_free_result(r);
-        r = db_query(gDatabase, "SELECT last_insert_rowid() AS ticket");
-        if (db_num_rows(r)) gEmergencyTicket[playerid] = db_get_field_assoc_int(r, "ticket");
+
+        // changes() memastikan INSERT benar-benar menambahkan satu baris.
+        // last_insert_rowid() saja tidak cukup karena dapat berisi tiket lama
+        // apabila perintah INSERT sebelumnya gagal.
+        r = db_query(gDatabase, "SELECT changes() AS affected,last_insert_rowid() AS ticket");
+        if (r == DB:0) return 0;
+        new affected, insertedTicket;
+        if (db_num_rows(r))
+        {
+            affected = db_get_field_assoc_int(r, "affected");
+            insertedTicket = db_get_field_assoc_int(r, "ticket");
+        }
         db_free_result(r);
+        if (affected != 1 || insertedTicket <= 0) return 0;
+        gEmergencyTicket[playerid] = insertedTicket;
     }
     return gEmergencyTicket[playerid] > 0;
 }
