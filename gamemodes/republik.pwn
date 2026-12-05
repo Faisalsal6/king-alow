@@ -3425,8 +3425,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             (callType == 911) ? "911 POLISI" : "112 EMS",
             status ? "AKTIF" : "SELESAI");
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName,
-            strlen(responderName) ? responderName : "Belum ditugaskan");
+        if (strlen(responderName))
+            format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName, responderName);
+        else
+            format(line, sizeof line, "Pelapor: %s | Petugas: Belum ditugaskan", callerName);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         format(line, sizeof line, "Keterangan: %s", description);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
