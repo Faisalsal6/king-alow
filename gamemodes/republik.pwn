@@ -36,6 +36,7 @@ main()
 #define DIALOG_FACTION_APPS 1023
 #define DIALOG_VEHICLE_DEALER 1024
 #define DIALOG_INVENTORY 1025
+#define DIALOG_PLAYER_INVENTORY 1026
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -493,12 +494,12 @@ stock LoadInventory(playerid)
 
 stock ShowInventory(playerid)
 {
-    new text[256];
+    new text[512];
     format(text, sizeof text,
-        "KAPASITAS: %d/30\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nGunakan /useitem ID untuk memakai barang.",
-        InventoryTotal(playerid), gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3]);
-    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "REPUBLIK ROLEPLAY | INVENTORY", text, "TUTUP", "");
+        "BARANG\\tJUMLAH\\tAKSI\\n[ROTI]\\t%d\\tPILIH\\n[AIR]\\t%d\\tPILIH\\n[P3K]\\t%d\\tPILIH\\n\\nKAPASITAS: %d/30\\nPilih baris barang untuk menggunakannya.",
+        gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
+    ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
+        "REPUBLIK ROLEPLAY | INVENTORY", text, "GUNAKAN", "TUTUP");
     return 1;
 }
 
@@ -1826,6 +1827,16 @@ public OnPlayerSpawn(playerid)
 
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if (dialogid == DIALOG_PLAYER_INVENTORY)
+    {
+        if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
+        if (listitem < 0 || listitem > 2) return 1;
+        new useCommand[16];
+        format(useCommand, sizeof useCommand, "/useitem %d", listitem + 1);
+        OnPlayerCommandText(playerid, useCommand);
+        return 1;
+    }
     if (dialogid == DIALOG_VEHICLE_DEALER)
     {
         if (!response) return 1;
@@ -2889,6 +2900,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gInventory[playerid][model]--;
         SaveInventoryItem(playerid, model);
         AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
+        ShowInventory(playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/giveitem", true) || strfind(cmdtext, "/giveitem ", true) == 0)
