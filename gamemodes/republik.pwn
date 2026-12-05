@@ -1442,7 +1442,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (gOwnedVehicleModel[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /sellcar terlebih dahulu."), 1;
 
-        new model, price, vehicleName[24];
+        new model, price, vehicleName[24], purchaseMessage[160];
         switch (listitem)
         {
             case 0: { model = 411; price = 10000; }
@@ -1468,9 +1468,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SaveAssets(playerid); SaveVehicleData(playerid); SaveAccount(playerid); SyncMoney(playerid);
         PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
         GetVehicleDisplayName(model, vehicleName, sizeof vehicleName);
-        format(msg, sizeof msg, "Kamu membeli %s seharga $%d. Kendaraan tersimpan permanen.", vehicleName, price);
-        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        format(purchaseMessage, sizeof purchaseMessage, "Kamu membeli %s seharga $%d. Kendaraan tersimpan permanen.", vehicleName, price);
+        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", purchaseMessage);
+        RP_SendClientMessage(playerid, COLOR_GREEN, purchaseMessage);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_PANEL || dialogid == DIALOG_OWNER_OVERVIEW ||
