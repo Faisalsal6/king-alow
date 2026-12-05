@@ -1864,6 +1864,74 @@ stock CancelJobRoute(playerid)
     return 1;
 }
 
+stock ParsePlayerRemainder(const cmdtext[], &targetid, remainder[], size)
+{
+    new i, j;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0') i++;
+    while (cmdtext[i] == ' ') i++;
+    new token[16];
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+        token[j++] = cmdtext[i++];
+    token[j] = '\\0';
+    if (j == 0) return 0;
+    targetid = strval(token);
+    while (cmdtext[i] == ' ') i++;
+    if (cmdtext[i] == '\\0') return 1;
+    format(remainder, size, "%s", cmdtext[i]);
+    return 2;
+}
+
+stock ParsePlayerAmountReason(const cmdtext[], &targetid, &amount, reason[], size)
+{
+    new i, j, token[16];
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0') i++;
+    while (cmdtext[i] == ' ') i++;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+        token[j++] = cmdtext[i++];
+    token[j] = '\\0';
+    if (j == 0) return 0;
+    targetid = strval(token);
+    while (cmdtext[i] == ' ') i++;
+    j = 0;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\\0' && j < sizeof token - 1)
+        token[j++] = cmdtext[i++];
+    token[j] = '\\0';
+    if (j == 0) return 1;
+    amount = strval(token);
+    while (cmdtext[i] == ' ') i++;
+    if (cmdtext[i] == '\\0') return 2;
+    format(reason, size, "%s", cmdtext[i]);
+    return 3;
+}
+
+stock GetLastPoliceInsertID()
+{
+    new DBResult:r = db_query(gDatabase, "SELECT last_insert_rowid() AS id");
+    if (r == DBResult:0) return 0;
+    new id;
+    if (db_num_rows(r)) id = db_get_field_assoc_int(r, "id");
+    db_free_result(r);
+    return id;
+}
+
+stock CreatePoliceCase(officerid, suspectid, const caseType[], const summary[])
+{
+    if (gDatabase == DB:0 || !IsPlayerConnected(officerid) || !IsPlayerConnected(suspectid)) return 0;
+    new officer[MAX_PLAYER_NAME + 1], suspect[MAX_PLAYER_NAME + 1];
+    new safeType[32], safeSummary[180], query[512];
+    SafeName(officerid, officer, sizeof officer);
+    SafeName(suspectid, suspect, sizeof suspect);
+    SQLSafeText(caseType, safeType, sizeof safeType);
+    SQLSafeText(summary, safeSummary, sizeof safeSummary);
+    format(query, sizeof query,
+        "INSERT INTO rp_police_cases (suspect,officer,case_type,summary,status) VALUES ('%s','%s','%s','%s',1)",
+        suspect, officer, safeType, safeSummary);
+    new DBResult:r = db_query(gDatabase, query);
+    if (r == DBResult:0) return 0;
+    db_free_result(r);
+    return GetLastPoliceInsertID();
+}
+
 stock ExecuteDatabaseStatement(const statement[])
 {
     if (gDatabase == DB:0)
@@ -1912,6 +1980,14 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_jail_state (name TEXT PRIMARY KEY,release_at TEXT NOT NULL)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_criminal_records (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,minutes INTEGER NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,arrested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,released_by TEXT NOT NULL DEFAULT '',released_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_cases (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,case_type TEXT NOT NULL,summary TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,closed_by TEXT NOT NULL DEFAULT '',closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_evidence (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,evidence_type TEXT NOT NULL,details TEXT NOT NULL,submitted_by TEXT NOT NULL,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,suspect TEXT NOT NULL,officer TEXT NOT NULL,amount INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 1,reason TEXT NOT NULL,issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,paid_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_warrants (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,suspect TEXT NOT NULL,officer TEXT NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,executed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_cases_suspect ON rp_police_cases(suspect,id)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_evidence_case ON rp_police_evidence(case_id,id)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_tickets_suspect ON rp_police_tickets(suspect,status,id)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_warrants_suspect ON rp_police_warrants(suspect,status,id)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_ranks (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,rank INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,faction INTEGER NOT NULL,rank INTEGER NOT NULL,amount INTEGER NOT NULL,paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
@@ -5915,6 +5991,222 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RepairVehicle(repairedVehicle);
             AuditLog(playerid, -1, "FACTION_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi tanpa biaya pemilik.");
             RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan non-pribadi berhasil diperbaiki tanpa biaya pribadi mekanik.");
+        }
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/evidence", true) || strfind(cmdtext, "/evidence ", true) == 0)
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat mencatat bukti."), 1;
+        new detail[160], evidenceType[32], caseID, target;
+        if (ParsePlayerRemainder(cmdtext, target, detail, sizeof detail) < 2 ||
+            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /evidence ID JENIS_BUKTI DESKRIPSI"), 1;
+        new split = strfind(detail, " ", true);
+        if (split <= 0 || split >= sizeof evidenceType)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Contoh: /evidence 2 Senjata Pistol ditemukan di bagasi."), 1;
+        strmid(evidenceType, detail, 0, split, sizeof evidenceType);
+        new evidenceDetail[128];
+        format(evidenceDetail, sizeof evidenceDetail, "%s", detail[split + 1]);
+        if (!strlen(evidenceDetail)) return RP_SendClientMessage(playerid, COLOR_RED, "Deskripsi bukti wajib diisi."), 1;
+        caseID = CreatePoliceCase(playerid, target, "BUKTI", evidenceDetail);
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat berkas perkara bukti."), 1;
+        new officerName[MAX_PLAYER_NAME + 1], safeType[32], safeDetail[160], evidenceQuery[512];
+        SafeName(playerid, officerName, sizeof officerName);
+        SQLSafeText(evidenceType, safeType, sizeof safeType);
+        SQLSafeText(evidenceDetail, safeDetail, sizeof safeDetail);
+        format(evidenceQuery, sizeof evidenceQuery,
+            "INSERT INTO rp_police_evidence (case_id,evidence_type,details,submitted_by) VALUES (%d,'%s','%s','%s')",
+            caseID, safeType, safeDetail, officerName);
+        new DBResult:evidenceResult = db_query(gDatabase, evidenceQuery);
+        if (evidenceResult == DBResult:0)
+        {
+            format(evidenceQuery, sizeof evidenceQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
+            new DBResult:cleanup = db_query(gDatabase, evidenceQuery);
+            if (cleanup != DBResult:0) db_free_result(cleanup);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bukti gagal disimpan; berkas perkara dibatalkan."), 1;
+        }
+        db_free_result(evidenceResult);
+        new evidenceMessage[128];
+        format(evidenceMessage, sizeof evidenceMessage, "Bukti tercatat pada perkara #%d (%s).", caseID, safeType);
+        RP_SendClientMessage(playerid, COLOR_GREEN, evidenceMessage);
+        AuditLog(playerid, target, "POLICE_EVIDENCE_ADDED", evidenceMessage);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/ticket", true) || strfind(cmdtext, "/ticket ", true) == 0)
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan tilang."), 1;
+        new reason[160], target, fineAmount, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], ticketQuery[512];
+        if (ParsePlayerAmountReason(cmdtext, target, fineAmount, reason, sizeof reason) < 3 ||
+            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid ||
+            fineAmount < 1 || fineAmount > 50000 || !strlen(reason))
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /ticket ID DENDA ALASAN (maksimal $50000)"), 1;
+        SafeName(target, suspect, sizeof suspect);
+        SafeName(playerid, officer, sizeof officer);
+        SQLSafeText(reason, safeReason, sizeof safeReason);
+        caseID = CreatePoliceCase(playerid, target, "TILANG", safeReason);
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara tilang."), 1;
+        format(ticketQuery, sizeof ticketQuery,
+            "INSERT INTO rp_police_tickets (case_id,suspect,officer,amount,status,reason) VALUES (%d,'%s','%s',%d,1,'%s')",
+            caseID, suspect, officer, fineAmount, safeReason);
+        new DBResult:ticketResult = db_query(gDatabase, ticketQuery);
+        if (ticketResult == DBResult:0)
+        {
+            format(ticketQuery, sizeof ticketQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
+            new DBResult:cleanup = db_query(gDatabase, ticketQuery);
+            if (cleanup != DBResult:0) db_free_result(cleanup);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tilang gagal disimpan; perkara dibatalkan."), 1;
+        }
+        db_free_result(ticketResult);
+        new notice[160];
+        format(notice, sizeof notice, "Kamu menerima tilang $%d. ID tilang #%d. Bayar dengan /payticket %d.", fineAmount, GetLastPoliceInsertID(), GetLastPoliceInsertID());
+        RP_SendClientMessage(target, COLOR_RED, notice);
+        format(notice, sizeof notice, "Tilang $%d diterbitkan. Perkara #%d.", fineAmount, caseID);
+        RP_SendClientMessage(playerid, COLOR_GREEN, notice);
+        AuditLog(playerid, target, "POLICE_TICKET_ISSUED", notice);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/payticket", true) || strfind(cmdtext, "/payticket ", true) == 0)
+    {
+        new ticketID = ParseCommandInteger(cmdtext, 0), owner[MAX_PLAYER_NAME + 1], payQuery[384], fineAmount;
+        if (ticketID <= 0 || gDatabase == DB:0 || !gLoggedIn[playerid])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /payticket ID_TILANG"), 1;
+        SafeName(playerid, owner, sizeof owner);
+        format(payQuery, sizeof payQuery, "SELECT amount FROM rp_police_tickets WHERE id=%d AND suspect='%s' AND status=1 LIMIT 1", ticketID, owner);
+        new DBResult:payResult = db_query(gDatabase, payQuery);
+        if (payResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Database tilang gagal dibaca."), 1;
+        if (!db_num_rows(payResult))
+        {
+            db_free_result(payResult);
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tilang tidak ditemukan, bukan milikmu, atau sudah dibayar."), 1;
+        }
+        fineAmount = db_get_field_assoc_int(payResult, "amount");
+        db_free_result(payResult);
+        if (fineAmount <= 0 || gCash[playerid] < fineAmount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membayar tilang."), 1;
+        new oldCash = gCash[playerid];
+        gCash[playerid] -= fineAmount;
+        if (!SaveAccount(playerid))
+        {
+            gCash[playerid] = oldCash;
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal disimpan. Uang dipulihkan."), 1;
+        }
+        format(payQuery, sizeof payQuery, "UPDATE rp_police_tickets SET status=0,paid_at=datetime('now','localtime') WHERE id=%d AND suspect='%s' AND status=1", ticketID, owner);
+        payResult = db_query(gDatabase, payQuery);
+        if (payResult == DBResult:0)
+        {
+            gCash[playerid] = oldCash;
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Status tilang gagal diperbarui. Uang dikembalikan."), 1;
+        }
+        db_free_result(payResult);
+        SyncMoney(playerid);
+        new paidNotice[120];
+        format(paidNotice, sizeof paidNotice, "Tilang #%d berhasil dibayar sebesar $%d.", ticketID, fineAmount);
+        RP_SendClientMessage(playerid, COLOR_GREEN, paidNotice);
+        AuditLog(playerid, playerid, "POLICE_TICKET_PAID", paidNotice);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/warrant", true) || strfind(cmdtext, "/warrant ", true) == 0)
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan surat penangkapan."), 1;
+        new reason[160], target, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], warrantQuery[512];
+        if (ParsePlayerRemainder(cmdtext, target, reason, sizeof reason) < 2 ||
+            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid || !strlen(reason))
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /warrant ID ALASAN"), 1;
+        SafeName(target, suspect, sizeof suspect);
+        SafeName(playerid, officer, sizeof officer);
+        SQLSafeText(reason, safeReason, sizeof safeReason);
+        caseID = CreatePoliceCase(playerid, target, "SURAT PENANGKAPAN", safeReason);
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara surat penangkapan."), 1;
+        format(warrantQuery, sizeof warrantQuery,
+            "INSERT INTO rp_police_warrants (case_id,suspect,officer,reason,status) VALUES (%d,'%s','%s','%s',1)",
+            caseID, suspect, officer, safeReason);
+        new DBResult:warrantResult = db_query(gDatabase, warrantQuery);
+        if (warrantResult == DBResult:0)
+        {
+            format(warrantQuery, sizeof warrantQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
+            new DBResult:cleanup = db_query(gDatabase, warrantQuery);
+            if (cleanup != DBResult:0) db_free_result(cleanup);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Surat penangkapan gagal disimpan; perkara dibatalkan."), 1;
+        }
+        db_free_result(warrantResult);
+        new warrantNotice[144];
+        format(warrantNotice, sizeof warrantNotice, "Surat penangkapan #%d diterbitkan untuk %s.", GetLastPoliceInsertID(), gCharacterName[target]);
+        RP_SendClientMessage(playerid, COLOR_GREEN, warrantNotice);
+        RP_SendClientMessage(target, COLOR_RED, "Kepolisian menerbitkan surat penangkapan atas namamu.");
+        AuditLog(playerid, target, "POLICE_WARRANT_ISSUED", warrantNotice);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/policecases", true))
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar perkara hanya untuk polisi ON DUTY."), 1;
+        new caseQuery[256], line[180], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[80], createdAt[32], rows;
+        format(caseQuery, sizeof caseQuery, "SELECT id,suspect,officer,case_type,summary,created_at,status FROM rp_police_cases ORDER BY id DESC LIMIT 10");
+        new DBResult:caseRows = db_query(gDatabase, caseQuery);
+        if (caseRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca database perkara."), 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== 10 PERKARA POLISI TERBARU ===");
+        if (!db_num_rows(caseRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada perkara polisi.");
+        else
+        {
+            do
+            {
+                new caseID = db_get_field_assoc_int(caseRows, "id"), status = db_get_field_assoc_int(caseRows, "status");
+                db_get_field_assoc(caseRows, "suspect", suspectName, sizeof suspectName);
+                db_get_field_assoc(caseRows, "officer", officerName, sizeof officerName);
+                db_get_field_assoc(caseRows, "case_type", typeName, sizeof typeName);
+                db_get_field_assoc(caseRows, "summary", summary, sizeof summary);
+                db_get_field_assoc(caseRows, "created_at", createdAt, sizeof createdAt);
+                format(line, sizeof line, "#%d %s | %s | %s | %s", caseID, typeName, suspectName, status ? "AKTIF" : "SELESAI", createdAt);
+                RP_SendClientMessage(playerid, COLOR_WHITE, line);
+                rows++;
+            }
+            while (db_next_row(caseRows) && rows < 10);
+        }
+        db_free_result(caseRows);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Gunakan /casedetail ID untuk melihat ringkasan dan bukti perkara.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/casedetail", true) || strfind(cmdtext, "/casedetail ", true) == 0)
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Detail perkara hanya untuk polisi ON DUTY."), 1;
+        new caseID = ParseCommandInteger(cmdtext, 0), caseQuery[384], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[160], createdAt[32], detailLine[180];
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /casedetail ID"), 1;
+        format(caseQuery, sizeof caseQuery, "SELECT suspect,officer,case_type,summary,created_at,status FROM rp_police_cases WHERE id=%d LIMIT 1", caseID);
+        new DBResult:caseRow = db_query(gDatabase, caseQuery);
+        if (caseRow == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca perkara."), 1;
+        if (!db_num_rows(caseRow)) { db_free_result(caseRow); return RP_SendClientMessage(playerid, COLOR_YELLOW, "Nomor perkara tidak ditemukan."), 1; }
+        db_get_field_assoc(caseRow, "suspect", suspectName, sizeof suspectName);
+        db_get_field_assoc(caseRow, "officer", officerName, sizeof officerName);
+        db_get_field_assoc(caseRow, "case_type", typeName, sizeof typeName);
+        db_get_field_assoc(caseRow, "summary", summary, sizeof summary);
+        db_get_field_assoc(caseRow, "created_at", createdAt, sizeof createdAt);
+        format(detailLine, sizeof detailLine, "PERKARA #%d | %s | Tersangka: %s | Petugas: %s", caseID, typeName, suspectName, officerName);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, detailLine);
+        format(detailLine, sizeof detailLine, "Ringkasan: %s | Dibuat: %s", summary, createdAt);
+        RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
+        db_free_result(caseRow);
+        format(caseQuery, sizeof caseQuery, "SELECT evidence_type,details,submitted_by,submitted_at FROM rp_police_evidence WHERE case_id=%d ORDER BY id ASC LIMIT 5", caseID);
+        caseRow = db_query(gDatabase, caseQuery);
+        if (caseRow != DBResult:0)
+        {
+            while (db_num_rows(caseRow))
+            {
+                new evidenceType[32], evidenceText[100], submitter[25], submittedAt[32];
+                db_get_field_assoc(caseRow, "evidence_type", evidenceType, sizeof evidenceType);
+                db_get_field_assoc(caseRow, "details", evidenceText, sizeof evidenceText);
+                db_get_field_assoc(caseRow, "submitted_by", submitter, sizeof submitter);
+                db_get_field_assoc(caseRow, "submitted_at", submittedAt, sizeof submittedAt);
+                format(detailLine, sizeof detailLine, "BUKTI: %s | %s | %s", evidenceType, evidenceText, submitter);
+                RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
+                if (!db_next_row(caseRow)) break;
+            }
+            db_free_result(caseRow);
         }
         return 1;
     }
