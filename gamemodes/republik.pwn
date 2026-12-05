@@ -1496,7 +1496,18 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerStateChange(playerid, newstate, oldstate)
 {
-    #pragma unused oldstate
+    // Mesin kendaraan pribadi otomatis mati saat pengemudi meninggalkan kursi.
+    // Mencegah mesin tetap menyala tanpa pengemudi dan menghindari status BBM tidak konsisten.
+    if (oldstate == PLAYER_STATE_DRIVER && newstate != PLAYER_STATE_DRIVER &&
+        gVehicleEngineOn[playerid] && gVehicle[playerid] != INVALID_VEHICLE_ID &&
+        IsValidVehicle(gVehicle[playerid]))
+    {
+        SetOwnedVehicleEngine(playerid, false);
+        SaveVehicleData(playerid);
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi otomatis dimatikan karena kamu turun.");
+        AuditLog(playerid, playerid, "VEHICLE_ENGINE_AUTO_OFF", "Mesin mati otomatis saat pengemudi meninggalkan kendaraan.");
+    }
+
     if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER)
     {
         new vehicleid = GetPlayerVehicleID(playerid);
