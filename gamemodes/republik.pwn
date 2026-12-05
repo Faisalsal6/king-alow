@@ -725,7 +725,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
         if (listitem == 0)
         {
-            new online, admins, ownerName[MAX_PLAYER_NAME + 1], overview[256];
+            new online, admins, ownerName[MAX_PLAYER_NAME + 1], overview[256], dbStatus[20];
+            if (gDatabase != DB:0) format(dbStatus, sizeof dbStatus, "AKTIF");
+            else format(dbStatus, sizeof dbStatus, "TIDAK AKTIF");
             for (new i; i < MAX_PLAYERS; i++)
             {
                 if (IsPlayerConnected(i))
@@ -737,8 +739,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             GetPlayerName(playerid, ownerName, sizeof ownerName);
             format(overview, sizeof overview,
                 "OWNER: %s\nLevel akses: %d/5\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
-                ownerName, gAdminLevel[playerid], online, MAX_PLAYERS, admins,
-                (gDatabase != DB:0) ? ("AKTIF") : ("TIDAK AKTIF"));
+                ownerName, gAdminLevel[playerid], online, MAX_PLAYERS, admins, dbStatus);
             ShowPlayerDialog(playerid, DIALOG_OWNER_OVERVIEW, DIALOG_STYLE_MSGBOX,
                 "OWNER PANEL | RINGKASAN", overview, "KEMBALI", "");
         }
@@ -751,8 +752,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (IsPlayerConnected(i))
                 {
                     GetPlayerName(i, playerName, sizeof playerName);
-                    format(line, sizeof line, "ID %d | %s%s\n", i, playerName,
-                        gLoggedIn[i] ? "" : " (belum login)");
+                    if (gLoggedIn[i]) format(line, sizeof line, "ID %d | %s\n", i, playerName);
+                    else format(line, sizeof line, "ID %d | %s (belum login)\n", i, playerName);
                     if (strlen(list) + strlen(line) < sizeof list - 1) strcat(list, line);
                     count++;
                 }
