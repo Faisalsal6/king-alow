@@ -780,7 +780,9 @@ public VehicleTick()
                 if (health <= 250.0)
                 {
                     SetOwnedVehicleEngine(playerid, false);
+                    SaveVehicleData(playerid);
                     RP_SendClientMessage(playerid, COLOR_RED, "Mesin mati otomatis: kondisi kendaraan terlalu rusak. Hubungi mekanik.");
+                    AuditLog(playerid, playerid, "VEHICLE_ENGINE_DAMAGE_SHUTDOWN", "Mesin otomatis mati karena kondisi kendaraan kritis.");
                 }
                 else if (gVehicleFuel[playerid] > 0.0)
                 {
@@ -789,7 +791,9 @@ public VehicleTick()
                     {
                         gVehicleFuel[playerid] = 0.0;
                         SetOwnedVehicleEngine(playerid, false);
+                        SaveVehicleData(playerid);
                         RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Mesin kendaraan dimatikan.");
+                        AuditLog(playerid, playerid, "VEHICLE_FUEL_EMPTY", "Mesin otomatis mati karena bahan bakar habis.");
                     }
                 }
             }
