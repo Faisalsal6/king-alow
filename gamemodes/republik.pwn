@@ -17,7 +17,7 @@ main()
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
-new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS];
+new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
 new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
 new gLastBizPay[MAX_PLAYERS];
@@ -104,6 +104,18 @@ stock SaveAccount(playerid)
     format(query, sizeof query, "UPDATE rp_profiles SET faction=%d,jail=%d WHERE name='%s'",
         gFaction[playerid], gJailMinutes[playerid], name);
     result = db_query(gDatabase, query);
+    db_free_result(result);
+    return 1;
+}
+
+stock LoadAdminLevel(playerid)
+{
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT level FROM admin_levels WHERE name='%s' LIMIT 1", name);
+    new DBResult:result = db_query(gDatabase, query);
+    gAdminLevel[playerid] = 0;
+    if (db_num_rows(result)) gAdminLevel[playerid] = db_get_field_assoc_int(result, "level");
     db_free_result(result);
     return 1;
 }
@@ -264,6 +276,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')");
+    db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
@@ -284,7 +298,7 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gAccountDialogShown[playerid] = false;
     CreatePlayerHUD(playerid);
-    gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0;
+    gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
     gOwnedVehicleModel[playerid] = 0; gHouse[playerid] = 0; gBusiness[playerid] = 0; gLastBizPay[playerid] = 0;
@@ -355,7 +369,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:r = db_query(gDatabase, query); db_free_result(r);
         format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
         r = db_query(gDatabase, query); db_free_result(r);
-        gLoggedIn[playerid] = true; LoadAccount(playerid); SaveAssets(playerid);
+        gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid); SaveAssets(playerid);
         SendClientMessage(playerid, COLOR_GREEN, "Akun berhasil dibuat. Selamat bermain!");
         SpawnCitizen(playerid); return 1;
     }
@@ -372,7 +386,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
-            gLoggedIn[playerid] = true; LoadAccount(playerid);
+            gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid);
             SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat bermain!");
             SpawnCitizen(playerid);
         }
@@ -400,7 +414,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
         SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
         SendClientMessage(playerid, COLOR_WHITE, "/buycar /mycar /parkcar /arrest ID MENIT /release ID /heal ID /repair");
-        SendClientMessage(playerid, COLOR_WHITE, "Admin RCON: /setcash ID JUMLAH /setfaction ID 0-3 /kick ID");
+        SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
+        SendClientMessage(playerid, COLOR_WHITE, "Admin senior: /setlevel ID LEVEL /setbank ID JUMLAH | RCON: /makeadmin ID LEVEL");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
@@ -585,9 +600,102 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetPlayerInterior(id, 0); SetPlayerPos(id, 1552.0, -1675.0, 16.2); SaveAccount(id);
         SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh polisi."); return 1;
     }
+    if (!strcmp(cmdtext, "/admin", true))
+    {
+        new msgAdmin[128];
+        if (gAdminLevel[playerid] == 0) format(msgAdmin, sizeof msgAdmin, "Status: Player biasa | Tidak memiliki akses admin.");
+        else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: %d/5 | %s", gAdminLevel[playerid],
+            gAdminLevel[playerid] == 1 ? ("Moderator") : (gAdminLevel[playerid] == 2 ? ("Junior Admin") : (gAdminLevel[playerid] == 3 ? ("Senior Admin") : (gAdminLevel[playerid] == 4 ? ("Head Admin") : ("Owner")))));
+        SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/makeadmin", true))
+    {
+        if (!IsPlayerAdmin(playerid)) return SendClientMessage(playerid, COLOR_RED, "Hanya RCON admin yang dapat mengatur level admin."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
+            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
+        SafeName(id, targetName, sizeof targetName);
+        if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
+        else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
+        new DBResult:adminResult = db_query(gDatabase, query);
+        db_free_result(adminResult);
+        gAdminLevel[id] = amount;
+        format(msg, sizeof msg, "Level admin %s sekarang: %d.", targetName, amount);
+        SendClientMessage(playerid, COLOR_GREEN, msg);
+        SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/admins", true))
+    {
+        new count;
+        SendClientMessage(playerid, COLOR_YELLOW, "=== ADMIN ONLINE ===");
+        for (new i; i < MAX_PLAYERS; i++)
+        {
+            if (IsPlayerConnected(i) && gLoggedIn[i] && gAdminLevel[i] > 0)
+            {
+                new adminName[MAX_PLAYER_NAME + 1], line[96];
+                GetPlayerName(i, adminName, sizeof adminName);
+                format(line, sizeof line, "%s | Level %d", adminName, gAdminLevel[i]);
+                SendClientMessage(playerid, COLOR_WHITE, line);
+                count++;
+            }
+        }
+        if (!count) SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/a", true) || !strncmp(cmdtext, "/a ", 3, true))
+    {
+        if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
+        if (strlen(cmdtext) < 4) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
+        new sender[MAX_PLAYER_NAME + 1], adminChat[180];
+        GetPlayerName(playerid, sender, sizeof sender);
+        format(adminChat, sizeof adminChat, "[ADMIN] %s (L%d): %s", sender, gAdminLevel[playerid], cmdtext[3]);
+        for (new i; i < MAX_PLAYERS; i++) if (IsPlayerConnected(i) && gAdminLevel[i] > 0) SendClientMessage(i, COLOR_YELLOW, adminChat);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/goto", true) || !strncmp(cmdtext, "/goto ", 6, true))
+    {
+        if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
+        new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
+        SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
+    }
+    if (!strcmp(cmdtext, "/gethere", true) || !strncmp(cmdtext, "/gethere ", 9, true))
+    {
+        if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
+        new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x + 0.0, y + 0.0, z + 0.0);
+        GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
+        SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
+    }
+    if (!strcmp(cmdtext, "/freeze", true) || !strncmp(cmdtext, "/freeze ", 8, true) ||
+        !strcmp(cmdtext, "/unfreeze", true) || !strncmp(cmdtext, "/unfreeze ", 10, true))
+    {
+        if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
+        if (!strncmp(cmdtext, "/freeze", 7, true)) { TogglePlayerControllable(id, 0); SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin."); }
+        else { TogglePlayerControllable(id, 1); SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin."); }
+        SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
+    }
+    if (!strcmp(cmdtext, "/setlevel", true) || !strncmp(cmdtext, "/setlevel ", 10, true))
+    {
+        if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
+            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
+        gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
+        SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
+    }
+    if (!strcmp(cmdtext, "/setbank", true) || !strncmp(cmdtext, "/setbank ", 9, true))
+    {
+        if (gAdminLevel[playerid] < 3) return SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
+            return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
+        gBank[id] = amount; SaveAccount(id);
+        SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
+    }
     if (!strcmp(cmdtext, "/setcash", true) || !strcmp(cmdtext, "/setfaction", true) || !strcmp(cmdtext, "/kick", true))
     {
-        if (!IsPlayerAdmin(playerid)) return SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin RCON."), 1;
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (!strcmp(cmdtext, "/kick", true))
         {
             if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
