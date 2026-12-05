@@ -668,6 +668,7 @@ public OnPlayerConnect(playerid)
         if (!((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z') ||
             (name[i] >= '0' && name[i] <= '9') || name[i] == '_'))
         { SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
+    AuditLog(-1, playerid, "PLAYER_CONNECT", "Pemain terhubung ke server.");
     SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
     SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
     SetTimerEx("DelayedAccountDialog", 1000, false, "i", playerid);
@@ -679,6 +680,7 @@ public OnPlayerDisconnect(playerid, reason)
     #pragma unused reason
     if (gLoggedIn[playerid])
     {
+        AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
         SaveLastLocation(playerid);
         SaveAccount(playerid);
         SaveAssets(playerid);
@@ -1325,6 +1327,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!gLoggedIn[playerid]) { SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
     if (!strcmp(cmdtext, "/ownerpanel", true))
     {
+        if (!IsOwner(playerid)) return SendClientMessage(playerid, COLOR_RED, "Panel ini khusus OWNER."), 1;
         AuditLog(playerid, -1, "OPEN_OWNER_PANEL", "OWNER membuka panel kontrol.");
         ShowOwnerPanel(playerid);
         return 1;
@@ -1367,12 +1370,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gCash[playerid] < 100) return SendClientMessage(playerid, COLOR_RED, "Uang tunai minimal $100."), 1;
         gCash[playerid] -= 100; gBank[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
+        AuditLog(playerid, playerid, "BANK_DEPOSIT", "Deposit tunai 100 ke rekening.");
         SendClientMessage(playerid, COLOR_GREEN, "Deposit $100 berhasil."); return 1;
     }
     if (!strcmp(cmdtext, "/withdraw", true))
     {
         if (gBank[playerid] < 100) return SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
         gBank[playerid] -= 100; gCash[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
+        AuditLog(playerid, playerid, "BANK_WITHDRAW", "Penarikan 100 dari rekening.");
         SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
     }
     if (!strcmp(cmdtext, "/kerja", true))
@@ -1583,6 +1588,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (strlen(cmdtext) < 11) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
         format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
         SendClientMessageToAll(COLOR_YELLOW, msg);
+        AuditLog(playerid, -1, "ADMIN_ANNOUNCE", cmdtext[10]);
         return 1;
     }
     if (!strcmp(cmdtext, "/setadmin", true) || strfind(cmdtext, "/setadmin ", true) == 0)
@@ -1599,6 +1605,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
         SendClientMessage(playerid, COLOR_GREEN, msg);
         SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
+        format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
+        AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/admins", true))
@@ -1634,6 +1642,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
+        AuditLog(playerid, id, "ADMIN_GOTO", "Admin teleport ke lokasi pemain.");
         SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
     }
     if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
@@ -1641,6 +1650,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
+        AuditLog(playerid, id, "ADMIN_GETHERE", "Admin memindahkan pemain ke lokasinya.");
         SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
     }
     if (!strcmp(cmdtext, "/freeze", true) || strfind(cmdtext, "/freeze ", true) == 0 ||
@@ -1648,8 +1658,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gAdminLevel[playerid] < 1) return SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
-        if (strfind(cmdtext, "/freeze", true) == 0) { TogglePlayerControllable(id, 0); SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin."); }
-        else { TogglePlayerControllable(id, 1); SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin."); }
+        if (strfind(cmdtext, "/freeze", true) == 0)
+        {
+            TogglePlayerControllable(id, 0);
+            AuditLog(playerid, id, "ADMIN_FREEZE", "Admin membekukan pemain.");
+            SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin.");
+        }
+        else
+        {
+            TogglePlayerControllable(id, 1);
+            AuditLog(playerid, id, "ADMIN_UNFREEZE", "Admin membebaskan pemain.");
+            SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin.");
+        }
         SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
     }
     if (!strcmp(cmdtext, "/setlevel", true) || strfind(cmdtext, "/setlevel ", true) == 0)
@@ -1658,6 +1678,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
         gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
+        format(msg, sizeof msg, "Level roleplay diatur menjadi %d.", amount);
+        AuditLog(playerid, id, "ADMIN_SET_PLAYER_LEVEL", msg);
         SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
     }
     if (!strcmp(cmdtext, "/setbank", true) || strfind(cmdtext, "/setbank ", true) == 0)
@@ -1666,6 +1688,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
         gBank[id] = amount; SaveAccount(id);
+        format(msg, sizeof msg, "Saldo bank diatur menjadi %d.", amount);
+        AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
         SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
     }
     if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0 ||
@@ -1679,17 +1703,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
             GetPlayerName(id, targetName, sizeof targetName);
             if (!strcmp(targetName, "Faisal288", true) && gAdminLevel[playerid] < 5)
                 return SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
+            AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
             Kick(id); return 1;
         }
         if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
                 return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
-            gCash[id] = amount; SyncMoney(id); SaveAccount(id); SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
+            gCash[id] = amount; SyncMoney(id); SaveAccount(id);
+            format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
+            AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
+            SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
         }
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
             return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
-        gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id); SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
+        gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id);
+        format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
+        AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
+        SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
     }
     return 0;
 }
