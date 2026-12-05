@@ -247,7 +247,7 @@ stock RP_SendClientMessage(playerid, color, const message[])
     return 1;
 }
 
-stock RP_RP_SendClientMessageToAll(color, const message[])
+stock RP_SendClientMessageToAll(color, const message[])
 {
     for (new i; i < MAX_PLAYERS; i++)
         if (IsPlayerConnected(i)) RP_SendClientMessage(i, color, message);
