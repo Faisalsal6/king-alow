@@ -133,7 +133,7 @@ stock ShowOwnerSecurityDashboard(playerid)
     else
     {
         format(query, sizeof query, "SELECT (SELECT COUNT(*) FROM server_audit WHERE action='ACCOUNT_LOGIN_FAILED' AND event_time >= datetime('now','localtime','-1 day')) AS failed_logins, ");
-        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_ACCESS_DENIED' AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner, ");
+        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('OWNER_ACCESS_DENIED','OWNER_SECURITY_ACCESS_DENIED') AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner, ");
         strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts, ");
         strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
         new DBResult:securityRows = db_query(gDatabase, query);
@@ -144,7 +144,7 @@ stock ShowOwnerSecurityDashboard(playerid)
             protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
             adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
             format(securityText, sizeof securityText,
-                "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan membuka OWNER PANEL tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
+                "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
                 failedLogins, deniedOwner, protectedAttempts, adminActions);
         }
         else
