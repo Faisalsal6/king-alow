@@ -3,5 +3,14 @@
   "output": "gamemodes/republik.amx",
   "dependencies": [
     "pawn-lang/samp-stdlib:0.3.7-R2-2-1"
-  ]
+  ],
+  "build": {
+    "compiler": {
+      "version": "3.10.10"
+    },
+    "constants": {
+      "_console_included": "1",
+      "SAMPCTL_CI": "1"
+    }
+  }
 }
