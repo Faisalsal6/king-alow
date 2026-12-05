@@ -10,6 +10,9 @@ main()
 #define DIALOG_LOGIN 1001
 #define DIALOG_JOB 1002
 #define DIALOG_REGISTER_CONFIRM 1003
+#define DIALOG_CHAR_NAME 1004
+#define DIALOG_CHAR_AGE 1005
+#define DIALOG_CHAR_GENDER 1006
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -20,10 +23,13 @@ new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
+new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
+new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS];
+new bool:gCharacterReady[MAX_PLAYERS];
 new gLastHealthPercent[MAX_PLAYERS];
 new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
 new gFaction[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
@@ -270,6 +276,68 @@ stock SaveAssets(playerid)
     return 1;
 }
 
+stock CreateLoginBrand(playerid)
+{
+    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 105.0, "REPUBLIK ROLEPLAY");
+    PlayerTextDrawFont(playerid, gLoginTitle[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.42, 2.0);
+    PlayerTextDrawAlignment(playerid, gLoginTitle[playerid], 2);
+    PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xEAF2FFFF);
+    PlayerTextDrawSetOutline(playerid, gLoginTitle[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
+
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 137.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
+    PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.18, 0.9);
+    PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
+    PlayerTextDrawColor(playerid, gLoginSubtitle[playerid], 0x72D6B0FF);
+    PlayerTextDrawSetOutline(playerid, gLoginSubtitle[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
+    return 1;
+}
+
+stock ShowLoginBrand(playerid)
+{
+    PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
+    PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
+    return 1;
+}
+
+stock HideLoginBrand(playerid)
+{
+    PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
+    PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
+    return 1;
+}
+
+stock ShowCharacterSetup(playerid)
+{
+    new name[MAX_PLAYER_NAME + 1], query[192];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query, "SELECT fullname,age,gender FROM rp_characters WHERE account='%s' LIMIT 1", name);
+    new DBResult:r = db_query(gDatabase, query);
+    if (db_num_rows(r))
+    {
+        db_get_field_assoc(r, "fullname", gCharacterName[playerid], 25);
+        gCharacterAge[playerid] = db_get_field_assoc_int(r, "age");
+        gCharacterGender[playerid] = db_get_field_assoc_int(r, "gender");
+        gCharacterReady[playerid] = true;
+        db_free_result(r);
+        SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Memuat kehidupan karakter...");
+        SpawnCitizen(playerid);
+        return 1;
+    }
+    db_free_result(r);
+    gCharacterReady[playerid] = false;
+    ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
+        "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+        "LANGKAH 1 DARI 3\n\nMasukkan nama lengkap karakter IC.\nContoh: Budi Santoso\nGunakan 3-24 karakter, huruf dan spasi.",
+        "LANJUT", "KELUAR");
+    return 1;
+}
+
 stock ShowAccountDialog(playerid)
 {
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
@@ -291,6 +359,7 @@ stock ShowAccountDialog(playerid)
     if (dialogResult)
     {
         gAccountDialogShown[playerid] = true;
+        ShowLoginBrand(playerid);
         SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
     }
     else
@@ -375,6 +444,8 @@ public OnGameModeInit()
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
+    db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')");
@@ -405,6 +476,11 @@ public OnPlayerConnect(playerid)
     gAccountDialogShown[playerid] = false;
     gPendingPassword[playerid][0] = '\0';
     CreatePlayerHUD(playerid);
+    CreateLoginBrand(playerid);
+    gCharacterReady[playerid] = false;
+    gCharacterName[playerid][0] = '\0';
+    gCharacterAge[playerid] = 0;
+    gCharacterGender[playerid] = 0;
     gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
     // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
@@ -432,6 +508,8 @@ public OnPlayerDisconnect(playerid, reason)
     }
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
+    PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
+    PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
@@ -453,7 +531,7 @@ public OnPlayerRequestClass(playerid, classid)
 
 public OnPlayerSpawn(playerid)
 {
-    if (!gLoggedIn[playerid]) return 1;
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
     // Pastikan uang bawaan GTA tetap nol; darah karakter dimulai normal.
     SetPlayerHealth(playerid, 100.0);
     gLastHealthPercent[playerid] = -1;
@@ -484,6 +562,58 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         if (dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
+        return 1;
+    }
+    if (dialogid == DIALOG_CHAR_NAME)
+    {
+        new len = strlen(inputtext);
+        if (len < 3 || len > 24)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+                "Nama harus 3-24 karakter. Gunakan huruf dan spasi saja.", "ULANGI", "KELUAR");
+            return 1;
+        }
+        for (new i; i < len; i++)
+        {
+            if (!((inputtext[i] >= 'a' && inputtext[i] <= 'z') || (inputtext[i] >= 'A' && inputtext[i] <= 'Z') || inputtext[i] == ' '))
+            {
+                ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+                    "Nama hanya boleh berisi huruf dan spasi. Jangan gunakan angka atau simbol.", "ULANGI", "KELUAR");
+                return 1;
+            }
+        }
+        format(gCharacterName[playerid], sizeof gCharacterName[], "%s", inputtext);
+        ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
+            "LANGKAH 2 DARI 3\n\nMasukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_CHAR_AGE)
+    {
+        new age = strval(inputtext);
+        if (age < 18 || age > 70 || !strlen(inputtext))
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
+                "Umur tidak valid. Masukkan angka antara 18 sampai 70 tahun.", "ULANGI", "KEMBALI");
+            return 1;
+        }
+        gCharacterAge[playerid] = age;
+        ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | JENIS KELAMIN",
+            "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_CHAR_GENDER)
+    {
+        gCharacterGender[playerid] = listitem;
+        new name[MAX_PLAYER_NAME + 1], query[256], skin = (listitem == 0) ? 60 : 41;
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
+            name, gCharacterName[playerid], gCharacterAge[playerid], gCharacterGender[playerid], skin);
+        new DBResult:r = db_query(gDatabase, query);
+        db_free_result(r);
+        gCharacterReady[playerid] = true;
+        SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
+        SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang di Republik. Selamat membangun cerita roleplay kamu.");
+        SpawnCitizen(playerid);
         return 1;
     }
     if (dialogid == DIALOG_JOB)
@@ -548,9 +678,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         LoadAccount(playerid);
         LoadAdminLevel(playerid);
         SaveAssets(playerid);
+        HideLoginBrand(playerid);
         SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
-        SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang, warga baru. Selamat memulai kehidupan roleplay!");
-        SpawnCitizen(playerid);
+        SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
+        ShowCharacterSetup(playerid);
         return 1;
     }
     if (dialogid == DIALOG_LOGIN)
@@ -567,8 +698,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query); db_free_result(r);
             gLoggedIn[playerid] = true; LoadAccount(playerid); LoadAdminLevel(playerid);
-            SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat bermain!");
-            SpawnCitizen(playerid);
+            HideLoginBrand(playerid);
+            SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
+            ShowCharacterSetup(playerid);
         }
         else ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | Login", "Password salah, coba lagi:", "Login", "Keluar");
         return 1;
@@ -585,7 +717,7 @@ public OnPlayerText(playerid, text[])
 
 public OnPlayerUpdate(playerid)
 {
-    if (!gLoggedIn[playerid]) return 1;
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
     new Float:health;
     GetPlayerHealth(playerid, health);
     new healthPercent = floatround(health);
