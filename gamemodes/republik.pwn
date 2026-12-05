@@ -3199,16 +3199,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS yang sedang duty."), 1;
-        new callLine[180], callerName[MAX_PLAYER_NAME + 1], count;
+        new callLine[220], callerName[MAX_PLAYER_NAME + 1], count;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH: PANGGILAN DARURAT AKTIF ===");
         for (new caller = 0; caller < MAX_PLAYERS; caller++)
         {
             if (!gEmergencyCallActive[caller] || !IsPlayerConnected(caller)) continue;
             GetPlayerName(caller, callerName, sizeof callerName);
             if (gEmergencyAssignedTo[caller] == INVALID_PLAYER_ID)
-                format(callLine, sizeof callLine, "ID %d | %s | %s | BELUM DITANGANI", caller, callerName, gEmergencyCallDescription[caller]);
+                format(callLine, sizeof callLine, "ID %d | %s | %s | %s | BELUM DITANGANI", caller, callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller]);
             else
-                format(callLine, sizeof callLine, "ID %d | %s | %s | PETUGAS ID %d", caller, callerName, gEmergencyCallDescription[caller], gEmergencyAssignedTo[caller]);
+                format(callLine, sizeof callLine, "ID %d | %s | %s | %s | PETUGAS ID %d", caller, callerName, (gEmergencyCallType[caller] == 911) ? "911" : "112", gEmergencyCallDescription[caller], gEmergencyAssignedTo[caller]);
             RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
             count++;
         }
