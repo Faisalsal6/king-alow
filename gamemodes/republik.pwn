@@ -298,10 +298,7 @@ public OnPlayerConnect(playerid)
     gLoggedIn[playerid] = false;
     gAccountDialogShown[playerid] = false;
     CreatePlayerHUD(playerid);
-    ShowPlayerHudComponent(playerid, HUD_MONEY, 0);
     // Sembunyikan hanya bar darah dan armor bawaan GTA; ikon senjata/tinju tetap tampil.
-    ShowPlayerHudComponent(playerid, HUD_HEALTH, 0);
-    ShowPlayerHudComponent(playerid, HUD_ARMOUR, 0);
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = 0;
@@ -346,8 +343,6 @@ public OnPlayerSpawn(playerid)
 {
     if (!gLoggedIn[playerid]) return 1;
     // Pastikan bar darah dan armor tetap tersembunyi setelah pemain spawn.
-    ShowPlayerHudComponent(playerid, HUD_HEALTH, 0);
-    ShowPlayerHudComponent(playerid, HUD_ARMOUR, 0);
     SyncMoney(playerid);
     UpdatePlayerHUD(playerid);
     SetPlayerScore(playerid, gLevel[playerid]);
