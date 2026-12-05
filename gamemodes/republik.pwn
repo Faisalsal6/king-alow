@@ -1781,7 +1781,8 @@ public OnPlayerDisconnect(playerid, reason)
         {
             if (gEmergencyAssignedTo[caller] == playerid)
             {
-                RemovePlayerMapIcon(playerid, 50);
+                if (IsPlayerConnected(playerid))
+                    RemovePlayerMapIcon(playerid, 50);
                 gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                 gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
             }
