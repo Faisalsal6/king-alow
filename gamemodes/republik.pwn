@@ -3259,7 +3259,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /collectbiz");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /sellbiz /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair /servicehistory");
@@ -4673,7 +4673,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Gunakan /buybiz ID dan /collectbiz."); return 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Beli: /buybiz ID | Jual: /sellbiz | Pendapatan: /collectbiz."); return 1;
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
@@ -4743,6 +4743,79 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "BUSINESS_PURCHASED", "Membeli bisnis dan menyimpan kepemilikan.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/sellbiz", true))
+    {
+        if (!gBusiness[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+        if (gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data ID bisnis tidak valid. Hubungi administrator."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Bisnis tidak dijual."), 1;
+
+        new businessId = gBusiness[playerid];
+        new refund = businessId == 1 ? 37500 : 60000;
+        if (gBank[playerid] > 100000000 - refund)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan bisnis."), 1;
+
+        SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
+        new DBResult:r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Hubungi administrator."), 1;
+        }
+        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
+
+        format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, name);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memproses penjualan bisnis."), 1;
+        db_free_result(r);
+
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
+            new DBResult:rollbackOwner = db_query(gDatabase, query);
+            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Bisnis tetap milikmu."), 1;
+        }
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strlen(targetName))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal. Saldo tidak berubah."), 1;
+
+        new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
+        gBank[playerid] += refund;
+        gBusiness[playerid] = 0;
+        if (!SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            gBusiness[playerid] = oldBusiness;
+            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
+            r = db_query(gDatabase, query);
+            if (r != DBResult:0) db_free_result(r);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; coba lagi."), 1;
+        }
+
+        SyncMoney(playerid);
+        AuditLog(playerid, playerid, "BUSINESS_SOLD", "Bisnis dijual kembali dengan pengembalian 50 persen.");
+        format(msg, sizeof msg, "Bisnis berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
