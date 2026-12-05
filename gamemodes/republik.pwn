@@ -56,14 +56,15 @@ stock SafeName(playerid, dest[], size)
 
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 125.0, "REPUBLIK ROLEPLAY");
+    // HUD kecil di sudut kanan atas; PlayerTextDraw hanya terlihat oleh pemiliknya.
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 630.0, 42.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.24, 1.25);
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.92);
+    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FAFF);
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820DD);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101820CC);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 630.0, 0.0);
     PlayerTextDrawAlignment(playerid, gPlayerHUD[playerid], 3);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
@@ -78,7 +79,7 @@ stock UpdatePlayerHUD(playerid)
     else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
     else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "MEKANIK");
     else format(factionName, sizeof factionName, "WARGA");
-    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\nLEVEL: %d  |  CASH: $%d\nBANK: $%d  |  %s", gLevel[playerid], gCash[playerid], gBank[playerid], factionName);
+    format(hudText, sizeof hudText, "REPUBLIK ROLEPLAY\nLEVEL %d  |  %s\nCASH  $%d\nBANK  $%d", gLevel[playerid], factionName, gCash[playerid], gBank[playerid]);
     PlayerTextDrawSetString(playerid, gPlayerHUD[playerid], hudText);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     return 1;
