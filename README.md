@@ -115,6 +115,27 @@ Repository menyediakan workflow `.github/workflows/pawn-build.yml` dan konfigura
 - Jika build berhasil, artifact bernama `republik-roleplay-amx` berisi `gamemodes/republik.amx` tersedia untuk diunduh selama 14 hari.
 - Build CI hanya membuktikan source dapat dikompilasi pada lingkungan tersebut. CI tidak menjalankan server SA-MP secara penuh dan tidak menggantikan pengujian lokal dengan paket server yang benar-benar akan dipakai.
 
+## Koneksi pemain Android dan PC
+
+Gamemode ini berjalan di sisi server dan tidak membedakan pemain berdasarkan perangkat. Pemain Android yang memakai client SA-MP kompatibel dapat bergabung ke server yang sama dengan pemain PC; tidak perlu membuat gamemode Android terpisah.
+
+### Konfigurasi server untuk koneksi internet
+- `lanmode 0`, `port 7777`, dan `query 1` harus tetap aktif.
+- `announce 1` mengizinkan server diumumkan ke master list. Pengumuman tidak menjamin server terlihat jika jaringan atau firewall memblokir koneksi.
+- Izinkan aplikasi server pada Windows Firewall untuk jaringan yang sesuai.
+- Jika server berada di belakang router, lakukan port forwarding **UDP 7777** ke alamat IPv4 lokal komputer server. Pastikan alamat lokal server tidak berubah (gunakan DHCP reservation).
+- Jika hosting memakai panel/VPS, buka/izinkan **UDP 7777** pada firewall/security group penyedia hosting juga.
+- Berikan alamat **IP publik IPv4:7777** kepada pemain. Jangan berikan alamat seperti `127.0.0.1` atau IP lokal `192.168.x.x` kepada pemain di luar Wi-Fi yang sama.
+- Jika ISP menggunakan CGNAT, port forwarding di router biasanya tidak cukup. Minta IPv4 publik dari ISP atau gunakan layanan hosting yang menyediakan IPv4 publik.
+- Pemain Android membuka client SA-MP yang kompatibel, memilih tambah server, lalu memasukkan IP publik dan port `7777`. Pemain PC menggunakan alamat dan port yang sama.
+- Untuk tes satu Wi-Fi, pemain HP dapat mencoba IP lokal komputer server dan port `7777`.
+
+### Catatan kompatibilitas
+- Gunakan client Android SA-MP yang kompatibel dengan protokol/runtime server yang dipasang (proyek ini menargetkan SA-MP 0.3.7-R2).
+- Jangan memasang mod/plugin khusus PC sebagai syarat koneksi pemain Android. Fitur yang membutuhkan mod client khusus mungkin tidak tampil di HP.
+- `announce 1` hanya membantu pencantuman di daftar server; koneksi langsung tetap bergantung pada IP, port UDP, firewall, dan dukungan client.
+- Jangan membagikan password RCON. Ganti nilai placeholder `rcon_password` sebelum server dipublikasikan.
+
 ## Database dan backup
 
 - Database utama: `scriptfiles/republic.db`.
