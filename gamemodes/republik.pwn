@@ -3657,9 +3657,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             ownerName);
         new DBResult:history = db_query(gDatabase, query);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
-        format(historyText, sizeof historyText, "MEKANIK\\tBIAYA\\tKONDISI\\n");
+        format(historyText, sizeof historyText, "MEKANIK\tBIAYA\tKONDISI\tTANGGAL\n");
         if (db_num_rows(history) == 0)
-            strcat(historyText, "Belum ada riwayat servis kendaraan.\\t-\\t-");
+            strcat(historyText, "Belum ada riwayat servis kendaraan.\t-\t-\t-");
         else
         {
             do
@@ -3669,7 +3669,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new cost = db_get_field_int(history, 1);
                 new healthBefore = db_get_field_int(history, 2);
                 new rowText[192];
-                format(rowText, sizeof rowText, "%s\\t$%d\\t%d/1000\\n", mechanicName, cost, healthBefore);
+                format(rowText, sizeof rowText, "%s\t$%d\t%d/1000\t%s\n", mechanicName, cost, healthBefore, servicedAt);
                 if (strlen(historyText) + strlen(rowText) < sizeof historyText) strcat(historyText, rowText);
                 rowCount++;
             }
