@@ -46,6 +46,8 @@ new gToastBuffer[MAX_PLAYERS][512];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
+new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS];
+new gNeedsTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
@@ -380,6 +382,49 @@ stock SyncMoney(playerid)
     return 1;
 }
 
+stock SaveNeeds(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query,
+        "INSERT OR REPLACE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',%d,%d,%d)",
+        name, gHunger[playerid], gThirst[playerid], gStamina[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    db_free_result(result);
+    return 1;
+}
+
+stock LoadNeeds(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new name[MAX_PLAYER_NAME + 1], query[256];
+    SafeName(playerid, name, sizeof name);
+    format(query, sizeof query,
+        "INSERT OR IGNORE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',100,100,100)", name);
+    new DBResult:result = db_query(gDatabase, query);
+    db_free_result(result);
+    format(query, sizeof query, "SELECT hunger,thirst,stamina FROM rp_needs WHERE name='%s' LIMIT 1", name);
+    result = db_query(gDatabase, query);
+    if (db_num_rows(result))
+    {
+        gHunger[playerid] = db_get_field_assoc_int(result, "hunger");
+        gThirst[playerid] = db_get_field_assoc_int(result, "thirst");
+        gStamina[playerid] = db_get_field_assoc_int(result, "stamina");
+        if (gHunger[playerid] < 0) gHunger[playerid] = 0;
+        if (gHunger[playerid] > 100) gHunger[playerid] = 100;
+        if (gThirst[playerid] < 0) gThirst[playerid] = 0;
+        if (gThirst[playerid] > 100) gThirst[playerid] = 100;
+        if (gStamina[playerid] < 0) gStamina[playerid] = 0;
+        if (gStamina[playerid] > 100) gStamina[playerid] = 100;
+    }
+    db_free_result(result);
+    gHungerClock[playerid] = 0;
+    gThirstClock[playerid] = 0;
+    UpdatePlayerHUD(playerid);
+    return 1;
+}
+
 stock SaveAccount(playerid)
 {
     if (!gLoggedIn[playerid] || gDatabase == DB:0) return 0;
@@ -394,6 +439,7 @@ stock SaveAccount(playerid)
         gFaction[playerid], gJailMinutes[playerid], name);
     result = db_query(gDatabase, query);
     db_free_result(result);
+    SaveNeeds(playerid);
     return 1;
 }
 
@@ -444,6 +490,7 @@ stock LoadAccount(playerid)
         gOwnedVehicleModel[playerid] = db_get_field_assoc_int(result, "vehicle_model");
     }
     db_free_result(result);
+    LoadNeeds(playerid);
     return 1;
 }
 
@@ -709,6 +756,59 @@ public JailTick(playerid)
     return 1;
 }
 
+forward NeedsTick();
+public NeedsTick()
+{
+    for (new playerid; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
+        new oldHunger = gHunger[playerid], oldThirst = gThirst[playerid], oldStamina = gStamina[playerid];
+        gHungerClock[playerid]++;
+        gThirstClock[playerid]++;
+        if (gHungerClock[playerid] >= 5)
+        {
+            gHungerClock[playerid] = 0;
+            if (gHunger[playerid] > 0) gHunger[playerid]--;
+        }
+        if (gThirstClock[playerid] >= 3)
+        {
+            gThirstClock[playerid] = 0;
+            if (gThirst[playerid] > 0) gThirst[playerid]--;
+        }
+
+        new keys, updown, leftright;
+        GetPlayerKeys(playerid, keys, updown, leftright);
+        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (keys & KEY_SPRINT) &&
+            (updown != 0 || leftright != 0))
+        {
+            if (gStamina[playerid] > 4) gStamina[playerid] -= 4;
+            else gStamina[playerid] = 0;
+        }
+        else if (gStamina[playerid] < 100)
+        {
+            gStamina[playerid] += 8;
+            if (gStamina[playerid] > 100) gStamina[playerid] = 100;
+        }
+
+        if (oldHunger > 20 && gHunger[playerid] <= 20)
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: lapar mulai rendah. Gunakan /makan.");
+        if (oldThirst > 20 && gThirst[playerid] <= 20)
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: haus mulai rendah. Gunakan /minum.");
+        if (oldHunger > 0 && gHunger[playerid] == 0)
+            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat lapar! Segera gunakan /makan.");
+        if (oldThirst > 0 && gThirst[playerid] == 0)
+            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat haus! Segera gunakan /minum.");
+
+        if (oldHunger != gHunger[playerid] || oldThirst != gThirst[playerid] ||
+            oldStamina != gStamina[playerid])
+        {
+            UpdatePlayerHUD(playerid);
+            SaveNeeds(playerid);
+        }
+    }
+    return 1;
+}
+
 stock FindHouse()
 {
     return 1;
@@ -727,6 +827,8 @@ public OnGameModeInit()
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)");
+    db_free_result(r);
+    r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)");
     db_free_result(r);
     r = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)");
     db_free_result(r);
@@ -748,6 +850,7 @@ public OnGameModeInit()
     db_free_result(r);
     gAuditReady = 1;
     LoadWorldSettings();
+    gNeedsTimer = SetTimer("NeedsTick", 60000, true);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,''),(2,40000,''),(3,65000,'')");
     db_free_result(r);
     r = db_query(gDatabase, "INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,''),(2,120000,'')");
@@ -758,6 +861,8 @@ public OnGameModeInit()
 
 public OnGameModeExit()
 {
+    if (gNeedsTimer) KillTimer(gNeedsTimer);
+    gNeedsTimer = 0;
     SaveWorldSettings();
     for (new i; i < MAX_PLAYERS; i++) { SaveAccount(i); if (gVehicle[i]) DestroyVehicle(gVehicle[i]); }
     if (gDatabase != DB:0) db_close(gDatabase);
@@ -770,6 +875,8 @@ public OnPlayerConnect(playerid)
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gLoginAttempts[playerid] = 0;
+    gHungerClock[playerid] = 0;
+    gThirstClock[playerid] = 0;
     gToastTimer[playerid] = 0;
     gToastBuffer[playerid][0] = '\0';
     gPendingPassword[playerid][0] = '\0';
@@ -1541,6 +1648,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /kerja /ambilgaji /bank /deposit /withdraw");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50) dan /minum ($25) untuk memulihkan kebutuhan.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Pilih pekerjaan lewat /kerja. Gaji tersedia setiap 5 menit.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /duty /faction");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /collectbiz");
@@ -1560,6 +1668,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         format(msg, sizeof msg, "Saldo bank: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+    }
+    if (!strcmp(cmdtext, "/makan", true))
+    {
+        if (gHunger[playerid] >= 100)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
+        if (gCash[playerid] < 50)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga makanan $50."), 1;
+        gCash[playerid] -= 50;
+        gHunger[playerid] += 35;
+        if (gHunger[playerid] > 100) gHunger[playerid] = 100;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        AuditLog(playerid, playerid, "NEEDS_EAT", "Membeli makanan seharga 50.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu makan. Rasa lapar berkurang.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/minum", true))
+    {
+        if (gThirst[playerid] >= 100)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
+        if (gCash[playerid] < 25)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga minuman $25."), 1;
+        gCash[playerid] -= 25;
+        gThirst[playerid] += 35;
+        if (gThirst[playerid] > 100) gThirst[playerid] = 100;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        AuditLog(playerid, playerid, "NEEDS_DRINK", "Membeli minuman seharga 25.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/deposit", true))
     {
