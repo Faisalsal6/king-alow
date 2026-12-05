@@ -1353,7 +1353,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
-    if (gVehicle[playerid]) DestroyVehicle(gVehicle[playerid]);
+    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) DestroyVehicle(gVehicle[playerid]);
     if (gJobVehicle[playerid]) DestroyVehicle(gJobVehicle[playerid]);
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
@@ -2803,7 +2803,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gOwnedVehicleModel[playerid] = 0;
         gVehicleLocked[playerid] = false;
         gVehicleEngineOn[playerid] = false;
-        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", (SafeName(playerid, name, sizeof name), name));
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
         new DBResult:deleteVehicle = db_query(gDatabase, query);
         db_free_result(deleteVehicle);
         SaveAssets(playerid); SaveAccount(playerid); SyncMoney(playerid);
@@ -2825,7 +2826,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
         if (!IsPlayerInAnyVehicle(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan yang ingin diperbaiki."), 1;
-        RepairVehicle(GetPlayerVehicleID(playerid)); RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki."); return 1;
+        new repairedVehicle = GetPlayerVehicleID(playerid);
+        RepairVehicle(repairedVehicle);
+        if (repairedVehicle == gVehicle[playerid])
+        {
+            gVehicleStoredHealth[playerid] = 1000.0;
+            SaveVehicleData(playerid);
+            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi berhasil diperbaiki. Kondisi disimpan.");
+        }
+        else RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki.");
+        return 1;
     }
     if (!strcmp(cmdtext, "/arrest", true))
     {
