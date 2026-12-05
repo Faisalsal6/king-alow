@@ -469,7 +469,7 @@ stock SaveInventoryItem(playerid, itemid)
 stock LoadInventory(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192];
+    new name[MAX_PLAYER_NAME + 1], query[192], remaining = 30;
     SafeName(playerid, name, sizeof name);
     for (new itemid = 1; itemid <= 3; itemid++)
     {
@@ -480,6 +480,10 @@ stock LoadInventory(playerid)
             gInventory[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
         db_free_result(result);
         if (gInventory[playerid][itemid] < 0) gInventory[playerid][itemid] = 0;
+        if (gInventory[playerid][itemid] > remaining) gInventory[playerid][itemid] = remaining;
+        remaining -= gInventory[playerid][itemid];
+        // Rapikan data lama agar kapasitas tetap konsisten setelah login.
+        SaveInventoryItem(playerid, itemid);
     }
     return 1;
 }
@@ -518,7 +522,7 @@ stock SaveVehicleTrunkItem(playerid, itemid)
 stock LoadVehicleTrunk(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192];
+    new name[MAX_PLAYER_NAME + 1], query[192], remaining = 50;
     SafeName(playerid, name, sizeof name);
     for (new itemid = 1; itemid <= 3; itemid++)
     {
@@ -528,7 +532,10 @@ stock LoadVehicleTrunk(playerid)
         if (db_num_rows(result)) gVehicleTrunk[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
         db_free_result(result);
         if (gVehicleTrunk[playerid][itemid] < 0) gVehicleTrunk[playerid][itemid] = 0;
-        if (gVehicleTrunk[playerid][itemid] > 50) gVehicleTrunk[playerid][itemid] = 50;
+        if (gVehicleTrunk[playerid][itemid] > remaining) gVehicleTrunk[playerid][itemid] = remaining;
+        remaining -= gVehicleTrunk[playerid][itemid];
+        // Bersihkan data lama yang melebihi kapasitas total bagasi.
+        SaveVehicleTrunkItem(playerid, itemid);
     }
     return 1;
 }
