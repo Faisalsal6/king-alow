@@ -1487,6 +1487,27 @@ public OnPlayerConnect(playerid)
     return 1;
 }
 
+public OnPlayerStateChange(playerid, newstate, oldstate)
+{
+    #pragma unused oldstate
+    if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER)
+    {
+        new vehicleid = GetPlayerVehicleID(playerid);
+        for (new owner; owner < MAX_PLAYERS; owner++)
+        {
+            if (!IsPlayerConnected(owner) || owner == playerid || gVehicle[owner] != vehicleid) continue;
+            if (gVehicleLocked[owner])
+            {
+                RemovePlayerFromVehicle(playerid);
+                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ini terkunci dan hanya dapat digunakan pemiliknya.");
+                AuditLog(-1, playerid, "LOCKED_VEHICLE_ENTRY_BLOCKED", "Pemain mencoba memasuki kendaraan pribadi yang terkunci.");
+            }
+            break;
+        }
+    }
+    return 1;
+}
+
 public OnVehicleStreamIn(vehicleid, forplayerid)
 {
     for (new owner; owner < MAX_PLAYERS; owner++)
