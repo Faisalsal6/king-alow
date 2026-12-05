@@ -29,6 +29,7 @@ main()
 #define DIALOG_OWNER_ECONOMY 1020
 #define DIALOG_OWNER_AUDIT 1021
 #define DIALOG_OWNER_SECURITY 1022
+#define DIALOG_FACTION_APPS 1023
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -1095,7 +1096,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
         dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
         dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT ||
-        dialogid == DIALOG_OWNER_SECURITY)
+        dialogid == DIALOG_OWNER_SECURITY || dialogid == DIALOG_FACTION_APPS)
     {
         if (!response) return 1;
     }
@@ -2012,7 +2013,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
         else strcat(appList, "\nPemain harus online untuk disetujui. Gunakan /approvefaction ID atau /rejectfaction ID.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, appList);
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "PERMOHONAN FRAKSI | MENUNGGU", appList, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
