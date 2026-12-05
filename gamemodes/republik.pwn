@@ -742,6 +742,45 @@ stock SaveAccount(playerid)
     return 1;
 }
 
+// Simpan perubahan saldo dan pulihkan nilai lama jika salah satu penulisan gagal.
+// Ini adalah kompensasi, bukan transaksi SQLite atomik.
+stock CommitMoneyChange(playerid, oldCash, oldBank)
+{
+    if (SaveAccount(playerid)) return 1;
+    gCash[playerid] = oldCash;
+    gBank[playerid] = oldBank;
+    SyncMoney(playerid);
+    SaveAccount(playerid);
+    return 0;
+}
+
+stock TransferCashSafely(playerid, targetid, amount)
+{
+    if (!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid) ||
+        !gLoggedIn[playerid] || !gLoggedIn[targetid] || amount < 1) return 0;
+
+    new senderCash = gCash[playerid];
+    new receiverCash = gCash[targetid];
+    if (senderCash < amount || receiverCash > 100000000 - amount) return 0;
+
+    gCash[playerid] -= amount;
+    gCash[targetid] += amount;
+    if (SaveAccount(playerid) && SaveAccount(targetid))
+    {
+        SyncMoney(playerid);
+        SyncMoney(targetid);
+        return 1;
+    }
+
+    gCash[playerid] = senderCash;
+    gCash[targetid] = receiverCash;
+    SyncMoney(playerid);
+    SyncMoney(targetid);
+    SaveAccount(playerid);
+    SaveAccount(targetid);
+    return 0;
+}
+
 stock LoadAdminLevel(playerid)
 {
     if (gDatabase == DB:0 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
@@ -3227,11 +3266,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
         if (gCash[playerid] < price * amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
+        new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][model];
         gCash[playerid] -= price * amount;
         gInventory[playerid][model] += amount;
         SyncMoney(playerid);
-        SaveAccount(playerid);
-        SaveInventoryItem(playerid, model);
+        if (!SaveAccount(playerid) || !SaveInventoryItem(playerid, model))
+        {
+            gCash[playerid] = oldCash;
+            gInventory[playerid][model] = oldQuantity;
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            SaveInventoryItem(playerid, model);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo dan inventory dipulihkan; coba lagi."), 1;
+        }
         format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "INVENTORY_PURCHASE", msg);
@@ -3318,11 +3365,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
         if (gCash[playerid] < 50)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga makanan $50."), 1;
+        new oldCash = gCash[playerid], oldHunger = gHunger[playerid];
         gCash[playerid] -= 50;
         gHunger[playerid] += 35;
         if (gHunger[playerid] > 100) gHunger[playerid] = 100;
         SyncMoney(playerid);
-        SaveAccount(playerid);
+        if (!SaveAccount(playerid))
+        {
+            gCash[playerid] = oldCash;
+            gHunger[playerid] = oldHunger;
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
+        }
         AuditLog(playerid, playerid, "NEEDS_EAT", "Membeli makanan seharga 50.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu makan. Rasa lapar berkurang.");
         return 1;
@@ -3333,11 +3388,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
         if (gCash[playerid] < 25)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga minuman $25."), 1;
+        new oldCash = gCash[playerid], oldThirst = gThirst[playerid];
         gCash[playerid] -= 25;
         gThirst[playerid] += 35;
         if (gThirst[playerid] > 100) gThirst[playerid] = 100;
         SyncMoney(playerid);
-        SaveAccount(playerid);
+        if (!SaveAccount(playerid))
+        {
+            gCash[playerid] = oldCash;
+            gThirst[playerid] = oldThirst;
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
+        }
         AuditLog(playerid, playerid, "NEEDS_DRINK", "Membeli minuman seharga 25.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
         return 1;
@@ -3345,14 +3408,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/deposit", true))
     {
         if (gCash[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai minimal $100."), 1;
-        gCash[playerid] -= 100; gBank[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
+        new oldCash = gCash[playerid], oldBank = gBank[playerid];
+        gCash[playerid] -= 100;
+        gBank[playerid] += 100;
+        SyncMoney(playerid);
+        if (!CommitMoneyChange(playerid, oldCash, oldBank))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Deposit gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
         AuditLog(playerid, playerid, "BANK_DEPOSIT", "Deposit tunai 100 ke rekening.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Deposit $100 berhasil."); return 1;
     }
     if (!strcmp(cmdtext, "/withdraw", true))
     {
         if (gBank[playerid] < 100) return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
-        gBank[playerid] -= 100; gCash[playerid] += 100; SyncMoney(playerid); SaveAccount(playerid);
+        new oldCash = gCash[playerid], oldBank = gBank[playerid];
+        gBank[playerid] -= 100;
+        gCash[playerid] += 100;
+        SyncMoney(playerid);
+        if (!CommitMoneyChange(playerid, oldCash, oldBank))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penarikan gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
         AuditLog(playerid, playerid, "BANK_WITHDRAW", "Penarikan 100 dari rekening.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Penarikan $100 berhasil."); return 1;
     }
@@ -3372,12 +3445,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
-        gCash[playerid] -= amount;
-        gCash[id] += amount;
-        SyncMoney(playerid);
-        SyncMoney(id);
-        SaveAccount(playerid);
-        SaveAccount(id);
+        if (!TransferCashSafely(playerid, id, amount))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer gagal disimpan. Saldo kedua pemain dipulihkan; coba lagi."), 1;
         format(msg, sizeof msg, "Kamu memberikan uang tunai $%d kepada ID %d.", amount, id);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         format(msg, sizeof msg, "Kamu menerima uang tunai $%d dari ID %d.", amount, playerid);
