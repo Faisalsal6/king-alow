@@ -4760,27 +4760,60 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/sellcar", true))
     {
-        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
+        if (!gOwnedVehicleModel[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak dijual."), 1;
+
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
         {
             for (new target; target < MAX_PLAYERS; target++)
                 if (target != playerid && IsPlayerConnected(target) && IsPlayerInVehicle(target, gVehicle[playerid]))
                     return RP_SendClientMessage(playerid, COLOR_RED, "Keluarkan penumpang dari kendaraan sebelum menjualnya."), 1;
-            if (IsPlayerInVehicle(playerid, gVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-            DestroyVehicle(gVehicle[playerid]);
-            gVehicle[playerid] = INVALID_VEHICLE_ID;
         }
-        new refund = GetVehiclePurchasePrice(gOwnedVehicleModel[playerid]) / 2;
+
+        new oldModel = gOwnedVehicleModel[playerid];
+        new oldBank = gBank[playerid];
+        new oldLocked = gVehicleLocked[playerid];
+        new oldEngine = gVehicleEngineOn[playerid];
+        new refund = GetVehiclePurchasePrice(oldModel) / 2;
         if (refund <= 0) refund = 5000;
+        if (oldBank > 100000000 - refund)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan."), 1;
+
+        SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
+        new DBResult:deleteVehicle = db_query(gDatabase, query);
+        if (deleteVehicle == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal: data kendaraan tidak dapat diperbarui."), 1;
+        db_free_result(deleteVehicle);
+
         gBank[playerid] += refund;
         gOwnedVehicleModel[playerid] = 0;
         gVehicleLocked[playerid] = false;
         gVehicleEngineOn[playerid] = false;
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
-        new DBResult:deleteVehicle = db_query(gDatabase, query);
-        db_free_result(deleteVehicle);
-        SaveAssets(playerid); SaveAccount(playerid); SyncMoney(playerid);
+
+        if (!SaveAssets(playerid) || !SaveAccount(playerid))
+        {
+            // Kompensasi: pulihkan kepemilikan, saldo, dan baris kendaraan di database.
+            gBank[playerid] = oldBank;
+            gOwnedVehicleModel[playerid] = oldModel;
+            gVehicleLocked[playerid] = oldLocked;
+            gVehicleEngineOn[playerid] = oldEngine;
+            SaveVehicleData(playerid);
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal disimpan. Kepemilikan dan saldo dipulihkan; kendaraan tetap tersedia."), 1;
+        }
+
+        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        {
+            if (IsPlayerInVehicle(playerid, gVehicle[playerid])) RemovePlayerFromVehicle(playerid);
+            DestroyVehicle(gVehicle[playerid]);
+        }
+        gVehicle[playerid] = INVALID_VEHICLE_ID;
+        SyncMoney(playerid);
         format(msg, sizeof msg, "Kendaraan berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
         AuditLog(playerid, playerid, "VEHICLE_SOLD", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
