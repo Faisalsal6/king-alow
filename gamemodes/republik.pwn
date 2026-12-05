@@ -111,6 +111,7 @@ stock AuditLog(actorid, targetid, const action[], const details[])
         if (safeDetails[i] == '\'' || safeDetails[i] == ';') safeDetails[i] = '_';
     format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, safeDetails);
     new DBResult:auditResult = db_query(gDatabase, query);
+    if (auditResult == DBResult:0) return 0;
     db_free_result(auditResult);
     return 1;
 }
@@ -119,6 +120,7 @@ stock LoadWorldSettings()
 {
     if (gDatabase == DB:0) return 0;
     new DBResult:settings = db_query(gDatabase, "SELECT world_time,weather FROM server_settings WHERE id=1 LIMIT 1");
+    if (settings == DBResult:0) return 0;
     if (db_num_rows(settings))
     {
         gServerWorldTime = db_get_field_assoc_int(settings, "world_time");
@@ -610,6 +612,7 @@ stock SaveInventoryItem(playerid, itemid)
         format(query, sizeof query, "INSERT OR REPLACE INTO rp_inventory (owner,item_id,quantity) VALUES ('%s',%d,%d)",
             name, itemid, gInventory[playerid][itemid]);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
 }
@@ -624,6 +627,7 @@ stock LoadInventory(playerid)
         gInventory[playerid][itemid] = 0;
         format(query, sizeof query, "SELECT quantity FROM rp_inventory WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
         new DBResult:result = db_query(gDatabase, query);
+        if (result == DBResult:0) return 0;
         if (db_num_rows(result))
             gInventory[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
         db_free_result(result);
@@ -663,6 +667,7 @@ stock SaveVehicleTrunkItem(playerid, itemid)
         format(query, sizeof query, "INSERT OR REPLACE INTO rp_vehicle_trunk (owner,item_id,quantity) VALUES ('%s',%d,%d)",
             name, itemid, gVehicleTrunk[playerid][itemid]);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
 }
@@ -677,6 +682,7 @@ stock LoadVehicleTrunk(playerid)
         gVehicleTrunk[playerid][itemid] = 0;
         format(query, sizeof query, "SELECT quantity FROM rp_vehicle_trunk WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
         new DBResult:result = db_query(gDatabase, query);
+        if (result == DBResult:0) return 0;
         if (db_num_rows(result)) gVehicleTrunk[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
         db_free_result(result);
         if (gVehicleTrunk[playerid][itemid] < 0) gVehicleTrunk[playerid][itemid] = 0;
@@ -721,11 +727,13 @@ stock SaveAccount(playerid)
     format(query, sizeof query, "UPDATE accounts SET cash=%d,bank=%d,level=%d,job=%d WHERE name='%s'",
         gCash[playerid], gBank[playerid], gLevel[playerid], gJob[playerid], name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     UpdatePlayerHUD(playerid);
     format(query, sizeof query, "UPDATE rp_profiles SET faction=%d,jail=%d WHERE name='%s'",
         gFaction[playerid], gJailMinutes[playerid], name);
     result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     SaveNeeds(playerid);
     return 1;
@@ -733,10 +741,12 @@ stock SaveAccount(playerid)
 
 stock LoadAdminLevel(playerid)
 {
+    if (gDatabase == DB:0 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
     new name[MAX_PLAYER_NAME + 1], query[192];
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT level FROM admin_levels WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     gAdminLevel[playerid] = 0;
     if (db_num_rows(result)) gAdminLevel[playerid] = db_get_field_assoc_int(result, "level");
     db_free_result(result);
@@ -845,6 +855,7 @@ stock SaveVehicleData(playerid)
         gVehicleAngle[playerid], gVehicleColor1[playerid], gVehicleColor2[playerid],
         gVehicleFuel[playerid], gVehicleStoredHealth[playerid], gVehicleLocked[playerid] ? 1 : 0);
     new DBResult:saveResult = db_query(gDatabase, query);
+    if (saveResult == DBResult:0) return 0;
     db_free_result(saveResult);
     return 1;
 }
@@ -981,6 +992,7 @@ stock LoadAccount(playerid)
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query, "SELECT cash,bank,level,job FROM accounts WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     if (db_num_rows(result))
     {
         gCash[playerid] = db_get_field_assoc_int(result, "cash");
@@ -991,6 +1003,7 @@ stock LoadAccount(playerid)
     db_free_result(result);
     format(query, sizeof query, "SELECT faction,jail FROM rp_profiles WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     if (db_num_rows(result))
     {
         gFaction[playerid] = db_get_field_assoc_int(result, "faction");
@@ -999,6 +1012,7 @@ stock LoadAccount(playerid)
     db_free_result(result);
     format(query, sizeof query, "SELECT house_id,business_id,vehicle_model FROM rp_assets WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     if (db_num_rows(result))
     {
         gHouse[playerid] = db_get_field_assoc_int(result, "house_id");
@@ -1020,6 +1034,7 @@ stock SaveAssets(playerid)
     format(query, sizeof query, "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,%d)",
         name, gHouse[playerid], gBusiness[playerid], gOwnedVehicleModel[playerid]);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
 }
@@ -1187,6 +1202,7 @@ stock SaveLastLocation(playerid)
         "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
         name, x, y, z, a, interior, world);
     new DBResult:r = db_query(gDatabase, query);
+    if (r == DBResult:0) return 0;
     db_free_result(r);
     return 1;
 }
