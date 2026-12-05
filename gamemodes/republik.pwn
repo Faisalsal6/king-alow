@@ -5880,17 +5880,106 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         return 1;
     }
-    if (!strcmp(cmdtext, "/arrest", true))
+    if (!strcmp(cmdtext, "/arrest", true) || strfind(cmdtext, "/arrest ", true) == 0)
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || amount < 1 || amount > 60)
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid || amount < 1 || amount > 60)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
-        new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter."), 1;
-        gJailMinutes[id] = amount; SetPlayerInterior(id, 3); SetPlayerPos(id, 197.6, 173.4, 1003.0);
+        if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_RED, "Borgol target terlebih dahulu dengan /cuff ID."), 1;
+        if (gJailMinutes[id] > 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter dan interior/world yang sama."), 1;
+        new officerName[MAX_PLAYER_NAME + 1], suspectName[MAX_PLAYER_NAME + 1], query[512];
+        SafeName(playerid, officerName, sizeof officerName);
+        SafeName(id, suspectName, sizeof suspectName);
+        format(query, sizeof query, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", suspectName, amount);
+        new DBResult:jailResult = db_query(gDatabase, query);
+        if (jailResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan waktu hukuman."), 1;
+        db_free_result(jailResult);
+        format(query, sizeof query, "INSERT INTO rp_criminal_records (suspect,officer,minutes,reason,status) VALUES ('%s','%s',%d,'Penahanan oleh kepolisian',1)", suspectName, officerName, amount);
+        jailResult = db_query(gDatabase, query);
+        if (jailResult == DBResult:0)
+        {
+            format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
+            new DBResult:rollbackResult = db_query(gDatabase, query);
+            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan riwayat kriminal; penahanan dibatalkan."), 1;
+        }
+        db_free_result(jailResult);
+        gJailMinutes[id] = amount;
+        SetPlayerInterior(id, 3);
+        SetPlayerVirtualWorld(id, 0);
+        SetPlayerPos(id, 197.6, 173.4, 1003.0);
         if (gJailTimer[id]) KillTimer(gJailTimer[id]);
         gJailTimer[id] = SetTimerEx("JailTick", 60000, true, "i", id);
-        SaveAccount(id); RP_SendClientMessage(id, COLOR_RED, "Kamu ditahan oleh polisi."); RP_SendClientMessage(playerid, COLOR_GREEN, "Target berhasil ditahan."); return 1;
+        gCuffed[id] = false;
+        TogglePlayerControllable(id, 1);
+        SaveAccount(id);
+        AuditLog(playerid, id, "PRISON_ARREST", "Penahanan polisi dicatat ke riwayat kriminal.");
+        new arrestMessage[128];
+        format(arrestMessage, sizeof arrestMessage, "Kamu ditahan selama %d menit. Gunakan /jailstatus untuk melihat sisa hukuman.", amount);
+        RP_SendClientMessage(id, COLOR_RED, arrestMessage);
+        RP_SendClientMessage(playerid, COLOR_GREEN, "Penahanan berhasil dan masuk ke riwayat kriminal.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/release", true) || strfind(cmdtext, "/release ", true) == 0)
+    {
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat membebaskan tahanan."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || gJailMinutes[id] <= 0)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (!IsPlayerInRangeOfPoint(id, 8.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tahanan harus berada dalam jarak 8 meter dan interior/world yang sama."), 1;
+        CompleteJailSentence(id, playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/jailstatus", true))
+    {
+        if (!gLoggedIn[playerid]) return 1;
+        if (gJailMinutes[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_GREEN, "Status hukum: tidak sedang menjalani hukuman."), 1;
+        new statusMessage[100];
+        format(statusMessage, sizeof statusMessage, "Status: TAHANAN | Sisa hukuman: %d menit.", gJailMinutes[playerid]);
+        RP_SendClientMessage(playerid, COLOR_RED, statusMessage);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/jailhistory", true))
+    {
+        if (!gLoggedIn[playerid] || gDatabase == DB:0) return 1;
+        new suspectName[MAX_PLAYER_NAME + 1], query[320], line[180];
+        SafeName(playerid, suspectName, sizeof suspectName);
+        format(query, sizeof query, "SELECT officer,minutes,reason,status,arrested_at,released_by FROM rp_criminal_records WHERE suspect='%s' ORDER BY id DESC LIMIT 10", suspectName);
+        new DBResult:historyResult = db_query(gDatabase, query);
+        if (historyResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat kriminal."), 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT KRIMINAL (10 TERAKHIR) ===");
+        if (!db_num_rows(historyResult)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada catatan kriminal.");
+        else
+        {
+            do
+            {
+                new officerName[MAX_PLAYER_NAME + 1], reasonText[64], arrestedAt[32], releasedBy[MAX_PLAYER_NAME + 1];
+                new minutes, status;
+                db_get_field_assoc(historyResult, "officer", officerName, sizeof officerName);
+                db_get_field_assoc(historyResult, "reason", reasonText, sizeof reasonText);
+                db_get_field_assoc(historyResult, "arrested_at", arrestedAt, sizeof arrestedAt);
+                db_get_field_assoc(historyResult, "released_by", releasedBy, sizeof releasedBy);
+                minutes = db_get_field_assoc_int(historyResult, "minutes");
+                status = db_get_field_assoc_int(historyResult, "status");
+                format(line, sizeof line, "%s | %d menit | %s | %s", arrestedAt, minutes, officerName, reasonText);
+                RP_SendClientMessage(playerid, COLOR_WHITE, line);
+                if (status == 0)
+                {
+                    format(line, sizeof line, "Status: selesai/dibebaskan oleh %s", releasedBy);
+                    RP_SendClientMessage(playerid, COLOR_GREEN, line);
+                }
+                else RP_SendClientMessage(playerid, COLOR_RED, "Status: hukuman masih aktif/tercatat.");
+            }
+            while (db_next_row(historyResult));
+        }
+        db_free_result(historyResult);
+        return 1;
     }
     if (!strcmp(cmdtext, "/id", true))
     {
