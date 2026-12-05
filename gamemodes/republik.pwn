@@ -549,6 +549,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query); db_free_result(r);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d", id);
+        r = db_query(gDatabase, query);
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strcmp(targetName, name, false)) return SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan rumah tidak berubah."), 1;
         gBank[playerid] -= price; gHouse[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
         SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Kepemilikan tersimpan."); return 1;
     }
@@ -582,6 +588,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, name, sizeof name);
         format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query); db_free_result(r);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d", id);
+        r = db_query(gDatabase, query);
+        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        db_free_result(r);
+        if (strcmp(targetName, name, false)) return SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: kepemilikan bisnis tidak berubah."), 1;
         gBank[playerid] -= price; gBusiness[playerid] = id; SaveAssets(playerid); SaveAccount(playerid);
         SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli."); return 1;
     }
@@ -764,12 +776,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         !strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
     {
         if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (!strcmp(cmdtext, "/kick", true))
+        if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
             Kick(id); return 1;
         }
-        if (!strcmp(cmdtext, "/setcash", true))
+        if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
                 return SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
