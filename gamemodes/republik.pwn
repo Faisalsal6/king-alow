@@ -3080,8 +3080,10 @@ public OnPlayerEnterCheckpoint(playerid)
     }
     SyncMoney(playerid);
 
-    format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d%s.", stop, reward,
-        bonus > 0 ? " dan bonus akhir shift" : "");
+    if (bonus > 0)
+        format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d dan bonus akhir shift +$%d.", stop, reward, bonus);
+    else
+        format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d.", stop, reward);
     RP_SendClientMessage(playerid, COLOR_GREEN, msg);
     AuditLog(playerid, playerid, "JOB_ROUTE_CHECKPOINT", msg);
 
@@ -4572,6 +4574,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
+        new incomeQuery[512];
         if (!gBusiness[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
         if (gDatabase == DB:0)
@@ -4581,8 +4584,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
-        new DBResult:r = db_query(gDatabase, query);
+        format(incomeQuery, sizeof incomeQuery, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:r = db_query(gDatabase, incomeQuery);
         if (r == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
         if (!db_num_rows(r))
@@ -4601,10 +4604,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
         }
 
-        format(query, sizeof query,
+        format(incomeQuery, sizeof incomeQuery,
             "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed,COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS last_collect",
             name, name);
-        r = db_query(gDatabase, query);
+        r = db_query(gDatabase, incomeQuery);
         if (r == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa waktu klaim pendapatan."), 1;
         if (!db_num_rows(r))
@@ -4622,10 +4625,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
         }
 
-        format(query, sizeof query,
+        format(incomeQuery, sizeof incomeQuery,
             "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%%s','now') AS INTEGER))",
             name);
-        r = db_query(gDatabase, query);
+        r = db_query(gDatabase, incomeQuery);
         if (r == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Klaim gagal disimpan. Saldo bank belum berubah."), 1;
         db_free_result(r);
@@ -4640,10 +4643,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
             // Pulihkan waktu klaim lama agar kegagalan menyimpan uang tidak mengunci pemain satu jam.
             if (oldLastCollect > 0)
-                format(query, sizeof query, "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',%d)", name, oldLastCollect);
+                format(incomeQuery, sizeof incomeQuery, "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',%d)", name, oldLastCollect);
             else
-                format(query, sizeof query, "DELETE FROM rp_business_income WHERE name='%s'", name);
-            r = db_query(gDatabase, query);
+                format(incomeQuery, sizeof incomeQuery, "DELETE FROM rp_business_income WHERE name='%s'", name);
+            r = db_query(gDatabase, incomeQuery);
             if (r != DBResult:0) db_free_result(r);
             return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Saldo dipulihkan dan waktu klaim dikembalikan; coba lagi."), 1;
         }
