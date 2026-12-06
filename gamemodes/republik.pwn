@@ -58,7 +58,7 @@ new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
-new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS];
+new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
@@ -1168,16 +1168,17 @@ stock SaveAssets(playerid)
 
 stock CreateLoginBrand(playerid)
 {
-    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 105.0, "REPUBLIK ROLEPLAY");
+    // Branding login dibuat ringkas agar tetap terbaca di layar HP dan PC.
+    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 91.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLoginTitle[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.42, 2.0);
+    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.48, 2.2);
     PlayerTextDrawAlignment(playerid, gLoginTitle[playerid], 2);
     PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xEAF2FFFF);
     PlayerTextDrawSetOutline(playerid, gLoginTitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 137.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 124.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.18, 0.9);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
@@ -1185,6 +1186,15 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetOutline(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
+
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 145.0, "MASUK / DAFTAR AKUN  |  ANDROID & PC");
+    PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.16, 0.8);
+    PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
+    PlayerTextDrawColor(playerid, gLoginHint[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLoginHint[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginHint[playerid]);
     return 1;
 }
 
@@ -1192,6 +1202,7 @@ stock ShowLoginBrand(playerid)
 {
     PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
+    PlayerTextDrawShow(playerid, gLoginHint[playerid]);
     return 1;
 }
 
@@ -1199,6 +1210,7 @@ stock HideLoginBrand(playerid)
 {
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
+    PlayerTextDrawHide(playerid, gLoginHint[playerid]);
     return 1;
 }
 
@@ -1458,9 +1470,23 @@ stock ShowAccountDialog(playerid)
     new dialogResult;
     printf("[RP-LOGIN-DEBUG] Database siap playerid=%d account_exists=%d", playerid, db_num_rows(result) > 0);
     if (db_num_rows(result))
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", "SELAMAT DATANG KEMBALI!\n\nAkun kamu sudah terdaftar.\nMasukkan password untuk melanjutkan ke kota.", "MASUK", "KELUAR");
+    {
+        new loginText[256];
+        format(loginText, sizeof loginText,
+            "HALO, %s!\n\nAkun REPUBLIK ROLEPLAY kamu sudah terdaftar.\nMasukkan password akun untuk melanjutkan.\n\nKeamanan: jangan bagikan password kepada siapa pun.",
+            name);
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+            "REPUBLIK ROLEPLAY | SELAMAT DATANG", loginText, "MASUK", "KELUAR");
+    }
     else
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN", "SELAMAT DATANG DI REPUBLIK ROLEPLAY!\n\nNama karakter mengikuti nickname SA-MP kamu.\nBuat password 8-64 karakter, wajib mengandung huruf dan angka.\nJangan gunakan password akun lain.", "LANJUT", "KELUAR");
+    {
+        new registerText[320];
+        format(registerText, sizeof registerText,
+            "SELAMAT DATANG, %s!\n\nAkun belum ditemukan. Buat akun baru untuk memulai perjalananmu.\n\nSYARAT PASSWORD:\n- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tanpa spasi\n\nGunakan password unik dan jangan bagikan kepada orang lain.",
+            name);
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
+            "REPUBLIK ROLEPLAY | BUAT AKUN", registerText, "LANJUT", "KELUAR");
+    }
     db_free_result(result);
     if (dialogResult)
     {
@@ -2512,6 +2538,7 @@ public OnPlayerDisconnect(playerid, reason)
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
+    PlayerTextDrawDestroy(playerid, gLoginHint[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
@@ -3514,8 +3541,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Kick(playerid);
                 return 1;
             }
-            format(loginMessage, sizeof loginMessage, "Password salah! Percobaan %d/5. Sisa %d kali.", gLoginAttempts[playerid], 5 - gLoginAttempts[playerid]);
-            ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | LOGIN", loginMessage, "MASUK", "KELUAR");
+            format(loginMessage, sizeof loginMessage,
+                "PASSWORD TIDAK COCOK\n\nPercobaan %d dari 5. Sisa %d kesempatan.\nPeriksa kembali password akunmu lalu coba lagi.",
+                gLoginAttempts[playerid], 5 - gLoginAttempts[playerid]);
+            ShowLoginBrand(playerid);
+            ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+                "REPUBLIK ROLEPLAY | COBA LAGI", loginMessage, "MASUK", "KELUAR");
         }
         return 1;
     }
@@ -3688,6 +3719,26 @@ public OnPlayerEnterCheckpoint(playerid)
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     new id, amount, model, targetName[MAX_PLAYER_NAME + 1], name[MAX_PLAYER_NAME + 1], query[256], msg[160];
+
+    // Pemain dapat meminta dialog login ulang jika dialog awal gagal tampil di klien Android/PC.
+    if (!strcmp(cmdtext, "/loginulang", true))
+    {
+        if (gLoggedIn[playerid])
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu sudah login."), 1;
+        if (gAccountDialogTimer[playerid])
+        {
+            KillTimer(gAccountDialogTimer[playerid]);
+            gAccountDialogTimer[playerid] = 0;
+        }
+        gAccountDialogShown[playerid] = false;
+        gAccountDialogRetries[playerid] = 0;
+        if (!ShowAccountDialog(playerid))
+        {
+            ScheduleAccountDialog(playerid, 2000);
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Dialog login sedang disiapkan. Tunggu sebentar lalu coba /loginulang lagi."), 1;
+        }
+        return 1;
+    }
 
     // Perintah RCON ini boleh dijalankan sebelum karakter login.
     if (!strcmp(cmdtext, "/makeadmin", true) || strfind(cmdtext, "/makeadmin ", true) == 0)
