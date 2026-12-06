@@ -77,7 +77,7 @@ class BalanceMigrationTests(unittest.TestCase):
                 db.execute("SELECT cash FROM accounts WHERE name='Legacy_User'").fetchone()[0],
                 -5,
             )
-        self.assertTrue(Path(str(self.database) + ".pre-balance-migration.bak").is_file())
+        self.assertFalse(Path(str(self.database) + ".pre-balance-migration.bak").exists())
 
     def test_unknown_extra_column_is_rejected(self):
         with sqlite3.connect(self.database) as db:
