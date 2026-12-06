@@ -756,6 +756,20 @@ stock SavePlayerAccount(playerid)
     }
     db_free_result(ensureBankResult);
 
+    // Repair a missing needs row before updating it, within the same transaction.
+    new ensureNeedsQuery[192];
+    format(ensureNeedsQuery, sizeof(ensureNeedsQuery),
+        "INSERT OR IGNORE INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)",
+        gAccountName[playerid]);
+    new DBResult:ensureNeedsResult = db_query(gDatabase, ensureNeedsQuery);
+    if (ensureNeedsResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal memastikan data kebutuhan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(ensureNeedsResult);
+
     new query[160];
     format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'",
         gPlayerCash[playerid], gAccountName[playerid]);
