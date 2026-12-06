@@ -2,7 +2,7 @@
 
 Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memakai SQLite bawaan server. Proyek ini sedang dibangun ulang secara bertahap pada branch `rebuild-from-zero`.
 
-> **Status: fondasi awal, belum production-ready.** Source GitHub belum dianggap berhasil dikompilasi atau diuji di game sampai hasil CI dan tes runtime benar-benar tersedia.
+> **Status: fondasi awal, belum production-ready.** Source GitHub belum dianggap berhasil diuji di game sampai hasil CI dan tes runtime benar-benar tersedia.
 
 ## Fitur yang sudah ada pada milestone fondasi
 - Gamemode dasar REPUBLIK ROLEPLAY.
@@ -31,6 +31,7 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - `.github/workflows/pawn-build.yml` — build Pawn otomatis.
 - `server.cfg` — contoh konfigurasi server.
 - `sql/schema.sql` — skema database milestone awal.
+- `BR9LO_DEPLOYMENT.md` — konfigurasi hosting dan prosedur upload untuk milestone SQLite.
 
 ## Build
 
@@ -50,6 +51,7 @@ Workflow GitHub Actions mengompilasi source dan mengunggah artifact `republik-ro
 4. Pastikan `gamemodes/republik.amx` ada dan `gamemode0 republik 1` aktif.
 5. Pastikan folder `scriptfiles/` dapat ditulis. SQLite akan membuat `scriptfiles/republik.db`.
 6. Mulai server dan periksa `server_log.txt` untuk pesan `[REPUBLIK] Database SQLite siap.` dan `[REPUBLIK] Gamemode bersih berhasil dimuat.`
+7. Untuk hosting Br9lo, ikuti [panduan deployment](BR9LO_DEPLOYMENT.md). Milestone ini sengaja dijalankan tanpa plugin/filterscript pihak ketiga.
 
 ## Catatan keamanan dan kompatibilitas
 - Jangan menyimpan password RCON, token Discord, atau kredensial database di GitHub.
