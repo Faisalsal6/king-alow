@@ -44,3 +44,12 @@ Do not describe the server as crash-free or production-ready until the password-
 The `player_needs` table is created additively at gamemode startup with range checks for hunger, thirst, and stamina (0..100). Existing accounts receive a default row on first connect if one is absent. Needs are loaded before the login dialog is shown and are saved in the same SQLite transaction as cash and bank. The schema addition does not rebuild or rewrite existing account/bank tables.
 
 Remaining runtime risks: verify that the Br9lo SQLite native supports the exact multi-column query path, that legacy account loading behaves correctly, and that transaction rollback works under an induced failure on a disposable database. This source change is not evidence of runtime success.
+
+
+### Login throttling scope
+
+The current five-attempt counter is stored only in the connected player's in-memory slot and is reset on every new connection. It limits guesses within one connection, but it is not a durable per-account or per-IP rate limit; a client may reconnect and receive a fresh counter. Treat this as an unresolved public-exposure risk. Before opening registration/login to an unrestricted public audience, add a reviewed cooldown/rate-limit design that survives reconnects and does not allow one client to lock out another player's account. Avoid IP bans as the only control because shared networks and mobile carrier NAT can affect innocent players.
+
+### Public endpoint is configuration, not reachability proof
+
+The repository documents `45.154.98.154:7803` and configures the server port as `7803`. This only records the intended endpoint. It does not prove that Br9lo has allocated UDP port 7803, that the process is listening, or that packets reach the server from an external network. Verify the allocation and perform a real external-client connection test before advertising the address.
