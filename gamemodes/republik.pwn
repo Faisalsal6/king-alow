@@ -33,6 +33,8 @@ public OnGameModeInit()
     SetWorldTime(12);
     SetWeather(10);
     UsePlayerPedAnims();
+    // Keep a valid default class available for SA-MP clients.
+    AddPlayerClass(60, 1481.0, -1771.0, 18.8, 90.0, 0, 0, 0, 0, 0, 0);
 
     new databaseName[] = "republik.db";
     gDatabase = db_open(databaseName);
@@ -71,6 +73,13 @@ public OnPlayerConnect(playerid)
     gPlayerCash[playerid] = 500;
     TogglePlayerSpectating(playerid, true);
 
+    if (gDatabase == DB:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database belum siap. Silakan coba lagi nanti.");
+        Kick(playerid);
+        return 1;
+    }
+
     if (!IsValidAccountName(gAccountName[playerid]))
     {
         SendClientMessage(playerid, COLOR_RED, "Nama akun hanya boleh memakai huruf, angka, dan underscore.");
@@ -95,6 +104,8 @@ public OnPlayerConnect(playerid)
         new cashText[16];
         db_get_field_assoc(result, "cash", cashText, sizeof(cashText));
         gPlayerCash[playerid] = strval(cashText);
+        if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
+        if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
         ShowPasswordDialog(playerid, DIALOG_LOGIN,
             "REPUBLIK ROLEPLAY | LOGIN",
             "Akun ditemukan. Masukkan password untuk melanjutkan.",
@@ -116,6 +127,8 @@ public OnPlayerDisconnect(playerid, reason)
     #pragma unused reason
     if (gAuthenticated[playerid] && gDatabase != DB:0)
     {
+        // Capture the authoritative SA-MP money value before persisting.
+        gPlayerCash[playerid] = GetPlayerMoney(playerid);
         new query[160];
         format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
         new DBResult:saveResult = db_query(gDatabase, query);
@@ -128,6 +141,8 @@ public OnPlayerDisconnect(playerid, reason)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     #pragma unused listitem
+    if (gAuthenticated[playerid]) return 0;
+    if (gDatabase == DB:0) return 0;
 
     if (dialogid == DIALOG_REGISTER)
     {
