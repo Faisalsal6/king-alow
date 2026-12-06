@@ -64,3 +64,26 @@ Workflow GitHub Actions mengompilasi source dan mengunggah artifact `republik-ro
 Ikuti [QA_CHECKLIST.md](QA_CHECKLIST.md) untuk pengujian runtime sebelum server dibuka ke publik.
 
 Setiap fitur baru harus melewati compile, pemeriksaan perubahan, dan uji kasus yang relevan. Jangan merge ke branch utama jika build gagal atau belum ada hasil pengujian yang diperlukan.
+
+## Migrasi database lama (batas saldo)
+
+Jika server pernah dijalankan dengan database `scriptfiles/republik.db` yang dibuat sebelum batas saldo diterapkan, `CREATE TABLE IF NOT EXISTS` tidak akan mengubah struktur tabel lama. Migrasi ini **harus dijalankan manual saat server dihentikan**:
+
+```bash
+python3 tools/migrate_balance_constraints.py scriptfiles/republik.db
+```
+
+Di Windows, gunakan:
+
+```powershell
+py tools/migrate_balance_constraints.py .\scriptfiles\republik.db
+```
+
+Tool akan:
+- Memeriksa integritas SQLite, nama tabel, kolom, dan rentang saldo.
+- Menolak schema yang tidak dikenal, index/trigger tambahan, atau saldo lama yang di luar batas.
+- Membuat backup konsisten bernama `republik.db.pre-balance-migration.bak` sebelum perubahan pertama.
+- Membangun ulang tabel dalam satu transaksi dan mempertahankan data akun, hash, salt, saldo, serta tanggal pembuatan.
+- Memeriksa integritas database setelah migrasi.
+
+**Jangan jalankan saat server aktif.** Jangan hapus file backup sampai database hasil migrasi diverifikasi. Jika tool menolak migrasi, jangan menghapus atau mengedit database secara manual; simpan database dan backup untuk pemeriksaan.
