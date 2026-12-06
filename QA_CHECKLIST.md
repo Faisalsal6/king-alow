@@ -26,6 +26,8 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 - [ ] Try zero, negative, alphabetic, malformed, over-balance, and excessively large amounts; confirm no balance changes.
 - [ ] Disconnect and reconnect; confirm both cash and bank balances persist.
 - [ ] Restart the server and confirm both balances persist.
+- [ ] Run repeated deposit/withdraw cycles and confirm cash + bank always equal the expected total after reconnect and restart.
+- [ ] On a disposable test copy only, simulate a failed SQLite write/commit and confirm rollback leaves both balances unchanged; never test failure injection on production data.
 
 ## Persistence and lifecycle
 - [ ] Stay connected longer than five minutes; confirm autosave messages/errors in logs as applicable.
