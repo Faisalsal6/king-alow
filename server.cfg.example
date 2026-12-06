@@ -1,0 +1,15 @@
+echo Executing REPUBLIK ROLEPLAY clean configuration...
+lanmode 0
+hostname REPUBLIK ROLEPLAY | Indonesian Roleplay
+gamemode0 republik 1
+filterscripts
+plugins
+announce 1
+query 1
+weburl https://github.com/Faisalsal6/king-alow
+language Indonesian
+maxplayers 50
+port 7777
+rcon 0
+rcon_password CHANGE_THIS_TO_A_LONG_RANDOM_VALUE
+sleep 5
