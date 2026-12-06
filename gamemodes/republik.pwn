@@ -515,10 +515,12 @@ stock CreatePlayerHUD(playerid)
     if (gHUDVisible[playerid]) return 1;
 
     new const Float:rowY[4] = {365.0, 383.0, 401.0, 419.0};
-    new const labelText[4][] = {"Lapar", "Haus", "Darah", "Stamina"};
+    new labelText[4][10] = {"Lapar", "Haus", "Darah", "Stamina"};
+    new initialMoneyText[] = "CASH: $0~n~BANK: $0";
+    new blankText[] = " ";
     new const barColor[4] = {0xF5A623FF, 0x20CFE3FF, 0xF02D3AFF, 0x39E75FFF};
 
-    gHUDMoney[playerid] = CreatePlayerTextDraw(playerid, 18.0, 12.0, "CASH: $0~n~BANK: $0");
+    gHUDMoney[playerid] = CreatePlayerTextDraw(playerid, 18.0, 12.0, initialMoneyText);
     PlayerTextDrawFont(playerid, gHUDMoney[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gHUDMoney[playerid], 0.22, 1.0);
     PlayerTextDrawColor(playerid, gHUDMoney[playerid], 0xFFFFFFFF);
@@ -537,7 +539,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawSetOutline(playerid, gHUDLabel[playerid][i], 1);
         PlayerTextDrawShow(playerid, gHUDLabel[playerid][i]);
 
-        gHUDBack[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], " ");
+        gHUDBack[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], blankText);
         PlayerTextDrawFont(playerid, gHUDBack[playerid][i], 1);
         PlayerTextDrawLetterSize(playerid, gHUDBack[playerid][i], 0.0, 0.8);
         PlayerTextDrawUseBox(playerid, gHUDBack[playerid][i], 1);
@@ -545,7 +547,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawTextSize(playerid, gHUDBack[playerid][i], 628.0, rowY[i] + 7.0);
         PlayerTextDrawShow(playerid, gHUDBack[playerid][i]);
 
-        gHUDFill[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], " ");
+        gHUDFill[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], blankText);
         PlayerTextDrawFont(playerid, gHUDFill[playerid][i], 1);
         PlayerTextDrawLetterSize(playerid, gHUDFill[playerid][i], 0.0, 0.8);
         PlayerTextDrawUseBox(playerid, gHUDFill[playerid][i], 1);
