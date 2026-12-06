@@ -12,7 +12,7 @@ This branch starts a fresh, minimal SA-MP gamemode instead of continuing the pre
 ## First milestone
 - Clean server startup
 - Account registration and login dialogs
-- Password hashing with the SA-MP `SHA256_PassHash` native
+- Password hashing with the SA-MP `SHA256_PassHash` native and a per-account salt
 - SQLite account persistence
 - Basic spawn, `/help`, and `/stats` commands
 
@@ -34,5 +34,7 @@ Upload the resulting `gamemodes/republik.amx` to the hosting file manager. The s
 
 ## Important
 A GitHub commit only stores source/configuration. It does not compile the Pawn source, upload the AMX to Br9lo, or prove that the server has been tested in-game. Compile with the target compiler and test on a private server before opening it publicly.
+
+Password-security note: the built-in SA-MP SHA-256 password native is retained for compatibility with the legacy SA-MP runtime. It is not a slow password-hashing scheme such as bcrypt/Argon2; treat this as a compatibility baseline, not the final standard for a public production account system. Do not reuse passwords from other services.
 
 The old implementation remains available on the original `main` branch. This `rebuild-from-zero` branch is isolated so the previous project is not overwritten.
