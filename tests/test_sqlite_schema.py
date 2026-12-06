@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""SQLite schema and transaction regression tests for REPUBLIK ROLEPLAY.
+
+These tests exercise the checked-in SQL schema with Python's SQLite engine.
+They do not replace tests against the SA-MP runtime or Pawn SQLite natives.
+"""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = ROOT / "sql" / "schema.sql"
+SOURCE = ROOT / "gamemodes" / "republik.pwn"
+
+
+class RepublikDatabaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = sqlite3.connect(Path(self.temp.name) / "republik-test.db")
+        self.db.execute("PRAGMA foreign_keys = ON")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
+    def test_schema_creates_required_tables_and_columns(self):
+        tables = {
+            row[0] for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        self.assertTrue({"accounts", "bank_accounts"}.issubset(tables))
+        account_columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(accounts)")
+        }
+        bank_columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(bank_accounts)")
+        }
+        self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
+        self.assertTrue({"name", "balance"}.issubset(bank_columns))
+
+    def test_account_names_are_case_insensitive_unique(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("Test_User", "salt", "hash", 500),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("test_user", "salt2", "hash2", 500),
+            )
+
+    def test_bank_balance_constraints_reject_invalid_values(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+                ("negative", -1),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+                ("overflow", 2_000_000_001),
+            )
+
+    def test_cash_and_bank_updates_rollback_together(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("atomic_user", "salt", "hash", 500),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("atomic_user", 100),
+        )
+        self.db.commit()
+
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=? WHERE name=?", (400, "atomic_user")
+        )
+        self.db.execute(
+            "UPDATE bank_accounts SET balance=? WHERE name=?", (200, "atomic_user")
+        )
+        self.db.rollback()
+
+        cash = self.db.execute(
+            "SELECT cash FROM accounts WHERE name=?", ("atomic_user",)
+        ).fetchone()[0]
+        bank = self.db.execute(
+            "SELECT balance FROM bank_accounts WHERE name=?", ("atomic_user",)
+        ).fetchone()[0]
+        self.assertEqual((cash, bank), (500, 100))
+
+    def test_pawn_source_keeps_transaction_guards(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', source)
+        self.assertIn('RunDatabaseQuery("COMMIT")', source)
+        self.assertIn('RunDatabaseQuery("ROLLBACK")', source)
+        self.assertIn("SavePlayerAccount(playerid)", source)
+        self.assertIn("PRAGMA integrity_check", source)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
