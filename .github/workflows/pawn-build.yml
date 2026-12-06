@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - rebuild-from-zero
   pull_request:
     branches:
       - main
+      - rebuild-from-zero
   workflow_dispatch:
 
 permissions:
