@@ -15,9 +15,13 @@ plugins
 
 This is intentional. Adding unrelated plugins does not add features to this gamemode and creates extra compatibility variables. Add a plugin only in a separate change after the gamemode has code that uses it and its exact Linux build/dependencies have been verified.
 
+## Server connection address
+
+Current public connection endpoint: `45.154.98.154:7803` (SA-MP UDP). The IP address is the host endpoint players enter in the SA-MP client; the `server.cfg` controls the listening port, so it must contain `port 7803`.
+
 ## Minimal Br9lo configuration
 
-Use this as a starting point, then replace `7777` with the exact UDP allocation shown by Br9lo. If Br9lo assigned `7803`, set `port 7803`; do not guess or use two different port values.
+Use this as a starting point, the assigned UDP allocation is `7803` for the current REPUBLIK ROLEPLAY endpoint. Set `port 7803`; change it only if Br9lo later assigns a different port.
 
 ```ini
 echo Executing REPUBLIK ROLEPLAY...
@@ -32,7 +36,7 @@ weburl https://github.com/Faisalsal6/king-alow
 language Indonesian
 maxplayers 50
 maxnpc 0
-port 7777
+port 7803
 rcon 0
 rcon_password CHANGE_THIS_TO_A_UNIQUE_RANDOM_VALUE
 sleep 5
