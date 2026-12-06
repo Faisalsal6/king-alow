@@ -111,12 +111,13 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    #pragma unused reason
     if (gAuthenticated[playerid] && gDatabase != DB:0)
     {
         new query[160];
         format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
         new DBResult:saveResult = db_query(gDatabase, query);
-        db_free(saveResult);
+        if (saveResult != DB:0) db_free(saveResult);
     }
     gAuthenticated[playerid] = false;
     return 1;
