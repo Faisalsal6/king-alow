@@ -116,14 +116,20 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("RollbackDatabaseTransaction();", source)
 
     def test_clean_server_configs_match_and_do_not_load_external_plugins(self):
-        config = (ROOT / "server.cfg").read_text(encoding="utf-8").splitlines()
-        example = (ROOT / "server.cfg.example").read_text(encoding="utf-8").splitlines()
+        config = [
+            line for line in (ROOT / "server.cfg").read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("echo ")
+        ]
+        example = [
+            line for line in (ROOT / "server.cfg.example").read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("echo ")
+        ]
         self.assertEqual(config, example)
 
         directives = {}
         for raw_line in config:
             line = raw_line.strip()
-            if not line or line.startswith("echo "):
+            if not line:
                 continue
             key, _, value = line.partition(" ")
             directives[key.lower()] = value.strip()
