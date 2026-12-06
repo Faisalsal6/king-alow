@@ -71,6 +71,8 @@ public OnPlayerConnect(playerid)
     gAuthenticated[playerid] = false;
     gLoginAttempts[playerid] = 0;
     gPlayerCash[playerid] = 500;
+    gAccountSalt[playerid][0] = EOS;
+    gAccountHash[playerid][0] = EOS;
     TogglePlayerSpectating(playerid, true);
 
     if (gDatabase == DB:0)
@@ -147,11 +149,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_REGISTER)
     {
         if (!response) { Kick(playerid); return 1; }
-        if (strlen(inputtext) < 6)
+        if (strlen(inputtext) < 6 || strlen(inputtext) > 64)
         {
             ShowPasswordDialog(playerid, DIALOG_REGISTER,
                 "REPUBLIK ROLEPLAY | REGISTRASI",
-                "Password minimal 6 karakter. Silakan coba lagi.",
+                "Password harus 6 sampai 64 karakter. Silakan coba lagi.",
                 "Daftar", "Keluar");
             return 1;
         }
@@ -183,7 +185,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_LOGIN)
     {
         if (!response) { Kick(playerid); return 1; }
-        if (strlen(inputtext) == 0)
+        if (strlen(inputtext) == 0 || strlen(inputtext) > 64)
         {
             ShowLoginDialog(playerid);
             return 1;
