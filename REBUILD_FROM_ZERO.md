@@ -27,8 +27,7 @@ Upload the resulting `gamemodes/republik.amx` to the hosting file manager. The s
 
 ## Hosting setup
 1. Set the server startup file to `samp03svr` as required by the host egg.
-2. Use `server.cfg.example` as the template for `server.cfg`; this repository also includes a local default `server.cfg`. Replace the port with the allocation assigned by your hosting panel.
-3. Set `port` to the allocation assigned by the hosting panel. Do not assume the example port is the assigned port.
+2. Use `server.cfg.example` as the template for `server.cfg`. Replace the port with the allocation assigned by your hosting panel.
 4. Keep `gamemode0 republik 1`.
 5. Keep `plugins` and `filterscripts` empty for this first milestone.
 6. Start the server and check `server_log.txt` for the clean rebuild startup messages.
