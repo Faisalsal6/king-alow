@@ -442,7 +442,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         else
         {
-            RecordFailedLogin(playerid);
+            if (!RecordFailedLogin(playerid))
+            {
+                // Fail closed: do not allow repeated guesses when the persistent
+                // throttle cannot record this failed authentication attempt.
+                SendClientMessage(playerid, COLOR_RED, "Keamanan login sedang bermasalah. Silakan coba lagi nanti.");
+                Kick(playerid);
+                return 1;
+            }
             gLoginAttempts[playerid]++;
             if (gLoginAttempts[playerid] >= 5)
             {
