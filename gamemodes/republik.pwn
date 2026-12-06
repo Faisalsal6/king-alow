@@ -518,7 +518,7 @@ stock CreatePlayerHUD(playerid)
     new const labelText[4][] = {"Lapar", "Haus", "Darah", "Stamina"};
     new const barColor[4] = {0xF5A623FF, 0x20CFE3FF, 0xF02D3AFF, 0x39E75FFF};
 
-    gHUDMoney[playerid] = PlayerTextDrawCreate(playerid, 18.0, 12.0, "CASH: $0~n~BANK: $0");
+    gHUDMoney[playerid] = CreatePlayerTextDraw(playerid, 18.0, 12.0, "CASH: $0~n~BANK: $0");
     PlayerTextDrawFont(playerid, gHUDMoney[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gHUDMoney[playerid], 0.22, 1.0);
     PlayerTextDrawColor(playerid, gHUDMoney[playerid], 0xFFFFFFFF);
@@ -530,14 +530,14 @@ stock CreatePlayerHUD(playerid)
 
     for (new i = 0; i < 4; i++)
     {
-        gHUDLabel[playerid][i] = PlayerTextDrawCreate(playerid, 520.0, rowY[i] - 2.0, labelText[i]);
+        gHUDLabel[playerid][i] = CreatePlayerTextDraw(playerid, 520.0, rowY[i] - 2.0, labelText[i]);
         PlayerTextDrawFont(playerid, gHUDLabel[playerid][i], 1);
         PlayerTextDrawLetterSize(playerid, gHUDLabel[playerid][i], 0.18, 0.9);
         PlayerTextDrawColor(playerid, gHUDLabel[playerid][i], 0xFFFFFFFF);
         PlayerTextDrawSetOutline(playerid, gHUDLabel[playerid][i], 1);
         PlayerTextDrawShow(playerid, gHUDLabel[playerid][i]);
 
-        gHUDBack[playerid][i] = PlayerTextDrawCreate(playerid, 568.0, rowY[i], " ");
+        gHUDBack[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], " ");
         PlayerTextDrawFont(playerid, gHUDBack[playerid][i], 1);
         PlayerTextDrawLetterSize(playerid, gHUDBack[playerid][i], 0.0, 0.8);
         PlayerTextDrawUseBox(playerid, gHUDBack[playerid][i], 1);
@@ -545,7 +545,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawTextSize(playerid, gHUDBack[playerid][i], 628.0, rowY[i] + 7.0);
         PlayerTextDrawShow(playerid, gHUDBack[playerid][i]);
 
-        gHUDFill[playerid][i] = PlayerTextDrawCreate(playerid, 568.0, rowY[i], " ");
+        gHUDFill[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], " ");
         PlayerTextDrawFont(playerid, gHUDFill[playerid][i], 1);
         PlayerTextDrawLetterSize(playerid, gHUDFill[playerid][i], 0.0, 0.8);
         PlayerTextDrawUseBox(playerid, gHUDFill[playerid][i], 1);
