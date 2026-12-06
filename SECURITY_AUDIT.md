@@ -48,7 +48,9 @@ Remaining runtime risks: verify that the Br9lo SQLite native supports the exact 
 
 ### Login throttling scope
 
-The current five-attempt counter is stored only in the connected player's in-memory slot and is reset on every new connection. It limits guesses within one connection, but it is not a durable per-account or per-IP rate limit; a client may reconnect and receive a fresh counter. Treat this as an unresolved public-exposure risk. Before opening registration/login to an unrestricted public audience, add a reviewed cooldown/rate-limit design that survives reconnects and does not allow one client to lock out another player's account. Avoid IP bans as the only control because shared networks and mobile carrier NAT can affect innocent players.
+The source now stores failed-login counters in SQLite using the composite account-name and client-IP key. Five failures within a five-minute window trigger a 60-second cooldown for that account/IP pair; the cooldown survives reconnects and is cleared after successful login. The original five-attempt per-connection kick remains as an additional guard. A different IP does not inherit the same cooldown, avoiding a global account lockout by an unrelated remote client.
+
+This is not yet live-runtime verified. Shared household/mobile-carrier NAT means players using the same public IP can share the cooldown. The implementation also depends on the host SQLite build supporting the date/time expressions used by the queries. Confirm these behaviors on Br9lo before public release; do not treat source tests as proof of live anti-abuse effectiveness.
 
 ### Public endpoint is configuration, not reachability proof
 
