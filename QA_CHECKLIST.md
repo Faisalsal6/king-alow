@@ -54,9 +54,9 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 - [ ] On a disposable database copy, simulate a failed needs update and confirm the whole cash/bank/needs save transaction rolls back.
 
 ## Client and load tests
-- [ ] Connect from SA-MP Android.
-- [ ] Connect from SA-MP PC.
-- [ ] Connect both clients at the same time.
+- [x] Connect from SA-MP Android. (Confirmed tested by server owner.)
+- [x] Connect from SA-MP PC. (Confirmed tested by server owner.)
+- [x] Connect Android and PC clients at the same time. (Confirmed tested by server owner.)
 - [ ] Test reconnects and repeated login dialogs.
 - [ ] Gradually test multiple concurrent players and monitor CPU, memory, server log, and database errors.
 
@@ -75,3 +75,10 @@ Do not call the server production-ready until every applicable checkbox is compl
 - [ ] Before unrestricted public launch, implement and test a reconnect-resistant login cooldown/rate limit that does not create an easy account-lockout denial of service.
 - [ ] Test a full restart with multiple players online and confirm the host restarts cleanly without database corruption.
 - [ ] Monitor server logs, CPU, memory, disk space, and SQLite errors during a staged player-load test.
+
+
+## Operator-confirmed live tests (2026-12-07)
+- [x] Direct server testing on Br9lo — confirmed tested by the server owner.
+- [x] Simultaneous SA-MP Android + PC client testing — confirmed tested by the server owner.
+
+Evidence note: These two statuses are recorded from the server owner's confirmation in the project conversation. No Br9lo console log, external probe result, test duration, player count, or crash/stability report was attached to this repository update. Keep the remaining runtime, persistence, abuse, and load-test items open until their results are recorded. Do not infer that every Br9lo network/security checklist item has passed from the general live-test confirmation alone.
