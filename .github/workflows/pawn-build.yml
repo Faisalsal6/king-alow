@@ -46,7 +46,7 @@ jobs:
         run: |
           set -o pipefail
           sampctl build 2>&1 | tee pawn-build.log
-          if grep -E '\\((warning|error) [0-9]+\\)' pawn-build.log; then
+          if grep -E '\((warning|error) [0-9]+\)' pawn-build.log; then
             echo "Pawn compiler diagnostics detected; refusing to publish this build."
             exit 1
           fi
