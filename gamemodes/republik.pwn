@@ -12,6 +12,7 @@ new DB:gDatabase;
 new gAutoSaveTimer;
 
 forward AutoSaveAccounts();
+forward DBResult:RunDatabaseQuery(const query[]);
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
