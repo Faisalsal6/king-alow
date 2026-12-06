@@ -19,10 +19,11 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - Spawn awal dan perintah `/help` serta `/stats`.
 - HUD pemain dengan indikator lapar, haus, darah, stamina, cash, dan bank.
 - HUD memakai PlayerTextDraw per pemain; bar diperbarui saat nilai berubah, kebutuhan diproses oleh timer 500 ms, dan TextDraw dibersihkan saat disconnect.
+- Hunger, thirst, dan stamina disimpan pada tabel SQLite `player_needs`; data dimuat saat pemain tersambung, akun lama mendapat nilai awal 100/100/100, dan penyimpanan kebutuhan berada dalam transaksi yang sama dengan cash/bank.
 
 ## Belum dibuat
 - Multi-character dan profil karakter lengkap.
-- Persistensi kebutuhan (lapar/haus/stamina) ke SQLite, efek gameplay kebutuhan, inventory, pekerjaan, ekonomi lanjutan, dan rekening bank bersama antar karakter.
+- Efek gameplay kebutuhan (misalnya konsekuensi lapar/haus), inventory, pekerjaan, ekonomi lanjutan, dan rekening bank bersama antar karakter.
 - Kendaraan pribadi, rumah, bisnis, fraksi, dispatch.
 - Panel admin lengkap, audit log, backup otomatis, dan sistem anti-abuse.
 - UI login visual khusus (dialog saat ini masih memakai dialog standar SA-MP).
@@ -91,3 +92,10 @@ Tool akan:
 - Memeriksa integritas database setelah migrasi.
 
 **Jangan jalankan saat server aktif.** Jangan hapus file backup sampai database hasil migrasi diverifikasi. Jika tool menolak migrasi, jangan menghapus atau mengedit database secara manual; simpan database dan backup untuk pemeriksaan.
+
+
+## Persistensi kebutuhan karakter
+
+Versi ini menambahkan tabel `player_needs` secara aditif. Server membuat tabel jika belum ada; akun lama yang belum memiliki baris kebutuhan dibuat dengan nilai default 100 untuk lapar, haus, dan stamina. Nilai yang tersimpan dimuat saat pemain connect dan diperbarui dalam transaksi penyimpanan akun (cash, bank, dan kebutuhan). Skema referensi ada di `sql/schema.sql`.
+
+Pembaruan ini tidak memerlukan migrasi offline khusus dan tidak mengubah tabel akun/bank lama. Tetap hentikan server dan buat salinan `scriptfiles/republik.db` sebelum mengganti AMX. Jika query pembuatan atau pemuatan kebutuhan gagal, pemain ditolak masuk agar data tidak dimainkan dengan status yang belum berhasil dimuat.
