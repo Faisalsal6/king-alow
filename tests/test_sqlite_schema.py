@@ -42,6 +42,64 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
         self.assertTrue({"name", "balance"}.issubset(bank_columns))
 
+    def test_player_needs_schema_has_bounded_defaults(self):
+        row = self.db.execute(
+            "SELECT hunger, thirst, stamina FROM player_needs WHERE name='legacy_user'"
+        ).fetchone()
+        self.assertIsNone(row)
+        self.db.execute("INSERT INTO accounts(name, salt, passhash) VALUES(?,?,?)",
+                        ("legacy_user", "salt", "hash"))
+        self.db.execute("INSERT OR IGNORE INTO player_needs(name) VALUES(?)", ("legacy_user",))
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("legacy_user",),
+            ).fetchone(),
+            (100, 100, 100),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET hunger=101 WHERE name=?", ("legacy_user",)
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET stamina=-1 WHERE name=?", ("legacy_user",)
+            )
+
+    def test_player_needs_persist_across_connection_reopen(self):
+        self.db.execute("INSERT INTO accounts(name, salt, passhash) VALUES(?,?,?)",
+                        ("persist_user", "salt", "hash"))
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("persist_user", 63, 42, 88),
+        )
+        self.db.commit()
+        db_path = Path(self.temp.name) / "republik-test.db"
+        self.db.close()
+        self.db = sqlite3.connect(db_path)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("persist_user",),
+            ).fetchone(),
+            (63, 42, 88),
+        )
+
+    def test_player_needs_source_load_and_save_are_inside_account_lifecycle(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS player_needs", source)
+        self.assertIn("INSERT OR IGNORE INTO player_needs", source)
+        self.assertIn("SELECT hunger, thirst, stamina FROM player_needs", source)
+        self.assertIn("UPDATE player_needs SET hunger=%d, thirst=%d, stamina=%d", source)
+        registration = source[source.index("if (dialogid == DIALOG_REGISTER)"):
+                              source.index("if (dialogid == DIALOG_LOGIN)")]
+        self.assertIn("INSERT INTO player_needs", registration)
+        save = source[source.index("stock SavePlayerAccount"):
+                      source.index("stock DBResult:RunDatabaseQuery")]
+        self.assertIn("needsSaveResult", save)
+        self.assertIn("RollbackDatabaseTransaction();", save)
+
+
     def test_cash_constraints_reject_invalid_values(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
