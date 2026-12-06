@@ -14,3 +14,10 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
     name TEXT PRIMARY KEY COLLATE NOCASE,
     balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000)
 );
+
+CREATE TABLE IF NOT EXISTS player_needs (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    hunger INTEGER NOT NULL DEFAULT 100 CHECK(hunger >= 0 AND hunger <= 100),
+    thirst INTEGER NOT NULL DEFAULT 100 CHECK(thirst >= 0 AND thirst <= 100),
+    stamina INTEGER NOT NULL DEFAULT 100 CHECK(stamina >= 0 AND stamina <= 100)
+);
