@@ -105,6 +105,22 @@ class RepublikDatabaseTests(unittest.TestCase):
         ).fetchone()[0]
         self.assertEqual((cash, bank), (500, 100))
 
+    def test_autosave_timer_failure_aborts_gamemode_startup(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_call = 'gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);'
+        self.assertIn(timer_call, source)
+        timer_position = source.index(timer_call)
+        failure_guard = source.index('if (gAutoSaveTimer == 0)', timer_position)
+        database_close = source.index('db_close(gDatabase);', failure_guard)
+        database_reset = source.index('gDatabase = DB:0;', database_close)
+        startup_abort = source.index('return 0;', database_reset)
+        success_log = source.index('[REPUBLIK] Auto-save akun aktif setiap 5 menit.', timer_position)
+        self.assertLess(timer_position, failure_guard)
+        self.assertLess(failure_guard, database_close)
+        self.assertLess(database_close, database_reset)
+        self.assertLess(database_reset, startup_abort)
+        self.assertLess(startup_abort, success_log)
+
     def test_pawn_source_keeps_transaction_guards(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', source)
