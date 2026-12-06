@@ -61,7 +61,19 @@ public OnGameModeInit()
 
 public OnGameModeExit()
 {
-    if (gDatabase != DB:0) db_close(gDatabase);
+    // Persist connected authenticated accounts before closing SQLite.
+    if (gDatabase != DB:0)
+    {
+        for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+        {
+            if (IsPlayerConnected(playerid) && gAuthenticated[playerid])
+            {
+                SavePlayerAccount(playerid);
+            }
+        }
+        db_close(gDatabase);
+        gDatabase = DB:0;
+    }
     return 1;
 }
 
@@ -127,15 +139,7 @@ public OnPlayerConnect(playerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
-    if (gAuthenticated[playerid] && gDatabase != DB:0)
-    {
-        // Capture the authoritative SA-MP money value before persisting.
-        gPlayerCash[playerid] = GetPlayerMoney(playerid);
-        new query[160];
-        format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
-        new DBResult:saveResult = db_query(gDatabase, query);
-        if (saveResult != DBResult:0) db_free_result(saveResult);
-    }
+    if (gAuthenticated[playerid]) SavePlayerAccount(playerid);
     gAuthenticated[playerid] = false;
     return 1;
 }
@@ -251,6 +255,28 @@ public OnPlayerCommandText(playerid, cmdtext[])
     return 0;
 }
 
+
+stock SavePlayerAccount(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+
+    // Store the live server-side money value, clamped to a valid range.
+    gPlayerCash[playerid] = GetPlayerMoney(playerid);
+    if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
+    if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
+
+    new query[160];
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'",
+        gPlayerCash[playerid], gAccountName[playerid]);
+    new DBResult:saveResult = db_query(gDatabase, query);
+    if (saveResult == DBResult:0)
+    {
+        printf("[REPUBLIK] ERROR: gagal menyimpan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(saveResult);
+    return 1;
+}
 
 stock ShowPasswordDialog(playerid, dialogid, const title[], const message[], const button1[], const button2[])
 {
