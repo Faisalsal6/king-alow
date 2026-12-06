@@ -847,7 +847,7 @@ stock DBResult:RunDatabaseQuery(const query[])
 {
     // Pawn's SQLite API expects a mutable query buffer. Copy const literals
     // into a local buffer to avoid compiler warning 239 at every call site.
-    new queryBuffer[256];
+    new queryBuffer[512];
     format(queryBuffer, sizeof(queryBuffer), "%s", query);
     return db_query(gDatabase, queryBuffer);
 }
@@ -932,10 +932,16 @@ stock RecordFailedLogin(playerid)
             "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',0,CURRENT_TIMESTAMP,datetime('now','+60 seconds'))",
             gAccountName[playerid], gPlayerIP[playerid]);
     }
+    else if (attempts == 1)
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',1,CURRENT_TIMESTAMP,NULL)",
+            gAccountName[playerid], gPlayerIP[playerid]);
+    }
     else
     {
         format(query, sizeof(query),
-            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',%d,COALESCE((SELECT window_started FROM login_attempts WHERE name='%s' AND ip='%s'),CURRENT_TIMESTAMP),NULL)",
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',%d,(SELECT window_started FROM login_attempts WHERE name='%s' AND ip='%s'),NULL)",
             gAccountName[playerid], gPlayerIP[playerid], attempts, gAccountName[playerid], gPlayerIP[playerid]);
     }
     new DBResult:writeResult = RunDatabaseQuery(query);
