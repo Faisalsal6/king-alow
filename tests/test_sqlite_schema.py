@@ -111,6 +111,9 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn('RunDatabaseQuery("ROLLBACK")', source)
         self.assertIn("SavePlayerAccount(playerid)", source)
         self.assertIn("PRAGMA integrity_check", source)
+        self.assertIn("SELECT name FROM accounts WHERE name='%s' LIMIT 1", source)
+        self.assertIn("db_num_rows(accountCheckResult) != 1", source)
+        self.assertIn("RollbackDatabaseTransaction();", source)
 
 
 if __name__ == "__main__":
