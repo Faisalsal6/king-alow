@@ -57,4 +57,7 @@ Workflow GitHub Actions mengompilasi source dan mengunggah artifact `republik-ro
 - Build CI membuktikan compile pada runner CI saja; bukan bukti bebas crash saat runtime atau bebas exploit.
 
 ## Proses kualitas
+
+Ikuti [QA_CHECKLIST.md](QA_CHECKLIST.md) untuk pengujian runtime sebelum server dibuka ke publik.
+
 Setiap fitur baru harus melewati compile, pemeriksaan perubahan, dan uji kasus yang relevan. Jangan merge ke branch utama jika build gagal atau belum ada hasil pengujian yang diperlukan.
