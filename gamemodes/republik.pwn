@@ -34,22 +34,24 @@ public OnGameModeInit()
     SetWeather(10);
     UsePlayerPedAnims();
 
-    gDatabase = db_open("republik.db");
-    if (gDatabase == DB:0)
+    new databaseName[] = "republik.db";
+    gDatabase = db_open(databaseName);
+    if (gDatabase == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuka database republik.db");
         return 0;
     }
 
-    new DBResult:tableResult = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
-    if (tableResult == DB:0)
+    new createTableQuery[] = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500, created_at TEXT DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:tableResult = db_query(gDatabase, createTableQuery);
+    if (tableResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel accounts.");
         db_close(gDatabase);
         gDatabase = DB:0;
         return 0;
     }
-    db_free(tableResult);
+    db_free_result(tableResult);
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
     return 1;
@@ -79,7 +81,7 @@ public OnPlayerConnect(playerid)
     new query[160];
     format(query, sizeof(query), "SELECT salt, passhash, cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:result = db_query(gDatabase, query);
-    if (result == DB:0)
+    if (result == DBResult:0)
     {
         SendClientMessage(playerid, COLOR_RED, "Database sedang bermasalah. Silakan coba lagi nanti.");
         Kick(playerid);
@@ -105,7 +107,7 @@ public OnPlayerConnect(playerid)
             "Selamat datang! Buat password minimal 6 karakter untuk membuat akun baru.",
             "Daftar", "Keluar");
     }
-    db_free(result);
+    db_free_result(result);
     return 1;
 }
 
@@ -117,7 +119,7 @@ public OnPlayerDisconnect(playerid, reason)
         new query[160];
         format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
         new DBResult:saveResult = db_query(gDatabase, query);
-        if (saveResult != DB:0) db_free(saveResult);
+        if (saveResult != DB:0) db_free_result(saveResult);
     }
     gAuthenticated[playerid] = false;
     return 1;
@@ -141,8 +143,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
         new saltSeed[64];
         format(saltSeed, sizeof(saltSeed), "%08x%08x%08x", GetTickCount(), random(0x7FFFFFFF), playerid);
-        SHA256_PassHash(saltSeed, "REPUBLIK-ACCOUNT-SALT", gAccountSalt[playerid], sizeof(gAccountSalt[playerid]));
-        SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], sizeof(gAccountHash[playerid]));
+        new saltSecret[] = "REPUBLIK-ACCOUNT-SALT";
+        SHA256_PassHash(saltSeed, saltSecret, gAccountSalt[playerid], 65);
+        SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], 65);
 
         new query[320];
         format(query, sizeof(query),
@@ -150,13 +153,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
 
         new DBResult:result = db_query(gDatabase, query);
-        if (result == DB:0)
+        if (result == DBResult:0)
         {
             SendClientMessage(playerid, COLOR_RED, "Registrasi gagal karena database bermasalah.");
             Kick(playerid);
             return 1;
         }
-        db_free(result);
+        db_free_result(result);
         gPlayerCash[playerid] = 500;
         AuthenticatePlayer(playerid);
         return 1;
