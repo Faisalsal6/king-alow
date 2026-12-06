@@ -265,5 +265,20 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("568.0 + barWidth, rowY[i] + 7.0", refresh)
 
 
+    def test_hud_uses_supported_player_textdraw_creation_native(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("CreatePlayerTextDraw(playerid,", source)
+        self.assertNotIn("PlayerTextDrawCreate(", source)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);", source)
+
+    def test_hud_creation_is_idempotent_for_repeated_spawn(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        create_hud = source[source.index("stock CreatePlayerHUD"):source.index("stock RefreshPlayerHUD")]
+        self.assertIn("if (gHUDVisible[playerid]) return 1;", create_hud)
+        spawn = source[source.index("public OnPlayerSpawn"):source.index("public OnPlayerUpdate")]
+        self.assertIn("CreatePlayerHUD(playerid);", spawn)
+        self.assertIn("RefreshPlayerHUD(playerid);", spawn)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
