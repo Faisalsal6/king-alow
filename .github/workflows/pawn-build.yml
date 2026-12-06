@@ -41,6 +41,9 @@ jobs:
       - name: Resolve pinned Pawn dependencies
         run: sampctl ensure
 
+      - name: Run SQLite regression tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Compile gamemode
         shell: bash
         run: |
