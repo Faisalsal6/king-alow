@@ -566,6 +566,7 @@ stock RefreshPlayerHUD(playerid)
 
     new Float:health;
     GetPlayerHealth(playerid, health);
+    new const Float:rowY[4] = {365.0, 383.0, 401.0, 419.0};
     new values[4];
     values[0] = gPlayerHunger[playerid];
     values[1] = gPlayerThirst[playerid];
@@ -579,7 +580,7 @@ stock RefreshPlayerHUD(playerid)
         if (values[i] != gHUDLastValue[playerid][i])
         {
             new Float:barWidth = 60.0 * float(values[i]) / 100.0;
-            PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 568.0 + barWidth, 426.0);
+            PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 568.0 + barWidth, rowY[i] + 7.0);
             PlayerTextDrawShow(playerid, gHUDFill[playerid][i]);
             gHUDLastValue[playerid][i] = values[i];
         }
