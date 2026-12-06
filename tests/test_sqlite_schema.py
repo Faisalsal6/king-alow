@@ -147,6 +147,92 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("RollbackDatabaseTransaction();", save)
 
 
+    def test_cash_bank_and_needs_all_persist_after_database_reopen(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("full_state_user", "salt", "hash", 2345),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("full_state_user", 6789),
+        )
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("full_state_user", 63, 42, 88),
+        )
+        self.db.commit()
+        db_path = Path(self.temp.name) / "republik-test.db"
+        self.db.close()
+        self.db = sqlite3.connect(db_path)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT cash FROM accounts WHERE name=?", ("full_state_user",)
+            ).fetchone()[0],
+            2345,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT balance FROM bank_accounts WHERE name=?", ("full_state_user",)
+            ).fetchone()[0],
+            6789,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("full_state_user",),
+            ).fetchone(),
+            (63, 42, 88),
+        )
+
+    def test_failed_needs_write_rolls_back_cash_bank_and_needs_together(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("atomic_full_user", "salt", "hash", 500),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("atomic_full_user", 100),
+        )
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("atomic_full_user", 90, 80, 70),
+        )
+        self.db.commit()
+
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=? WHERE name=?", (400, "atomic_full_user")
+        )
+        self.db.execute(
+            "UPDATE bank_accounts SET balance=? WHERE name=?", (200, "atomic_full_user")
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET hunger=? WHERE name=?",
+                (101, "atomic_full_user"),
+            )
+        self.db.rollback()
+
+        self.assertEqual(
+            self.db.execute(
+                "SELECT cash FROM accounts WHERE name=?", ("atomic_full_user",)
+            ).fetchone()[0],
+            500,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT balance FROM bank_accounts WHERE name=?", ("atomic_full_user",)
+            ).fetchone()[0],
+            100,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("atomic_full_user",),
+            ).fetchone(),
+            (90, 80, 70),
+        )
+
     def test_cash_constraints_reject_invalid_values(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
