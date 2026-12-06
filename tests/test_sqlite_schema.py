@@ -165,5 +165,59 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertNotIn("mysql_static", directives.get("plugins", "").lower())
 
 
+    def test_unauthenticated_players_cannot_run_commands_or_spawn(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command_handler = source.index("public OnPlayerCommandText")
+        auth_guard = source.index("if (!gAuthenticated[playerid]) return 0;", command_handler)
+        first_command = source.index('strcmp(cmdtext, "/help"', command_handler)
+        self.assertLess(auth_guard, first_command)
+
+        spawn_handler = source.index("public OnPlayerSpawn")
+        spawn_guard = source.index("if (!gAuthenticated[playerid])", spawn_handler)
+        spectate_guard = source.index("TogglePlayerSpectating(playerid, true);", spawn_guard)
+        return_guard = source.index("return 1;", spectate_guard)
+        self.assertLess(spawn_guard, spectate_guard)
+        self.assertLess(spectate_guard, return_guard)
+
+    def test_login_attempt_limit_is_enforced_before_authentication(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        login_handler = source.index("if (dialogid == DIALOG_LOGIN)")
+        increment = source.index("gLoginAttempts[playerid]++;", login_handler)
+        limit = source.index("gLoginAttempts[playerid] >= 5", increment)
+        kick = source.index("Kick(playerid);", limit)
+        authenticate = source.index("AuthenticatePlayer(playerid);", login_handler)
+        self.assertLess(increment, limit)
+        self.assertLess(limit, kick)
+        self.assertLess(kick, authenticate)
+
+    def test_registration_uses_single_transaction_for_account_and_bank(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        registration = source.index("if (dialogid == DIALOG_REGISTER)")
+        begin = source.index('RunDatabaseQuery("BEGIN IMMEDIATE")', registration)
+        account_insert = source.index('INSERT INTO accounts', begin)
+        bank_insert = source.index('INSERT INTO bank_accounts', account_insert)
+        commit = source.index('RunDatabaseQuery("COMMIT")', bank_insert)
+        self.assertLess(begin, account_insert)
+        self.assertLess(account_insert, bank_insert)
+        self.assertLess(bank_insert, commit)
+        self.assertIn("RollbackDatabaseTransaction();", source[begin:commit])
+
+    def test_money_parser_rejects_non_digits_and_caps_integer_overflow(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        parser = source[source.index("stock ParseMoneyCommand"):source.index("stock ShowPasswordDialog")]
+        self.assertIn("commandText[index] < '0' || commandText[index] > '9'", parser)
+        self.assertIn("amount > 200000000 || (amount == 200000000 && digit > 0)", parser)
+        self.assertIn("if (commandText[index] == EOS) return 0;", parser)
+
+    def test_database_is_closed_only_after_timer_is_stopped_and_players_saved(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        exit_handler = source[source.index("public OnGameModeExit"):source.index("public OnPlayerConnect")]
+        kill_timer = exit_handler.index("KillTimer(gAutoSaveTimer)")
+        save_players = exit_handler.index("SavePlayerAccount(playerid)")
+        close_database = exit_handler.index("db_close(gDatabase)")
+        self.assertLess(kill_timer, save_players)
+        self.assertLess(save_players, close_database)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
