@@ -10,8 +10,24 @@
 
 new DB:gDatabase;
 new gAutoSaveTimer;
+new gHUDTimer;
+new bool:gHUDVisible[MAX_PLAYERS];
+new bool:gPlayerSprinting[MAX_PLAYERS];
+new gPlayerHunger[MAX_PLAYERS];
+new gPlayerThirst[MAX_PLAYERS];
+new gPlayerStamina[MAX_PLAYERS];
+new gHungerTicks[MAX_PLAYERS];
+new gThirstTicks[MAX_PLAYERS];
+new PlayerText:gHUDLabel[MAX_PLAYERS][4];
+new PlayerText:gHUDBack[MAX_PLAYERS][4];
+new PlayerText:gHUDFill[MAX_PLAYERS][4];
+new PlayerText:gHUDMoney[MAX_PLAYERS];
+new gHUDLastValue[MAX_PLAYERS][4];
+new gHUDLastCash[MAX_PLAYERS];
+new gHUDLastBank[MAX_PLAYERS];
 
 forward AutoSaveAccounts();
+forward UpdatePlayerHUDs();
 forward DBResult:RunDatabaseQuery(const query[]);
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
@@ -101,6 +117,19 @@ public OnGameModeInit()
         gDatabase = DB:0;
         return 0;
     }
+    new hudCallback[32];
+    format(hudCallback, sizeof(hudCallback), "UpdatePlayerHUDs");
+    gHUDTimer = SetTimer(hudCallback, 500, true);
+    if (gHUDTimer == 0)
+    {
+        print("[REPUBLIK] ERROR: gagal mengaktifkan timer HUD; startup dibatalkan.");
+        KillTimer(gAutoSaveTimer);
+        gAutoSaveTimer = 0;
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    print("[REPUBLIK] HUD kebutuhan aktif; pembaruan setiap 500ms.");
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
@@ -111,6 +140,7 @@ public OnGameModeExit()
 {
     // Persist connected authenticated accounts before closing SQLite.
     if (gAutoSaveTimer) { KillTimer(gAutoSaveTimer); gAutoSaveTimer = 0; }
+    if (gHUDTimer) { KillTimer(gHUDTimer); gHUDTimer = 0; }
     if (gDatabase != DB:0)
     {
         for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
@@ -135,6 +165,13 @@ public OnPlayerConnect(playerid)
     gPlayerBank[playerid] = 0;
     gAccountSalt[playerid][0] = EOS;
     gAccountHash[playerid][0] = EOS;
+    gPlayerHunger[playerid] = 100;
+    gPlayerThirst[playerid] = 100;
+    gPlayerStamina[playerid] = 100;
+    gHungerTicks[playerid] = 0;
+    gThirstTicks[playerid] = 0;
+    gPlayerSprinting[playerid] = false;
+    gHUDVisible[playerid] = false;
     TogglePlayerSpectating(playerid, true);
 
     if (gDatabase == DB:0)
@@ -217,6 +254,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
     if (gAuthenticated[playerid]) SavePlayerAccount(playerid);
+    DestroyPlayerHUD(playerid);
     gAuthenticated[playerid] = false;
     return 1;
 }
@@ -344,6 +382,20 @@ public OnPlayerSpawn(playerid)
     GivePlayerMoney(playerid, gPlayerCash[playerid]);
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
+    CreatePlayerHUD(playerid);
+    RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+public OnPlayerUpdate(playerid)
+{
+    if (gAuthenticated[playerid] && gHUDVisible[playerid])
+    {
+        new keys, updown, leftright;
+        GetPlayerKeys(playerid, keys, updown, leftright);
+        gPlayerSprinting[playerid] = ((keys & KEY_SPRINT) != 0);
+        RefreshPlayerHUD(playerid);
+    }
     return 1;
 }
 
@@ -383,10 +435,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         SetPlayerCash(playerid, cash - amount);
         gPlayerBank[playerid] += amount;
+        RefreshPlayerHUD(playerid);
         if (!SavePlayerAccount(playerid))
         {
             SetPlayerCash(playerid, cash);
             gPlayerBank[playerid] -= amount;
+            RefreshPlayerHUD(playerid);
             SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
             return 1;
         }
@@ -403,10 +457,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         gPlayerBank[playerid] -= amount;
         SetPlayerCash(playerid, cash + amount);
+        RefreshPlayerHUD(playerid);
         if (!SavePlayerAccount(playerid))
         {
             gPlayerBank[playerid] += amount;
             SetPlayerCash(playerid, cash);
+            RefreshPlayerHUD(playerid);
             SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
             return 1;
         }
@@ -416,6 +472,144 @@ public OnPlayerCommandText(playerid, cmdtext[])
     return 0;
 }
 
+
+
+public UpdatePlayerHUDs()
+{
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid] || !gHUDVisible[playerid]) continue;
+
+        // Needs tick in half-second steps: hunger -1 every 60s, thirst -1 every 45s.
+        gHungerTicks[playerid]++;
+        gThirstTicks[playerid]++;
+        if (gHungerTicks[playerid] >= 120)
+        {
+            gHungerTicks[playerid] = 0;
+            if (gPlayerHunger[playerid] > 0) gPlayerHunger[playerid]--;
+        }
+        if (gThirstTicks[playerid] >= 90)
+        {
+            gThirstTicks[playerid] = 0;
+            if (gPlayerThirst[playerid] > 0) gPlayerThirst[playerid]--;
+        }
+
+        // Sprint drains stamina; otherwise it regenerates gradually.
+        if (gPlayerSprinting[playerid])
+        {
+            if (gPlayerStamina[playerid] > 0) gPlayerStamina[playerid] -= 2;
+            if (gPlayerStamina[playerid] < 0) gPlayerStamina[playerid] = 0;
+        }
+        else if (gPlayerStamina[playerid] < 100)
+        {
+            gPlayerStamina[playerid] += 1;
+            if (gPlayerStamina[playerid] > 100) gPlayerStamina[playerid] = 100;
+        }
+        RefreshPlayerHUD(playerid);
+    }
+    return 1;
+}
+
+stock CreatePlayerHUD(playerid)
+{
+    if (gHUDVisible[playerid]) return 1;
+
+    new const Float:rowY[4] = {365.0, 383.0, 401.0, 419.0};
+    new const labelText[4][] = {"Lapar", "Haus", "Darah", "Stamina"};
+    new const barColor[4] = {0xF5A623FF, 0x20CFE3FF, 0xF02D3AFF, 0x39E75FFF};
+
+    gHUDMoney[playerid] = PlayerTextDrawCreate(playerid, 18.0, 12.0, "CASH: $0~n~BANK: $0");
+    PlayerTextDrawFont(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gHUDMoney[playerid], 0.22, 1.0);
+    PlayerTextDrawColor(playerid, gHUDMoney[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawUseBox(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gHUDMoney[playerid], 0x101B2BDD);
+    PlayerTextDrawTextSize(playerid, gHUDMoney[playerid], 150.0, 0.0);
+    PlayerTextDrawShow(playerid, gHUDMoney[playerid]);
+
+    for (new i = 0; i < 4; i++)
+    {
+        gHUDLabel[playerid][i] = PlayerTextDrawCreate(playerid, 520.0, rowY[i] - 2.0, labelText[i]);
+        PlayerTextDrawFont(playerid, gHUDLabel[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDLabel[playerid][i], 0.18, 0.9);
+        PlayerTextDrawColor(playerid, gHUDLabel[playerid][i], 0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid, gHUDLabel[playerid][i], 1);
+        PlayerTextDrawShow(playerid, gHUDLabel[playerid][i]);
+
+        gHUDBack[playerid][i] = PlayerTextDrawCreate(playerid, 568.0, rowY[i], " ");
+        PlayerTextDrawFont(playerid, gHUDBack[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDBack[playerid][i], 0.0, 0.8);
+        PlayerTextDrawUseBox(playerid, gHUDBack[playerid][i], 1);
+        PlayerTextDrawBoxColor(playerid, gHUDBack[playerid][i], 0x171717DD);
+        PlayerTextDrawTextSize(playerid, gHUDBack[playerid][i], 628.0, rowY[i] + 7.0);
+        PlayerTextDrawShow(playerid, gHUDBack[playerid][i]);
+
+        gHUDFill[playerid][i] = PlayerTextDrawCreate(playerid, 568.0, rowY[i], " ");
+        PlayerTextDrawFont(playerid, gHUDFill[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDFill[playerid][i], 0.0, 0.8);
+        PlayerTextDrawUseBox(playerid, gHUDFill[playerid][i], 1);
+        PlayerTextDrawBoxColor(playerid, gHUDFill[playerid][i], barColor[i]);
+        PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 628.0, rowY[i] + 7.0);
+        PlayerTextDrawShow(playerid, gHUDFill[playerid][i]);
+        gHUDLastValue[playerid][i] = -1;
+    }
+    gHUDLastCash[playerid] = -1;
+    gHUDLastBank[playerid] = -1;
+    gHUDVisible[playerid] = true;
+    return 1;
+}
+
+stock RefreshPlayerHUD(playerid)
+{
+    if (!gHUDVisible[playerid]) return 0;
+
+    new Float:health;
+    GetPlayerHealth(playerid, health);
+    new values[4];
+    values[0] = gPlayerHunger[playerid];
+    values[1] = gPlayerThirst[playerid];
+    values[2] = floatround(health);
+    values[3] = gPlayerStamina[playerid];
+
+    for (new i = 0; i < 4; i++)
+    {
+        if (values[i] < 0) values[i] = 0;
+        if (values[i] > 100) values[i] = 100;
+        if (values[i] != gHUDLastValue[playerid][i])
+        {
+            new Float:barWidth = 60.0 * float(values[i]) / 100.0;
+            PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 568.0 + barWidth, 426.0);
+            PlayerTextDrawShow(playerid, gHUDFill[playerid][i]);
+            gHUDLastValue[playerid][i] = values[i];
+        }
+    }
+
+    new cash = GetPlayerMoney(playerid);
+    if (cash != gHUDLastCash[playerid] || gPlayerBank[playerid] != gHUDLastBank[playerid])
+    {
+        new moneyText[64];
+        format(moneyText, sizeof(moneyText), "CASH: $%d~n~BANK: $%d", cash, gPlayerBank[playerid]);
+        PlayerTextDrawSetString(playerid, gHUDMoney[playerid], moneyText);
+        gHUDLastCash[playerid] = cash;
+        gHUDLastBank[playerid] = gPlayerBank[playerid];
+    }
+    return 1;
+}
+
+stock DestroyPlayerHUD(playerid)
+{
+    if (!gHUDVisible[playerid]) return 1;
+    PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);
+    for (new i = 0; i < 4; i++)
+    {
+        PlayerTextDrawDestroy(playerid, gHUDLabel[playerid][i]);
+        PlayerTextDrawDestroy(playerid, gHUDBack[playerid][i]);
+        PlayerTextDrawDestroy(playerid, gHUDFill[playerid][i]);
+    }
+    gHUDVisible[playerid] = false;
+    return 1;
+}
 
 public AutoSaveAccounts()
 {
@@ -543,6 +737,7 @@ stock SetPlayerCash(playerid, amount)
 {
     ResetPlayerMoney(playerid);
     if (amount > 0) GivePlayerMoney(playerid, amount);
+    RefreshPlayerHUD(playerid);
     return 1;
 }
 
