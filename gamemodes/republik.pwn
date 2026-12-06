@@ -2376,24 +2376,53 @@ forward FactionPayday();
 public FactionPayday()
 {
     if (gDatabase == DB:0) return 0;
-    new paid, query[256], name[MAX_PLAYER_NAME + 1], notice[96];
+    new paid, query[256], name[MAX_PLAYER_NAME + 1], notice[128];
     for (new playerid; playerid < MAX_PLAYERS; playerid++)
     {
         if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
         if (!gOnDuty[playerid] || gFaction[playerid] < 1 || gFaction[playerid] > 3) continue;
+
         new salary = 500 + (gFactionRank[playerid] * 250);
-        gBank[playerid] += salary;
+        new oldBank = gBank[playerid];
+        if (salary <= 0 || oldBank > 100000000 - salary)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi ditahan karena saldo bank mencapai batas maksimum.");
+            continue;
+        }
+
         SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "INSERT INTO rp_faction_payments (name,faction,rank,amount) VALUES ('%s',%d,%d,%d)", name, gFaction[playerid], gFactionRank[playerid], salary);
+        gBank[playerid] = oldBank + salary;
+        if (!SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            printf("[FACTION PAYDAY] Gagal menyimpan gaji untuk %s; saldo dipulihkan.", name);
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal disimpan. Saldo tidak berubah; hubungi admin jika berulang.");
+            continue;
+        }
+
+        format(query, sizeof query, "INSERT INTO rp_faction_payments (name,faction,rank,amount) VALUES ('%s',%d,%d,%d)",
+            name, gFaction[playerid], gFactionRank[playerid], salary);
         new DBResult:payResult = db_query(gDatabase, query);
-        if (payResult != DBResult:0) db_free_result(payResult);
-        SaveAccount(playerid);
+        if (payResult == DBResult:0)
+        {
+            gBank[playerid] = oldBank;
+            SyncMoney(playerid);
+            if (!SaveAccount(playerid))
+                printf("[FACTION PAYDAY] PERINGATAN: rollback saldo gagal untuk %s setelah log pembayaran gagal.", name);
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal dicatat. Saldo dipulihkan; silakan hubungi admin.");
+            continue;
+        }
+        db_free_result(payResult);
+
+        SyncMoney(playerid);
         format(notice, sizeof notice, "Gaji fraksi $%d masuk ke rekening bank.", salary);
         RP_SendClientMessage(playerid, COLOR_GREEN, notice);
         AuditLog(-1, playerid, "FACTION_PAYDAY", notice);
         paid++;
     }
-    printf("[FACTION PAYDAY] Gaji dibayarkan kepada %d anggota.", paid);
+    printf("[FACTION PAYDAY] Gaji berhasil dibayarkan kepada %d anggota.", paid);
     return 1;
 }
 
@@ -5853,39 +5882,74 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         new oldModel = gOwnedVehicleModel[playerid];
         new oldBank = gBank[playerid];
-        new bool:oldLocked = gVehicleLocked[playerid];
-        new bool:oldEngine = gVehicleEngineOn[playerid];
         new refund = GetVehiclePurchasePrice(oldModel) / 2;
         if (refund <= 0) refund = 5000;
         if (oldBank > 100000000 - refund)
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan."), 1;
 
+        // Penjualan adalah satu transaksi SQLite: kendaraan dihapus, aset diperbarui,
+        // dan saldo bank dikreditkan bersama-sama atau semuanya dibatalkan.
         SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
-        new DBResult:deleteVehicle = db_query(gDatabase, query);
-        if (deleteVehicle == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal: data kendaraan tidak dapat diperbarui."), 1;
-        db_free_result(deleteVehicle);
+        new DBResult:sellResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (sellResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak dapat memulai transaksi penjualan. Kendaraan tetap aman."), 1;
+        db_free_result(sellResult);
 
-        gBank[playerid] += refund;
+        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
+        sellResult = db_query(gDatabase, query);
+        if (sellResult == DBResult:0)
+        {
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal menghapus data kendaraan. Tidak ada perubahan saldo."), 1;
+        }
+        db_free_result(sellResult);
+
+        format(query, sizeof query,
+            "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,0)",
+            name, gHouse[playerid], gBusiness[playerid]);
+        sellResult = db_query(gDatabase, query);
+        if (sellResult == DBResult:0)
+        {
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui aset. Kendaraan dan saldo tetap aman."), 1;
+        }
+        db_free_result(sellResult);
+
+        format(query, sizeof query, "UPDATE accounts SET bank=%d WHERE name='%s'", oldBank + refund, name);
+        sellResult = db_query(gDatabase, query);
+        if (sellResult == DBResult:0)
+        {
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui saldo bank. Kendaraan tetap aman."), 1;
+        }
+        db_free_result(sellResult);
+
+        sellResult = db_query(gDatabase, "SELECT changes() AS affected");
+        if (sellResult == DBResult:0 || !db_num_rows(sellResult) || db_get_field_assoc_int(sellResult, "affected") != 1)
+        {
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akun bank tidak ditemukan. Penjualan dibatalkan dan kendaraan tetap aman."), 1;
+        }
+        db_free_result(sellResult);
+
+        sellResult = db_query(gDatabase, "COMMIT");
+        if (sellResult == DBResult:0)
+        {
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan penjualan. Periksa kembali garasi dan saldo sebelum mencoba lagi."), 1;
+        }
+        db_free_result(sellResult);
+
+        gBank[playerid] = oldBank + refund;
         gOwnedVehicleModel[playerid] = 0;
         gVehicleLocked[playerid] = false;
         gVehicleEngineOn[playerid] = false;
-
-        if (!SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            // Kompensasi: pulihkan kepemilikan, saldo, dan baris kendaraan di database.
-            gBank[playerid] = oldBank;
-            gOwnedVehicleModel[playerid] = oldModel;
-            gVehicleLocked[playerid] = oldLocked;
-            gVehicleEngineOn[playerid] = oldEngine;
-            SaveVehicleData(playerid);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal disimpan. Kepemilikan dan saldo dipulihkan; kendaraan tetap tersedia."), 1;
-        }
-
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
         {
             if (IsPlayerInVehicle(playerid, gVehicle[playerid])) RemovePlayerFromVehicle(playerid);
