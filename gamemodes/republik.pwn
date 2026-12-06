@@ -101,7 +101,8 @@ public OnPlayerDisconnect(playerid, reason)
     {
         new query[160];
         format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
-        db_query(gDatabase, query);
+        new DBResult:saveResult = db_query(gDatabase, query);
+        db_free(saveResult);
     }
     gAuthenticated[playerid] = false;
     return 1;
@@ -113,7 +114,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
     if (dialogid == DIALOG_REGISTER)
     {
-        if (!response) return Kick(playerid), 1;
+        if (!response) { Kick(playerid); return 1; }
         if (strlen(inputtext) < 6)
         {
             ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
