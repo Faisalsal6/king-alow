@@ -443,6 +443,29 @@ stock SavePlayerAccount(playerid)
     }
     db_free_result(transactionResult);
 
+    // Verify the account row still exists while the write lock is held.
+    // The pinned SA-MP SQLite API has no affected-row native, so this
+    // SELECT is the supported invariant check before either balance is updated.
+    new accountCheckQuery[160];
+    format(accountCheckQuery, sizeof(accountCheckQuery),
+        "SELECT name FROM accounts WHERE name='%s' LIMIT 1",
+        gAccountName[playerid]);
+    new DBResult:accountCheckResult = db_query(gDatabase, accountCheckQuery);
+    if (accountCheckResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal memverifikasi akun %s sebelum menyimpan.", gAccountName[playerid]);
+        return 0;
+    }
+    if (db_num_rows(accountCheckResult) != 1)
+    {
+        db_free_result(accountCheckResult);
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: baris akun %s tidak ditemukan; transaksi dibatalkan.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(accountCheckResult);
+
     // Repair a missing bank row inside the same transaction before saving.
     // This keeps legacy/partially migrated accounts from silently losing bank saves.
     new ensureBankQuery[160];
