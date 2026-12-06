@@ -59,15 +59,16 @@ The repository documents `45.154.98.154:7803` and configures the server port as 
 
 ## Latest automated verification (2026-12-07)
 
-GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c4283fb79cb37be2d569a3807dd` (the pull-request merge build):
-- 36 Python regression tests passed.
-- Pawn 3.10.10 compilation completed with zero compiler diagnostics.
-- The `republik-roleplay-amx` artifact was uploaded successfully (artifact ID `16007729158`; SHA-256 `b868a2b52d0f4a676e26244ef7c0ae1a7582f05bca4c99cf8308a1a50e6cbae8`).
-- The owner separately confirmed successful spawn, registration, and login on Android and PC in the project conversation; this is operator-reported live testing, not CI evidence.
+GitHub Actions run #251 completed successfully for branch `rebuild-from-zero`, commit `1f91da02ed300075d9c7288b302e752edecd1ba0`:
+- 40 Python regression tests passed.
+- Pawn compiler 3.10.10 completed with zero compiler diagnostics.
+- The build verified that `gamemodes/republik.amx` exists and uploaded the `republik-roleplay-amx` artifact (artifact ID `16009227402`; ZIP SHA-256 `7801c88670e5786760140ad7263f2bc65dfa1465f60e4889b002a47c80c3a1d8`).
+- The two newest tests cover persistence of cash, bank, and needs after closing/reopening SQLite, and atomic rollback when a needs write fails.
+- The owner separately reported successful spawn, registration, and login on Android and PC in the project conversation; this is operator-reported testing, not a CI test.
 
-This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker above, prove resistance to runtime crashes, or replace Br9lo persistence, load, reconnect, database-failure, and shutdown tests.
+Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47701507765
 
-Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47698252743
+This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker, prove resistance to runtime crashes, or replace Br9lo persistence, load, reconnect, database-failure, and shutdown tests. The artifact is a compiled AMX, not proof that it has been deployed or tested on the hosting panel.
 
 ## Reconnect-resistant login throttling (source update)
 
