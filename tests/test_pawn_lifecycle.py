@@ -64,9 +64,11 @@ class PawnLifecycleRegressionTests(unittest.TestCase):
             self.assertIn(f"PlayerTextDrawDestroy(playerid, {array_name}[playerid][i]);", destroy)
 
     def test_database_helpers_never_receive_player_controlled_sql_fragments(self):
-        validator = self.section("stock IsValidAccountName", "")
+        validator = self.source[self.source.index("stock IsValidAccountName"):]
         connect = self.section("public OnPlayerConnect", "public OnPlayerDisconnect")
         self.assertIn("if (!IsValidAccountName(gAccountName[playerid]))", connect)
+        self.assertLess(connect.index("if (!IsValidAccountName(gAccountName[playerid]))"),
+                        connect.index('format(query, sizeof(query), "SELECT salt, passhash, cash'))
         self.assertIn("name[i] == '_'", validator)
         self.assertIn("return 0;", validator)
 
