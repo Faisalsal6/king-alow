@@ -97,6 +97,7 @@ class RepublikDatabaseTests(unittest.TestCase):
         save = source[source.index("stock SavePlayerAccount"):
                       source.index("stock DBResult:RunDatabaseQuery")]
         self.assertIn("needsSaveResult", save)
+        self.assertIn("INSERT OR IGNORE INTO player_needs", save)
         self.assertIn("RollbackDatabaseTransaction();", save)
 
 
