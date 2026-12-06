@@ -47,6 +47,10 @@ sampctl build
 
 Workflow GitHub Actions mengompilasi source dan mengunggah artifact `republik-roleplay-amx` jika build berhasil. Periksa tab **Actions** untuk hasil compile dan log.
 
+## Alamat server
+
+Alamat koneksi REPUBLIK ROLEPLAY: **`45.154.98.154:7803`** (SA-MP UDP). Pastikan port pada konfigurasi hosting adalah `7803` dan sesuai dengan alokasi UDP Br9lo.
+
 ## Instalasi hosting
 1. Jalankan build dan pastikan artifact `gamemodes/republik.amx` berhasil dibuat.
 2. Upload `gamemodes/republik.amx` ke folder `gamemodes/` di hosting.
