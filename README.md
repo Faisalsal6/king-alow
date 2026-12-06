@@ -8,7 +8,9 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - Gamemode dasar REPUBLIK ROLEPLAY.
 - Registrasi dan login berbasis nickname.
 - Password disimpan sebagai hash SHA-256 dengan salt per akun.
-- Database SQLite lokal untuk akun dan saldo awal.
+- Database SQLite lokal untuk akun, uang tunai, dan rekening bank.
+- Sistem bank dasar: `/balance`, `/deposit [jumlah]`, dan `/withdraw [jumlah]`.
+- Validasi jumlah transaksi (angka positif, batas saldo, dan pemeriksaan saldo sebelum transaksi).
 - Penyimpanan saldo saat disconnect dan saat gamemode berhenti normal.
 - Auto-save akun online setiap lima menit.
 - Saat gamemode dihentikan secara normal, akun pemain yang masih online disimpan sebelum koneksi SQLite ditutup.
@@ -17,7 +19,7 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 
 ## Belum dibuat
 - Multi-character dan profil karakter lengkap.
-- HUD, inventory, kebutuhan, ekonomi, pekerjaan, bank.
+- HUD, inventory, kebutuhan, pekerjaan, ekonomi lanjutan, rekening bank bersama antar karakter.
 - Kendaraan pribadi, rumah, bisnis, fraksi, dispatch.
 - Panel admin lengkap, audit log, backup otomatis, dan sistem anti-abuse.
 - UI login visual khusus (dialog saat ini masih memakai dialog standar SA-MP).
