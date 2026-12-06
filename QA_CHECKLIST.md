@@ -43,6 +43,7 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 - [ ] Confirm the health bar follows damage, healing, death, and respawn.
 - [ ] Confirm hunger decreases by one point per 60 seconds and thirst by one point per 45 seconds while spawned.
 - [ ] Confirm stamina decreases while sprinting and regenerates when sprint is released.
+- [ ] Confirm stamina does not decrease or regenerate while dead, spectating, or inside a vehicle.
 - [ ] Confirm bar widths stay between 0% and 100% at minimum and maximum values.
 - [ ] Confirm HUD elements are destroyed on disconnect and do not remain after reconnect.
 - [ ] Test HUD visibility and placement on Android and PC at different resolutions/aspect ratios.
