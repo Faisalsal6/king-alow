@@ -11,6 +11,7 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - Database SQLite lokal untuk akun dan saldo awal.
 - Penyimpanan saldo saat disconnect dan saat gamemode berhenti normal.
 - Auto-save akun online setiap lima menit.
+- Saat gamemode dihentikan secara normal, akun pemain yang masih online disimpan sebelum koneksi SQLite ditutup.
 - Maksimal lima percobaan login salah.
 - Spawn awal dan perintah `/help` serta `/stats`.
 
