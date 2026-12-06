@@ -53,3 +53,15 @@ The current five-attempt counter is stored only in the connected player's in-mem
 ### Public endpoint is configuration, not reachability proof
 
 The repository documents `45.154.98.154:7803` and configures the server port as `7803`. This only records the intended endpoint. It does not prove that Br9lo has allocated UDP port 7803, that the process is listening, or that packets reach the server from an external network. Verify the allocation and perform a real external-client connection test before advertising the address.
+
+
+## Latest automated verification (2026-12-07)
+
+The source commit `4fc98f3734498beddd605f49e7a4eacf9df95655` passed GitHub Actions run #230:
+- 36 Python regression tests passed.
+- Pawn 3.10.10 compilation completed with zero compiler diagnostics.
+- The `republik-roleplay-amx` artifact was uploaded successfully.
+
+This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker above, prove resistance to runtime crashes, or replace Br9lo load, reconnect, database-failure, and shutdown tests.
+
+Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47697612486
