@@ -79,6 +79,30 @@ class BalanceMigrationTests(unittest.TestCase):
             )
         self.assertFalse(Path(str(self.database) + ".pre-balance-migration.bak").exists())
 
+    def test_invalid_legacy_bank_balance_aborts_without_changing_original(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE bank_accounts SET balance = 2000000001 WHERE name = 'Legacy_User'")
+        with self.assertRaisesRegex(RuntimeError, "Saldo bank tidak valid"):
+            MIGRATION.migrate(self.database)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(
+                db.execute("SELECT balance FROM bank_accounts WHERE name='Legacy_User'").fetchone()[0],
+                2000000001,
+            )
+        self.assertFalse(Path(str(self.database) + ".pre-balance-migration.bak").exists())
+
+    def test_existing_backup_blocks_migration_without_overwriting_it(self):
+        backup = Path(str(self.database) + ".pre-balance-migration.bak")
+        backup.write_bytes(b"do-not-overwrite")
+        with self.assertRaisesRegex(RuntimeError, "File cadangan sudah ada"):
+            MIGRATION.migrate(self.database)
+        self.assertEqual(backup.read_bytes(), b"do-not-overwrite")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(
+                db.execute("SELECT cash FROM accounts WHERE name='Legacy_User'").fetchone()[0],
+                12345,
+            )
+
     def test_unknown_extra_column_is_rejected(self):
         with sqlite3.connect(self.database) as db:
             db.execute("ALTER TABLE accounts ADD COLUMN custom_data TEXT")
