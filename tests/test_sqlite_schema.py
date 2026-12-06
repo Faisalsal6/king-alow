@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SQLite schema and transaction regression tests for REPUBLIK ROLEPLAY.
+"""SQLite schema, transaction, and deployment-config regression tests.
 
 These tests exercise the checked-in SQL schema with Python's SQLite engine.
 They do not replace tests against the SA-MP runtime or Pawn SQLite natives.
@@ -114,6 +114,26 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("SELECT name FROM accounts WHERE name='%s' LIMIT 1", source)
         self.assertIn("db_num_rows(accountCheckResult) != 1", source)
         self.assertIn("RollbackDatabaseTransaction();", source)
+
+    def test_clean_server_configs_match_and_do_not_load_external_plugins(self):
+        config = (ROOT / "server.cfg").read_text(encoding="utf-8").splitlines()
+        example = (ROOT / "server.cfg.example").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(config, example)
+
+        directives = {}
+        for raw_line in config:
+            line = raw_line.strip()
+            if not line or line.startswith("echo "):
+                continue
+            key, _, value = line.partition(" ")
+            directives[key.lower()] = value.strip()
+
+        self.assertEqual(directives.get("gamemode0"), "republik 1")
+        self.assertEqual(directives.get("filterscripts"), "")
+        self.assertEqual(directives.get("plugins"), "")
+        self.assertEqual(directives.get("rcon"), "0")
+        self.assertNotIn(directives.get("rcon_password", "").lower(), {"", "0", "changeme"})
+        self.assertNotIn("mysql_static", directives.get("plugins", "").lower())
 
 
 if __name__ == "__main__":
