@@ -62,3 +62,16 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 
 ## Release gate
 Do not call the server production-ready until every applicable checkbox is completed and no unexpected errors or crashes occur. Record the SA-MP server build, hosting allocation port, test date, player count, and relevant log excerpts for each release.
+
+
+## Public-network and account-abuse checks
+- [ ] Confirm Br9lo explicitly allocates UDP port 7803 to this server instance.
+- [ ] Confirm the uploaded `server.cfg` uses `port 7803` and the running process actually listens on that UDP port.
+- [ ] Connect from a network outside the hosting provider (not only localhost/panel console) using `45.154.98.154:7803`.
+- [ ] Confirm the public IP/port is reachable from both Android and PC clients.
+- [ ] Confirm the RCON password is unique, strong, never committed to Git, and changed immediately if it was ever exposed.
+- [ ] Confirm the server process has only the permissions it needs and `scriptfiles/republik.db` is not publicly downloadable.
+- [ ] Test repeated wrong-password attempts across disconnect/reconnect cycles. The current counter resets on reconnect, so do not treat the existing five-attempt limit as a complete public brute-force defense.
+- [ ] Before unrestricted public launch, implement and test a reconnect-resistant login cooldown/rate limit that does not create an easy account-lockout denial of service.
+- [ ] Test a full restart with multiple players online and confirm the host restarts cleanly without database corruption.
+- [ ] Monitor server logs, CPU, memory, disk space, and SQLite errors during a staged player-load test.
