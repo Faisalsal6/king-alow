@@ -86,6 +86,17 @@ public OnGameModeInit()
     }
     db_free_result(bankTableResult);
 
+    new needsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_needs (name TEXT PRIMARY KEY COLLATE NOCASE, hunger INTEGER NOT NULL DEFAULT 100 CHECK(hunger >= 0 AND hunger <= 100), thirst INTEGER NOT NULL DEFAULT 100 CHECK(thirst >= 0 AND thirst <= 100), stamina INTEGER NOT NULL DEFAULT 100 CHECK(stamina >= 0 AND stamina <= 100))";
+    new DBResult:needsTableResult = db_query(gDatabase, needsTableQuery);
+    if (needsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_needs.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(needsTableResult);
+
     // Refuse to start with a corrupted SQLite file.
     new integrityQuery[] = "PRAGMA integrity_check";
     new DBResult:integrityResult = db_query(gDatabase, integrityQuery);
@@ -234,6 +245,39 @@ public OnPlayerConnect(playerid)
         if (gPlayerBank[playerid] < 0) gPlayerBank[playerid] = 0;
         if (gPlayerBank[playerid] > 2000000000) gPlayerBank[playerid] = 2000000000;
         db_free_result(bankLoadResult);
+
+        // Create a default needs row for legacy accounts, then load persisted values.
+        new needsQuery[192];
+        format(needsQuery, sizeof(needsQuery), "INSERT OR IGNORE INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)", gAccountName[playerid]);
+        new DBResult:needsInsertResult = db_query(gDatabase, needsQuery);
+        if (needsInsertResult == DBResult:0)
+        {
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal disiapkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(needsInsertResult);
+        format(needsQuery, sizeof(needsQuery), "SELECT hunger, thirst, stamina FROM player_needs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+        new DBResult:needsLoadResult = db_query(gDatabase, needsQuery);
+        if (needsLoadResult == DBResult:0 || db_num_rows(needsLoadResult) == 0)
+        {
+            if (needsLoadResult != DBResult:0) db_free_result(needsLoadResult);
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal dimuat.");
+            Kick(playerid);
+            return 1;
+        }
+        new needsText[16];
+        db_get_field_assoc(needsLoadResult, "hunger", needsText, sizeof(needsText));
+        gPlayerHunger[playerid] = strval(needsText);
+        db_get_field_assoc(needsLoadResult, "thirst", needsText, sizeof(needsText));
+        gPlayerThirst[playerid] = strval(needsText);
+        db_get_field_assoc(needsLoadResult, "stamina", needsText, sizeof(needsText));
+        gPlayerStamina[playerid] = strval(needsText);
+        db_free_result(needsLoadResult);
+        gHungerTicks[playerid] = 0;
+        gThirstTicks[playerid] = 0;
         ShowPasswordDialog(playerid, DIALOG_LOGIN,
             "REPUBLIK ROLEPLAY | LOGIN",
             "Akun ditemukan. Masukkan password untuk melanjutkan.",
@@ -325,6 +369,23 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         db_free_result(newBankResult);
+
+        new needsInsertQuery[192];
+        format(needsInsertQuery, sizeof(needsInsertQuery), "INSERT INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)", gAccountName[playerid]);
+        new DBResult:newNeedsResult = db_query(gDatabase, needsInsertQuery);
+        if (newNeedsResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal dibuat. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(newNeedsResult);
+        gPlayerHunger[playerid] = 100;
+        gPlayerThirst[playerid] = 100;
+        gPlayerStamina[playerid] = 100;
+        gHungerTicks[playerid] = 0;
+        gThirstTicks[playerid] = 0;
 
         new DBResult:registrationCommit = RunDatabaseQuery("COMMIT");
         if (registrationCommit == DBResult:0)
@@ -718,6 +779,18 @@ stock SavePlayerAccount(playerid)
         return 0;
     }
     db_free_result(bankSaveResult);
+
+    new needsSaveQuery[224];
+    format(needsSaveQuery, sizeof(needsSaveQuery), "UPDATE player_needs SET hunger=%d, thirst=%d, stamina=%d WHERE name='%s'",
+        gPlayerHunger[playerid], gPlayerThirst[playerid], gPlayerStamina[playerid], gAccountName[playerid]);
+    new DBResult:needsSaveResult = db_query(gDatabase, needsSaveQuery);
+    if (needsSaveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal menyimpan kebutuhan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(needsSaveResult);
 
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
