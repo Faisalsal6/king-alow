@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "sql" / "schema.sql"
 SOURCE = ROOT / "gamemodes" / "republik.pwn"
+AUDIT = ROOT / "SECURITY_AUDIT.md"
 
 
 class RepublikDatabaseTests(unittest.TestCase):
@@ -114,6 +115,12 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("SELECT name FROM accounts WHERE name='%s' LIMIT 1", source)
         self.assertIn("db_num_rows(accountCheckResult) != 1", source)
         self.assertIn("RollbackDatabaseTransaction();", source)
+
+    def test_security_audit_matches_account_save_invariant(self):
+        audit = AUDIT.read_text(encoding="utf-8")
+        self.assertIn("Account-row invariant during saves", audit)
+        self.assertIn("Password salt entropy and password KDF", audit)
+        self.assertNotIn("does not verify that the UPDATE accounts", audit)
 
     def test_clean_server_configs_match_and_do_not_load_external_plugins(self):
         config = [
