@@ -158,8 +158,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
 
-        new saltSeed[64];
-        format(saltSeed, sizeof(saltSeed), "%08x%08x%08x", GetTickCount(), random(0x7FFFFFFF), playerid);
+        // Build a full-length per-account salt seed from multiple PRNG outputs.
+        new saltSeed[65];
+        format(saltSeed, sizeof(saltSeed), "%08x%08x%08x%08x%08x%08x%08x%08x",
+            GetTickCount(), random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF),
+            random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF), playerid);
         new saltSecret[] = "REPUBLIK-ACCOUNT-SALT";
         SHA256_PassHash(saltSeed, saltSecret, gAccountSalt[playerid], 65);
         SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], 65);
