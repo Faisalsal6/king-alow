@@ -82,3 +82,15 @@ Do not call the server production-ready until every applicable checkbox is compl
 - [x] Simultaneous SA-MP Android + PC client testing — confirmed tested by the server owner.
 
 Evidence note: These two statuses are recorded from the server owner's confirmation in the project conversation. No Br9lo console log, external probe result, test duration, player count, or crash/stability report was attached to this repository update. Keep the remaining runtime, persistence, abuse, and load-test items open until their results are recorded. Do not infer that every Br9lo network/security checklist item has passed from the general live-test confirmation alone.
+
+
+## Automated build evidence (2026-12-07)
+
+- [x] GitHub Actions run #230 completed successfully for source commit `4fc98f3734498beddd605f49e7a4eacf9df95655`.
+- [x] Python regression suite: 36 tests passed, 0 failed.
+- [x] Pawn compiler: version 3.10.10, 0 compiler diagnostics.
+- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16006883842`).
+- [ ] Live runtime stability, crash resistance, Br9lo resource/load behavior, and database failure-injection tests remain open; CI does not run a live SA-MP server.
+- [ ] Password salt entropy and password KDF release blocker remains open pending a compatible, reviewed cryptographic implementation and account migration plan.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47697612486
