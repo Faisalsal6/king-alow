@@ -86,10 +86,11 @@ Evidence note: These two statuses are recorded from the server owner's confirmat
 
 ## Automated build evidence (2026-12-07)
 
-- [x] GitHub Actions run #230 completed successfully for source commit `4fc98f3734498beddd605f49e7a4eacf9df95655`.
+- [x] GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c4283fb79cb37be2d569a3807dd` (PR merge build).
 - [x] Python regression suite: 36 tests passed, 0 failed.
 - [x] Pawn compiler: version 3.10.10, 0 compiler diagnostics.
-- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16006883842`).
+- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16007729158`, SHA-256 `b868a2b52d0f4a676e26244ef7c0ae1a7582f05bca4c99cf8308a1a50e6cbae8`).
+- [x] Owner confirms server spawn, registration, and login on Android and PC in the current project conversation.
 - [ ] Live runtime stability, crash resistance, Br9lo resource/load behavior, and database failure-injection tests remain open; CI does not run a live SA-MP server.
 - [ ] Password salt entropy and password KDF release blocker remains open pending a compatible, reviewed cryptographic implementation and account migration plan.
 
