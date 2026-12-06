@@ -9,6 +9,7 @@
 #define COLOR_GREY 0xBFC7D5FF
 
 new DB:gDatabase;
+new gAutoSaveTimer;
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
@@ -54,7 +55,9 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(tableResult);
+    gAutoSaveTimer = SetTimer("AutoSaveAccounts", 300000, true);
     print("[REPUBLIK] Database SQLite siap.");
+    print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
     return 1;
 }
@@ -62,6 +65,7 @@ public OnGameModeInit()
 public OnGameModeExit()
 {
     // Persist connected authenticated accounts before closing SQLite.
+    if (gAutoSaveTimer) { KillTimer(gAutoSaveTimer); gAutoSaveTimer = 0; }
     if (gDatabase != DB:0)
     {
         for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
@@ -255,6 +259,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
     return 0;
 }
 
+
+public AutoSaveAccounts()
+{
+    if (gDatabase == DB:0) return 0;
+
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (IsPlayerConnected(playerid) && gAuthenticated[playerid])
+        {
+            SavePlayerAccount(playerid);
+        }
+    }
+    return 1;
+}
 
 stock SavePlayerAccount(playerid)
 {
