@@ -408,25 +408,48 @@ stock SavePlayerAccount(playerid)
     if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
     if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
 
+    // Keep cash and bank in one SQLite transaction so a partial write
+    // cannot leave the two balances out of sync after a server interruption.
+    new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (transactionResult == DBResult:0)
+    {
+        printf("[REPUBLIK] ERROR: gagal memulai transaksi akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(transactionResult);
+
     new query[160];
     format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'",
         gPlayerCash[playerid], gAccountName[playerid]);
     new DBResult:saveResult = db_query(gDatabase, query);
     if (saveResult == DBResult:0)
     {
+        db_query(gDatabase, "ROLLBACK");
         printf("[REPUBLIK] ERROR: gagal menyimpan akun %s.", gAccountName[playerid]);
         return 0;
     }
     db_free_result(saveResult);
+
     new bankQuery[160];
-    format(bankQuery, sizeof(bankQuery), "UPDATE bank_accounts SET balance=%d WHERE name='%s'", gPlayerBank[playerid], gAccountName[playerid]);
+    format(bankQuery, sizeof(bankQuery), "UPDATE bank_accounts SET balance=%d WHERE name='%s'",
+        gPlayerBank[playerid], gAccountName[playerid]);
     new DBResult:bankSaveResult = db_query(gDatabase, bankQuery);
     if (bankSaveResult == DBResult:0)
     {
+        db_free_result(db_query(gDatabase, "ROLLBACK"));
         printf("[REPUBLIK] ERROR: gagal menyimpan bank akun %s.", gAccountName[playerid]);
         return 0;
     }
     db_free_result(bankSaveResult);
+
+    new DBResult:commitResult = db_query(gDatabase, "COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        db_free_result(db_query(gDatabase, "ROLLBACK"));
+        printf("[REPUBLIK] ERROR: gagal commit transaksi akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(commitResult);
     return 1;
 }
 
