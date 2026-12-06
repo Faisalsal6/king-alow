@@ -393,7 +393,7 @@ public OnPlayerUpdate(playerid)
     {
         new keys, updown, leftright;
         GetPlayerKeys(playerid, keys, updown, leftright);
-        gPlayerSprinting[playerid] = ((keys & KEY_SPRINT) != 0);
+        gPlayerSprinting[playerid] = (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (keys & KEY_SPRINT) != 0 && (updown != 0 || leftright != 0));
         RefreshPlayerHUD(playerid);
     }
     return 1;
