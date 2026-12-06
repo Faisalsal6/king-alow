@@ -17,10 +17,12 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - Saat gamemode dihentikan secara normal, akun pemain yang masih online disimpan sebelum koneksi SQLite ditutup.
 - Maksimal lima percobaan login salah.
 - Spawn awal dan perintah `/help` serta `/stats`.
+- HUD pemain dengan indikator lapar, haus, darah, stamina, cash, dan bank.
+- HUD memakai PlayerTextDraw per pemain; bar diperbarui saat nilai berubah, kebutuhan diproses oleh timer 500 ms, dan TextDraw dibersihkan saat disconnect.
 
 ## Belum dibuat
 - Multi-character dan profil karakter lengkap.
-- HUD, inventory, kebutuhan, pekerjaan, ekonomi lanjutan, rekening bank bersama antar karakter.
+- Persistensi kebutuhan (lapar/haus/stamina) ke SQLite, efek gameplay kebutuhan, inventory, pekerjaan, ekonomi lanjutan, dan rekening bank bersama antar karakter.
 - Kendaraan pribadi, rumah, bisnis, fraksi, dispatch.
 - Panel admin lengkap, audit log, backup otomatis, dan sistem anti-abuse.
 - UI login visual khusus (dialog saat ini masih memakai dialog standar SA-MP).
