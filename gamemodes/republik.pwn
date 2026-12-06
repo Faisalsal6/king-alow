@@ -41,7 +41,15 @@ public OnGameModeInit()
         return 0;
     }
 
-    db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+    new DBResult:tableResult = db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+    if (tableResult == DB:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel accounts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free(tableResult);
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
     return 1;
@@ -71,6 +79,12 @@ public OnPlayerConnect(playerid)
     new query[160];
     format(query, sizeof(query), "SELECT salt, passhash, cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DB:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sedang bermasalah. Silakan coba lagi nanti.");
+        Kick(playerid);
+        return 1;
+    }
 
     if (db_num_rows(result) > 0)
     {
@@ -133,6 +147,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
 
         new DBResult:result = db_query(gDatabase, query);
+        if (result == DB:0)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Registrasi gagal karena database bermasalah.");
+            Kick(playerid);
+            return 1;
+        }
         db_free(result);
         gPlayerCash[playerid] = 500;
         AuthenticatePlayer(playerid);
@@ -141,7 +161,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
     if (dialogid == DIALOG_LOGIN)
     {
-        if (!response) return Kick(playerid), 1;
+        if (!response) { Kick(playerid); return 1; }
         if (strlen(inputtext) == 0)
         {
             ShowLoginDialog(playerid);
