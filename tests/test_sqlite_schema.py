@@ -84,6 +84,9 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("datetime(window_started, '+5 minutes')", source)
         self.assertIn("datetime('now','+60 seconds')", source)
         self.assertIn("new queryBuffer[512];", source)
+        self.assertIn("stock IsLoginRateLimited(playerid)\\n{\\n    new query[512];", source)
+        self.assertIn("stock RecordFailedLogin(playerid)\\n{\\n    new query[512];", source)
+        self.assertIn("stock ClearLoginAttempts(playerid)\\n{\\n    new query[512];", source)
         self.assertIn("else if (attempts == 1)", source)
 
     def test_player_needs_schema_has_bounded_defaults(self):

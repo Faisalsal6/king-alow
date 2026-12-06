@@ -890,7 +890,7 @@ stock ParseMoneyCommand(const commandText[], const prefix[], &amount)
 
 stock IsLoginRateLimited(playerid)
 {
-    new query[224];
+    new query[512];
     format(query, sizeof(query),
         "SELECT CASE WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS is_locked FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
         gAccountName[playerid], gPlayerIP[playerid]);
@@ -909,7 +909,7 @@ stock IsLoginRateLimited(playerid)
 
 stock RecordFailedLogin(playerid)
 {
-    new query[256];
+    new query[512];
     format(query, sizeof(query),
         "SELECT CASE WHEN datetime(window_started, '+5 minutes') <= CURRENT_TIMESTAMP THEN 0 ELSE attempts END AS active_attempts FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
         gAccountName[playerid], gPlayerIP[playerid]);
@@ -952,7 +952,7 @@ stock RecordFailedLogin(playerid)
 
 stock ClearLoginAttempts(playerid)
 {
-    new query[160];
+    new query[512];
     format(query, sizeof(query),
         "DELETE FROM login_attempts WHERE name='%s' AND ip='%s'",
         gAccountName[playerid], gPlayerIP[playerid]);
