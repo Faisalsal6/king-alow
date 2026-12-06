@@ -41,6 +41,18 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
         self.assertTrue({"name", "balance"}.issubset(bank_columns))
 
+    def test_cash_constraints_reject_invalid_values(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("negative_cash", "salt", "hash", -1),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("overflow_cash", "salt", "hash", 2_000_000_001),
+            )
+
     def test_account_names_are_case_insensitive_unique(self):
         self.db.execute(
             "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
