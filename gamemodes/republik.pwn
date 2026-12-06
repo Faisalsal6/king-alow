@@ -58,7 +58,7 @@ new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
-new PlayerText:gLoginPanel[MAX_PLAYERS];
+new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
@@ -1169,39 +1169,51 @@ stock SaveAssets(playerid)
 
 stock CreateLoginBrand(playerid)
 {
-    // Panel gelap bergaya modern; ukuran aman untuk resolusi Android dan PC.
-    gLoginPanel[playerid] = CreatePlayerTextDraw(playerid, 150.0, 70.0, " ");
+    // Panel utama dibuat lebih ringkas agar area login tidak menutupi layar.
+    gLoginPanel[playerid] = CreatePlayerTextDraw(playerid, 190.0, 82.0, " ");
     PlayerTextDrawFont(playerid, gLoginPanel[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginPanel[playerid], 0.0, 0.0);
-    PlayerTextDrawTextSize(playerid, gLoginPanel[playerid], 490.0, 205.0);
+    PlayerTextDrawTextSize(playerid, gLoginPanel[playerid], 450.0, 181.0);
     PlayerTextDrawUseBox(playerid, gLoginPanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginPanel[playerid], 0x0B1424DD);
+    PlayerTextDrawBoxColor(playerid, gLoginPanel[playerid], 0x0B1424E8);
     PlayerTextDrawColor(playerid, gLoginPanel[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, gLoginPanel[playerid], 0);
     PlayerTextDrawSetOutline(playerid, gLoginPanel[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
 
-    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 91.0, "REPUBLIK ROLEPLAY");
+    // Kotak informasi kecil dengan aksen hijau mint.
+    gLoginInfoPanel[playerid] = CreatePlayerTextDraw(playerid, 215.0, 145.0, " ");
+    PlayerTextDrawFont(playerid, gLoginInfoPanel[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLoginInfoPanel[playerid], 0.0, 0.0);
+    PlayerTextDrawTextSize(playerid, gLoginInfoPanel[playerid], 425.0, 169.0);
+    PlayerTextDrawUseBox(playerid, gLoginInfoPanel[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gLoginInfoPanel[playerid], 0x173B36EE);
+    PlayerTextDrawColor(playerid, gLoginInfoPanel[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetShadow(playerid, gLoginInfoPanel[playerid], 0);
+    PlayerTextDrawSetOutline(playerid, gLoginInfoPanel[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginInfoPanel[playerid]);
+
+    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 94.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLoginTitle[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.48, 2.2);
+    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.40, 1.8);
     PlayerTextDrawAlignment(playerid, gLoginTitle[playerid], 2);
     PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xEAF2FFFF);
     PlayerTextDrawSetOutline(playerid, gLoginTitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 124.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 122.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.18, 0.9);
+    PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.15, 0.7);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
     PlayerTextDrawColor(playerid, gLoginSubtitle[playerid], 0x72D6B0FF);
     PlayerTextDrawSetOutline(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 145.0, "SERVER ROLEPLAY INDONESIA  |  ANDROID & PC");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 151.0, "ANDROID & PC  |  ROLEPLAY INDONESIA");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.16, 0.8);
+    PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.12, 0.6);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
     PlayerTextDrawColor(playerid, gLoginHint[playerid], 0xDCE7F5FF);
     PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
@@ -1213,6 +1225,7 @@ stock CreateLoginBrand(playerid)
 stock ShowLoginBrand(playerid)
 {
     PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawShow(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginHint[playerid]);
@@ -1222,6 +1235,7 @@ stock ShowLoginBrand(playerid)
 stock HideLoginBrand(playerid)
 {
     PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawHide(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginHint[playerid]);
@@ -2551,6 +2565,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawDestroy(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginHint[playerid]);
