@@ -239,6 +239,8 @@ class RepublikDatabaseTests(unittest.TestCase):
         update_handler = source[source.index("public OnPlayerUpdate"):source.index("public OnPlayerCommandText")]
         self.assertIn("GetPlayerKeys(playerid, keys, updown, leftright);", update_handler)
         self.assertIn("gPlayerSprinting[playerid]", update_handler)
+        self.assertIn("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT", update_handler)
+        self.assertIn("(updown != 0 || leftright != 0)", update_handler)
         self.assertIn("RefreshPlayerHUD(playerid);", update_handler)
         timer_handler = source[source.index("public UpdatePlayerHUDs"):source.index("stock CreatePlayerHUD")]
         self.assertIn("gHungerTicks[playerid] >= 120", timer_handler)
