@@ -15,6 +15,7 @@ forward AutoSaveAccounts();
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
+new gPlayerBank[MAX_PLAYERS];
 new gAccountName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gAccountSalt[MAX_PLAYERS][65];
 new gAccountHash[MAX_PLAYERS][65];
@@ -57,6 +58,16 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(tableResult);
+    new bankTableQuery[] = "CREATE TABLE IF NOT EXISTS bank_accounts (name TEXT PRIMARY KEY COLLATE NOCASE, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000))";
+    new DBResult:bankTableResult = db_query(gDatabase, bankTableQuery);
+    if (bankTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel bank_accounts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(bankTableResult);
 
     // Refuse to start with a corrupted SQLite file.
     new integrityQuery[] = "PRAGMA integrity_check";
@@ -113,6 +124,7 @@ public OnPlayerConnect(playerid)
     gAuthenticated[playerid] = false;
     gLoginAttempts[playerid] = 0;
     gPlayerCash[playerid] = 500;
+    gPlayerBank[playerid] = 0;
     gAccountSalt[playerid][0] = EOS;
     gAccountHash[playerid][0] = EOS;
     TogglePlayerSpectating(playerid, true);
@@ -150,6 +162,33 @@ public OnPlayerConnect(playerid)
         gPlayerCash[playerid] = strval(cashText);
         if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
         if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
+        new bankQuery[160];
+        format(bankQuery, sizeof(bankQuery), "INSERT OR IGNORE INTO bank_accounts (name, balance) VALUES ('%s', 0)", gAccountName[playerid]);
+        new DBResult:bankInsertResult = db_query(gDatabase, bankQuery);
+        if (bankInsertResult == DBResult:0)
+        {
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data bank gagal disiapkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(bankInsertResult);
+        format(bankQuery, sizeof(bankQuery), "SELECT balance FROM bank_accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+        new DBResult:bankLoadResult = db_query(gDatabase, bankQuery);
+        if (bankLoadResult == DBResult:0 || db_num_rows(bankLoadResult) == 0)
+        {
+            if (bankLoadResult != DBResult:0) db_free_result(bankLoadResult);
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data bank gagal dimuat.");
+            Kick(playerid);
+            return 1;
+        }
+        new bankText[16];
+        db_get_field_assoc(bankLoadResult, "balance", bankText, sizeof(bankText));
+        gPlayerBank[playerid] = strval(bankText);
+        if (gPlayerBank[playerid] < 0) gPlayerBank[playerid] = 0;
+        if (gPlayerBank[playerid] > 2000000000) gPlayerBank[playerid] = 2000000000;
+        db_free_result(bankLoadResult);
         ShowPasswordDialog(playerid, DIALOG_LOGIN,
             "REPUBLIK ROLEPLAY | LOGIN",
             "Akun ditemukan. Masukkan password untuk melanjutkan.",
@@ -215,6 +254,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         db_free_result(result);
         gPlayerCash[playerid] = 500;
+        gPlayerBank[playerid] = 0;
+        new bankInsertQuery[160];
+        format(bankInsertQuery, sizeof(bankInsertQuery), "INSERT INTO bank_accounts (name, balance) VALUES ('%s', 0)", gAccountName[playerid]);
+        new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);
+        if (newBankResult == DBResult:0)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal dibuat. Hubungi admin.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(newBankResult);
         AuthenticatePlayer(playerid);
         return 1;
     }
@@ -272,14 +322,63 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/help", true) == 0)
     {
         SendClientMessage(playerid, COLOR_GREEN, "REPUBLIK ROLEPLAY | Perintah dasar:");
-        SendClientMessage(playerid, COLOR_WHITE, "/stats - melihat status akun | /help - bantuan");
+        SendClientMessage(playerid, COLOR_WHITE, "/stats - status akun | /balance - saldo");
+        SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
         return 1;
     }
     if (strcmp(cmdtext, "/stats", true) == 0)
     {
         new message[96];
-        format(message, sizeof(message), "Nama: %s | Uang: $%d", gAccountName[playerid], gPlayerCash[playerid]);
+        format(message, sizeof(message), "Nama: %s | Cash: $%d | Bank: $%d", gAccountName[playerid], GetPlayerMoney(playerid), gPlayerBank[playerid]);
         SendClientMessage(playerid, COLOR_GREY, message);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/balance", true) == 0)
+    {
+        new message[96];
+        format(message, sizeof(message), "Cash: $%d | Bank: $%d", GetPlayerMoney(playerid), gPlayerBank[playerid]);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    new amount;
+    if (ParseMoneyCommand(cmdtext, "/deposit", amount))
+    {
+        new cash = GetPlayerMoney(playerid);
+        if (amount <= 0 || amount > cash || amount > (2000000000 - gPlayerBank[playerid]))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo tidak mencukupi.");
+            return 1;
+        }
+        SetPlayerMoney(playerid, cash - amount);
+        gPlayerBank[playerid] += amount;
+        if (!SavePlayerAccount(playerid))
+        {
+            SetPlayerMoney(playerid, cash);
+            gPlayerBank[playerid] -= amount;
+            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Deposit berhasil.");
+        return 1;
+    }
+    if (ParseMoneyCommand(cmdtext, "/withdraw", amount))
+    {
+        new cash = GetPlayerMoney(playerid);
+        if (amount <= 0 || amount > gPlayerBank[playerid] || amount > (2000000000 - cash))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo bank tidak mencukupi.");
+            return 1;
+        }
+        gPlayerBank[playerid] -= amount;
+        SetPlayerMoney(playerid, cash + amount);
+        if (!SavePlayerAccount(playerid))
+        {
+            gPlayerBank[playerid] += amount;
+            SetPlayerMoney(playerid, cash);
+            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.");
         return 1;
     }
     return 0;
@@ -319,6 +418,32 @@ stock SavePlayerAccount(playerid)
         return 0;
     }
     db_free_result(saveResult);
+    new bankQuery[160];
+    format(bankQuery, sizeof(bankQuery), "UPDATE bank_accounts SET balance=%d WHERE name='%s'", gPlayerBank[playerid], gAccountName[playerid]);
+    new DBResult:bankSaveResult = db_query(gDatabase, bankQuery);
+    if (bankSaveResult == DBResult:0)
+    {
+        printf("[REPUBLIK] ERROR: gagal menyimpan bank akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(bankSaveResult);
+    return 1;
+}
+
+stock ParseMoneyCommand(const commandText[], const prefix[], &amount)
+{
+    new prefixLength = strlen(prefix);
+    if (strncmp(commandText, prefix, prefixLength, true) != 0 || commandText[prefixLength] != ' ') return 0;
+    new index = prefixLength + 1;
+    if (commandText[index] == EOS) return 0;
+    amount = 0;
+    for (; commandText[index] != EOS; index++)
+    {
+        if (commandText[index] < '0' || commandText[index] > '9') return 0;
+        new digit = commandText[index] - '0';
+        if (amount > 200000000 || (amount == 200000000 && digit > 0)) return 0;
+        amount = amount * 10 + digit;
+    }
     return 1;
 }
 
