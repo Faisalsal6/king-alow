@@ -349,11 +349,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo tidak mencukupi.");
             return 1;
         }
-        SetPlayerMoney(playerid, cash - amount);
+        SetPlayerCash(playerid, cash - amount);
         gPlayerBank[playerid] += amount;
         if (!SavePlayerAccount(playerid))
         {
-            SetPlayerMoney(playerid, cash);
+            SetPlayerCash(playerid, cash);
             gPlayerBank[playerid] -= amount;
             SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
             return 1;
@@ -370,11 +370,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return 1;
         }
         gPlayerBank[playerid] -= amount;
-        SetPlayerMoney(playerid, cash + amount);
+        SetPlayerCash(playerid, cash + amount);
         if (!SavePlayerAccount(playerid))
         {
             gPlayerBank[playerid] += amount;
-            SetPlayerMoney(playerid, cash);
+            SetPlayerCash(playerid, cash);
             SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
             return 1;
         }
@@ -430,10 +430,21 @@ stock SavePlayerAccount(playerid)
     return 1;
 }
 
+stock SetPlayerCash(playerid, amount)
+{
+    ResetPlayerMoney(playerid);
+    if (amount > 0) GivePlayerMoney(playerid, amount);
+    return 1;
+}
+
 stock ParseMoneyCommand(const commandText[], const prefix[], &amount)
 {
     new prefixLength = strlen(prefix);
-    if (strncmp(commandText, prefix, prefixLength, true) != 0 || commandText[prefixLength] != ' ') return 0;
+    for (new i = 0; i < prefixLength; i++)
+    {
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    }
+    if (commandText[prefixLength] != ' ') return 0;
     new index = prefixLength + 1;
     if (commandText[index] == EOS) return 0;
     amount = 0;
