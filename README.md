@@ -11,6 +11,7 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - Database SQLite lokal untuk akun, uang tunai, dan rekening bank.
 - Sistem bank dasar: `/balance`, `/deposit [jumlah]`, dan `/withdraw [jumlah]`.
 - Validasi jumlah transaksi (angka positif, batas saldo, dan pemeriksaan saldo sebelum transaksi).
+- Penyimpanan cash dan bank memakai transaksi SQLite (`BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK`) agar kedua saldo tidak tersimpan setengah saat operasi gagal.
 - Penyimpanan saldo saat disconnect dan saat gamemode berhenti normal.
 - Auto-save akun online setiap lima menit.
 - Saat gamemode dihentikan secara normal, akun pemain yang masih online disimpan sebelum koneksi SQLite ditutup.
