@@ -94,6 +94,13 @@ public OnGameModeInit()
     new autoSaveCallback[32];
     format(autoSaveCallback, sizeof(autoSaveCallback), "AutoSaveAccounts");
     gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);
+    if (gAutoSaveTimer == 0)
+    {
+        print("[REPUBLIK] ERROR: gagal mengaktifkan timer auto-save; startup dibatalkan.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
