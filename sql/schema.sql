@@ -21,3 +21,12 @@ CREATE TABLE IF NOT EXISTS player_needs (
     thirst INTEGER NOT NULL DEFAULT 100 CHECK(thirst >= 0 AND thirst <= 100),
     stamina INTEGER NOT NULL DEFAULT 100 CHECK(stamina >= 0 AND stamina <= 100)
 );
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    name TEXT NOT NULL COLLATE NOCASE,
+    ip TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5),
+    window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    locked_until TEXT,
+    PRIMARY KEY(name, ip)
+);

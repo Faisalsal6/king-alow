@@ -36,6 +36,7 @@ new gPlayerBank[MAX_PLAYERS];
 new gAccountName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gAccountSalt[MAX_PLAYERS][65];
 new gAccountHash[MAX_PLAYERS][65];
+new gPlayerIP[MAX_PLAYERS][16];
 
 main()
 {
@@ -96,6 +97,17 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(needsTableResult);
+
+    new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
+    new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
+    if (loginAttemptsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel login_attempts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(loginAttemptsTableResult);
 
     // Refuse to start with a corrupted SQLite file.
     new integrityQuery[] = "PRAGMA integrity_check";
@@ -170,6 +182,7 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     GetPlayerName(playerid, gAccountName[playerid], MAX_PLAYER_NAME + 1);
+    GetPlayerIp(playerid, gPlayerIP[playerid], sizeof(gPlayerIP[]));
     gAuthenticated[playerid] = false;
     gLoginAttempts[playerid] = 0;
     gPlayerCash[playerid] = 500;
@@ -278,6 +291,17 @@ public OnPlayerConnect(playerid)
         db_free_result(needsLoadResult);
         gHungerTicks[playerid] = 0;
         gThirstTicks[playerid] = 0;
+        new rateLimitStatus = IsLoginRateLimited(playerid);
+        if (rateLimitStatus != 0)
+        {
+            if (rateLimitStatus > 0)
+                SendClientMessage(playerid, COLOR_RED, "Terlalu banyak percobaan login dari koneksi ini. Coba lagi setelah 60 detik.");
+            else
+                SendClientMessage(playerid, COLOR_RED, "Status keamanan login gagal diperiksa. Silakan coba lagi nanti.");
+            db_free_result(result);
+            Kick(playerid);
+            return 1;
+        }
         ShowPasswordDialog(playerid, DIALOG_LOGIN,
             "REPUBLIK ROLEPLAY | LOGIN",
             "Akun ditemukan. Masukkan password untuk melanjutkan.",
@@ -413,10 +437,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SHA256_PassHash(inputtext, gAccountSalt[playerid], enteredHash, sizeof(enteredHash));
         if (strcmp(enteredHash, gAccountHash[playerid], false) == 0)
         {
+            ClearLoginAttempts(playerid);
             AuthenticatePlayer(playerid);
         }
         else
         {
+            RecordFailedLogin(playerid);
             gLoginAttempts[playerid]++;
             if (gLoginAttempts[playerid] >= 5)
             {
@@ -859,6 +885,74 @@ stock ParseMoneyCommand(const commandText[], const prefix[], &amount)
         if (amount > 200000000 || (amount == 200000000 && digit > 0)) return 0;
         amount = amount * 10 + digit;
     }
+    return 1;
+}
+
+stock IsLoginRateLimited(playerid)
+{
+    new query[224];
+    format(query, sizeof(query),
+        "SELECT CASE WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS is_locked FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return -1;
+    new bool:isLocked = false;
+    if (db_num_rows(result) > 0)
+    {
+        new lockedText[8];
+        db_get_field_assoc(result, "is_locked", lockedText, sizeof(lockedText));
+        isLocked = (strval(lockedText) == 1);
+    }
+    db_free_result(result);
+    return isLocked ? 1 : 0;
+}
+
+stock RecordFailedLogin(playerid)
+{
+    new query[256];
+    format(query, sizeof(query),
+        "SELECT CASE WHEN datetime(window_started, '+5 minutes') <= CURRENT_TIMESTAMP THEN 0 ELSE attempts END AS active_attempts FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:readResult = RunDatabaseQuery(query);
+    if (readResult == DBResult:0) return 0;
+
+    new attempts = 0;
+    if (db_num_rows(readResult) > 0)
+    {
+        new attemptsText[8];
+        db_get_field_assoc(readResult, "active_attempts", attemptsText, sizeof(attemptsText));
+        attempts = strval(attemptsText);
+    }
+    db_free_result(readResult);
+    attempts++;
+
+    if (attempts >= 5)
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',0,CURRENT_TIMESTAMP,datetime('now','+60 seconds'))",
+            gAccountName[playerid], gPlayerIP[playerid]);
+    }
+    else
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',%d,COALESCE((SELECT window_started FROM login_attempts WHERE name='%s' AND ip='%s'),CURRENT_TIMESTAMP),NULL)",
+            gAccountName[playerid], gPlayerIP[playerid], attempts, gAccountName[playerid], gPlayerIP[playerid]);
+    }
+    new DBResult:writeResult = RunDatabaseQuery(query);
+    if (writeResult == DBResult:0) return 0;
+    db_free_result(writeResult);
+    return 1;
+}
+
+stock ClearLoginAttempts(playerid)
+{
+    new query[160];
+    format(query, sizeof(query),
+        "DELETE FROM login_attempts WHERE name='%s' AND ip='%s'",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
     return 1;
 }
 

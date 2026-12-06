@@ -42,6 +42,48 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
         self.assertTrue({"name", "balance"}.issubset(bank_columns))
 
+    def test_login_attempts_schema_persists_account_and_ip_scoped_cooldown(self):
+        columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(login_attempts)")
+        }
+        self.assertTrue(
+            {"name", "ip", "attempts", "window_started", "locked_until"}.issubset(columns)
+        )
+        self.db.execute(
+            "INSERT INTO login_attempts(name, ip, attempts, window_started) "
+            "VALUES(?,?,?,CURRENT_TIMESTAMP)",
+            ("player_one", "203.0.113.10", 4),
+        )
+        self.db.execute(
+            "UPDATE login_attempts SET attempts=0, locked_until=datetime('now','+60 seconds') "
+            "WHERE name=? AND ip=?",
+            ("player_one", "203.0.113.10"),
+        )
+        locked = self.db.execute(
+            "SELECT locked_until > CURRENT_TIMESTAMP FROM login_attempts "
+            "WHERE name=? AND ip=?",
+            ("player_one", "203.0.113.10"),
+        ).fetchone()[0]
+        self.assertEqual(locked, 1)
+        self.assertIsNone(
+            self.db.execute(
+                "SELECT 1 FROM login_attempts WHERE name=? AND ip=?",
+                ("player_one", "203.0.113.11"),
+            ).fetchone()
+        )
+
+    def test_login_throttle_source_is_checked_before_dialog_and_cleared_on_success(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        connect = source[source.index("public OnPlayerConnect"):source.index("public OnPlayerDisconnect")]
+        login = source[source.index("if (dialogid == DIALOG_LOGIN)"):source.index("public OnPlayerSpawn")]
+        self.assertIn("GetPlayerIp(playerid, gPlayerIP[playerid]", connect)
+        self.assertIn("IsLoginRateLimited(playerid)", connect)
+        self.assertLess(connect.index("IsLoginRateLimited(playerid)"), connect.index("ShowPasswordDialog(playerid, DIALOG_LOGIN"))
+        self.assertIn("RecordFailedLogin(playerid);", login)
+        self.assertIn("ClearLoginAttempts(playerid);", login)
+        self.assertIn("datetime(window_started, '+5 minutes')", source)
+        self.assertIn("datetime('now','+60 seconds')", source)
+
     def test_player_needs_schema_has_bounded_defaults(self):
         row = self.db.execute(
             "SELECT hunger, thirst, stamina FROM player_needs WHERE name='legacy_user'"

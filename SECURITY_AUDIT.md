@@ -66,3 +66,9 @@ GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c42
 This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker above, prove resistance to runtime crashes, or replace Br9lo persistence, load, reconnect, database-failure, and shutdown tests.
 
 Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47698252743
+
+## Reconnect-resistant login throttling (source update)
+
+The gamemode now stores failed-login counters in SQLite using the composite account-name and client-IP key. Five failures within a five-minute window trigger a 60-second cooldown for that account/IP pair. The cooldown survives disconnect/reconnect and is cleared after a successful login. A different IP does not inherit the same lockout, reducing the risk that an unrelated remote client can lock out the account globally.
+
+This is a defense-in-depth control, not a substitute for stronger password hashing or a cryptographically secure salt. The IP is supplied by the SA-MP connection and may represent a shared mobile-carrier or household NAT; players behind the same public IP can therefore share the cooldown. Live Br9lo testing is required to confirm the SQLite date functions, IP native behavior, and reconnect flow in the actual server runtime.
