@@ -280,5 +280,21 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("RefreshPlayerHUD(playerid);", spawn)
 
 
+    def test_stamina_changes_only_for_alive_on_foot_players(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_handler = source[source.index("public UpdatePlayerHUDs"):source.index("stock CreatePlayerHUD")]
+        self.assertIn("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0", timer_handler)
+        self.assertIn("GetPlayerHealth(playerid, playerHealth);", timer_handler)
+        self.assertIn("else\n        {\n            gPlayerSprinting[playerid] = false;", timer_handler)
+        self.assertLess(
+            timer_handler.index("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0"),
+            timer_handler.index("gPlayerStamina[playerid] -= 2"),
+        )
+        self.assertLess(
+            timer_handler.index("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0"),
+            timer_handler.index("gPlayerStamina[playerid] += 1"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
