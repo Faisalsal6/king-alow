@@ -57,11 +57,12 @@ The repository documents `45.154.98.154:7803` and configures the server port as 
 
 ## Latest automated verification (2026-12-07)
 
-The source commit `4fc98f3734498beddd605f49e7a4eacf9df95655` passed GitHub Actions run #230:
+GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c4283fb79cb37be2d569a3807dd` (the pull-request merge build):
 - 36 Python regression tests passed.
 - Pawn 3.10.10 compilation completed with zero compiler diagnostics.
-- The `republik-roleplay-amx` artifact was uploaded successfully.
+- The `republik-roleplay-amx` artifact was uploaded successfully (artifact ID `16007729158`; SHA-256 `b868a2b52d0f4a676e26244ef7c0ae1a7582f05bca4c99cf8308a1a50e6cbae8`).
+- The owner separately confirmed successful spawn, registration, and login on Android and PC in the project conversation; this is operator-reported live testing, not CI evidence.
 
-This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker above, prove resistance to runtime crashes, or replace Br9lo load, reconnect, database-failure, and shutdown tests.
+This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker above, prove resistance to runtime crashes, or replace Br9lo persistence, load, reconnect, database-failure, and shutdown tests.
 
-Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47697612486
+Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47698252743
