@@ -247,7 +247,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
         // Create the account and its bank row atomically. This prevents a
         // half-registered account if either SQLite insert or commit fails.
-        new DBResult:registrationBegin = db_query(gDatabase, "BEGIN IMMEDIATE");
+        new DBResult:registrationBegin = RunDatabaseQuery("BEGIN IMMEDIATE");
         if (registrationBegin == DBResult:0)
         {
             SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Silakan coba registrasi kembali.");
@@ -259,7 +259,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:result = db_query(gDatabase, query);
         if (result == DBResult:0)
         {
-            db_free_result(db_query(gDatabase, "ROLLBACK"));
+            RollbackDatabaseTransaction();
             SendClientMessage(playerid, COLOR_RED, "Registrasi gagal karena database bermasalah.");
             Kick(playerid);
             return 1;
@@ -273,17 +273,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);
         if (newBankResult == DBResult:0)
         {
-            db_free_result(db_query(gDatabase, "ROLLBACK"));
+            RollbackDatabaseTransaction();
             SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal dibuat. Registrasi dibatalkan.");
             Kick(playerid);
             return 1;
         }
         db_free_result(newBankResult);
 
-        new DBResult:registrationCommit = db_query(gDatabase, "COMMIT");
+        new DBResult:registrationCommit = RunDatabaseQuery("COMMIT");
         if (registrationCommit == DBResult:0)
         {
-            db_free_result(db_query(gDatabase, "ROLLBACK"));
+            RollbackDatabaseTransaction();
             SendClientMessage(playerid, COLOR_RED, "Registrasi gagal disimpan. Silakan hubungi admin.");
             Kick(playerid);
             return 1;
@@ -434,7 +434,7 @@ stock SavePlayerAccount(playerid)
 
     // Keep cash and bank in one SQLite transaction so a partial write
     // cannot leave the two balances out of sync after a server interruption.
-    new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    new DBResult:transactionResult = RunDatabaseQuery("BEGIN IMMEDIATE");
     if (transactionResult == DBResult:0)
     {
         printf("[REPUBLIK] ERROR: gagal memulai transaksi akun %s.", gAccountName[playerid]);
@@ -451,7 +451,7 @@ stock SavePlayerAccount(playerid)
     new DBResult:ensureBankResult = db_query(gDatabase, ensureBankQuery);
     if (ensureBankResult == DBResult:0)
     {
-        db_free_result(db_query(gDatabase, "ROLLBACK"));
+        RollbackDatabaseTransaction();
         printf("[REPUBLIK] ERROR: gagal memastikan rekening bank akun %s.", gAccountName[playerid]);
         return 0;
     }
@@ -463,7 +463,7 @@ stock SavePlayerAccount(playerid)
     new DBResult:saveResult = db_query(gDatabase, query);
     if (saveResult == DBResult:0)
     {
-        db_query(gDatabase, "ROLLBACK");
+        RollbackDatabaseTransaction();
         printf("[REPUBLIK] ERROR: gagal menyimpan akun %s.", gAccountName[playerid]);
         return 0;
     }
@@ -475,20 +475,36 @@ stock SavePlayerAccount(playerid)
     new DBResult:bankSaveResult = db_query(gDatabase, bankQuery);
     if (bankSaveResult == DBResult:0)
     {
-        db_free_result(db_query(gDatabase, "ROLLBACK"));
+        RollbackDatabaseTransaction();
         printf("[REPUBLIK] ERROR: gagal menyimpan bank akun %s.", gAccountName[playerid]);
         return 0;
     }
     db_free_result(bankSaveResult);
 
-    new DBResult:commitResult = db_query(gDatabase, "COMMIT");
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
-        db_free_result(db_query(gDatabase, "ROLLBACK"));
+        RollbackDatabaseTransaction();
         printf("[REPUBLIK] ERROR: gagal commit transaksi akun %s.", gAccountName[playerid]);
         return 0;
     }
     db_free_result(commitResult);
+    return 1;
+}
+
+stock DBResult:RunDatabaseQuery(const query[])
+{
+    // Pawn's SQLite API expects a mutable query buffer. Copy const literals
+    // into a local buffer to avoid compiler warning 239 at every call site.
+    new queryBuffer[256];
+    format(queryBuffer, sizeof(queryBuffer), "%s", query);
+    return db_query(gDatabase, queryBuffer);
+}
+
+stock RollbackDatabaseTransaction()
+{
+    new DBResult:rollbackResult = RunDatabaseQuery("ROLLBACK");
+    if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
     return 1;
 }
 
