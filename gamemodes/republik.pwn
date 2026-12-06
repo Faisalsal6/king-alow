@@ -10,6 +10,8 @@
 
 new DB:gDatabase;
 new gAutoSaveTimer;
+
+forward AutoSaveAccounts();
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
@@ -55,7 +57,9 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(tableResult);
-    gAutoSaveTimer = SetTimer("AutoSaveAccounts", 300000, true);
+    new autoSaveCallback[32];
+    format(autoSaveCallback, sizeof(autoSaveCallback), "AutoSaveAccounts");
+    gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
