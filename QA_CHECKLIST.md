@@ -36,6 +36,19 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 - [ ] Back up `scriptfiles/republik.db` before updating the AMX.
 - [ ] Verify that an intentionally damaged test database is rejected by the startup integrity check; never perform this test on production data.
 
+## HUD and player status
+- [ ] Confirm the HUD appears once after successful login and spawn.
+- [ ] Confirm reconnect and respawn do not create duplicate PlayerTextDraws.
+- [ ] Confirm cash and bank text refresh immediately after deposit/withdraw and after any cash-changing gameplay action.
+- [ ] Confirm the health bar follows damage, healing, death, and respawn.
+- [ ] Confirm hunger decreases by one point per 60 seconds and thirst by one point per 45 seconds while spawned.
+- [ ] Confirm stamina decreases while sprinting and regenerates when sprint is released.
+- [ ] Confirm bar widths stay between 0% and 100% at minimum and maximum values.
+- [ ] Confirm HUD elements are destroyed on disconnect and do not remain after reconnect.
+- [ ] Test HUD visibility and placement on Android and PC at different resolutions/aspect ratios.
+- [ ] Monitor server responsiveness and packet/update behavior with multiple players; ensure no visible flicker or delayed bar updates.
+- [ ] Record that hunger, thirst, and stamina currently reset on reconnect/server restart until database persistence is implemented.
+
 ## Client and load tests
 - [ ] Connect from SA-MP Android.
 - [ ] Connect from SA-MP PC.
