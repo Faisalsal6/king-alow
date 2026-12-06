@@ -220,5 +220,48 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertLess(save_players, close_database)
 
 
+    def test_hud_timer_failure_aborts_startup_and_cleans_up(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_call = 'gHUDTimer = SetTimer(hudCallback, 500, true);'
+        self.assertIn(timer_call, source)
+        timer_position = source.index(timer_call)
+        failure_guard = source.index('if (gHUDTimer == 0)', timer_position)
+        kill_autosave = source.index('KillTimer(gAutoSaveTimer);', failure_guard)
+        database_close = source.index('db_close(gDatabase);', kill_autosave)
+        startup_abort = source.index('return 0;', database_close)
+        self.assertLess(timer_position, failure_guard)
+        self.assertLess(failure_guard, kill_autosave)
+        self.assertLess(kill_autosave, database_close)
+        self.assertLess(database_close, startup_abort)
+
+    def test_hud_updates_health_on_player_update_and_needs_on_timer(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        update_handler = source[source.index("public OnPlayerUpdate"):source.index("public OnPlayerCommandText")]
+        self.assertIn("GetPlayerKeys(playerid, keys, updown, leftright);", update_handler)
+        self.assertIn("gPlayerSprinting[playerid]", update_handler)
+        self.assertIn("RefreshPlayerHUD(playerid);", update_handler)
+        timer_handler = source[source.index("public UpdatePlayerHUDs"):source.index("stock CreatePlayerHUD")]
+        self.assertIn("gHungerTicks[playerid] >= 120", timer_handler)
+        self.assertIn("gThirstTicks[playerid] >= 90", timer_handler)
+        self.assertIn("gPlayerStamina[playerid] -= 2", timer_handler)
+        self.assertIn("gPlayerStamina[playerid] += 1", timer_handler)
+
+    def test_hud_player_textdraws_are_destroyed_on_disconnect(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        disconnect = source[source.index("public OnPlayerDisconnect"):source.index("public OnDialogResponse")]
+        self.assertIn("DestroyPlayerHUD(playerid);", disconnect)
+        destroy = source[source.index("stock DestroyPlayerHUD"):source.index("public AutoSaveAccounts")]
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);", destroy)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDFill[playerid][i]);", destroy)
+
+    def test_hud_bar_width_is_clamped_and_only_redrawn_when_value_changes(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        refresh = source[source.index("stock RefreshPlayerHUD"):source.index("stock DestroyPlayerHUD")]
+        self.assertIn("if (values[i] < 0) values[i] = 0;", refresh)
+        self.assertIn("if (values[i] > 100) values[i] = 100;", refresh)
+        self.assertIn("if (values[i] != gHUDLastValue[playerid][i])", refresh)
+        self.assertIn("568.0 + barWidth, rowY[i] + 7.0", refresh)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
