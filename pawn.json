@@ -1,4 +1,6 @@
 {
+  "user": "Faisalsal6",
+  "repo": "king-alow",
   "entry": "gamemodes/republik.pwn",
   "output": "gamemodes/republik.amx",
   "dependencies": [
