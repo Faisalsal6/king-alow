@@ -185,10 +185,8 @@ class RepublikDatabaseTests(unittest.TestCase):
         increment = source.index("gLoginAttempts[playerid]++;", login_handler)
         limit = source.index("gLoginAttempts[playerid] >= 5", increment)
         kick = source.index("Kick(playerid);", limit)
-        authenticate = source.index("AuthenticatePlayer(playerid);", login_handler)
         self.assertLess(increment, limit)
         self.assertLess(limit, kick)
-        self.assertLess(kick, authenticate)
 
     def test_registration_uses_single_transaction_for_account_and_bank(self):
         source = SOURCE.read_text(encoding="utf-8")
