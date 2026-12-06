@@ -36,7 +36,7 @@ public OnGameModeInit()
 
     new databaseName[] = "republik.db";
     gDatabase = db_open(databaseName);
-    if (gDatabase == DBResult:0)
+    if (gDatabase == DB:0)
     {
         print("[REPUBLIK] ERROR: gagal membuka database republik.db");
         return 0;
@@ -95,14 +95,14 @@ public OnPlayerConnect(playerid)
         new cashText[16];
         db_get_field_assoc(result, "cash", cashText, sizeof(cashText));
         gPlayerCash[playerid] = strval(cashText);
-        ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+        ShowPasswordDialog(playerid, DIALOG_LOGIN,
             "REPUBLIK ROLEPLAY | LOGIN",
             "Akun ditemukan. Masukkan password untuk melanjutkan.",
             "Masuk", "Keluar");
     }
     else
     {
-        ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
+        ShowPasswordDialog(playerid, DIALOG_REGISTER,
             "REPUBLIK ROLEPLAY | REGISTRASI",
             "Selamat datang! Buat password minimal 6 karakter untuk membuat akun baru.",
             "Daftar", "Keluar");
@@ -119,7 +119,7 @@ public OnPlayerDisconnect(playerid, reason)
         new query[160];
         format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'", gPlayerCash[playerid], gAccountName[playerid]);
         new DBResult:saveResult = db_query(gDatabase, query);
-        if (saveResult != DB:0) db_free_result(saveResult);
+        if (saveResult != DBResult:0) db_free_result(saveResult);
     }
     gAuthenticated[playerid] = false;
     return 1;
@@ -134,7 +134,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!response) { Kick(playerid); return 1; }
         if (strlen(inputtext) < 6)
         {
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
+            ShowPasswordDialog(playerid, DIALOG_REGISTER,
                 "REPUBLIK ROLEPLAY | REGISTRASI",
                 "Password minimal 6 karakter. Silakan coba lagi.",
                 "Daftar", "Keluar");
@@ -231,9 +231,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
     return 0;
 }
 
+
+stock ShowPasswordDialog(playerid, dialogid, const title[], const message[], const button1[], const button2[])
+{
+    new titleBuffer[64], messageBuffer[256], button1Buffer[16], button2Buffer[16];
+    format(titleBuffer, sizeof(titleBuffer), "%s", title);
+    format(messageBuffer, sizeof(messageBuffer), "%s", message);
+    format(button1Buffer, sizeof(button1Buffer), "%s", button1);
+    format(button2Buffer, sizeof(button2Buffer), "%s", button2);
+    ShowPlayerDialog(playerid, dialogid, DIALOG_STYLE_PASSWORD,
+        titleBuffer, messageBuffer, button1Buffer, button2Buffer);
+    return 1;
+}
+
 stock ShowLoginDialog(playerid)
 {
-    ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+    ShowPasswordDialog(playerid, DIALOG_LOGIN,
         "REPUBLIK ROLEPLAY | LOGIN",
         "Masukkan password akun kamu untuk masuk ke server.",
         "Masuk", "Keluar");
