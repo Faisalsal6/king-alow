@@ -164,7 +164,6 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertNotIn(directives.get("rcon_password", "").lower(), {"", "0", "changeme"})
         self.assertNotIn("mysql_static", directives.get("plugins", "").lower())
 
-
     def test_unauthenticated_players_cannot_run_commands_or_spawn(self):
         source = SOURCE.read_text(encoding="utf-8")
         command_handler = source.index("public OnPlayerCommandText")
@@ -191,13 +190,17 @@ class RepublikDatabaseTests(unittest.TestCase):
     def test_registration_uses_single_transaction_for_account_and_bank(self):
         source = SOURCE.read_text(encoding="utf-8")
         registration = source.index("if (dialogid == DIALOG_REGISTER)")
-        begin = source.index('RunDatabaseQuery("BEGIN IMMEDIATE")', registration)
-        account_insert = source.index('INSERT INTO accounts', begin)
-        bank_insert = source.index('INSERT INTO bank_accounts', account_insert)
-        commit = source.index('RunDatabaseQuery("COMMIT")', bank_insert)
-        self.assertLess(begin, account_insert)
-        self.assertLess(account_insert, bank_insert)
-        self.assertLess(bank_insert, commit)
+        account_sql = source.index('"INSERT INTO accounts', registration)
+        begin = source.index('RunDatabaseQuery("BEGIN IMMEDIATE")', account_sql)
+        account_execute = source.index("new DBResult:result = db_query(gDatabase, query);", begin)
+        bank_sql = source.index('"INSERT INTO bank_accounts', account_execute)
+        bank_execute = source.index("new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);", bank_sql)
+        commit = source.index('RunDatabaseQuery("COMMIT")', bank_execute)
+        self.assertLess(account_sql, begin)
+        self.assertLess(begin, account_execute)
+        self.assertLess(account_execute, bank_sql)
+        self.assertLess(bank_sql, bank_execute)
+        self.assertLess(bank_execute, commit)
         self.assertIn("RollbackDatabaseTransaction();", source[begin:commit])
 
     def test_money_parser_rejects_non_digits_and_caps_integer_overflow(self):
