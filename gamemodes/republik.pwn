@@ -494,16 +494,26 @@ public UpdatePlayerHUDs()
             if (gPlayerThirst[playerid] > 0) gPlayerThirst[playerid]--;
         }
 
-        // Sprint drains stamina; otherwise it regenerates gradually.
-        if (gPlayerSprinting[playerid])
+        // Only drain or regenerate stamina while alive and on foot.
+        // Entering a vehicle, dying, or spectating must not alter stamina.
+        new Float:playerHealth;
+        GetPlayerHealth(playerid, playerHealth);
+        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0)
         {
-            if (gPlayerStamina[playerid] > 0) gPlayerStamina[playerid] -= 2;
-            if (gPlayerStamina[playerid] < 0) gPlayerStamina[playerid] = 0;
+            if (gPlayerSprinting[playerid])
+            {
+                if (gPlayerStamina[playerid] > 0) gPlayerStamina[playerid] -= 2;
+                if (gPlayerStamina[playerid] < 0) gPlayerStamina[playerid] = 0;
+            }
+            else if (gPlayerStamina[playerid] < 100)
+            {
+                gPlayerStamina[playerid] += 1;
+                if (gPlayerStamina[playerid] > 100) gPlayerStamina[playerid] = 100;
+            }
         }
-        else if (gPlayerStamina[playerid] < 100)
+        else
         {
-            gPlayerStamina[playerid] += 1;
-            if (gPlayerStamina[playerid] > 100) gPlayerStamina[playerid] = 100;
+            gPlayerSprinting[playerid] = false;
         }
         RefreshPlayerHUD(playerid);
     }
