@@ -48,7 +48,10 @@ A successful Pawn build is necessary but does not prove that a SA-MP server is c
 - [ ] Confirm HUD elements are destroyed on disconnect and do not remain after reconnect.
 - [ ] Test HUD visibility and placement on Android and PC at different resolutions/aspect ratios.
 - [ ] Monitor server responsiveness and packet/update behavior with multiple players; ensure no visible flicker or delayed bar updates.
-- [ ] Record that hunger, thirst, and stamina currently reset on reconnect/server restart until database persistence is implemented.
+- [ ] Reconnect and confirm hunger, thirst, and stamina load their previously saved values.
+- [ ] Restart the server and confirm all three needs persist.
+- [ ] Confirm a legacy account without a `player_needs` row receives 100/100/100 once, then persists normally.
+- [ ] On a disposable database copy, simulate a failed needs update and confirm the whole cash/bank/needs save transaction rolls back.
 
 ## Client and load tests
 - [ ] Connect from SA-MP Android.
