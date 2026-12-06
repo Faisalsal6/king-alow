@@ -43,15 +43,6 @@ def migrate(database: Path) -> str:
         raise FileNotFoundError(f"Database tidak ditemukan: {database}")
 
     backup = database.with_name(database.name + ".pre-balance-migration.bak")
-    if not backup.exists():
-        source = sqlite3.connect(database)
-        destination = sqlite3.connect(backup)
-        try:
-            source.backup(destination)
-        finally:
-            destination.close()
-            source.close()
-
     connection = sqlite3.connect(database, isolation_level=None)
     try:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()
@@ -67,7 +58,13 @@ def migrate(database: Path) -> str:
             raise RuntimeError("Schema tidak dikenal: tabel accounts/bank_accounts wajib ada.")
 
         if has_balance_checks(connection):
-            return f"Tidak ada perubahan: batas saldo sudah aktif. Cadangan: {backup}"
+            return f"Tidak ada perubahan: batas saldo sudah aktif. Cadangan sebelumnya: {backup if backup.exists() else 'tidak diperlukan'}"
+
+        if backup.exists():
+            raise RuntimeError(
+                f"File cadangan sudah ada: {backup}. Periksa/arsipkan cadangan tersebut "
+                "sebelum menjalankan migrasi ulang."
+            )
 
         if columns(connection, "accounts") != EXPECTED_ACCOUNT_COLUMNS:
             raise RuntimeError("Kolom accounts tidak sesuai schema yang didukung; migrasi dibatalkan.")
@@ -96,6 +93,14 @@ def migrate(database: Path) -> str:
             raise RuntimeError(f"Saldo cash tidak valid pada akun {invalid_cash[0]!r}; data tidak diubah.")
         if invalid_bank:
             raise RuntimeError(f"Saldo bank tidak valid pada akun {invalid_bank[0]!r}; data tidak diubah.")
+
+        # Create a consistent backup only after schema/data validation and
+        # immediately before the first write to the live database.
+        destination = sqlite3.connect(backup)
+        try:
+            connection.backup(destination)
+        finally:
+            destination.close()
 
         connection.execute("BEGIN IMMEDIATE")
         try:
