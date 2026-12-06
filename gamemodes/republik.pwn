@@ -245,14 +245,27 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             "INSERT INTO accounts (name, salt, passhash, cash) VALUES ('%s','%s','%s',500)",
             gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
 
+        // Create the account and its bank row atomically. This prevents a
+        // half-registered account if either SQLite insert or commit fails.
+        new DBResult:registrationBegin = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (registrationBegin == DBResult:0)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Silakan coba registrasi kembali.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(registrationBegin);
+
         new DBResult:result = db_query(gDatabase, query);
         if (result == DBResult:0)
         {
+            db_free_result(db_query(gDatabase, "ROLLBACK"));
             SendClientMessage(playerid, COLOR_RED, "Registrasi gagal karena database bermasalah.");
             Kick(playerid);
             return 1;
         }
         db_free_result(result);
+
         gPlayerCash[playerid] = 500;
         gPlayerBank[playerid] = 0;
         new bankInsertQuery[160];
@@ -260,11 +273,22 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);
         if (newBankResult == DBResult:0)
         {
-            SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal dibuat. Hubungi admin.");
+            db_free_result(db_query(gDatabase, "ROLLBACK"));
+            SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal dibuat. Registrasi dibatalkan.");
             Kick(playerid);
             return 1;
         }
         db_free_result(newBankResult);
+
+        new DBResult:registrationCommit = db_query(gDatabase, "COMMIT");
+        if (registrationCommit == DBResult:0)
+        {
+            db_free_result(db_query(gDatabase, "ROLLBACK"));
+            SendClientMessage(playerid, COLOR_RED, "Registrasi gagal disimpan. Silakan hubungi admin.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(registrationCommit);
         AuthenticatePlayer(playerid);
         return 1;
     }
@@ -417,6 +441,21 @@ stock SavePlayerAccount(playerid)
         return 0;
     }
     db_free_result(transactionResult);
+
+    // Repair a missing bank row inside the same transaction before saving.
+    // This keeps legacy/partially migrated accounts from silently losing bank saves.
+    new ensureBankQuery[160];
+    format(ensureBankQuery, sizeof(ensureBankQuery),
+        "INSERT OR IGNORE INTO bank_accounts (name, balance) VALUES ('%s', 0)",
+        gAccountName[playerid]);
+    new DBResult:ensureBankResult = db_query(gDatabase, ensureBankQuery);
+    if (ensureBankResult == DBResult:0)
+    {
+        db_free_result(db_query(gDatabase, "ROLLBACK"));
+        printf("[REPUBLIK] ERROR: gagal memastikan rekening bank akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(ensureBankResult);
 
     new query[160];
     format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'",
