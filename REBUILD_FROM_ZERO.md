@@ -37,4 +37,6 @@ A GitHub commit only stores source/configuration. It does not compile the Pawn s
 
 Password-security note: the built-in SA-MP SHA-256 password native is retained for compatibility with the legacy SA-MP runtime. It is not a slow password-hashing scheme such as bcrypt/Argon2; treat this as a compatibility baseline, not the final standard for a public production account system. Do not reuse passwords from other services.
 
+Password-security note: the built-in SA-MP SHA-256 password native is retained for compatibility with the legacy SA-MP runtime. It is not a slow password-hashing scheme such as bcrypt/Argon2; treat this as a compatibility baseline, not the final standard for a public production account system. Do not reuse passwords from other services.
+
 The old implementation remains available on the original `main` branch. This `rebuild-from-zero` branch is isolated so the previous project is not overwritten.
