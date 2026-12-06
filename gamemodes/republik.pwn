@@ -57,6 +57,28 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(tableResult);
+
+    // Refuse to start with a corrupted SQLite file.
+    new integrityQuery[] = "PRAGMA integrity_check";
+    new DBResult:integrityResult = db_query(gDatabase, integrityQuery);
+    if (integrityResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: pemeriksaan integritas SQLite gagal dijalankan.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    new integrityStatus[16];
+    db_get_field(integrityResult, 0, integrityStatus, sizeof(integrityStatus));
+    db_free_result(integrityResult);
+    if (strcmp(integrityStatus, "ok", true) != 0)
+    {
+        printf("[REPUBLIK] ERROR: integritas database gagal: %s", integrityStatus);
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+
     new autoSaveCallback[32];
     format(autoSaveCallback, sizeof(autoSaveCallback), "AutoSaveAccounts");
     gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);
