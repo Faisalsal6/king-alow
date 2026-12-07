@@ -99,3 +99,23 @@ Evidence note: These two statuses are recorded from the server owner's confirmat
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47757927504
 
 Note: The prior run #234 is historical and is superseded by run #294 above.
+
+
+## Latest automated build evidence (2026-12-07 — run #296)
+
+This section supersedes the older automated-build evidence above for the latest source revision.
+
+- [x] GitHub Actions run #296 completed successfully on branch `rebuild-from-zero`.
+- [x] Br9lo startup Bash syntax validation passed.
+- [x] SQLite regression-test step passed.
+- [x] Pawn gamemode compilation completed successfully.
+- [x] Compiled AMX artifact uploaded: `republik-roleplay-amx` (artifact ID `16037647952`).
+- [x] Br9lo deployment package uploaded: `republik-roleplay-br9lo-package` (artifact ID `16037442361`).
+- [ ] Install the exact run #296 package/AMX on the Br9lo instance and verify the deployed file hashes/contents.
+- [ ] Set the Br9lo Startup Command to `bash ./br9lo-start.sh`; the old panel command previously injected legacy plugin and `sv_port` settings.
+- [ ] Confirm the allocated UDP port matches `SERVER_PORT` (default 7803) and verify external Android/PC connectivity.
+- [ ] Record a clean gamemode-loaded startup log, SQLite integrity/persistence checks, and staged crash/load/stability tests.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47769213460
+
+Important: CI success proves the source passed the listed automated build steps and that artifacts were produced. It does not prove those artifacts have been copied to Br9lo, that the panel startup command has changed, or that the live server is online or stable. Br9lo deployment and live runtime verification remain pending.
