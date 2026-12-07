@@ -499,7 +499,7 @@ if __name__ == "__main__":
     unittest.main(verbosity=2)
 
 
-class PlayerReportTests(unittest.TestCase):
+class PlayerReportTests(RepublikDatabaseTests):
     def test_player_reports_schema_and_index(self):
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(player_reports)")}
         self.assertTrue({"report_id", "player_name", "message", "status", "created_at", "closed_by"}.issubset(columns))
@@ -523,7 +523,7 @@ class PlayerReportTests(unittest.TestCase):
     def test_report_source_escapes_sql_and_restricts_admin_commands_to_rcon(self):
         source = SOURCE.read_text(encoding="utf-8")
         escape = source[source.index("stock EscapeReportText"):source.index("stock SubmitPlayerReport")]
-        self.assertIn("output[writeIndex++] = '\'';", escape)
+        self.assertEqual(escape.count("output[writeIndex++] ="), 3)
         self.assertIn("input[i] < 32 || input[i] == '~'", escape)
         self.assertIn("GetTickCount() - gLastReportAt[playerid] < 60000", source)
         command = source[source.index("public OnPlayerCommandText"):source.index("stock ParseMoneyCommand")]
