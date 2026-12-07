@@ -2089,8 +2089,8 @@ stock SpawnOwnedVehicle(playerid)
         return 0;
     }
     new value[16];
-    db_get_field_assoc(result, "model_id", stateValue, sizeof(stateValue));
-    new modelId = strval(stateValue);
+    db_get_field_assoc(result, "model_id", value, sizeof(value));
+    new modelId = strval(value);
     db_free_result(result);
     if (!IsAllowedCarModel(modelId))
     {
