@@ -165,3 +165,32 @@ CREATE TABLE IF NOT EXISTS player_reports (
 );
 CREATE INDEX IF NOT EXISTS idx_player_reports_status_id
     ON player_reports(status, report_id DESC);
+
+-- Staff roles and persistent moderation records; additive and safe for existing databases.
+CREATE TABLE IF NOT EXISTS staff_roles (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 3),
+    assigned_by TEXT NOT NULL,
+    assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS player_punishments (
+    punishment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    target_name TEXT NOT NULL COLLATE NOCASE,
+    punishment_type TEXT NOT NULL CHECK(punishment_type IN ('mute','ban')),
+    reason TEXT NOT NULL,
+    actor_name TEXT NOT NULL COLLATE NOCASE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS idx_punishments_target_type
+    ON player_punishments(target_name, punishment_type, active, expires_at);
+CREATE TABLE IF NOT EXISTS admin_audit (
+    audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_name TEXT NOT NULL COLLATE NOCASE,
+    target_name TEXT NOT NULL COLLATE NOCASE,
+    action TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    duration_seconds INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+);

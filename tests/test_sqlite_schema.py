@@ -853,6 +853,36 @@ class FactionSystemTests(unittest.TestCase):
 
 
 class AdminModerationTests(RepublikDatabaseTests):
+    def setUp(self):
+        super().setUp()
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS staff_roles (
+                name TEXT PRIMARY KEY COLLATE NOCASE,
+                level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 3),
+                assigned_by TEXT NOT NULL,
+                assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS player_punishments (
+                punishment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_name TEXT NOT NULL COLLATE NOCASE,
+                punishment_type TEXT NOT NULL CHECK(punishment_type IN ('mute','ban')),
+                reason TEXT NOT NULL,
+                actor_name TEXT NOT NULL COLLATE NOCASE,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL DEFAULT 0,
+                active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))
+            );
+            CREATE TABLE IF NOT EXISTS admin_audit (
+                audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor_name TEXT NOT NULL COLLATE NOCASE,
+                target_name TEXT NOT NULL COLLATE NOCASE,
+                action TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                duration_seconds INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL
+            );
+        """)
+
     def test_staff_roles_enforce_level_range_and_persist(self):
         self.db.execute(
             "INSERT INTO staff_roles(name,level,assigned_by) VALUES(?,?,?)",
