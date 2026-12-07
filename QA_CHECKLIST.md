@@ -1,3 +1,5 @@
+> **Unified release flow:** Follow [`RELEASE_RUNBOOK.md`](RELEASE_RUNBOOK.md) for the ordered six-gate process covering account security, Pawn audit, startup, Br9lo deployment, runtime QA, and final release decision. This checklist is the detailed test inventory; it does not override the release gates.
+
 # REPUBLIK ROLEPLAY — Runtime QA Checklist
 
 A successful Pawn build is necessary but does not prove that a SA-MP server is crash-free. Complete these tests on a private Br9lo instance before public launch.
