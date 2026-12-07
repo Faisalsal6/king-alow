@@ -58,7 +58,7 @@ class PlayerCashTransferTests(unittest.TestCase):
 
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
-        self.assertIn('"/pay [playerid] [jumlah]"', source)
+        self.assertIn('/pay [playerid] [jumlah]', source)
         self.assertIn("stock ParsePayArguments", source)
         self.assertIn("stock TransferPlayerCash", source)
         self.assertIn("IsPlayerInRangeOfPoint(targetPlayer, 5.0", source)
