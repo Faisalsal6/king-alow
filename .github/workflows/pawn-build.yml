@@ -253,7 +253,7 @@ jobs:
                   udp.settimeout(3)
                   udp.sendto(packet, (host, port))
                   response, _ = udp.recvfrom(2048)
-              if len(response) < 16 or response[:11] != packet[:11] or response[11:12] != b"i":
+              if len(response) < 20 or response[:11] != packet[:11]:
                   raise ValueError("invalid SA-MP query response")
               players, maximum = struct.unpack_from("<HH", response, 12)
               length = struct.unpack_from("<I", response, 16)[0]
