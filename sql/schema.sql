@@ -169,6 +169,18 @@ CREATE TABLE IF NOT EXISTS vehicle_maintenance (
     updated_at INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS vehicle_service_history (
+    service_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL COLLATE NOCASE,
+    service_type TEXT NOT NULL CHECK(service_type IN ('repair')),
+    cost INTEGER NOT NULL CHECK(cost >= 0 AND cost <= 2000000000),
+    health_before REAL NOT NULL CHECK(health_before BETWEEN 0 AND 1000),
+    health_after REAL NOT NULL CHECK(health_after BETWEEN 0 AND 1000),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_vehicle_service_owner
+    ON vehicle_service_history(name, service_id DESC);
+
 CREATE TABLE IF NOT EXISTS houses (
     house_id INTEGER PRIMARY KEY CHECK(house_id = 1),
     owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE,

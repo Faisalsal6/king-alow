@@ -298,6 +298,18 @@ public OnGameModeInit()
     }
     db_free_result(vehicleDamageResult);
 
+    // Append-only workshop history; created additively for existing player databases.
+    new vehicleServiceHistoryQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_history (service_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE, service_type TEXT NOT NULL CHECK(service_type IN ('repair')), cost INTEGER NOT NULL CHECK(cost >= 0 AND cost <= 2000000000), health_before REAL NOT NULL CHECK(health_before BETWEEN 0 AND 1000), health_after REAL NOT NULL CHECK(health_after BETWEEN 0 AND 1000), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:vehicleServiceHistoryResult = db_query(gDatabase, vehicleServiceHistoryQuery);
+    if (vehicleServiceHistoryResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_service_history.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleServiceHistoryResult);
+
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
     {
@@ -1286,7 +1298,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/garage - lihat garasi | /takevehicle - keluarkan | /storevehicle - simpan kendaraan");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
-        SendClientMessage(playerid, COLOR_WHITE, "/vehinfo - lihat kondisi kendaraan | /despawnvehicle - simpan dan keluarkan kendaraan dari dunia");
+        SendClientMessage(playerid, COLOR_WHITE, "/vehinfo - lihat kondisi kendaraan | /vehservice - riwayat servis kendaraan");
+        SendClientMessage(playerid, COLOR_WHITE, "/repairvehicle - perbaiki kendaraan di Pay 'n' Spray Los Santos");
         SendClientMessage(playerid, COLOR_WHITE, "/engine - hidupkan/matikan mesin kendaraan pribadi saat mengemudi");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/business - daftar bisnis | /buybiz [ID] - beli di lokasi bisnis");
@@ -1580,6 +1593,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/repairvehicle", true) == 0)
     {
         RepairOwnedVehicle(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/vehservice", true) == 0)
+    {
+        ShowVehicleServiceHistory(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/vehicletax", true) == 0)
@@ -3589,6 +3607,16 @@ stock RepairOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(repairResult);
+    new healthBefore = floatround(health);
+    format(query, sizeof(query), "INSERT INTO vehicle_service_history (name,service_type,cost,health_before,health_after) VALUES ('%s','repair',%d,%d,1000)", gAccountName[playerid], cost, healthBefore);
+    new DBResult:historyInsertResult = RunDatabaseQuery(query);
+    if (historyInsertResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal disimpan. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(historyInsertResult);
     if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", cost, "vehicle_repair"))
     {
         RollbackDatabaseTransaction();
@@ -3606,6 +3634,46 @@ stock RepairOwnedVehicle(playerid)
     SetPlayerCash(playerid, cash - cost);
     SetVehicleHealth(gOwnedVehicle[playerid], 1000.0);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki hingga 100%. Pembayaran tercatat.");
+    return 1;
+}
+
+stock ShowVehicleServiceHistory(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
+    new query[256];
+    format(query, sizeof(query), "SELECT service_type,cost,health_before,health_after,created_at FROM vehicle_service_history WHERE name='%s' ORDER BY service_id DESC LIMIT 5", gAccountName[playerid]);
+    new DBResult:historyResult = RunDatabaseQuery(query);
+    if (historyResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Riwayat servis tidak dapat dibaca.");
+        return 0;
+    }
+    new rows = db_num_rows(historyResult);
+    if (rows == 0)
+    {
+        db_free_result(historyResult);
+        SendClientMessage(playerid, COLOR_GREY, "Belum ada riwayat servis kendaraan.");
+        return 1;
+    }
+    SendClientMessage(playerid, COLOR_GREEN, "RIWAYAT SERVIS KENDARAAN | 5 catatan terbaru:");
+    new serviceType[24], costText[24], beforeText[24], afterText[24], dateText[32];
+    new serviceName[24], line[144], dateLine[64];
+    for (new row = 0; row < rows; row++)
+    {
+        db_get_field_assoc(historyResult, "service_type", serviceType, sizeof(serviceType));
+        db_get_field_assoc(historyResult, "cost", costText, sizeof(costText));
+        db_get_field_assoc(historyResult, "health_before", beforeText, sizeof(beforeText));
+        db_get_field_assoc(historyResult, "health_after", afterText, sizeof(afterText));
+        db_get_field_assoc(historyResult, "created_at", dateText, sizeof(dateText));
+        if (strcmp(serviceType, "repair", true) == 0) format(serviceName, sizeof(serviceName), "Perbaikan");
+        else format(serviceName, sizeof(serviceName), "Servis");
+        format(line, sizeof(line), "%d. %s | Biaya: $%s | Mesin: %s -> %s", row + 1, serviceName, costText, beforeText, afterText);
+        format(dateLine, sizeof(dateLine), "   Waktu: %s", dateText);
+        SendClientMessage(playerid, COLOR_WHITE, line);
+        SendClientMessage(playerid, COLOR_GREY, dateLine);
+        if (row + 1 < rows) db_next_row(historyResult);
+    }
+    db_free_result(historyResult);
     return 1;
 }
 
@@ -4217,6 +4285,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(damageDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_service_history WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:serviceHistoryDeleteResult = RunDatabaseQuery(query);
+    if (serviceHistoryDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Riwayat servis kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(serviceHistoryDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();

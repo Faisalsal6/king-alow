@@ -120,7 +120,7 @@ class VehiclePersistenceTests(unittest.TestCase):
     def test_sale_cleanup_removes_all_vehicle_state(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         sale = source[source.index("stock SellOwnedVehicle"):source.index("stock GetBusinessItemPrice")]
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history"):
             self.assertIn(f"DELETE FROM {table} WHERE name='%s'", sale)
         self.db.execute("INSERT INTO vehicle_state(name,x,y,z,angle) VALUES('driver_one',1,2,3,4)")
         self.db.execute("INSERT INTO vehicle_maintenance(name,fuel,health) VALUES('driver_one',50,700)")
@@ -130,8 +130,9 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.db.execute("DELETE FROM vehicle_maintenance WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_tax WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_damage WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_service_history WHERE name=?", ("driver_one",))
         self.db.commit()
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history"):
             self.assertEqual(self.db.execute(f"SELECT COUNT(*) FROM {table} WHERE name=?", ("driver_one",)).fetchone()[0], 0)
 
     def test_vehicle_garage_commands_and_status_are_wired(self):
@@ -161,6 +162,35 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("public OnVehicleDamageStatusUpdate(vehicleid, playerid)", source)
         self.assertIn("GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires)", source)
         self.assertIn("UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires)", source)
+
+    def test_vehicle_service_history_records_and_orders_repair_events(self):
+        self.db.execute(
+            "INSERT INTO vehicle_service_history(name,service_type,cost,health_before,health_after) VALUES(?,?,?,?,?)",
+            ("driver_one", "repair", 1250, 750.0, 1000.0),
+        )
+        self.db.execute(
+            "INSERT INTO vehicle_service_history(name,service_type,cost,health_before,health_after) VALUES(?,?,?,?,?)",
+            ("driver_one", "repair", 500, 900.0, 1000.0),
+        )
+        self.db.commit()
+        history = self.db.execute(
+            "SELECT service_type,cost,health_before,health_after FROM vehicle_service_history WHERE name=? ORDER BY service_id DESC LIMIT 5",
+            ("driver_one",),
+        ).fetchall()
+        self.assertEqual(history[0], ("repair", 500, 900.0, 1000.0))
+        self.assertEqual(history[1], ("repair", 1250, 750.0, 1000.0))
+
+    def test_pawn_vehicle_service_history_is_transactional_and_exposed(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        repair = source[source.index("stock RepairOwnedVehicle"):source.index("stock ShowVehicleServiceHistory")]
+        self.assertIn("INSERT INTO vehicle_service_history", repair)
+        self.assertIn("historyInsertResult == DBResult:0", repair)
+        self.assertLess(repair.index("INSERT INTO vehicle_service_history"), repair.index('RunDatabaseQuery("COMMIT")'))
+        self.assertIn("CREATE TABLE IF NOT EXISTS vehicle_service_history", source)
+        history = source[source.index("stock ShowVehicleServiceHistory"):source.index("stock IsOwnedVehicleTaxCurrent")]
+        self.assertIn("ORDER BY service_id DESC LIMIT 5", history)
+        self.assertIn("db_next_row(historyResult)", history)
+        self.assertIn('strcmp(cmdtext, "/vehservice", true)', source)
 
     def test_pawn_vehicle_repair_command_is_transactional(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
