@@ -30,6 +30,22 @@ class PersonalVehicleLockTests(unittest.TestCase):
         self.assertIn("GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vehicleid)", function)
         self.assertIn("IsPlayerInRangeOfPoint(playerid, 5.0, x, y, z)", function)
 
+    def test_new_connections_inherit_existing_vehicle_locks(self):
+        connect_start = self.source.index("public OnPlayerConnect")
+        connect_end = self.source.index("public OnPlayerDisconnect", connect_start)
+        connect = self.source[connect_start:connect_end]
+        self.assertIn("gOwnedVehicleLocked[playerid] = false;", connect)
+        self.assertIn("if (gOwnedVehicleLocked[ownerid]", connect)
+        self.assertIn("SetVehicleParamsForPlayer(gOwnedVehicle[ownerid], playerid, 0, 1);", connect)
+
+    def test_lock_state_is_cleared_when_vehicle_owner_disconnects_or_sells(self):
+        disconnect_start = self.source.index("public OnPlayerDisconnect")
+        disconnect_end = self.source.index("public OnDialogResponse", disconnect_start)
+        self.assertIn("gOwnedVehicleLocked[playerid] = false;", self.source[disconnect_start:disconnect_end])
+        sell_start = self.source.index("stock SellOwnedVehicle")
+        sell_end = self.source.index("stock BuyPlayerHouse", sell_start)
+        self.assertIn("gOwnedVehicleLocked[playerid] = false;", self.source[sell_start:sell_end])
+
     def test_door_state_is_applied_to_every_connected_player(self):
         start = self.source.index("stock SetOwnedVehicleLock")
         end = self.source.index("stock SpawnOwnedVehicle", start)

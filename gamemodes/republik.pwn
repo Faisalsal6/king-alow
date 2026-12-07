@@ -54,6 +54,7 @@ new Float:gWorkMissionX[MAX_PLAYERS];
 new Float:gWorkMissionY[MAX_PLAYERS];
 new Float:gWorkMissionZ[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
+new bool:gOwnedVehicleLocked[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
 new Float:gHouseExitX[MAX_PLAYERS];
 new Float:gHouseExitY[MAX_PLAYERS];
@@ -360,6 +361,15 @@ public OnPlayerConnect(playerid)
     gWorkMissionY[playerid] = 0.0;
     gWorkMissionZ[playerid] = 0.0;
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
+    gOwnedVehicleLocked[playerid] = false;
+    // Door parameters are per-client: inherit locks from vehicles already in the world.
+    for (new ownerid = 0; ownerid < MAX_PLAYERS; ownerid++)
+    {
+        if (ownerid == playerid || !IsPlayerConnected(ownerid)) continue;
+        if (gOwnedVehicleLocked[ownerid] && gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID &&
+            IsValidVehicle(gOwnedVehicle[ownerid]))
+            SetVehicleParamsForPlayer(gOwnedVehicle[ownerid], playerid, 0, 1);
+    }
     gInsideHouse[playerid] = false;
     gHouseExitInterior[playerid] = 0;
     gHouseExitWorld[playerid] = 0;
@@ -507,6 +517,7 @@ public OnPlayerDisconnect(playerid, reason)
         DestroyVehicle(gOwnedVehicle[playerid]);
         gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     }
+    gOwnedVehicleLocked[playerid] = false;
     DestroyPlayerHUD(playerid);
     gAuthenticated[playerid] = false;
     return 1;
@@ -2182,6 +2193,7 @@ stock SetOwnedVehicleLock(playerid, bool:locked)
         if (!IsPlayerConnected(targetid)) continue;
         SetVehicleParamsForPlayer(vehicleid, targetid, 0, locked ? 1 : 0);
     }
+    gOwnedVehicleLocked[playerid] = locked;
 
     if (locked)
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dikunci.");
@@ -2353,6 +2365,7 @@ stock SellOwnedVehicle(playerid)
         DestroyVehicle(gOwnedVehicle[playerid]);
         gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     }
+    gOwnedVehicleLocked[playerid] = false;
     SetPlayerCash(playerid, cash + refund);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual dengan pengembalian 50% harga beli.");
     return 1;
