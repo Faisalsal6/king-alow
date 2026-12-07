@@ -92,7 +92,7 @@ if command -v ldd >/dev/null 2>&1; then
     LDD_OUTPUT="$(ldd "$SERVER_FILE" 2>&1 || true)"
     printf '%s\n' "$LDD_OUTPUT" | tee -a "$DIAGNOSTIC_LOG"
     if printf '%s\n' "$LDD_OUTPUT" | grep -Eiq '=>[[:space:]]*not found|not found$'; then
-        MISSING_LIBRARIES="$(printf '%s\n' "$LDD_OUTPUT" | grep -Ei 'not found' | tr '\n' ';' || true)"
+        log "Ada shared library yang tidak ditemukan. Periksa $DIAGNOSTIC_LOG."
         fail "Shared library samp03svr tidak ditemukan: $MISSING_LIBRARIES. Periksa $DIAGNOSTIC_LOG."
     fi
 else
