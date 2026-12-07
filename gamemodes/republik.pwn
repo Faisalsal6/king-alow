@@ -1445,7 +1445,12 @@ stock ShowLoginDialog(playerid)
 
 stock AuthenticatePlayer(playerid)
 {
-    LoadPlayerSpawn(playerid);
+    if (!LoadPlayerSpawn(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data posisi spawn gagal dibaca dari database. Koneksi ditutup untuk mencegah sesi tidak konsisten.");
+        Kick(playerid);
+        return 0;
+    }
     if (!LoadCharacterProfile(playerid))
     {
         SendClientMessage(playerid, COLOR_RED, "Data profil karakter gagal dimuat. Koneksi ditutup untuk mencegah sesi tidak konsisten.");
@@ -1507,8 +1512,10 @@ stock LoadPlayerSpawn(playerid)
         gSavedSpawnInterior[playerid] < 0 || gSavedSpawnInterior[playerid] > 255 || gSavedSpawnWorld[playerid] < 0)
     {
         printf("[REPUBLIK] WARNING: posisi spawn akun %s tidak valid; memakai spawn default.", gAccountName[playerid]);
+        // A malformed saved location is recoverable: keep the safe default spawn.
+        // Database read failures above remain fatal and return 0.
         gHasSavedSpawn[playerid] = false;
-        return 0;
+        return 1;
     }
     gHasSavedSpawn[playerid] = true;
     return 1;
