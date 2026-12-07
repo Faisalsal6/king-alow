@@ -75,7 +75,7 @@ class VehiclePersistenceTests(unittest.TestCase):
         for table in ("vehicle_odometer", "vehicle_state", "vehicle_maintenance", "vehicle_damage"):
             self.assertIn(table, save)
         self.assertGreater(save.index('RunDatabaseQuery("COMMIT")'), save.index("UPDATE vehicle_damage"))
-        self.assertGreater(save.index('RunDatabaseQuery("COMMIT")'), save.index("gVehicleOdoPendingMeters[playerid] -="))
+        self.assertLess(save.index('RunDatabaseQuery("COMMIT")'), save.index("gVehicleOdoPendingMeters[playerid] -="))
 
     def test_fuel_memory_changes_only_after_database_commit(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
@@ -306,7 +306,9 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("stock RefuelOwnedVehicle(playerid, litres)", source)
         self.assertIn('strcmp(cmdtext, "/refuel", true)', source)
         self.assertIn('strcmp(cmdtext, "/fuel", true)', source)
-        self.assertIn("gOwnedVehicleFuel[playerid]--", source)
+        self.assertIn("if (nextFuel > 0) nextFuel--;", source)
+        self.assertIn("UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d", source)
+        self.assertIn("gOwnedVehicleFuel[playerid] = nextFuel;", source)
         self.assertIn("SetVehicleHealth(gOwnedVehicle[playerid], savedHealth)", source)
         self.assertIn("DELETE FROM vehicle_maintenance", source)
 
