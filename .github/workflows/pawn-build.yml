@@ -19,6 +19,10 @@ jobs:
     name: Compile REPUBLIK ROLEPLAY
     runs-on: ubuntu-22.04
 
+    # Authenticate sampctl's GitHub API requests to avoid anonymous API rate limits.
+    env:
+      SAMPCTL_GITHUB_TOKEN: ${{ github.token }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
