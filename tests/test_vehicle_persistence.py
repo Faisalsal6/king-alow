@@ -108,6 +108,25 @@ class VehiclePersistenceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE vehicle_tax SET paid_until=-1 WHERE name='driver_one'")
 
+    def test_vehicle_damage_state_persists_and_defaults(self):
+        self.db.execute("INSERT INTO vehicle_damage(name) VALUES(?)", ("driver_one",))
+        self.db.execute(
+            "UPDATE vehicle_damage SET panels=?,doors=?,lights=?,tires=? WHERE name=?",
+            (1234, 56, 7, 8, "driver_one"),
+        )
+        self.db.commit()
+        self.assertEqual(
+            self.db.execute("SELECT panels,doors,lights,tires FROM vehicle_damage WHERE name=?", ("driver_one",)).fetchone(),
+            (1234, 56, 7, 8),
+        )
+
+    def test_pawn_vehicle_damage_callback_and_restore_are_wired(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS vehicle_damage", source)
+        self.assertIn("public OnVehicleDamageStatusUpdate(vehicleid, playerid)", source)
+        self.assertIn("GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires)", source)
+        self.assertIn("UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires)", source)
+
     def test_pawn_vehicle_repair_command_is_transactional(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         repair = source[source.index("stock RepairOwnedVehicle"):source.index("stock IsOwnedVehicleTaxCurrent")]

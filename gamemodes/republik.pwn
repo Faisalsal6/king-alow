@@ -287,6 +287,17 @@ public OnGameModeInit()
     }
     db_free_result(vehicleTaxResult);
 
+    new vehicleDamageQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_damage (name TEXT PRIMARY KEY COLLATE NOCASE, panels INTEGER NOT NULL DEFAULT 0, doors INTEGER NOT NULL DEFAULT 0, lights INTEGER NOT NULL DEFAULT 0, tires INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleDamageResult = db_query(gDatabase, vehicleDamageQuery);
+    if (vehicleDamageResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_damage.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleDamageResult);
+
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
     {
@@ -946,6 +957,23 @@ public OnPlayerEnterCheckpoint(playerid)
     }
     CancelPlayerWorkMission(playerid);
     CompletePlayerWork(playerid);
+    return 1;
+}
+
+public OnVehicleDamageStatusUpdate(vehicleid, playerid)
+{
+    #pragma unused playerid
+    for (new ownerid = 0; ownerid < MAX_PLAYERS; ownerid++)
+    {
+        if (!gAuthenticated[ownerid] || gOwnedVehicle[ownerid] != vehicleid) continue;
+        new panels, doors, lights, tires;
+        GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires);
+        new query[320];
+        format(query, sizeof(query), "UPDATE vehicle_damage SET panels=%d,doors=%d,lights=%d,tires=%d,updated_at=%d WHERE name='%s'", panels, doors, lights, tires, gettime(), gAccountName[ownerid]);
+        new DBResult:result = RunDatabaseQuery(query);
+        if (result != DBResult:0) db_free_result(result);
+        break;
+    }
     return 1;
 }
 
@@ -3430,6 +3458,17 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
         return 0;
     }
     db_free_result(maintenanceSaveResult);
+    new panels, doors, lights, tires;
+    GetVehicleDamageStatus(gOwnedVehicle[playerid], panels, doors, lights, tires);
+    new damageSave[320];
+    format(damageSave, sizeof(damageSave), "UPDATE vehicle_damage SET panels=%d,doors=%d,lights=%d,tires=%d,updated_at=%d WHERE name='%s'", panels, doors, lights, tires, gettime(), gAccountName[playerid]);
+    new DBResult:damageSaveResult = RunDatabaseQuery(damageSave);
+    if (damageSaveResult == DBResult:0)
+    {
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal disimpan.");
+        return 0;
+    }
+    db_free_result(damageSaveResult);
     if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi dan kondisi kendaraan berhasil disimpan.");
     return 1;
 }
@@ -3857,6 +3896,15 @@ stock SpawnOwnedVehicle(playerid)
     }
     db_free_result(stateResult);
     if (!hasSavedState) z += 0.3;
+    new damageSeed[256];
+    format(damageSeed, sizeof(damageSeed), "INSERT OR IGNORE INTO vehicle_damage(name,panels,doors,lights,tires,updated_at) VALUES('%s',0,0,0,0,%d)", gAccountName[playerid], gettime());
+    new DBResult:damageSeedResult = RunDatabaseQuery(damageSeed);
+    if (damageSeedResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal disiapkan.");
+        return 0;
+    }
+    db_free_result(damageSeedResult);
     new legacyTaxSeed[256];
     format(legacyTaxSeed, sizeof(legacyTaxSeed), "INSERT OR IGNORE INTO vehicle_tax(name,paid_until,updated_at) VALUES('%s',%d,%d)", gAccountName[playerid], gettime() + 2592000, gettime());
     new DBResult:legacyTaxResult = RunDatabaseQuery(legacyTaxSeed);
@@ -3889,6 +3937,22 @@ stock SpawnOwnedVehicle(playerid)
     gOwnedVehicleFuel[playerid] = strval(fuelText);
     new Float:savedHealth = floatstr(healthText);
     db_free_result(maintenanceResult);
+    new damageQuery[192], panelsText[24], doorsText[24], lightsText[24], tiresText[24];
+    format(damageQuery, sizeof(damageQuery), "SELECT panels,doors,lights,tires FROM vehicle_damage WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:damageResult = RunDatabaseQuery(damageQuery);
+    if (damageResult == DBResult:0 || db_num_rows(damageResult) != 1)
+    {
+        if (damageResult != DBResult:0) db_free_result(damageResult);
+        SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(damageResult, "panels", panelsText, sizeof(panelsText));
+    db_get_field_assoc(damageResult, "doors", doorsText, sizeof(doorsText));
+    db_get_field_assoc(damageResult, "lights", lightsText, sizeof(lightsText));
+    db_get_field_assoc(damageResult, "tires", tiresText, sizeof(tiresText));
+    new savedPanels = strval(panelsText), savedDoors = strval(doorsText);
+    new savedLights = strval(lightsText), savedTires = strval(tiresText);
+    db_free_result(damageResult);
     gVehicleFuelTick[playerid] = gettime();
     gOwnedVehicle[playerid] = CreateVehicle(modelId, x, y, z, angle, random(126), random(126), 600);
     if (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
@@ -3899,6 +3963,7 @@ stock SpawnOwnedVehicle(playerid)
     LinkVehicleToInterior(gOwnedVehicle[playerid], interior);
     SetVehicleVirtualWorld(gOwnedVehicle[playerid], world);
     SetVehicleHealth(gOwnedVehicle[playerid], savedHealth);
+    UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di lokasi parkir terakhir.");
     return 1;
 }
