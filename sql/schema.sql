@@ -30,3 +30,16 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     locked_until TEXT,
     PRIMARY KEY(name, ip)
 );
+
+CREATE TABLE IF NOT EXISTS player_jobs (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    job_id INTEGER NOT NULL DEFAULT 0 CHECK(job_id >= 0 AND job_id <= 3),
+    last_work_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS owned_vehicles (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611),
+    purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000),
+    purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
