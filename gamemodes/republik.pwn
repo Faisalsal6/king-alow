@@ -1507,6 +1507,31 @@ public OnPlayerCommandText(playerid, cmdtext[])
         ToggleOwnedVehicleEngine(playerid);
         return 1;
     }
+    if (strcmp(cmdtext, "/fuel", true) == 0)
+    {
+        if (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) SendClientMessage(playerid, COLOR_RED, "Keluarkan kendaraan pribadimu dahulu.");
+        else
+        {
+            new fuelMessage[64];
+            format(fuelMessage, sizeof(fuelMessage), "Bahan bakar kendaraan: %d/100 liter.", gOwnedVehicleFuel[playerid]);
+            SendClientMessage(playerid, COLOR_GREEN, fuelMessage);
+        }
+        return 1;
+    }
+    new refuelArgument[16];
+    if (GetCommandArgument(cmdtext, "/refuel", refuelArgument, sizeof(refuelArgument)))
+    {
+        if (!IsPositiveInteger(refuelArgument) || strval(refuelArgument) > 100)
+            SendClientMessage(playerid, COLOR_RED, "Format: /refuel [liter 1-100].");
+        else
+            RefuelOwnedVehicle(playerid, strval(refuelArgument));
+        return 1;
+    }
+    if (strcmp(cmdtext, "/refuel", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /refuel [liter 1-100].");
+        return 1;
+    }
     if (strcmp(cmdtext, "/park", true) == 0)
     {
         SaveOwnedVehicleState(playerid);
@@ -3413,6 +3438,86 @@ stock SetOwnedVehicleLock(playerid, bool:locked)
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dikunci.");
     else
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dibuka.");
+    return 1;
+}
+
+stock RefuelOwnedVehicle(playerid, litres)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Keluarkan kendaraan pribadimu terlebih dahulu.");
+        return 0;
+    }
+    if (litres < 1 || litres > 100 || gOwnedVehicleFuel[playerid] + litres > 100)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Jumlah BBM tidak valid atau melebihi kapasitas tangki 100 liter.");
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraanmu.");
+        return 0;
+    }
+    if (GetPlayerVirtualWorld(playerid) != 0 || !IsPlayerInRangeOfPoint(playerid, 12.0, 1940.0, -1772.0, 13.0))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pengisian BBM hanya tersedia di SPBU Idlewood.");
+        return 0;
+    }
+    new cost = litres * 100;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+    new query[256], cashText[24];
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo gagal dibaca; pengisian dibatalkan.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", cashText, sizeof(cashText));
+    new cash = strval(cashText);
+    db_free_result(cashResult);
+    if (cash < cost)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Uang tidak cukup untuk membeli BBM.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash - cost, gAccountName[playerid], cash);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembayaran BBM gagal.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    format(query, sizeof(query), "UPDATE vehicle_maintenance SET fuel=fuel+%d,updated_at=%d WHERE name='%s' AND fuel+%d<=100", litres, gettime(), gAccountName[playerid], litres);
+    new DBResult:fuelResult = RunDatabaseQuery(query);
+    if (fuelResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembaruan tangki gagal; pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(fuelResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi BBM gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    gOwnedVehicleFuel[playerid] += litres;
+    gVehicleFuelTick[playerid] = gettime();
+    SetPlayerCash(playerid, cash - cost);
+    new message[96];
+    format(message, sizeof(message), "Berhasil mengisi %d liter. Biaya: $%d. Tangki: %d/100.", litres, cost, gOwnedVehicleFuel[playerid]);
+    SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }
 
