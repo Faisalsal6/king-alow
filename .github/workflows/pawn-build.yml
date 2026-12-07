@@ -111,21 +111,25 @@ jobs:
           test -s ./deploy/br9lo-start.sh || { echo "Br9lo startup wrapper is missing."; exit 1; }
           bash -n ./deploy/br9lo-start.sh
 
-      - name: Upload gamemode through SFTP
+      - name: Upload runtime files through SFTP
         env:
           SSHPASS: ${{ secrets.BR9LO_SFTP_PASSWORD }}
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y openssh-client sshpass
-          chmod 600 ./deploy/republik.amx
-          printf '%s\\n' \
-            'put ./deploy/republik.amx gamemodes/republik.amx' \
-            'ls -l gamemodes/republik.amx' \
+          chmod 600 ./deploy/gamemodes/republik.amx ./deploy/br9lo-start.sh
+          printf '%s\\n' \\
+            'put ./deploy/gamemodes/republik.amx gamemodes/.republik.amx.uploading' \\
+            'rename gamemodes/.republik.amx.uploading gamemodes/republik.amx' \\
+            'put ./deploy/br9lo-start.sh .br9lo-start.sh.uploading' \\
+            'rename .br9lo-start.sh.uploading br9lo-start.sh' \\
+            'ls -l gamemodes/republik.amx' \\
+            'ls -l br9lo-start.sh' \\
             'bye' > ./deploy/sftp.batch
-          sshpass -e sftp \
-            -P "$BR9LO_SFTP_PORT" \
-            -oBatchMode=no \
-            -oStrictHostKeyChecking=accept-new \
-            -b ./deploy/sftp.batch \
+          sshpass -e sftp \\
+            -P "$BR9LO_SFTP_PORT" \\
+            -oBatchMode=no \\
+            -oStrictHostKeyChecking=accept-new \\
+            -b ./deploy/sftp.batch \\
             "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
