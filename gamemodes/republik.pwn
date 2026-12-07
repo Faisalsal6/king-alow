@@ -1893,7 +1893,7 @@ stock SpawnOwnedVehicle(playerid)
     if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
     if (gOwnedVehicle[playerid] != INVALID_VEHICLE_ID)
     {
-        SendClientMessage(playerid, COLOR_YELLOW, "Kendaraanmu sudah berada di dunia. Gunakan /myvehicle untuk melihatnya.");
+        SendClientMessage(playerid, COLOR_GREY, "Kendaraanmu sudah berada di dunia. Gunakan /myvehicle untuk melihatnya.");
         return 0;
     }
     new query[192];
