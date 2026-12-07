@@ -12,8 +12,8 @@ GAMEMODE_FILE="./gamemodes/republik.amx"
 SCRIPTFILES_DIR="./scriptfiles"
 
 SERVER_PORT="${SERVER_PORT:-7803}"
-MAX_PLAYERS="${MAX_PLAYERS:-50}"
-MAX_PLAYERS_LIMIT=50
+MAX_PLAYERS="${MAX_PLAYERS:-1000}"
+MAX_PLAYERS_LIMIT=1000
 
 log() { printf '[REPUBLIK-STARTUP] %s\n' "$*"; }
 fail() { printf '[REPUBLIK-STARTUP][ERROR] %s\n' "$*" >&2; exit 1; }
