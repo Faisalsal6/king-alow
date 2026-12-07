@@ -44,6 +44,9 @@ new Float:gSavedSpawnZ[MAX_PLAYERS];
 new Float:gSavedSpawnAngle[MAX_PLAYERS];
 new gSavedSpawnInterior[MAX_PLAYERS];
 new gSavedSpawnWorld[MAX_PLAYERS];
+new gCharacterAge[MAX_PLAYERS];
+new gCharacterGender[MAX_PLAYERS];
+new gCharacterOrigin[MAX_PLAYERS];
 
 main()
 {
@@ -116,6 +119,17 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(spawnTableResult);
+
+    new profileTableQuery[] = "CREATE TABLE IF NOT EXISTS character_profiles (name TEXT PRIMARY KEY COLLATE NOCASE, age INTEGER NOT NULL DEFAULT 18 CHECK(age >= 18 AND age <= 80), gender INTEGER NOT NULL DEFAULT 0 CHECK(gender >= 0 AND gender <= 2), origin INTEGER NOT NULL DEFAULT 0 CHECK(origin >= 0 AND origin <= 5))";
+    new DBResult:profileTableResult = db_query(gDatabase, profileTableQuery);
+    if (profileTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel character_profiles.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(profileTableResult);
 
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
@@ -215,6 +229,9 @@ public OnPlayerConnect(playerid)
     gSavedSpawnAngle[playerid] = 90.0;
     gSavedSpawnInterior[playerid] = 0;
     gSavedSpawnWorld[playerid] = 0;
+    gCharacterAge[playerid] = 18;
+    gCharacterGender[playerid] = 0;
+    gCharacterOrigin[playerid] = 0;
     gPlayerHunger[playerid] = 100;
     gPlayerThirst[playerid] = 100;
     gPlayerStamina[playerid] = 100;
@@ -546,6 +563,58 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_GREEN, "REPUBLIK ROLEPLAY | Perintah dasar:");
         SendClientMessage(playerid, COLOR_WHITE, "/stats - status akun | /balance - saldo");
         SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
+        SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
+        SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
+        return 1;
+    }
+    if (strcmp(cmdtext, "/profile", true) == 0)
+    {
+        ShowCharacterProfile(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/setgender male", true) == 0 || strcmp(cmdtext, "/setgender female", true) == 0)
+    {
+        new genderValue = (strcmp(cmdtext, "/setgender female", true) == 0) ? 2 : 1;
+        if (!UpdateCharacterProfile(playerid, gCharacterAge[playerid], genderValue, gCharacterOrigin[playerid]))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Profil gagal disimpan. Perubahan dibatalkan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Jenis kelamin karakter berhasil diperbarui.");
+        ShowCharacterProfile(playerid);
+        return 1;
+    }
+    new profileValue;
+    if (ParseMoneyCommand(cmdtext, "/setage", profileValue))
+    {
+        if (profileValue < 18 || profileValue > 80)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Usia karakter harus antara 18 sampai 80 tahun.");
+            return 1;
+        }
+        if (!UpdateCharacterProfile(playerid, profileValue, gCharacterGender[playerid], gCharacterOrigin[playerid]))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Usia gagal disimpan. Perubahan dibatalkan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Usia karakter berhasil diperbarui.");
+        ShowCharacterProfile(playerid);
+        return 1;
+    }
+    if (ParseMoneyCommand(cmdtext, "/setorigin", profileValue))
+    {
+        if (profileValue < 1 || profileValue > 6)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Gunakan /setorigin 1 sampai 6. Ketik /help untuk daftar asal.");
+            return 1;
+        }
+        if (!UpdateCharacterProfile(playerid, gCharacterAge[playerid], gCharacterGender[playerid], profileValue - 1))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Asal karakter gagal disimpan. Perubahan dibatalkan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, "Asal karakter berhasil diperbarui.");
+        ShowCharacterProfile(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/stats", true) == 0)
@@ -1061,6 +1130,7 @@ stock ShowLoginDialog(playerid)
 stock AuthenticatePlayer(playerid)
 {
     LoadPlayerSpawn(playerid);
+    LoadCharacterProfile(playerid);
     gAuthenticated[playerid] = true;
     TogglePlayerSpectating(playerid, false);
     SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
@@ -1114,6 +1184,82 @@ stock LoadPlayerSpawn(playerid)
         return 0;
     }
     gHasSavedSpawn[playerid] = true;
+    return 1;
+}
+
+stock LoadCharacterProfile(playerid)
+{
+    if (gDatabase == DB:0) return 0;
+    new query[192];
+    format(query, sizeof(query), "INSERT OR IGNORE INTO character_profiles (name, age, gender, origin) VALUES ('%s', 18, 0, 0)", gAccountName[playerid]);
+    new DBResult:insertResult = db_query(gDatabase, query);
+    if (insertResult == DBResult:0) return 0;
+    db_free_result(insertResult);
+    format(query, sizeof(query), "SELECT age, gender, origin FROM character_profiles WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0 || db_num_rows(result) != 1)
+    {
+        if (result != DBResult:0) db_free_result(result);
+        printf("[REPUBLIK] ERROR: gagal memuat profil karakter %s.", gAccountName[playerid]);
+        return 0;
+    }
+    new value[16];
+    db_get_field_assoc(result, "age", value, sizeof(value));
+    gCharacterAge[playerid] = strval(value);
+    db_get_field_assoc(result, "gender", value, sizeof(value));
+    gCharacterGender[playerid] = strval(value);
+    db_get_field_assoc(result, "origin", value, sizeof(value));
+    gCharacterOrigin[playerid] = strval(value);
+    db_free_result(result);
+    if (gCharacterAge[playerid] < 18 || gCharacterAge[playerid] > 80 || gCharacterGender[playerid] < 0 || gCharacterGender[playerid] > 2 || gCharacterOrigin[playerid] < 0 || gCharacterOrigin[playerid] > 5)
+    {
+        printf("[REPUBLIK] WARNING: data profil %s tidak valid; memakai nilai default.", gAccountName[playerid]);
+        gCharacterAge[playerid] = 18;
+        gCharacterGender[playerid] = 0;
+        gCharacterOrigin[playerid] = 0;
+        return UpdateCharacterProfile(playerid, 18, 0, 0);
+    }
+    return 1;
+}
+
+stock UpdateCharacterProfile(playerid, age, gender, origin)
+{
+    if (gDatabase == DB:0 || age < 18 || age > 80 || gender < 0 || gender > 2 || origin < 0 || origin > 5) return 0;
+    new query[256];
+    format(query, sizeof(query), "UPDATE character_profiles SET age=%d, gender=%d, origin=%d WHERE name='%s'", age, gender, origin, gAccountName[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    gCharacterAge[playerid] = age;
+    gCharacterGender[playerid] = gender;
+    gCharacterOrigin[playerid] = origin;
+    return 1;
+}
+
+stock ShowCharacterProfile(playerid)
+{
+    new genderText[16], originText[24], message[144];
+    switch (gCharacterGender[playerid])
+    {
+        case 1: format(genderText, sizeof(genderText), "Laki-laki");
+        case 2: format(genderText, sizeof(genderText), "Perempuan");
+        default: format(genderText, sizeof(genderText), "Belum diatur");
+    }
+    switch (gCharacterOrigin[playerid])
+    {
+        case 1: format(originText, sizeof(originText), "Bandung");
+        case 2: format(originText, sizeof(originText), "Surabaya");
+        case 3: format(originText, sizeof(originText), "Medan");
+        case 4: format(originText, sizeof(originText), "Yogyakarta");
+        case 5: format(originText, sizeof(originText), "Makassar");
+        default: format(originText, sizeof(originText), "Jakarta");
+    }
+    SendClientMessage(playerid, COLOR_GREEN, "===== PROFIL KARAKTER REPUBLIK ROLEPLAY =====");
+    format(message, sizeof(message), "Nama: %s | Usia: %d tahun", gAccountName[playerid], gCharacterAge[playerid]);
+    SendClientMessage(playerid, COLOR_WHITE, message);
+    format(message, sizeof(message), "Jenis kelamin: %s | Asal: %s", genderText, originText);
+    SendClientMessage(playerid, COLOR_WHITE, message);
+    SendClientMessage(playerid, COLOR_GREY, "Asal: 1 Jakarta, 2 Bandung, 3 Surabaya, 4 Medan, 5 Yogyakarta, 6 Makassar.");
     return 1;
 }
 
