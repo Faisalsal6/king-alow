@@ -65,6 +65,17 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 2000000000)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0], 0)
 
+    def test_audit_schema_accepts_known_economy_events_and_rejects_unknown_types(self):
+        self.db.execute(
+            "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+            ("sender_one", "receiver_one", 250, "job_payout"),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+                ("sender_one", "receiver_one", 250, "unknown_event"),
+            )
+
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn('/pay [playerid] [jumlah]', source)
