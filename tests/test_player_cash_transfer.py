@@ -100,6 +100,63 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertIn("INSERT INTO money_transactions", helper)
         self.assertIn("amount > 2000000000", helper)
 
+    def test_bank_deposit_and_withdraw_update_both_balances_and_audit_atomically(self):
+        self.db.execute("INSERT INTO bank_accounts(name, balance) VALUES('sender_one', 1000)")
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=700 WHERE name='sender_one'")
+        self.db.execute("UPDATE bank_accounts SET balance=1300 WHERE name='sender_one'")
+        self.db.execute(
+            "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+            ("sender_one", "SYSTEM", 300, "bank_deposit"),
+        )
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 700)
+        self.assertEqual(self.db.execute("SELECT balance FROM bank_accounts WHERE name='sender_one'").fetchone()[0], 1300)
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=900 WHERE name='sender_one'")
+        self.db.execute("UPDATE bank_accounts SET balance=1100 WHERE name='sender_one'")
+        self.db.execute(
+            "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+            ("SYSTEM", "sender_one", 200, "bank_withdraw"),
+        )
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 900)
+        self.assertEqual(self.db.execute("SELECT balance FROM bank_accounts WHERE name='sender_one'").fetchone()[0], 1100)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0], 2)
+
+    def test_failed_bank_audit_rolls_back_both_balances(self):
+        self.db.execute("INSERT INTO bank_accounts(name, balance) VALUES('sender_one', 1000)")
+        self.db.execute(
+            "CREATE TRIGGER reject_bank_audit BEFORE INSERT ON money_transactions "
+            "WHEN NEW.transaction_type='bank_deposit' BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END"
+        )
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=700 WHERE name='sender_one'")
+        self.db.execute("UPDATE bank_accounts SET balance=1300 WHERE name='sender_one'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+                ("sender_one", "SYSTEM", 300, "bank_deposit"),
+            )
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 1000)
+        self.assertEqual(self.db.execute("SELECT balance FROM bank_accounts WHERE name='sender_one'").fetchone()[0], 1000)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0], 0)
+
+    def test_bank_commands_use_atomic_audited_transaction_helper(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn('ProcessPlayerBankTransaction(playerid, amount, true)', source)
+        self.assertIn('ProcessPlayerBankTransaction(playerid, amount, false)', source)
+        helper = source[source.index("stock ProcessPlayerBankTransaction"):source.index("stock RecordMoneyTransaction")]
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', helper)
+        self.assertIn("UPDATE accounts SET cash=", helper)
+        self.assertIn("UPDATE bank_accounts SET balance=", helper)
+        self.assertIn('"bank_deposit"', helper)
+        self.assertIn('"bank_withdraw"', helper)
+        self.assertLess(helper.index("RecordMoneyTransaction("), helper.index('RunDatabaseQuery("COMMIT")'))
+
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn('/pay [playerid] [jumlah]', source)
