@@ -22,6 +22,31 @@ CREATE TABLE IF NOT EXISTS player_needs (
     stamina INTEGER NOT NULL DEFAULT 100 CHECK(stamina >= 0 AND stamina <= 100)
 );
 
+CREATE TABLE IF NOT EXISTS player_spawn (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    z REAL NOT NULL,
+    angle REAL NOT NULL,
+    interior INTEGER NOT NULL DEFAULT 0,
+    world INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS character_profiles (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    age INTEGER NOT NULL DEFAULT 18 CHECK(age >= 18 AND age <= 80),
+    gender INTEGER NOT NULL DEFAULT 0 CHECK(gender >= 0 AND gender <= 2),
+    origin INTEGER NOT NULL DEFAULT 0 CHECK(origin >= 0 AND origin <= 5)
+);
+
+CREATE TABLE IF NOT EXISTS player_inventory (
+    name TEXT NOT NULL COLLATE NOCASE,
+    item_id INTEGER NOT NULL CHECK(item_id >= 1 AND item_id <= 3),
+    quantity INTEGER NOT NULL CHECK(quantity >= 0 AND quantity <= 100),
+    PRIMARY KEY(name, item_id)
+);
+
+
 CREATE TABLE IF NOT EXISTS login_attempts (
     name TEXT NOT NULL COLLATE NOCASE,
     ip TEXT NOT NULL,

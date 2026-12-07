@@ -5,6 +5,7 @@ These tests exercise the checked-in SQL schema with Python's SQLite engine.
 They do not replace tests against the SA-MP runtime or Pawn SQLite natives.
 """
 import sqlite3
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +26,21 @@ class RepublikDatabaseTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
         self.temp.cleanup()
+
+    def test_reference_schema_matches_all_runtime_table_names(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        schema_text = SCHEMA.read_text(encoding="utf-8")
+        runtime_tables = set(re.findall(
+            r"CREATE TABLE IF NOT EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            source,
+            flags=re.IGNORECASE,
+        ))
+        reference_tables = set(re.findall(
+            r"CREATE TABLE IF NOT EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            schema_text,
+            flags=re.IGNORECASE,
+        ))
+        self.assertEqual(runtime_tables, reference_tables)
 
     def test_schema_creates_required_tables_and_columns(self):
         tables = {
