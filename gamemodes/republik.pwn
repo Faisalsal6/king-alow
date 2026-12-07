@@ -1283,6 +1283,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/factions - daftar organisasi | /faction - status keanggotaan");
         SendClientMessage(playerid, COLOR_WHITE, "/setfaction [playerid] [factionid] [rank] - admin RCON");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
+        SendClientMessage(playerid, COLOR_WHITE, "/garage - lihat garasi | /takevehicle - keluarkan | /storevehicle - simpan kendaraan");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
         SendClientMessage(playerid, COLOR_WHITE, "/vehinfo - lihat kondisi kendaraan | /despawnvehicle - simpan dan keluarkan kendaraan dari dunia");
@@ -1526,7 +1527,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         BuyPlayerVehicle(playerid, modelId);
         return 1;
     }
-    if (strcmp(cmdtext, "/myvehicle", true) == 0)
+    if (strcmp(cmdtext, "/garage", true) == 0)
+    {
+        ShowVehicleGarage(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/takevehicle", true) == 0 || strcmp(cmdtext, "/myvehicle", true) == 0)
     {
         SpawnOwnedVehicle(playerid);
         return 1;
@@ -1596,7 +1602,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         ShowOwnedVehicleInfo(playerid);
         return 1;
     }
-    if (strcmp(cmdtext, "/despawnvehicle", true) == 0)
+    if (strcmp(cmdtext, "/storevehicle", true) == 0 || strcmp(cmdtext, "/despawnvehicle", true) == 0)
     {
         DespawnOwnedVehicle(playerid);
         return 1;
@@ -3831,6 +3837,37 @@ stock ToggleOwnedVehicleEngine(playerid)
         SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan berhasil dinyalakan.");
     else
         SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan berhasil dimatikan.");
+    return 1;
+}
+
+stock ShowVehicleGarage(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
+    new query[192], modelText[24], priceText[24];
+    format(query, sizeof(query), "SELECT model_id,purchase_price FROM owned_vehicles WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database garasi tidak dapat dibaca.");
+        return 0;
+    }
+    if (db_num_rows(result) != 1)
+    {
+        db_free_result(result);
+        SendClientMessage(playerid, COLOR_GREY, "Garasi kosong. Beli kendaraan melalui /buyvehicle [model].");
+        return 0;
+    }
+    db_get_field_assoc(result, "model_id", modelText, sizeof(modelText));
+    db_get_field_assoc(result, "purchase_price", priceText, sizeof(priceText));
+    new modelId = strval(modelText), purchasePrice = strval(priceText);
+    db_free_result(result);
+    new line[144];
+    format(line, sizeof(line), "GARASI PRIBADI | Model kendaraan: %d | Harga pembelian: $%d", modelId, purchasePrice);
+    SendClientMessage(playerid, COLOR_GREEN, line);
+    format(line, sizeof(line), "Status: %s | Bahan bakar: %d/100 liter", (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) ? ("Tersimpan di garasi") : ("Sedang dikeluarkan"), gOwnedVehicleFuel[playerid]);
+    SendClientMessage(playerid, COLOR_WHITE, line);
+    SendClientMessage(playerid, COLOR_WHITE, "Perintah: /takevehicle untuk mengeluarkan | /storevehicle untuk menyimpan");
+    SendClientMessage(playerid, COLOR_WHITE, "Kondisi, kerusakan, bahan bakar, dan lokasi tersimpan otomatis saat kendaraan disimpan.");
     return 1;
 }
 
