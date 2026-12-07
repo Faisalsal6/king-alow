@@ -1,0 +1,127 @@
+name: GitHub Auto-Repair Bot
+
+on:
+  workflow_run:
+    workflows:
+      - Pawn build
+    types:
+      - completed
+    branches:
+      - main
+      - rebuild-from-zero
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: auto-repair-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  diagnose-and-recover:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Diagnose failed job and apply safe recovery policy
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            const { data } = await github.rest.actions.listJobsForWorkflowRun({
+              ...repo,
+              run_id: run.id,
+              per_page: 100
+            });
+
+            const failedJobs = data.jobs.filter(job =>
+              job.conclusion === 'failure' || job.conclusion === 'timed_out'
+            );
+            const failedSteps = failedJobs.flatMap(job =>
+              (job.steps || [])
+                .filter(step => step.conclusion === 'failure' || step.conclusion === 'timed_out')
+                .map(step => ({
+                  job: job.name,
+                  step: step.name,
+                  conclusion: step.conclusion
+                }))
+            );
+
+            // Retry only infrastructure/dependency setup failures. Never retry
+            // failing tests or compiler diagnostics as though they were transient.
+            const transientStep = /^(Set up job|Checkout repository|Install 32-bit compiler runtime|Install pinned sampctl release|Resolve pinned Pawn dependencies)$/i;
+            const onlyTransient = failedSteps.length > 0 &&
+              failedSteps.every(item => transientStep.test(item.step));
+            const alreadyRetried = Number(run.run_attempt || 1) >= 2;
+
+            core.summary
+              .addHeading('GitHub Auto-Repair Bot')
+              .addRaw(`Workflow: ${run.name} #${run.run_number}\nBranch: ${run.head_branch}\nCommit: ${run.head_sha}\n`)
+              .addLink('Open failed workflow run', run.html_url)
+              .addTable([
+                [{data:'Job',header:true},{data:'Failed step',header:true},{data:'Result',header:true}],
+                ...failedSteps.map(item => [item.job,item.step,item.conclusion])
+              ]);
+
+            if (onlyTransient && !alreadyRetried) {
+              await github.rest.actions.reRunFailedJobsForWorkflowRun({
+                ...repo,
+                run_id: run.id
+              });
+              core.summary.addHeading('Recovery action')
+                .addRaw('Safe automatic retry started for dependency/setup infrastructure failures. No source files were modified.');
+              await core.summary.write();
+              core.info('AUTO_REPAIR_ACTION=retry_failed_jobs_once');
+              return;
+            }
+
+            const reason = alreadyRetried
+              ? 'The workflow already had its one permitted automatic retry.'
+              : 'The failed step is a test, Pawn compile, deployment, or an unclassified failure. Automatic source edits are intentionally disabled.';
+            const title = `Auto-repair report: ${run.name} #${run.run_number}`;
+            const body = [
+              '## Automated diagnosis',
+              '',
+              `The workflow [${run.name} #${run.run_number}](${run.html_url}) failed on branch \`${run.head_branch}\`.`,
+              '',
+              `- Commit: \`${run.head_sha}\``,
+              `- Attempt: ${run.run_attempt || 1}`,
+              '',
+              '### Failed steps',
+              ...(failedSteps.length
+                ? failedSteps.map(item => `- **${item.job}** — ${item.step} (${item.conclusion})`)
+                : ['- GitHub reported a failed job but did not provide a failed step name.']),
+              '',
+              '### Bot action',
+              reason,
+              '',
+              'The bot does not rewrite Pawn source code or bypass failing tests. Review the workflow log, make a reviewed fix, and push a new commit. Secrets and full environment values are not copied into this issue.'
+            ].join('\n');
+
+            const { data: existing } = await github.rest.issues.listForRepo({
+              ...repo,
+              state: 'open',
+              per_page: 100
+            });
+            const duplicate = existing.find(issue => !issue.pull_request && issue.title === title);
+            if (!duplicate) {
+              await github.rest.issues.create({
+                ...repo,
+                title,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                ...repo,
+                issue_number: duplicate.number,
+                body: `A newer failed attempt was detected: [run #${run.run_number}](${run.html_url}).\n\n${reason}`
+              });
+            }
+
+            core.summary.addHeading('Recovery action')
+              .addRaw(`No source changes were made. A GitHub issue was created or updated. ${reason}`);
+            await core.summary.write();
+            core.info('AUTO_REPAIR_ACTION=issue_with_diagnostics');
