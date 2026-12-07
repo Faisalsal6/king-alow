@@ -50,7 +50,7 @@ class LoginSpawnRecoveryTests(unittest.TestCase):
 
     def test_timer_state_is_reset_on_connect_and_disconnect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
-        disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerKeyStateChange")
+        disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerSpawn(playerid)")
         self.assertIn("gSpawnTimer[playerid] = 0", connect)
         self.assertIn("gSpawnPending[playerid] = false", connect)
         self.assertIn("if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid])", disconnect)
