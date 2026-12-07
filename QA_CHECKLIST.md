@@ -146,3 +146,25 @@ Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47769898017
 Intermediate note: run #299 failed because the first version of the new test fixture encoded literal backslash-n sequences in the test configuration. The fixture was corrected in the next commit; run #300 executed both startup tests successfully and is the current passing result.
 
 This passing CI is source/build/test evidence only. It is not a live Br9lo deployment or a crash-free certification.
+
+## Follow-up verification and source audit (2026-12-07 — run #301)
+
+Latest observed CI for the unchanged `rebuild-from-zero` source revision:
+- [x] GitHub Actions run #301 completed successfully (run ID `47770030989`).
+- [x] All 47 Python regression tests passed, including startup-wrapper behavior tests.
+- [x] Startup Bash syntax check passed.
+- [x] Pawn compiler 3.10.10 completed with zero compiler diagnostics.
+- [x] AMX artifact uploaded: `republik-roleplay-amx` (artifact ID `16036459274`; ZIP SHA-256 `5065b8c625c20d1707bc9b572932e51f08938bbd78e72b2bf48184836728bed3`).
+- [x] Br9lo package uploaded: `republik-roleplay-br9lo-package` (artifact ID `16037631844`; ZIP SHA-256 `7a6a4408e9c4c229b5ab11669cc547977c4d84039db4b38def4e0ae6a0769406`).
+- [ ] These artifacts still need to be installed and verified on the Br9lo host.
+
+Additional source-level review covered the gamemode connect/login/register lifecycle, account-name validation before SQL interpolation, SQLite startup integrity check, timer setup/cleanup, account/bank/needs transaction rollback, money parsing bounds, HUD creation/destruction guards, and startup wrapper preflight. No new reproducible source defect was confirmed in this review, so no speculative gameplay or database code was changed.
+
+Known release blockers/limits remain:
+- Password salt entropy and password KDF are not suitable for a public production release; a compatible secure-random source, password KDF, and versioned migration plan are required. Do not silently replace existing hashes.
+- The CI suite uses Python SQLite and static/source checks plus Pawn compilation; it does not execute the gamemode inside the live SA-MP process.
+- Br9lo file deployment, Startup Command configuration, live SQLite behavior, external UDP reachability, Android/PC reconnects, and staged load/crash testing remain unverified.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47770030989
+
+Security note: any hosting API key pasted into a chat or public repository should be revoked/rotated. Keep the replacement only in the hosting provider's secure secret store; never commit or paste it into source files or logs.
