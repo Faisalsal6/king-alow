@@ -54,6 +54,7 @@ jobs:
           retention-days: 14
 
   deploy-br9lo:
+    needs: build
     name: Upload verified AMX to Br9lo
     if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))"
     runs-on: ubuntu-22.04
@@ -62,13 +63,10 @@ jobs:
       contents: read
 
     steps:
-      - name: Download previously verified gamemode artifact
+      - name: Download verified gamemode artifact from this workflow run
         uses: actions/download-artifact@v4
         with:
           name: republik-roleplay-amx
-          repository: Faisalsal6/king-alow
-          run-id: 47842202133
-          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: gamemodes
 
       - name: Upload gamemode to Br9lo and verify file
