@@ -49,6 +49,7 @@ new gCharacterGender[MAX_PLAYERS];
 new gCharacterOrigin[MAX_PLAYERS];
 new gPlayerJob[MAX_PLAYERS];
 new bool:gWorkMissionActive[MAX_PLAYERS];
+new gWorkMissionStartedAt[MAX_PLAYERS];
 new Float:gWorkMissionX[MAX_PLAYERS];
 new Float:gWorkMissionY[MAX_PLAYERS];
 new Float:gWorkMissionZ[MAX_PLAYERS];
@@ -721,6 +722,12 @@ public OnPlayerEnterCheckpoint(playerid)
     if (GetPlayerDistanceFromPoint(playerid, gWorkMissionX[playerid], gWorkMissionY[playerid], gWorkMissionZ[playerid]) > 8.0)
     {
         SendClientMessage(playerid, COLOR_RED, "Kamu belum berada di lokasi tujuan.");
+        return 1;
+    }
+    // Reject instant checkpoint completion; GetTickCount subtraction is wrap-safe for short missions.
+    if (GetTickCount() - gWorkMissionStartedAt[playerid] < 10000)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Misi terlalu cepat diselesaikan. Lanjutkan perjalanan terlebih dahulu.");
         return 1;
     }
     CancelPlayerWorkMission(playerid);
@@ -1851,6 +1858,7 @@ stock CancelPlayerWorkMission(playerid)
     {
         DisablePlayerCheckpoint(playerid);
         gWorkMissionActive[playerid] = false;
+        gWorkMissionStartedAt[playerid] = 0;
         gWorkMissionX[playerid] = 0.0;
         gWorkMissionY[playerid] = 0.0;
         gWorkMissionZ[playerid] = 0.0;
@@ -1894,6 +1902,7 @@ stock PerformPlayerWork(playerid)
         }
     }
     gWorkMissionActive[playerid] = true;
+    gWorkMissionStartedAt[playerid] = GetTickCount();
     SetPlayerCheckpoint(playerid, gWorkMissionX[playerid], gWorkMissionY[playerid], gWorkMissionZ[playerid], 4.0);
     SendClientMessage(playerid, COLOR_GREEN, "Misi pekerjaan dimulai. Ikuti checkpoint untuk menyelesaikan tugas.");
     return 1;
