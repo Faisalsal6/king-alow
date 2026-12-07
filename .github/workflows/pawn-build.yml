@@ -232,3 +232,201 @@ jobs:
             echo "Optional SSH shell access is unavailable (exit=$SSH_STATUS). SFTP deployment remains successful; host must be inspected from the Br9lo panel."
           fi
           exit 0
+
+  safe-restart-br9lo:
+    name: Gracefully restart Br9lo only when no players are connected
+    needs: deploy-br9lo
+    if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild-from-zero' && contains(github.event.head_commit.message, '[safe-restart]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm zero-player state and request graceful restart
+        env:
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import socket
+          import struct
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("BR9LO_API_KEY", "").strip()
+          if not token:
+              print("ERROR: BR9LO_API_KEY is missing.")
+              sys.exit(1)
+          if any(ord(ch) < 32 or ord(ch) == 127 for ch in token):
+              print("ERROR: BR9LO_API_KEY contains control characters.")
+              sys.exit(1)
+
+          base = os.environ["BR9LO_PANEL_URL"].rstrip("/")
+          server_id = os.environ["BR9LO_SERVER_ID"]
+          endpoint_ip = "45.154.98.154"
+          endpoint_port = 7803
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+          }
+
+          def api(method, path, body=None):
+              data = None if body is None else json.dumps(body).encode("utf-8")
+              request = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      raw = response.read()
+                      return response.status, json.loads(raw.decode("utf-8")) if raw else {}
+              except urllib.error.HTTPError as error:
+                  print("BR9LO_API_HTTP_ERROR:", error.code)
+                  if error.code == 401:
+                      print("Restart not sent: API key is invalid or expired.")
+                  elif error.code == 403:
+                      print("Restart not sent: API key has read access but no power permission.")
+                  elif error.code == 400:
+                      print("Restart not sent: Br9lo reports a conflicting server state.")
+                  else:
+                      print("Restart not sent: Br9lo rejected the request.")
+                  sys.exit(1)
+              except urllib.error.URLError as error:
+                  print("BR9LO_API_NETWORK_ERROR:", type(error.reason).__name__)
+                  sys.exit(1)
+
+          def query_server():
+              packet = b"SAMP" + socket.inet_aton(endpoint_ip) + struct.pack("<H", endpoint_port) + b"i"
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                  udp.settimeout(3.0)
+                  udp.sendto(packet, (endpoint_ip, endpoint_port))
+                  response, _ = udp.recvfrom(2048)
+              if len(response) < 16 or response[:11] != packet[:11]:
+                  raise ValueError("invalid SA-MP info response")
+              players, maxplayers = struct.unpack_from("<HH", response, 12)
+              offset = 16
+              names = []
+              for label in ("hostname", "gamemode", "language"):
+                  if offset + 4 > len(response):
+                      raise ValueError("truncated " + label)
+                  size = struct.unpack_from("<I", response, offset)[0]
+                  offset += 4
+                  if size > 512 or offset + size > len(response):
+                      raise ValueError("invalid " + label + " length")
+                  names.append(response[offset:offset + size].decode("utf-8", errors="replace"))
+                  offset += size
+              return players, maxplayers, names
+
+          _, details = api("GET", "/api/client/servers/" + server_id)
+          attrs = details.get("attributes", {})
+          if attrs.get("identifier") != server_id:
+              print("ERROR: Br9lo server identifier mismatch.")
+              sys.exit(1)
+          if attrs.get("is_suspended"):
+              print("RESTART_SKIPPED: server is suspended.")
+              sys.exit(0)
+          if attrs.get("is_installing"):
+              print("RESTART_SKIPPED: server is installing.")
+              sys.exit(0)
+
+          _, resource_response = api("GET", "/api/client/servers/" + server_id + "/resources")
+          state = resource_response.get("attributes", {}).get("current_state", "unknown")
+          print("BR9LO_STATE_BEFORE:", state)
+
+          try:
+              players, maxplayers, names = query_server()
+          except (OSError, ValueError, struct.error) as error:
+              print("RESTART_SKIPPED: public UDP query did not return a valid player count (" + type(error).__name__ + ").")
+              sys.exit(0)
+
+          print("UDP_PLAYERS_BEFORE:", str(players) + "/" + str(maxplayers))
+          print("UDP_HOSTNAME_BEFORE:", names[0])
+          if "REPUBLIK ROLEPLAY" not in names[0].upper():
+              print("RESTART_SKIPPED: UDP response does not identify the expected REPUBLIK ROLEPLAY server.")
+              sys.exit(0)
+          if players != 0:
+              print("RESTART_SKIPPED: one or more players are connected; no session will be interrupted.")
+              sys.exit(0)
+
+          status, _ = api("POST", "/api/client/servers/" + server_id + "/power", {"signal": "restart"})
+          if status not in (200, 202, 204):
+              print("ERROR: Br9lo did not accept the graceful restart.")
+              sys.exit(1)
+          print("POWER_ACTION: graceful restart accepted (signal=restart)")
+
+          saw_unavailable = False
+          recovered = False
+          last_state = "unknown"
+          last_query = None
+          for attempt in range(1, 16):
+              time.sleep(4)
+              _, stats = api("GET", "/api/client/servers/" + server_id + "/resources")
+              last_state = stats.get("attributes", {}).get("current_state", "unknown")
+              try:
+                  last_query = query_server()
+              except (OSError, ValueError, struct.error):
+                  last_query = None
+              if last_query is None or last_state in ("offline", "stopping"):
+                  saw_unavailable = True
+              if last_query is not None and (saw_unavailable or attempt >= 4):
+                  recovered = True
+                  print("UDP_QUERY_AFTER_RESTART: PASS")
+                  print("UDP_PLAYERS_AFTER:", str(last_query[0]) + "/" + str(last_query[1]))
+                  print("UDP_HOSTNAME_AFTER:", last_query[2][0])
+                  break
+              print("RESTART_CHECK:", attempt, "state=" + last_state, "udp=" + ("PASS" if last_query is not None else "WAITING"))
+
+          print("BR9LO_STATE_AFTER:", last_state)
+          if not recovered:
+              print("WARNING: graceful restart was accepted but public UDP did not recover within the verification window.")
+          else:
+              print("RESULT: Br9lo restarted and answered the SA-MP UDP info query.")
+          PY
+
+      - name: Read fresh startup and SQLite diagnostics through SFTP
+        if: always()
+        env:
+          SSHPASS: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+          BR9LO_SFTP_HOST: node2.br9lo.com
+          BR9LO_SFTP_PORT: '2022'
+          BR9LO_SFTP_USER: nicloreal.a34c3b6d
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openssh-client sshpass
+          mkdir -p ./restart-diagnostics
+          cat > ./restart-diagnostics/readback.batch <<'SFTP_BATCH'
+          -get scriptfiles/br9lo-startup-diagnostics.log ./restart-diagnostics/br9lo-startup-diagnostics.log
+          -get server_log.txt ./restart-diagnostics/server_log.txt
+          bye
+          SFTP_BATCH
+          sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./restart-diagnostics/readback.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path("./restart-diagnostics")
+          for filename in ("br9lo-startup-diagnostics.log", "server_log.txt"):
+              path = root / filename
+              if not path.exists() or path.stat().st_size == 0:
+                  print(filename + ": not available")
+                  continue
+              print("=== " + filename + " ===")
+              text = path.read_text(encoding="utf-8", errors="replace")
+              text = re.sub(r"(?i)\b(rcon_password|password|token|secret|api[_ -]?key)\b(\s*[:=]\s*|\s+)\S+", r"\1\2[REDACTED]", text)
+              text = re.sub(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
+              selected = []
+              for line in text.splitlines()[-300:]:
+                  if any(term in line for term in (
+                      "[REPUBLIK]", "[BOOT_STAGE]", "[DB_SCHEMA]",
+                      "Server Plugins", "Loaded 0 plugins", "Filterscripts",
+                      "Gamemode", "Number of vehicle models", "Shutting Down",
+                      "ERROR", "WARNING", "not found"
+                  )):
+                      selected.append(line)
+              print("\n".join(selected[-120:]))
+          PY
+
