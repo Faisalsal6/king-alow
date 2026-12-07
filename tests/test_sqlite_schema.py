@@ -572,6 +572,22 @@ class OwnedVehicleLifecycleCommandTests(unittest.TestCase):
         self.assertIn("gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;", despawn)
 
 
+class PrivateMessageCommandTests(unittest.TestCase):
+    def test_private_message_commands_enforce_session_and_content_guards(self):
+        source = SOURCE.read_text()
+        command = source[source.index('public OnPlayerCommandText'):source.index('public UpdatePlayerHUDs')]
+        self.assertIn('ParsePrivateMessageArguments(cmdtext, "/pm"', command)
+        self.assertIn('SendPrivateMessage(playerid, privateTarget, privateMessage)', command)
+        self.assertIn('gLastPrivateMessageFrom[playerid]', command)
+        self.assertIn('stock ParsePrivateMessageArguments', source)
+        sender = source[source.index('stock SendPrivateMessage'):source.index('stock ParseThreeIntegerArguments')]
+        for guard in ('!IsPlayerConnected(targetid)', '!gAuthenticated[targetid]',
+                      'GetTickCount() - gLastPrivateMessageAt[senderid] < 1500',
+                      "message[i] == '~'", 'strlen(message) > 120'):
+            self.assertIn(guard, sender)
+        self.assertIn('gLastPrivateMessageFrom[recipient] == playerid', source)
+
+
 class InventoryTransferCommandTests(unittest.TestCase):
     def test_giveitem_command_and_transfer_guards_are_present(self):
         source = SOURCE.read_text(encoding="utf-8")
