@@ -119,3 +119,30 @@ This section supersedes the older automated-build evidence above for the latest 
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47769213460
 
 Important: CI success proves the source passed the listed automated build steps and that artifacts were produced. It does not prove those artifacts have been copied to Br9lo, that the panel startup command has changed, or that the live server is online or stable. Br9lo deployment and live runtime verification remain pending.
+
+
+## Startup wrapper regression hardening — 2026-12-07
+
+Latest code/test commit: \`0b84aa9d18884ef9043787e8fd911cda8f0a2a7f\`
+
+Changes:
+- Corrected startup wrapper log and config-append newline formatting so console messages and appended directives use real line breaks.
+- Tightened directive matching so a key such as \`port\` only matches the actual \`port\` directive, not unrelated keys beginning with the same text.
+- Added executable behavioral tests using a temporary server root and a fake \`samp03svr\`; no production server or database is touched by these tests.
+- Tests verify legacy \`plugins\`, \`filterscripts\`, and \`sv_port\` cleanup; port and player-count normalization; preservation of similarly named directives; first-backup preservation; server execution only after validation; and rejection of an invalid port before backup/launch.
+
+Latest automated evidence:
+- [x] GitHub Actions run #300 completed successfully (run ID \`47769898017\`).
+- [x] All 47 Python regression tests passed, including both new startup-wrapper behavior tests.
+- [x] Bash startup syntax validation passed.
+- [x] Pawn gamemode compiled successfully and both AMX and Br9lo package artifacts uploaded.
+- [x] Artifact \`republik-roleplay-amx\`: ID \`16037542846\`.
+- [x] Artifact \`republik-roleplay-br9lo-package\`: ID \`16037838128\`.
+- [ ] Install these exact artifacts on Br9lo and confirm the panel Startup Command is \`bash ./br9lo-start.sh\`.
+- [ ] Obtain fresh host logs showing SQLite ready and gamemode loaded, then verify external UDP connectivity and runtime stability.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47769898017
+
+Intermediate note: run #299 failed because the first version of the new test fixture encoded literal backslash-n sequences in the test configuration. The fixture was corrected in the next commit; run #300 executed both startup tests successfully and is the current passing result.
+
+This passing CI is source/build/test evidence only. It is not a live Br9lo deployment or a crash-free certification.
