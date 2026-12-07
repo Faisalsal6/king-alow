@@ -45,6 +45,22 @@ class SchemaVersionRegressionTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_schema_compatibility_is_checked_before_any_create_table(self):
+        self.assertLess(
+            self.source.index('PRAGMA user_version'),
+            self.source.index('CREATE TABLE IF NOT EXISTS accounts'),
+        )
+        self.assertLess(
+            self.source.index('if (currentSchemaVersion > 1)'),
+            self.source.index('CREATE TABLE IF NOT EXISTS accounts'),
+        )
+
+    def test_new_schema_version_is_written_only_after_all_baseline_tables_exist(self):
+        self.assertLess(
+            self.source.index('CREATE TABLE IF NOT EXISTS login_attempts'),
+            self.source.index('PRAGMA user_version = 1'),
+        )
+
     def test_schema_version_is_checked_before_database_integrity_gate_finishes(self):
         self.assertLess(
             self.source.index('if (currentSchemaVersion > 1)'),
