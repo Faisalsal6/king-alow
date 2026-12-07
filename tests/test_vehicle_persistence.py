@@ -108,6 +108,16 @@ class VehiclePersistenceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE vehicle_tax SET paid_until=-1 WHERE name='driver_one'")
 
+    def test_pawn_vehicle_repair_command_is_transactional(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        repair = source[source.index("stock RepairOwnedVehicle"):source.index("stock IsOwnedVehicleTaxCurrent")]
+        self.assertIn("BEGIN IMMEDIATE", repair)
+        self.assertIn("UPDATE accounts SET cash=", repair)
+        self.assertIn("UPDATE vehicle_maintenance SET health=1000", repair)
+        self.assertIn('"vehicle_repair"', repair)
+        self.assertIn('strcmp(cmdtext, "/repairvehicle", true)', source)
+        self.assertIn("SetVehicleHealth(gOwnedVehicle[playerid], 1000.0)", repair)
+
     def test_pawn_vehicle_tax_commands_and_engine_guard(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn("CREATE TABLE IF NOT EXISTS vehicle_tax", source)

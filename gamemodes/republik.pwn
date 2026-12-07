@@ -1543,6 +1543,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_RED, "Format: /refuel [liter 1-100].");
         return 1;
     }
+    if (strcmp(cmdtext, "/repairvehicle", true) == 0)
+    {
+        RepairOwnedVehicle(playerid);
+        return 1;
+    }
     if (strcmp(cmdtext, "/vehicletax", true) == 0)
     {
         ShowOwnedVehicleTax(playerid);
@@ -3468,6 +3473,94 @@ stock SetOwnedVehicleLock(playerid, bool:locked)
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dikunci.");
     else
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dibuka.");
+    return 1;
+}
+
+stock RepairOwnedVehicle(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Keluarkan kendaraan pribadimu terlebih dahulu.");
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraanmu.");
+        return 0;
+    }
+    if (GetPlayerVirtualWorld(playerid) != 0 || !IsPlayerInRangeOfPoint(playerid, 12.0, 1025.0, -1025.0, 32.0))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Perbaikan hanya tersedia di Pay 'n' Spray Los Santos.");
+        return 0;
+    }
+    new Float:health;
+    GetVehicleHealth(gOwnedVehicle[playerid], health);
+    if (health >= 999.0)
+    {
+        SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu tidak membutuhkan perbaikan.");
+        return 0;
+    }
+    new missingHealth = floatround(1000.0 - health, floatround_ceil);
+    if (missingHealth < 0) missingHealth = 0;
+    new cost = missingHealth * 5;
+    if (cost < 100) cost = 100;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+    new query[256], cashText[24];
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", cashText, sizeof(cashText));
+    new cash = strval(cashText);
+    db_free_result(cashResult);
+    if (cash < cost)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Uang tidak cukup untuk memperbaiki kendaraan.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash - cost, gAccountName[playerid], cash);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembayaran bengkel gagal.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    format(query, sizeof(query), "UPDATE vehicle_maintenance SET health=1000,updated_at=%d WHERE name='%s'", gettime(), gAccountName[playerid]);
+    new DBResult:repairResult = RunDatabaseQuery(query);
+    if (repairResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembaruan kondisi gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(repairResult);
+    if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", cost, "vehicle_repair"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit bengkel gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi perbaikan gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, cash - cost);
+    SetVehicleHealth(gOwnedVehicle[playerid], 1000.0);
+    SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki hingga 100%. Pembayaran tercatat.");
     return 1;
 }
 
