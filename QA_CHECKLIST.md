@@ -168,3 +168,20 @@ Known release blockers/limits remain:
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47770030989
 
 Security note: any hosting API key pasted into a chat or public repository should be revoked/rotated. Keep the replacement only in the hosting provider's secure secret store; never commit or paste it into source files or logs.
+
+
+## Documentation verification build — 2026-12-07 (run #302)
+
+- [x] GitHub Actions run #302 completed successfully for commit `2747bc9fadc5f962d148617a4097543f9734a87a`.
+- [x] Br9lo startup Bash syntax validation passed.
+- [x] SQLite regression-test workflow step passed.
+- [x] Pawn gamemode compilation passed.
+- [x] AMX and Br9lo deployment package artifacts uploaded successfully.
+- [x] AMX artifact ID: `16036894292`; SHA-256: `115b7abf20a5268a730d9532af732bd094ef60a20240d586c683dd2718bb1032`.
+- [x] Br9lo package artifact ID: `16036979480`; SHA-256: `9cf4c65a593b869b0b206d226f657d7343f7476a5cdc7741b5d342d28f25d9b7`.
+- [ ] Install and verify these exact artifacts on Br9lo; CI completion is not proof of host deployment or live startup.
+- [ ] Obtain fresh Br9lo logs, confirm gamemode/SQLite startup, and complete external UDP, persistence, reconnect, and staged load tests.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47770836496
+
+Branch safety note: `main` and `rebuild-from-zero` have diverged. Do not merge automatically; review the separate Br9lo API-check workflow and other main-branch changes for compatibility before integrating them into the clean rebuild.
