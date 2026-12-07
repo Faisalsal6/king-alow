@@ -81,3 +81,19 @@ A log saying only 10 plugins loaded means the log/configuration pair needs inspe
 ## What CI proves — and what it does not
 
 GitHub Actions compiles the Pawn gamemode and runs Python SQLite/schema/migration regression tests. It does not start a Br9lo server, execute the Pawn gamemode in a live SA-MP process, verify the host port, or test Android/PC clients. Complete `QA_CHECKLIST.md` on a private hosting instance before public release. Never claim crash-free or production-ready based only on a successful compile.
+
+
+## File-based startup wrapper (clean rebuild)
+
+This repository now includes `br9lo-start.sh`. It is a conservative wrapper for the clean SQLite gamemode:
+
+- Invoke it from the server root with the Br9lo Startup Command: `bash ./br9lo-start.sh`.
+- It reads the provider's `SERVER_PORT` and `MAX_PLAYERS` environment variables; defaults are port `7803` and `50` players if the variables are absent.
+- It requires `samp03svr`, `server.cfg`, and a non-empty `gamemodes/republik.amx`.
+- It verifies `gamemode0 republik 1`, backs up the original config once to `server.cfg.br9lo-backup`, and updates only `port` and `maxplayers`.
+- It does not download or start SAMPVoice, inject CrashDetect, add `sv_port`, or rewrite plugin/filter lists.
+- It does not alter `scriptfiles/republik.db` or any player data.
+
+Do not install this by replacing `server.cfg`; it is a separate shell script. Upload `br9lo-start.sh` to the server root, then change the Startup Command in the Br9lo panel to `bash ./br9lo-start.sh`. The GitHub commit alone does not change the Br9lo panel or upload files to the host.
+
+Before first start, upload the compiled `gamemodes/republik.amx` from the latest successful build artifact. If the wrapper reports a missing AMX, stop and upload the artifact; do not create a placeholder file.
