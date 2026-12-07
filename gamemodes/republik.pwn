@@ -57,6 +57,8 @@ new Float:gWorkMissionY[MAX_PLAYERS];
 new Float:gWorkMissionZ[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
 new bool:gOwnedVehicleLocked[MAX_PLAYERS];
+new gOwnedVehicleFuel[MAX_PLAYERS];
+new gVehicleFuelTick[MAX_PLAYERS];
 new gLastReportAt[MAX_PLAYERS];
 new gLastItemTransferAt[MAX_PLAYERS];
 new gLastPrivateMessageFrom[MAX_PLAYERS];
@@ -536,6 +538,8 @@ public OnPlayerConnect(playerid)
     gWorkMissionZ[playerid] = 0.0;
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleLocked[playerid] = false;
+    gOwnedVehicleFuel[playerid] = 100;
+    gVehicleFuelTick[playerid] = gettime();
     gLastReportAt[playerid] = 0;
     gLastItemTransferAt[playerid] = 0;
     gLastPrivateMessageFrom[playerid] = INVALID_PLAYER_ID;
