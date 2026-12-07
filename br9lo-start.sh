@@ -25,7 +25,11 @@ done
 [[ "$SERVER_PORT" =~ ^[0-9]+$ ]] || fail "SERVER_PORT harus berupa angka."
 (( SERVER_PORT >= 1 && SERVER_PORT <= 65535 )) || fail "SERVER_PORT di luar rentang 1-65535."
 [[ "$MAX_PLAYERS" =~ ^[0-9]+$ ]] || fail "MAX_PLAYERS harus berupa angka."
-(( MAX_PLAYERS >= 1 && MAX_PLAYERS <= 50 )) || fail "MAX_PLAYERS harus 1 sampai 50 untuk konfigurasi awal ini."
+(( MAX_PLAYERS >= 1 )) || fail "MAX_PLAYERS minimal 1."
+if (( MAX_PLAYERS > 50 )); then
+    log "MAX_PLAYERS dari panel adalah ${MAX_PLAYERS}; dibatasi ke 50 untuk boot awal yang konservatif."
+    MAX_PLAYERS=50
+fi
 
 # Keep one original backup; never overwrite it on later starts.
 if [[ ! -e "${CONFIG_FILE}.br9lo-backup" ]]; then
