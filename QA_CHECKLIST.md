@@ -84,14 +84,18 @@ Do not call the server production-ready until every applicable checkbox is compl
 Evidence note: These two statuses are recorded from the server owner's confirmation in the project conversation. No Br9lo console log, external probe result, test duration, player count, or crash/stability report was attached to this repository update. Keep the remaining runtime, persistence, abuse, and load-test items open until their results are recorded. Do not infer that every Br9lo network/security checklist item has passed from the general live-test confirmation alone.
 
 
-## Automated build evidence (2026-12-07)
+## Automated build evidence (2026-12-07 — latest recorded CI)
 
-- [x] GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c4283fb79cb37be2d569a3807dd` (PR merge build).
-- [x] Python regression suite: 36 tests passed, 0 failed.
-- [x] Pawn compiler: version 3.10.10, 0 compiler diagnostics.
-- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16007729158`, SHA-256 `b868a2b52d0f4a676e26244ef7c0ae1a7582f05bca4c99cf8308a1a50e6cbae8`).
-- [x] Owner confirms server spawn, registration, and login on Android and PC in the current project conversation.
-- [ ] Live runtime stability, crash resistance, Br9lo resource/load behavior, and database failure-injection tests remain open; CI does not run a live SA-MP server.
+- [x] GitHub Actions run #294 completed successfully for the repository branch build.
+- [x] Python regression suite: 45 tests passed, 0 failed.
+- [x] Pawn compiler: 0 compiler diagnostics.
+- [x] Bash startup-script syntax check passed.
+- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16031894256`).
+- [x] Server package artifact uploaded successfully (artifact ID `16032567152`).
+- [ ] Upload and verify this exact AMX artifact on Br9lo; a successful CI build does not prove it is installed on the live server.
+- [ ] Live runtime stability, crash resistance, Br9lo resource/load behavior, database persistence, and external UDP reachability remain open; CI does not run a live SA-MP server.
 - [ ] Password salt entropy and password KDF release blocker remains open pending a compatible, reviewed cryptographic implementation and account migration plan.
 
-Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47697612486
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47757927504
+
+Note: The prior run #234 is historical and is superseded by run #294 above.
