@@ -1070,17 +1070,59 @@ public OnPlayerUpdate(playerid)
         if (engine == 1 && now - gVehicleFuelTick[playerid] >= 60)
         {
             gVehicleFuelTick[playerid] = now;
-            if (gOwnedVehicleFuel[playerid] > 0) gOwnedVehicleFuel[playerid]--;
-            if (gOwnedVehicleFuel[playerid] <= 0)
+            new bool:fuelSaved = false;
+            new nextFuel = gOwnedVehicleFuel[playerid];
+            new DBResult:fuelBeginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+            if (fuelBeginResult != DBResult:0)
             {
-                gOwnedVehicleFuel[playerid] = 0;
-                SetVehicleParamsEx(gOwnedVehicle[playerid], 0, lights, alarm, doors, bonnet, boot, objective);
-                SendClientMessage(playerid, COLOR_RED, "Bensin habis. Mesin kendaraan otomatis mati.");
+                db_free_result(fuelBeginResult);
+                new fuelReadQuery[192], fuelText[16];
+                format(fuelReadQuery, sizeof(fuelReadQuery), "SELECT fuel FROM vehicle_maintenance WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+                new DBResult:fuelReadResult = RunDatabaseQuery(fuelReadQuery);
+                if (fuelReadResult != DBResult:0 && db_num_rows(fuelReadResult) == 1)
+                {
+                    db_get_field_assoc(fuelReadResult, "fuel", fuelText, sizeof(fuelText));
+                    nextFuel = strval(fuelText);
+                    db_free_result(fuelReadResult);
+                    if (nextFuel < 0) nextFuel = 0;
+                    if (nextFuel > 100) nextFuel = 100;
+                    if (nextFuel > 0) nextFuel--;
+                    new fuelUpdateQuery[192];
+                    format(fuelUpdateQuery, sizeof(fuelUpdateQuery), "UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d WHERE name='%s'", nextFuel, now, gAccountName[playerid]);
+                    new DBResult:fuelUpdateResult = RunDatabaseQuery(fuelUpdateQuery);
+                    if (fuelUpdateResult != DBResult:0)
+                    {
+                        db_free_result(fuelUpdateResult);
+                        new DBResult:fuelCommitResult = RunDatabaseQuery("COMMIT");
+                        if (fuelCommitResult != DBResult:0)
+                        {
+                            db_free_result(fuelCommitResult);
+                            fuelSaved = true;
+                        }
+                        else RollbackDatabaseTransaction();
+                    }
+                    else RollbackDatabaseTransaction();
+                }
+                else
+                {
+                    if (fuelReadResult != DBResult:0) db_free_result(fuelReadResult);
+                    RollbackDatabaseTransaction();
+                }
             }
-            new fuelSave[192];
-            format(fuelSave, sizeof(fuelSave), "UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], now, gAccountName[playerid]);
-            new DBResult:fuelSaveResult = RunDatabaseQuery(fuelSave);
-            if (fuelSaveResult != DBResult:0) db_free_result(fuelSaveResult);
+            if (fuelSaved)
+            {
+                gOwnedVehicleFuel[playerid] = nextFuel;
+                if (gOwnedVehicleFuel[playerid] <= 0)
+                {
+                    SetVehicleParamsEx(gOwnedVehicle[playerid], 0, lights, alarm, doors, bonnet, boot, objective);
+                    SendClientMessage(playerid, COLOR_RED, "Bensin habis. Mesin kendaraan otomatis mati.");
+                }
+            }
+            else
+            {
+                SetVehicleParamsEx(gOwnedVehicle[playerid], 0, lights, alarm, doors, bonnet, boot, objective);
+                SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan konsumsi BBM. Mesin dimatikan untuk mencegah data bahan bakar tidak sinkron.");
+            }
         }
     }
     else if (gAuthenticated[playerid] && gVehicleOdoLastTick[playerid] != 0)
@@ -3532,54 +3574,127 @@ stock BuyPlayerVehicle(playerid, modelId)
 
 stock SaveOwnedVehicleState(playerid, bool:notify = true)
 {
-    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
+    if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
     if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
     {
         if (notify) SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan milikmu untuk memarkirkannya.");
         return 0;
     }
-    if (!FlushVehicleOdometer(playerid))
-    {
-        if (notify) SendClientMessage(playerid, COLOR_RED, "Odometer kendaraan gagal disimpan; kendaraan tetap berada di dunia.");
-        return 0;
-    }
-    new Float:x, Float:y, Float:z, Float:angle;
+
+    new Float:x, Float:y, Float:z, Float:angle, Float:vehicleHealth;
     GetVehiclePos(gOwnedVehicle[playerid], x, y, z);
     GetVehicleZAngle(gOwnedVehicle[playerid], angle);
-    new query[384];
-    format(query, sizeof(query),
-        "INSERT OR REPLACE INTO vehicle_state (name, x, y, z, angle, interior, world) VALUES ('%s', %f, %f, %f, %f, %d, %d)",
-        gAccountName[playerid], x, y, z, angle, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
-    new DBResult:result = RunDatabaseQuery(query);
-    if (result == DBResult:0)
+    GetVehicleHealth(gOwnedVehicle[playerid], vehicleHealth);
+    new panels, doors, lights, tires;
+    GetVehicleDamageStatus(gOwnedVehicle[playerid], panels, doors, lights, tires);
+    new pendingMeters = floatround(gVehicleOdoPendingMeters[playerid]);
+    if (pendingMeters < 0) pendingMeters = 0;
+
+    // One transaction protects position, fuel/health, damage, and unflushed mileage
+    // from partial saves. Runtime pending mileage is cleared only after COMMIT.
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
     {
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Database sibuk; kondisi kendaraan belum disimpan.");
+        return 0;
+    }
+    db_free_result(beginResult);
+
+    new query[512], odometerText[24];
+    format(query, sizeof(query), "SELECT total_meters FROM vehicle_odometer WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:odometerResult = RunDatabaseQuery(query);
+    if (odometerResult == DBResult:0 || db_num_rows(odometerResult) != 1)
+    {
+        if (odometerResult != DBResult:0) db_free_result(odometerResult);
+        RollbackDatabaseTransaction();
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Data odometer gagal dibaca; kondisi kendaraan belum disimpan.");
+        return 0;
+    }
+    db_get_field_assoc(odometerResult, "total_meters", odometerText, sizeof(odometerText));
+    new currentMeters = strval(odometerText);
+    db_free_result(odometerResult);
+    if (pendingMeters > 0)
+    {
+        if (currentMeters < 0 || currentMeters > 2000000000 - pendingMeters)
+        {
+            RollbackDatabaseTransaction();
+            if (notify) SendClientMessage(playerid, COLOR_RED, "Batas odometer tercapai; kondisi kendaraan belum disimpan.");
+            return 0;
+        }
+        format(query, sizeof(query), "UPDATE vehicle_odometer SET total_meters=total_meters+%d,updated_at=%d WHERE name='%s' AND total_meters=%d", pendingMeters, gettime(), gAccountName[playerid], currentMeters);
+        new DBResult:odometerSaveResult = RunDatabaseQuery(query);
+        if (odometerSaveResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            if (notify) SendClientMessage(playerid, COLOR_RED, "Odometer kendaraan gagal disimpan.");
+            return 0;
+        }
+        db_free_result(odometerSaveResult);
+    }
+
+    format(query, sizeof(query), "INSERT OR REPLACE INTO vehicle_state (name,x,y,z,angle,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)", gAccountName[playerid], x, y, z, angle, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
+    new DBResult:stateSaveResult = RunDatabaseQuery(query);
+    if (stateSaveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
         if (notify) SendClientMessage(playerid, COLOR_RED, "Lokasi parkir gagal disimpan.");
         return 0;
     }
-    db_free_result(result);
-    new Float:vehicleHealth;
-    GetVehicleHealth(gOwnedVehicle[playerid], vehicleHealth);
-    new maintenanceSave[256];
-    format(maintenanceSave, sizeof(maintenanceSave), "UPDATE vehicle_maintenance SET fuel=%d,health=%.1f,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], vehicleHealth, gettime(), gAccountName[playerid]);
-    new DBResult:maintenanceSaveResult = RunDatabaseQuery(maintenanceSave);
+    db_free_result(stateSaveResult);
+
+    format(query, sizeof(query), "INSERT OR IGNORE INTO vehicle_maintenance(name,fuel,health,updated_at) VALUES('%s',%d,%.1f,%d)", gAccountName[playerid], gOwnedVehicleFuel[playerid], vehicleHealth, gettime());
+    new DBResult:maintenanceSeedResult = RunDatabaseQuery(query);
+    if (maintenanceSeedResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Data kondisi kendaraan gagal disiapkan.");
+        return 0;
+    }
+    db_free_result(maintenanceSeedResult);
+    format(query, sizeof(query), "UPDATE vehicle_maintenance SET fuel=%d,health=%.1f,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], vehicleHealth, gettime(), gAccountName[playerid]);
+    new DBResult:maintenanceSaveResult = RunDatabaseQuery(query);
     if (maintenanceSaveResult == DBResult:0)
     {
+        RollbackDatabaseTransaction();
         if (notify) SendClientMessage(playerid, COLOR_RED, "Kondisi kendaraan gagal disimpan.");
         return 0;
     }
     db_free_result(maintenanceSaveResult);
-    new panels, doors, lights, tires;
-    GetVehicleDamageStatus(gOwnedVehicle[playerid], panels, doors, lights, tires);
-    new damageSave[320];
-    format(damageSave, sizeof(damageSave), "UPDATE vehicle_damage SET panels=%d,doors=%d,lights=%d,tires=%d,updated_at=%d WHERE name='%s'", panels, doors, lights, tires, gettime(), gAccountName[playerid]);
-    new DBResult:damageSaveResult = RunDatabaseQuery(damageSave);
+
+    format(query, sizeof(query), "INSERT OR IGNORE INTO vehicle_damage(name,panels,doors,lights,tires,updated_at) VALUES('%s',%d,%d,%d,%d,%d)", gAccountName[playerid], panels, doors, lights, tires, gettime());
+    new DBResult:damageSeedResult = RunDatabaseQuery(query);
+    if (damageSeedResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal disiapkan.");
+        return 0;
+    }
+    db_free_result(damageSeedResult);
+    format(query, sizeof(query), "UPDATE vehicle_damage SET panels=%d,doors=%d,lights=%d,tires=%d,updated_at=%d WHERE name='%s'", panels, doors, lights, tires, gettime(), gAccountName[playerid]);
+    new DBResult:damageSaveResult = RunDatabaseQuery(query);
     if (damageSaveResult == DBResult:0)
     {
+        RollbackDatabaseTransaction();
         if (notify) SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal disimpan.");
         return 0;
     }
     db_free_result(damageSaveResult);
-    if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi dan kondisi kendaraan berhasil disimpan.");
+
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Transaksi penyimpanan kendaraan gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    if (pendingMeters > 0)
+    {
+        gVehicleOdoPendingMeters[playerid] -= float(pendingMeters);
+        if (gVehicleOdoPendingMeters[playerid] < 0.0) gVehicleOdoPendingMeters[playerid] = 0.0;
+        gVehicleOdoLastSaveTick[playerid] = gettime();
+    }
+    if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi dan seluruh kondisi kendaraan berhasil disimpan.");
     return 1;
 }
 
@@ -4040,11 +4155,43 @@ stock FlushVehicleOdometer(playerid)
     if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
     new meters = floatround(gVehicleOdoPendingMeters[playerid]);
     if (meters <= 0) return 1;
-    new query[256];
-    format(query, sizeof(query), "UPDATE vehicle_odometer SET total_meters=total_meters+%d,updated_at=%d WHERE name='%s' AND total_meters<=2000000000-%d", meters, gettime(), gAccountName[playerid], meters);
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+
+    new query[256], totalText[24];
+    format(query, sizeof(query), "SELECT total_meters FROM vehicle_odometer WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:readResult = RunDatabaseQuery(query);
+    if (readResult == DBResult:0 || db_num_rows(readResult) != 1)
+    {
+        if (readResult != DBResult:0) db_free_result(readResult);
+        RollbackDatabaseTransaction();
+        return 0;
+    }
+    db_get_field_assoc(readResult, "total_meters", totalText, sizeof(totalText));
+    new totalMeters = strval(totalText);
+    db_free_result(readResult);
+    if (totalMeters < 0 || totalMeters > 2000000000 - meters)
+    {
+        RollbackDatabaseTransaction();
+        return 0;
+    }
+
+    format(query, sizeof(query), "UPDATE vehicle_odometer SET total_meters=total_meters+%d,updated_at=%d WHERE name='%s' AND total_meters=%d", meters, gettime(), gAccountName[playerid], totalMeters);
     new DBResult:saveResult = RunDatabaseQuery(query);
-    if (saveResult == DBResult:0) return 0;
+    if (saveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        return 0;
+    }
     db_free_result(saveResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        return 0;
+    }
+    db_free_result(commitResult);
     gVehicleOdoPendingMeters[playerid] -= float(meters);
     if (gVehicleOdoPendingMeters[playerid] < 0.0) gVehicleOdoPendingMeters[playerid] = 0.0;
     gVehicleOdoLastSaveTick[playerid] = gettime();

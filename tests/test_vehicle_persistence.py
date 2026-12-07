@@ -53,6 +53,39 @@ class VehiclePersistenceTests(unittest.TestCase):
             self.db.execute("SELECT COUNT(*) FROM owned_vehicles").fetchone()[0], 1
         )
 
+    def test_vehicle_park_snapshot_rolls_back_as_one_unit(self):
+        self.db.execute("INSERT INTO vehicle_maintenance(name,fuel,health) VALUES(?,?,?)", ("driver_one", 50, 650.0))
+        self.db.execute("INSERT INTO vehicle_damage(name,panels,doors,lights,tires) VALUES(?,?,?,?,?)", ("driver_one", 1, 2, 3, 4))
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("INSERT INTO vehicle_state(name,x,y,z,angle) VALUES(?,?,?,?,?)", ("driver_one", 10, 20, 30, 40))
+        self.db.execute("UPDATE vehicle_maintenance SET fuel=40,health=900 WHERE name=?", ("driver_one",))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_maintenance SET fuel=101 WHERE name=?", ("driver_one",))
+        self.db.rollback()
+        self.assertIsNone(self.db.execute("SELECT 1 FROM vehicle_state WHERE name=?", ("driver_one",)).fetchone())
+        self.assertEqual(self.db.execute("SELECT fuel,health FROM vehicle_maintenance WHERE name=?", ("driver_one",)).fetchone(), (50, 650.0))
+
+    def test_pawn_vehicle_snapshot_is_atomic_and_commits_odometer_last(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        save = source[source.index("stock SaveOwnedVehicleState"):source.index("stock SetOwnedVehicleLock")]
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', save)
+        self.assertIn('RunDatabaseQuery("COMMIT")', save)
+        self.assertIn("RollbackDatabaseTransaction()", save)
+        for table in ("vehicle_odometer", "vehicle_state", "vehicle_maintenance", "vehicle_damage"):
+            self.assertIn(table, save)
+        self.assertGreater(save.index('RunDatabaseQuery("COMMIT")'), save.index("UPDATE vehicle_damage"))
+        self.assertGreater(save.index('RunDatabaseQuery("COMMIT")'), save.index("gVehicleOdoPendingMeters[playerid] -="))
+
+    def test_fuel_memory_changes_only_after_database_commit(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        update = source[source.index("public OnPlayerUpdate"):source.index("stock GetStaffLevel")]
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', update)
+        self.assertIn('RunDatabaseQuery("COMMIT")', update)
+        self.assertIn("if (fuelSaved)", update)
+        self.assertGreater(update.index("gOwnedVehicleFuel[playerid] = nextFuel"), update.index('RunDatabaseQuery("COMMIT")'))
+        self.assertIn("Gagal menyimpan konsumsi BBM. Mesin dimatikan", update)
+
     def test_pawn_park_command_saves_and_restores_state(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn('CREATE TABLE IF NOT EXISTS vehicle_state', source)
