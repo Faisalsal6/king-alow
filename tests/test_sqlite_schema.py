@@ -31,15 +31,17 @@ class RepublikDatabaseTests(unittest.TestCase):
         source = SOURCE.read_text(encoding="utf-8")
         schema_text = SCHEMA.read_text(encoding="utf-8")
         runtime_tables = set(re.findall(
-            r"CREATE TABLE IF NOT EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            r"CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)",
             source,
             flags=re.IGNORECASE,
         ))
         reference_tables = set(re.findall(
-            r"CREATE TABLE IF NOT EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            r"CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)",
             schema_text,
             flags=re.IGNORECASE,
         ))
+        self.assertGreater(len(runtime_tables), 0, "no runtime table declarations were detected")
+        self.assertGreater(len(reference_tables), 0, "no reference schema tables were detected")
         self.assertEqual(runtime_tables, reference_tables)
 
     def test_schema_creates_required_tables_and_columns(self):
