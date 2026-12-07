@@ -3337,7 +3337,18 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
         return 0;
     }
     db_free_result(result);
-    if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi parkir kendaraan berhasil disimpan.");
+    new Float:vehicleHealth;
+    GetVehicleHealth(gOwnedVehicle[playerid], vehicleHealth);
+    new maintenanceSave[256];
+    format(maintenanceSave, sizeof(maintenanceSave), "UPDATE vehicle_maintenance SET fuel=%d,health=%.1f,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], vehicleHealth, gettime(), gAccountName[playerid]);
+    new DBResult:maintenanceSaveResult = RunDatabaseQuery(maintenanceSave);
+    if (maintenanceSaveResult == DBResult:0)
+    {
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Kondisi kendaraan gagal disimpan.");
+        return 0;
+    }
+    db_free_result(maintenanceSaveResult);
+    if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi dan kondisi kendaraan berhasil disimpan.");
     return 1;
 }
 
@@ -3399,6 +3410,11 @@ stock ToggleOwnedVehicleEngine(playerid)
 
     new engine, lights, alarm, doors, bonnet, boot, objective;
     GetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+    if (engine != 1 && gOwnedVehicleFuel[playerid] <= 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Bensin habis. Isi BBM di SPBU terlebih dahulu.");
+        return 0;
+    }
     engine = (engine == 1) ? 0 : 1;
     SetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
     if (engine == 1)
