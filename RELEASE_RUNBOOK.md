@@ -143,3 +143,16 @@ The Br9lo startup wrapper now performs a host binary/dependency preflight before
 Workflow #459 passed 195 tests, Bash syntax validation, Pawn compilation with 0 diagnostics, and SFTP upload. The remote SFTP listing confirmed the AMX and wrapper were replaced. It did not restart the Br9lo process.
 
 **Next required host action:** start the server from the Br9lo panel using `bash ./br9lo-start.sh`, then inspect `scriptfiles/br9lo-startup-diagnostics.log` and the complete fresh `server_log.txt`. Do not enable bcrypt yet. The KDF integration, live schema verification, login tests, UDP test and load/crash test remain open.
+
+
+## Br9lo runtime action — access boundary confirmed (workflow #462)
+
+The deployment connection can transfer files by SFTP but cannot execute remote commands. The SSH probe returned `exec request failed on channel 0`. SFTP readback found no `scriptfiles/br9lo-startup-diagnostics.log` yet.
+
+Required panel action:
+1. Confirm Startup Command is `bash ./br9lo-start.sh`.
+2. Start/restart the server from the Br9lo panel.
+3. After the start attempt, run the Pawn build workflow again. The SFTP job now attempts to fetch and print `scriptfiles/br9lo-startup-diagnostics.log` if it exists.
+4. Use that file and the complete fresh `server_log.txt` to identify the root cause. Do not claim online status based solely on SFTP success.
+
+No direct server restart, live DB query, or process inspection was possible with the available SFTP-only credentials.

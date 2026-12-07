@@ -99,7 +99,7 @@ The current `br9lo-start.sh` was re-read at branch head `02cffb3fed3622a8332d70f
 
 Therefore older notes describing automatic CrashDetect injection, forced `announce 0`, or a persistent `sv_port` line are stale for the current wrapper.
 
-The latest verified repository workflow is #459. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report; no fresh `scriptfiles/br9lo-startup-diagnostics.log`, complete `server_log.txt`, or post-wrapper host config has been observed. The live-server crash cause remains unknown.
+The latest verified repository workflow is #459. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report. Workflow #462 confirmed the SFTP account has no SSH shell (`exec request failed on channel 0`) and the SFTP readback found no `scriptfiles/br9lo-startup-diagnostics.log`. No fresh server log or post-wrapper host config has been observed. The live-server crash cause remains unknown.
 
 ## Password scheme schema v2 — source and CI verification (2026-12-07)
 
@@ -132,3 +132,14 @@ Commit `4eb03a78d42fdf3c9d3ea345b005e7a109a7a20f`:
 The wrapper now writes `scriptfiles/br9lo-startup-diagnostics.log` and detects missing shared libraries with `ldd` before executing the SA-MP process. The live log does not exist in evidence until the Br9lo Startup Command runs this revision.
 
 The failed runs #456 and #458 were analyzed and fixed in later commits; #457 and #459 both passed CI and SFTP. The earlier exit-code-1 event is still not explained until a fresh host startup is performed and its diagnostic/server logs are read.
+
+
+## Host access limitation confirmed — workflow #462
+
+Workflow #462 (https://github.com/Faisalsal6/king-alow/actions/runs/47827631660) passed build and SFTP deployment. The optional read-only SSH probe returned `exec request failed on channel 0`, confirming no shell execution channel is available through this Br9lo SFTP account. SFTP readback did not find `scriptfiles/br9lo-startup-diagnostics.log`.
+
+Consequences:
+- We can transfer files and read/write permitted files through SFTP.
+- We cannot execute `bash ./br9lo-start.sh`, restart the Pterodactyl container, inspect live processes, run `ldd` on the host, or query the open SQLite database through this account.
+- Start the server from the Br9lo panel using `bash ./br9lo-start.sh`. Then run the GitHub Actions workflow again so the optional SFTP readback can retrieve the newly generated diagnostic file.
+- Preserve the database. Do not enable bcrypt or run schema changes manually while the live server is using the DB.

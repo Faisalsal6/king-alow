@@ -102,3 +102,15 @@ Do not add a plugin or change the database to troubleshoot a missing shared libr
 - Host restart and runtime log: still not evidenced.
 
 The failed intermediate workflow runs were not ignored: #456 failed because the first diagnostic block had a broken Bash quote; #457 corrected that syntax and passed 195 tests plus SFTP. #458 then exposed an unset-variable error in the missing-library failure branch; #459 removed that reference and passed all checks. Failed history remains visible in GitHub Actions.
+
+
+## Latest host-access probe — workflow #462 (2026-12-07)
+
+Workflow: https://github.com/Faisalsal6/king-alow/actions/runs/47827631660
+
+- CI/build, 195 regression tests, Pawn compile, and SFTP deployment completed successfully.
+- SFTP readback attempted to retrieve `scriptfiles/br9lo-startup-diagnostics.log`, but the host replied that the file was not found.
+- Optional read-only SSH attempt returned `exec request failed on channel 0`; this Br9lo account allows SFTP transfers but does not provide a shell session.
+- Therefore no host architecture, `ldd` output, running-process state, live schema-v2 confirmation, or fresh server startup log is currently available.
+
+**P0 remains open.** The hosting panel must start the server with Startup Command `bash ./br9lo-start.sh`. Once started, dispatch the Pawn build workflow again; its SFTP step will attempt to read the startup diagnostics file and print it into the Actions log. Do not claim the earlier crash is fixed until that evidence exists.

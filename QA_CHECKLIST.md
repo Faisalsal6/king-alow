@@ -279,3 +279,18 @@ A successful CI/SFTP run is not a runtime test. The diagnostic log only becomes 
 - [ ] Keep bcrypt inactive until host ABI/load and staging tests pass.
 
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47826575055
+
+
+## Host access result — workflow #462
+
+- [x] SFTP deployment completed successfully.
+- [x] Optional SSH read-only probe ran.
+- [x] Confirmed SSH shell is restricted: `exec request failed on channel 0`.
+- [ ] SFTP could not find `scriptfiles/br9lo-startup-diagnostics.log`; server startup wrapper has not produced a readable diagnostic file yet.
+- [ ] Start from Br9lo panel with Startup Command `bash ./br9lo-start.sh`.
+- [ ] Re-run the workflow to collect diagnostics and verify database schema v2 from startup log evidence.
+- [ ] Diagnose and fix the original exit-code-1 failure using the actual host output.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47827631660
+
+The green workflow indicates build and SFTP only. It does not indicate the game process is online.
