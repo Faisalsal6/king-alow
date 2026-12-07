@@ -94,7 +94,7 @@ class JobsAndVehiclesTests(unittest.TestCase):
         self.assertIn('GetCommandArgument(cmdtext, "/buyvehicle"', source)
         self.assertIn('strcmp(cmdtext, "/myvehicle"', source)
         self.assertIn('strcmp(cmdtext, "/sellvehicle"', source)
-        work = source[source.index("stock PerformPlayerWork"):source.index("stock IsValidCarModel")]
+        work = source[source.index("stock PerformPlayerWork"):source.index("stock IsAllowedCarModel")]
         self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', work)
         self.assertIn('RunDatabaseQuery("COMMIT")', work)
         buy = source[source.index("stock BuyPlayerVehicle"):source.index("stock SpawnOwnedVehicle")]
