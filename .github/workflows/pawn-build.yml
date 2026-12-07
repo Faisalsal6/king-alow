@@ -348,7 +348,7 @@ jobs:
           PY
   grant-admin:
     name: Grant admin after safe SQLite update
-    if: "(github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'grant-admin') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[grant-jaim-l4]'))"
+    if: "github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'grant-admin'"
     runs-on: ubuntu-22.04
     timeout-minutes: 8
     permissions:
@@ -364,8 +364,8 @@ jobs:
           BR9LO_SFTP_HOST: node2.br9lo.com
           BR9LO_SFTP_PORT: '2022'
           BR9LO_SFTP_USER: nicloreal.a34c3b6d
-          TARGET_ACCOUNT: ${{ github.event_name == 'workflow_dispatch' && inputs.target_account || 'jaim' }}
-          ADMIN_LEVEL: ${{ github.event_name == 'workflow_dispatch' && inputs.admin_level || '4' }}
+          TARGET_ACCOUNT: ${{ inputs.target_account }}
+          ADMIN_LEVEL: ${{ inputs.admin_level }}
         run: |
           set -euo pipefail
           sudo apt-get update
