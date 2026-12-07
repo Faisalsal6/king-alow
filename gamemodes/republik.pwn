@@ -3470,6 +3470,30 @@ stock SpawnOwnedVehicle(playerid)
     }
     db_free_result(stateResult);
     if (!hasSavedState) z += 0.3;
+    new maintenanceSeed[256];
+    format(maintenanceSeed, sizeof(maintenanceSeed), "INSERT OR IGNORE INTO vehicle_maintenance(name,fuel,health,updated_at) VALUES('%s',100,1000,%d)", gAccountName[playerid], gettime());
+    new DBResult:maintenanceSeedResult = RunDatabaseQuery(maintenanceSeed);
+    if (maintenanceSeedResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data kondisi kendaraan gagal disiapkan.");
+        return 0;
+    }
+    db_free_result(maintenanceSeedResult);
+    new maintenanceQuery[192], fuelText[16], healthText[24];
+    format(maintenanceQuery, sizeof(maintenanceQuery), "SELECT fuel,health FROM vehicle_maintenance WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:maintenanceResult = RunDatabaseQuery(maintenanceQuery);
+    if (maintenanceResult == DBResult:0 || db_num_rows(maintenanceResult) != 1)
+    {
+        if (maintenanceResult != DBResult:0) db_free_result(maintenanceResult);
+        SendClientMessage(playerid, COLOR_RED, "Data kondisi kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(maintenanceResult, "fuel", fuelText, sizeof(fuelText));
+    db_get_field_assoc(maintenanceResult, "health", healthText, sizeof(healthText));
+    gOwnedVehicleFuel[playerid] = strval(fuelText);
+    new Float:savedHealth = floatstr(healthText);
+    db_free_result(maintenanceResult);
+    gVehicleFuelTick[playerid] = gettime();
     gOwnedVehicle[playerid] = CreateVehicle(modelId, x, y, z, angle, random(126), random(126), 600);
     if (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
     {
@@ -3478,6 +3502,7 @@ stock SpawnOwnedVehicle(playerid)
     }
     LinkVehicleToInterior(gOwnedVehicle[playerid], interior);
     SetVehicleVirtualWorld(gOwnedVehicle[playerid], world);
+    SetVehicleHealth(gOwnedVehicle[playerid], savedHealth);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di lokasi parkir terakhir.");
     return 1;
 }
