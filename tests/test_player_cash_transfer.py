@@ -38,6 +38,10 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.db.commit()
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 700)
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 500)
+        audit = self.db.execute(
+            "SELECT sender_name, receiver_name, amount, transaction_type FROM money_transactions"
+        ).fetchone()
+        self.assertEqual(audit, ("sender_one", "receiver_one", 300, "player_transfer"))
 
     def test_failed_receiver_credit_rolls_back_sender_debit(self):
         self.db.execute(
@@ -55,6 +59,7 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.db.rollback()
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 1000)
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 2000000000)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0], 0)
 
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
@@ -64,6 +69,9 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertIn("IsPlayerInRangeOfPoint(targetPlayer, 5.0", source)
         self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', source)
         self.assertIn('RunDatabaseQuery("COMMIT")', source)
+        transfer = source[source.index("stock TransferPlayerCash"):source.index("stock IsValidAccountName")]
+        self.assertIn("INSERT INTO money_transactions", transfer)
+        self.assertLess(transfer.index("INSERT INTO money_transactions"), transfer.index('RunDatabaseQuery("COMMIT")'))
 
 
 if __name__ == "__main__":
