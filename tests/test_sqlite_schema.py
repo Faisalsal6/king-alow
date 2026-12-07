@@ -44,6 +44,86 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertGreater(len(reference_tables), 0, "no reference schema tables were detected")
         self.assertEqual(runtime_tables, reference_tables)
 
+    def test_source_money_audit_types_match_runtime_and_reference_constraints(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        schema = SCHEMA.read_text(encoding="utf-8")
+
+        def allowed_types(sql_source):
+            match = re.search(
+                r"transaction_type\\s+TEXT\\s+NOT NULL\\s+CHECK\\s*\\(\\s*transaction_type\\s+IN\\s*\\((.*?)\\)\\s*\\)",
+                sql_source,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, "money transaction type constraint is missing")
+            return set(re.findall(r"'([a-z_]+)'", match.group(1)))
+
+        runtime_allowed = allowed_types(source)
+        schema_allowed = allowed_types(schema)
+        self.assertGreater(len(runtime_allowed), 0)
+        self.assertEqual(runtime_allowed, schema_allowed)
+
+        used_types = set(re.findall(
+            r'RecordMoneyTransaction\\([^)]*?,\\s*"([a-z_]+)"\\s*\\)',
+            source,
+            flags=re.DOTALL,
+        ))
+        used_types.add("player_transfer")  # Recorded through a direct insert.
+        self.assertGreater(len(used_types), 0)
+        self.assertTrue(used_types.issubset(runtime_allowed),
+                        f"unpermitted money audit types: {sorted(used_types - runtime_allowed)}")
+
+    def test_legacy_money_ledger_migration_rolls_back_without_losing_old_table(self):
+        legacy = sqlite3.connect(":memory:")
+        try:
+            legacy.execute("""
+                CREATE TABLE money_transactions (
+                    transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_name TEXT NOT NULL COLLATE NOCASE,
+                    receiver_name TEXT NOT NULL COLLATE NOCASE,
+                    amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+                    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            legacy.execute(
+                "INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES(?,?,?,?)",
+                ("SYSTEM", "driver_one", 250, "vehicle_purchase"),
+            )
+            legacy.commit()
+            legacy.execute("BEGIN IMMEDIATE")
+            legacy.execute("""
+                CREATE TABLE money_transactions_migration (
+                    transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_name TEXT NOT NULL COLLATE NOCASE,
+                    receiver_name TEXT NOT NULL COLLATE NOCASE,
+                    amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+                    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw','vehicle_repair','vehicle_tax')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            legacy.execute("""
+                CREATE TRIGGER fail_ledger_copy BEFORE INSERT ON money_transactions_migration
+                BEGIN SELECT RAISE(ABORT, 'simulated copy failure'); END
+            """)
+            with self.assertRaises(sqlite3.IntegrityError):
+                legacy.execute("""
+                    INSERT INTO money_transactions_migration(transaction_id,sender_name,receiver_name,amount,transaction_type,created_at)
+                    SELECT transaction_id,sender_name,receiver_name,amount,transaction_type,created_at
+                    FROM money_transactions ORDER BY transaction_id
+                """)
+            legacy.rollback()
+            tables = {row[0] for row in legacy.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )}
+            self.assertIn("money_transactions", tables)
+            self.assertNotIn("money_transactions_migration", tables)
+            self.assertEqual(
+                legacy.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0],
+                1,
+            )
+        finally:
+            legacy.close()
+
     def test_money_transaction_schema_accepts_every_gameplay_audit_type(self):
         transaction_types = (
             "player_transfer",
