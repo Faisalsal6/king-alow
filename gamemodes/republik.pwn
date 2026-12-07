@@ -3681,6 +3681,9 @@ stock ShowOwnedVehicleInfo(playerid)
         gOwnedVehicleLocked[playerid] ? ("Terkunci") : ("Terbuka"),
         x, y, z);
     SendClientMessage(playerid, COLOR_WHITE, info);
+    new fuelInfo[64];
+    format(fuelInfo, sizeof(fuelInfo), "Bahan bakar: %d/100 liter.", gOwnedVehicleFuel[playerid]);
+    SendClientMessage(playerid, COLOR_WHITE, fuelInfo);
     return 1;
 }
 
@@ -3779,6 +3782,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(stateDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_maintenance WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:maintenanceDeleteResult = RunDatabaseQuery(query);
+    if (maintenanceDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data kondisi kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(maintenanceDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();

@@ -83,6 +83,27 @@ class VehiclePersistenceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE vehicle_maintenance SET health=1001 WHERE name='driver_one'")
 
+    def test_vehicle_maintenance_defaults_and_limits(self):
+        self.db.execute("INSERT INTO vehicle_maintenance(name) VALUES(?)", ("driver_one",))
+        self.db.commit()
+        self.assertEqual(
+            self.db.execute("SELECT fuel,health FROM vehicle_maintenance WHERE name='driver_one'").fetchone(),
+            (100, 1000.0),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_maintenance SET fuel=101 WHERE name='driver_one'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_maintenance SET health=1001 WHERE name='driver_one'")
+
+    def test_pawn_fuel_commands_and_persistence_are_wired(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn("stock RefuelOwnedVehicle(playerid, litres)", source)
+        self.assertIn('strcmp(cmdtext, "/refuel", true)', source)
+        self.assertIn('strcmp(cmdtext, "/fuel", true)', source)
+        self.assertIn("gOwnedVehicleFuel[playerid]--", source)
+        self.assertIn("SetVehicleHealth(gOwnedVehicle[playerid], savedHealth)", source)
+        self.assertIn("DELETE FROM vehicle_maintenance", source)
+
     def test_sell_and_repurchase_does_not_transfer_old_park_state(self):
         self.db.execute("DELETE FROM owned_vehicles WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_state WHERE name=?", ("driver_one",))
