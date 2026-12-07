@@ -43,3 +43,10 @@ CREATE TABLE IF NOT EXISTS owned_vehicles (
     purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000),
     purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS houses (
+    house_id INTEGER PRIMARY KEY CHECK(house_id = 1),
+    owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000),
+    purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
