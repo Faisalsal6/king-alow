@@ -49,6 +49,13 @@ new gCharacterGender[MAX_PLAYERS];
 new gCharacterOrigin[MAX_PLAYERS];
 new gPlayerJob[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
+new bool:gInsideHouse[MAX_PLAYERS];
+new Float:gHouseExitX[MAX_PLAYERS];
+new Float:gHouseExitY[MAX_PLAYERS];
+new Float:gHouseExitZ[MAX_PLAYERS];
+new Float:gHouseExitAngle[MAX_PLAYERS];
+new gHouseExitInterior[MAX_PLAYERS];
+new gHouseExitWorld[MAX_PLAYERS];
 
 main()
 {
@@ -168,6 +175,17 @@ public OnGameModeInit()
     }
     db_free_result(vehiclesTableResult);
 
+    new housesTableQuery[] = "CREATE TABLE IF NOT EXISTS houses (house_id INTEGER PRIMARY KEY CHECK(house_id = 1), owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE, purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:housesTableResult = db_query(gDatabase, housesTableQuery);
+    if (housesTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel houses.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(housesTableResult);
+
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
     if (loginAttemptsTableResult == DBResult:0)
@@ -271,6 +289,9 @@ public OnPlayerConnect(playerid)
     gCharacterOrigin[playerid] = 0;
     gPlayerJob[playerid] = 0;
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
+    gInsideHouse[playerid] = false;
+    gHouseExitInterior[playerid] = 0;
+    gHouseExitWorld[playerid] = 0;
     gPlayerHunger[playerid] = 100;
     gPlayerThirst[playerid] = 100;
     gPlayerStamina[playerid] = 100;
@@ -637,6 +658,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan milikmu");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
+        SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
+        SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
+        SendClientMessage(playerid, COLOR_WHITE, "/enterhouse | /exithouse - masuk/keluar rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
         return 1;
     }
@@ -778,6 +802,26 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/sellvehicle", true) == 0)
     {
         SellOwnedVehicle(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/buyhouse", true) == 0)
+    {
+        BuyPlayerHouse(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/myhouse", true) == 0)
+    {
+        ShowPlayerHouse(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/enterhouse", true) == 0)
+    {
+        EnterPlayerHouse(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/exithouse", true) == 0)
+    {
+        ExitPlayerHouse(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/inventory", true) == 0)
@@ -2011,6 +2055,179 @@ stock SellOwnedVehicle(playerid)
     }
     SetPlayerCash(playerid, cash + refund);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual dengan pengembalian 50% harga beli.");
+    return 1;
+}
+
+stock BuyPlayerHouse(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (gInsideHouse[playerid]) return 0;
+    if (!IsPlayerInRangeOfPoint(playerid, 5.0, 1481.0, -1771.0, 18.8))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di depan rumah yang dijual di area balai kota.");
+        return 0;
+    }
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sibuk. Coba kembali.");
+        return 0;
+    }
+    db_free_result(beginResult);
+    new query[320];
+    new DBResult:ownerResult = RunDatabaseQuery("SELECT owner_name FROM houses WHERE house_id=1 LIMIT 1");
+    if (ownerResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data rumah gagal diperiksa.");
+        return 0;
+    }
+    if (db_num_rows(ownerResult) > 0)
+    {
+        new ownerName[MAX_PLAYER_NAME + 1];
+        db_get_field_assoc(ownerResult, "owner_name", ownerName, sizeof(ownerName));
+        db_free_result(ownerResult);
+        RollbackDatabaseTransaction();
+        new message[96];
+        format(message, sizeof(message), "Rumah ini sudah dimiliki oleh %s.", ownerName);
+        SendClientMessage(playerid, COLOR_RED, message);
+        return 0;
+    }
+    db_free_result(ownerResult);
+
+    new DBResult:cashResult = RunDatabaseQuery("SELECT cash FROM accounts WHERE name=(SELECT name FROM accounts WHERE name COLLATE NOCASE = name COLLATE NOCASE LIMIT 1) LIMIT 1");
+    if (cashResult != DBResult:0) db_free_result(cashResult);
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo gagal dibaca. Pembelian dibatalkan.");
+        return 0;
+    }
+    new value[24];
+    db_get_field_assoc(cashResult, "cash", value, sizeof(value));
+    new cash = strval(value);
+    db_free_result(cashResult);
+    if (cash < 50000)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Uang tidak cukup. Harga rumah $50.000.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash - 50000, gAccountName[playerid], cash);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal. Rumah tidak dibeli.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    format(query, sizeof(query), "INSERT INTO houses (house_id, owner_name, purchase_price) VALUES (1, '%s', 50000)", gAccountName[playerid]);
+    new DBResult:insertResult = RunDatabaseQuery(query);
+    if (insertResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Penyimpanan kepemilikan gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(insertResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi pembelian rumah gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, cash - 50000);
+    SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli dan kepemilikan tersimpan permanen.");
+    return 1;
+}
+
+stock ShowPlayerHouse(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    new query[192];
+    format(query, sizeof(query), "SELECT owner_name, purchase_price, purchased_at FROM houses WHERE owner_name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data rumah gagal dibaca.");
+        return 0;
+    }
+    if (db_num_rows(result) != 1)
+    {
+        db_free_result(result);
+        SendClientMessage(playerid, COLOR_GREY, "Kamu belum memiliki rumah. Lokasi pembelian: balai kota, harga $50.000.");
+        return 0;
+    }
+    new value[32], message[128];
+    db_get_field_assoc(result, "purchase_price", value, sizeof(value));
+    new price = strval(value);
+    db_get_field_assoc(result, "purchased_at", value, sizeof(value));
+    format(message, sizeof(message), "Rumah milikmu | Harga beli: $%d | Dibeli: %s", price, value);
+    db_free_result(result);
+    SendClientMessage(playerid, COLOR_GREEN, message);
+    return 1;
+}
+
+stock EnterPlayerHouse(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (gInsideHouse[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu sudah berada di dalam rumah.");
+        return 0;
+    }
+    if (!IsPlayerInRangeOfPoint(playerid, 5.0, 1481.0, -1771.0, 18.8))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di depan pintu rumah.");
+        return 0;
+    }
+    new query[192];
+    format(query, sizeof(query), "SELECT house_id FROM houses WHERE owner_name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database rumah gagal dibaca.");
+        return 0;
+    }
+    new bool:ownsHouse = (db_num_rows(result) == 1);
+    db_free_result(result);
+    if (!ownsHouse)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Hanya pemilik rumah yang dapat masuk. Fitur kunjungan akan ditambahkan kemudian.");
+        return 0;
+    }
+    GetPlayerPos(playerid, gHouseExitX[playerid], gHouseExitY[playerid], gHouseExitZ[playerid]);
+    GetPlayerFacingAngle(playerid, gHouseExitAngle[playerid]);
+    gHouseExitInterior[playerid] = GetPlayerInterior(playerid);
+    gHouseExitWorld[playerid] = GetPlayerVirtualWorld(playerid);
+    SetPlayerInterior(playerid, 1);
+    SetPlayerVirtualWorld(playerid, playerid + 100);
+    SetPlayerPos(playerid, 223.2, 1287.0, 1082.1);
+    SetPlayerFacingAngle(playerid, 0.0);
+    gInsideHouse[playerid] = true;
+    SendClientMessage(playerid, COLOR_GREEN, "Kamu memasuki rumah. Gunakan /exithouse untuk keluar.");
+    return 1;
+}
+
+stock ExitPlayerHouse(playerid)
+{
+    if (!gInsideHouse[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu tidak sedang berada di dalam rumah.");
+        return 0;
+    }
+    SetPlayerInterior(playerid, gHouseExitInterior[playerid]);
+    SetPlayerVirtualWorld(playerid, gHouseExitWorld[playerid]);
+    SetPlayerPos(playerid, gHouseExitX[playerid], gHouseExitY[playerid], gHouseExitZ[playerid]);
+    SetPlayerFacingAngle(playerid, gHouseExitAngle[playerid]);
+    gInsideHouse[playerid] = false;
+    SendClientMessage(playerid, COLOR_GREEN, "Kamu keluar dari rumah.");
     return 1;
 }
 
