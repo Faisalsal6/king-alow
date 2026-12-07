@@ -70,3 +70,15 @@ jobs:
           path: gamemodes/republik.amx
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload Br9lo deployment package
+        uses: actions/upload-artifact@v6
+        with:
+          name: republik-roleplay-br9lo-package
+          path: |
+            br9lo-start.sh
+            server.cfg
+            gamemodes/republik.amx
+            BR9LO_DEPLOYMENT.md
+          if-no-files-found: error
+          retention-days: 14
