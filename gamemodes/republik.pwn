@@ -263,6 +263,17 @@ public OnGameModeInit()
 
     // Parked vehicle location is additive and leaves existing ownership rows untouched.
     new vehicleStateTableQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_state (name TEXT PRIMARY KEY COLLATE NOCASE, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, angle REAL NOT NULL, interior INTEGER NOT NULL DEFAULT 0, world INTEGER NOT NULL DEFAULT 0)";
+    new vehicleMaintenanceQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_maintenance (name TEXT PRIMARY KEY COLLATE NOCASE, fuel INTEGER NOT NULL DEFAULT 100 CHECK(fuel BETWEEN 0 AND 100), health REAL NOT NULL DEFAULT 1000 CHECK(health BETWEEN 0 AND 1000), updated_at INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleMaintenanceResult = db_query(gDatabase, vehicleMaintenanceQuery);
+    if (vehicleMaintenanceResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_maintenance.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleMaintenanceResult);
+
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
     {

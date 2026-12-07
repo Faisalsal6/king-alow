@@ -71,6 +71,18 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("DELETE FROM vehicle_state", sale)
         self.assertLess(sale.index("DELETE FROM vehicle_state"), sale.index('RunDatabaseQuery("COMMIT")'))
 
+    def test_vehicle_maintenance_constraints_and_legacy_defaults(self):
+        self.db.execute("INSERT INTO vehicle_maintenance(name) VALUES(?)", ("driver_one",))
+        self.db.commit()
+        self.assertEqual(
+            self.db.execute("SELECT fuel,health FROM vehicle_maintenance WHERE name='driver_one'").fetchone(),
+            (100, 1000.0),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_maintenance SET fuel=101 WHERE name='driver_one'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_maintenance SET health=1001 WHERE name='driver_one'")
+
     def test_sell_and_repurchase_does_not_transfer_old_park_state(self):
         self.db.execute("DELETE FROM owned_vehicles WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_state WHERE name=?", ("driver_one",))
