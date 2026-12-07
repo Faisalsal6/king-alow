@@ -48,13 +48,24 @@ class FactionStartupDegradationTests(unittest.TestCase):
         self.assertIn('db_get_field_assoc(columnsResult, "name"', helper)
         self.assertIn("[REPUBLIK][DB_SCHEMA] factions.%s", helper)
         self.assertIn("sqlite_master", helper)
+        self.assertIn("SELECT sqlite_version()", helper)
+        self.assertIn("EXPLAIN INSERT OR IGNORE INTO factions", helper)
         self.assertIn("PRAGMA index_list(factions)", helper)
         self.assertIn("type='trigger'", helper)
         self.assertIn("SELECT faction_id, faction_name, faction_type FROM factions", helper)
 
     def test_startup_checkpoints_identify_late_initialization_failures(self):
         markers = [
+            "[REPUBLIK][BOOT_STAGE] faction-subsystem-complete",
+            "[REPUBLIK][BOOT_STAGE] owned-vehicles-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-runtime-tables-ready",
+            "[REPUBLIK][BOOT_STAGE] house-table-ready",
+            "[REPUBLIK][BOOT_STAGE] businesses-table-ready",
+            "[REPUBLIK][BOOT_STAGE] business-seed-ready",
+            "[REPUBLIK][BOOT_STAGE] business-stock-ready",
             "[REPUBLIK][BOOT_STAGE] money-ledger-ready",
+            "[REPUBLIK][BOOT_STAGE] moderation-tables-ready",
+            "[REPUBLIK][BOOT_STAGE] reports-tables-ready",
             "[REPUBLIK][BOOT_STAGE] runtime-tables-ready",
             "[REPUBLIK][BOOT_STAGE] schema-version-checked",
             "[REPUBLIK][BOOT_STAGE] sqlite-integrity-ok",

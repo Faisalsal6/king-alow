@@ -147,3 +147,9 @@ After the faction fallback was deployed, the latest host log showed that it reac
 When faction seeding fails, the diagnostic helper also reads the table's CREATE SQL, column definitions, indexes, triggers, and existing organization rows. These are schema/configuration records, not player account or password data. No table, row, account, or balance is modified by the diagnostics.
 
 Use the next fresh Br9lo startup log to identify the last completed stage. Do not fix the legacy `factions` table by dropping it or wiping the database.
+
+## Stage-by-stage startup trace
+
+The follow-up diagnostics now emit ordered boot markers immediately after the faction fallback and after each subsequent schema group, including vehicles, houses, businesses, moderation, reports, the money ledger, schema versioning, integrity, and timer setup. This distinguishes a query failure from a silent callback/runtime interruption.
+
+The faction diagnostic also records the SQLite library version and uses `EXPLAIN INSERT OR IGNORE` against the exact seed SQL. `EXPLAIN` parses the statement without inserting rows. It therefore helps verify whether the SQL syntax is accepted while leaving live data untouched.

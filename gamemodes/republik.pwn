@@ -272,6 +272,7 @@ public OnGameModeInit()
         print("[REPUBLIK] Sistem organisasi/fraksi siap.");
     else
         print("[REPUBLIK] Sistem fraksi sementara nonaktif; database inti dan login tetap berjalan.");
+    print("[REPUBLIK][BOOT_STAGE] faction-subsystem-complete");
 
     new vehiclesTableQuery[] = "CREATE TABLE IF NOT EXISTS owned_vehicles (name TEXT PRIMARY KEY COLLATE NOCASE, model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611), purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:vehiclesTableResult = db_query(gDatabase, vehiclesTableQuery);
@@ -283,6 +284,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehiclesTableResult);
+    print("[REPUBLIK][BOOT_STAGE] owned-vehicles-table-ready");
 
     // Parked vehicle location is additive and leaves existing ownership rows untouched.
     new vehicleStateTableQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_state (name TEXT PRIMARY KEY COLLATE NOCASE, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, angle REAL NOT NULL, interior INTEGER NOT NULL DEFAULT 0, world INTEGER NOT NULL DEFAULT 0)";
@@ -362,6 +364,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleStateTableResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-runtime-tables-ready");
 
     new housesTableQuery[] = "CREATE TABLE IF NOT EXISTS houses (house_id INTEGER PRIMARY KEY CHECK(house_id = 1), owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE, purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:housesTableResult = db_query(gDatabase, housesTableQuery);
@@ -373,6 +376,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(housesTableResult);
+    print("[REPUBLIK][BOOT_STAGE] house-table-ready");
 
     // Additive player-owned business registry. Seed rows never overwrite live ownership or balances.
     new businessesTableQuery[] = "CREATE TABLE IF NOT EXISTS businesses (business_id INTEGER PRIMARY KEY CHECK(business_id BETWEEN 1 AND 3), business_name TEXT NOT NULL, owner_name TEXT UNIQUE COLLATE NOCASE, purchase_price INTEGER NOT NULL CHECK(purchase_price > 0 AND purchase_price <= 2000000000), balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000), x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL)";
@@ -385,6 +389,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(businessesTableResult);
+    print("[REPUBLIK][BOOT_STAGE] businesses-table-ready");
     new businessSeedQuery[] = "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0), (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0), (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0)";
     new DBResult:businessSeedResult = db_query(gDatabase, businessSeedQuery);
     if (businessSeedResult == DBResult:0)
@@ -395,6 +400,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(businessSeedResult);
+    print("[REPUBLIK][BOOT_STAGE] business-seed-ready");
     new businessLedgerQuery[] = "CREATE TABLE IF NOT EXISTS business_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, business_id INTEGER NOT NULL, actor_name TEXT NOT NULL COLLATE NOCASE, transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase','deposit','withdraw')), amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:businessLedgerResult = db_query(gDatabase, businessLedgerQuery);
     if (businessLedgerResult == DBResult:0)
@@ -435,6 +441,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(stockSeedResult);
+    print("[REPUBLIK][BOOT_STAGE] business-stock-ready");
 
     // Append-only audit trail for player-to-player cash transfers.
     new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw','vehicle_repair','vehicle_tax')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -484,6 +491,7 @@ public OnGameModeInit()
     new DBResult:adminAuditResult = db_query(gDatabase, adminAuditQuery);
     if (adminAuditResult == DBResult:0) { print("[REPUBLIK] ERROR: gagal membuat tabel admin_audit."); db_close(gDatabase); gDatabase = DB:0; return 0; }
     db_free_result(adminAuditResult);
+    print("[REPUBLIK][BOOT_STAGE] moderation-tables-ready");
 
     new reportsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_reports (report_id INTEGER PRIMARY KEY AUTOINCREMENT, player_name TEXT NOT NULL COLLATE NOCASE, message TEXT NOT NULL CHECK(length(message) BETWEEN 3 AND 120), status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_by TEXT)";
     new DBResult:reportsTableResult = db_query(gDatabase, reportsTableQuery);
@@ -505,6 +513,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(reportsIndexResult);
+    print("[REPUBLIK][BOOT_STAGE] reports-tables-ready");
     print("[REPUBLIK][BOOT_STAGE] runtime-tables-ready");
 
     if (currentSchemaVersion < 2)
@@ -2775,6 +2784,26 @@ stock EnsureMoneyTransactionsSchema()
 stock LogFactionTableSchema()
 {
     if (gDatabase == DB:0) return 0;
+
+    new DBResult:versionResult = RunDatabaseQuery("SELECT sqlite_version() AS sqlite_version");
+    if (versionResult != DBResult:0)
+    {
+        new sqliteVersion[32];
+        db_get_field_assoc(versionResult, "sqlite_version", sqliteVersion, sizeof(sqliteVersion));
+        printf("[REPUBLIK][DB_SCHEMA] sqlite_version=%s", sqliteVersion);
+        db_free_result(versionResult);
+    }
+
+    new DBResult:explainResult = RunDatabaseQuery(
+        "EXPLAIN INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')"
+    );
+    if (explainResult == DBResult:0)
+        print("[REPUBLIK][DB_SCHEMA] faction seed EXPLAIN failed; SQL parser rejected the insert statement.");
+    else
+    {
+        print("[REPUBLIK][DB_SCHEMA] faction seed EXPLAIN parsed successfully (no rows were written).");
+        db_free_result(explainResult);
+    }
 
     new DBResult:sqlResult = RunDatabaseQuery(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='factions' LIMIT 1"
