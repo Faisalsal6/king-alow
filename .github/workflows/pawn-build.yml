@@ -128,9 +128,4 @@ jobs:
           ls -l br9lo-start.sh
           bye
           SFTP_BATCH
-          sshpass -e sftp \\
-            -P "$BR9LO_SFTP_PORT" \\
-            -oBatchMode=no \\
-            -oStrictHostKeyChecking=accept-new \\
-            -b ./deploy/sftp.batch \\
-            "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+          sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./deploy/sftp.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
