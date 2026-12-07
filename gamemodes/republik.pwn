@@ -47,6 +47,7 @@ new gSavedSpawnWorld[MAX_PLAYERS];
 new gCharacterAge[MAX_PLAYERS];
 new gCharacterGender[MAX_PLAYERS];
 new gCharacterOrigin[MAX_PLAYERS];
+new gPlayerJob[MAX_PLAYERS];
 
 main()
 {
@@ -142,6 +143,18 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(inventoryTableResult);
+
+    // Persistent job assignment and server-side work cooldown.
+    new jobsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_jobs (name TEXT PRIMARY KEY COLLATE NOCASE, job_id INTEGER NOT NULL DEFAULT 0 CHECK(job_id >= 0 AND job_id <= 3), last_work_at TEXT)";
+    new DBResult:jobsTableResult = db_query(gDatabase, jobsTableQuery);
+    if (jobsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_jobs.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(jobsTableResult);
 
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
@@ -244,6 +257,7 @@ public OnPlayerConnect(playerid)
     gCharacterAge[playerid] = 18;
     gCharacterGender[playerid] = 0;
     gCharacterOrigin[playerid] = 0;
+    gPlayerJob[playerid] = 0;
     gPlayerHunger[playerid] = 100;
     gPlayerThirst[playerid] = 100;
     gPlayerStamina[playerid] = 100;
@@ -600,6 +614,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
+        SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
+        SendClientMessage(playerid, COLOR_WHITE, "/work - lakukan tugas dan dapatkan upah (cooldown 60 detik)");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
         return 1;
     }
@@ -697,6 +713,28 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         SendClientMessage(playerid, COLOR_GREEN, "Asal karakter berhasil diperbarui.");
         ShowCharacterProfile(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/job", true) == 0)
+    {
+        ShowPlayerJob(playerid);
+        return 1;
+    }
+    new jobArgument[16];
+    if (GetCommandArgument(cmdtext, "/job", jobArgument, sizeof(jobArgument)))
+    {
+        new jobId = strval(jobArgument);
+        if (!IsPositiveInteger(jobArgument) || jobId < 1 || jobId > 3)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Gunakan /job 1-3. 1 Kurir, 2 Petani, 3 Mekanik.");
+            return 1;
+        }
+        SetPlayerJob(playerid, jobId);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/work", true) == 0)
+    {
+        PerformPlayerWork(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/inventory", true) == 0)
@@ -1230,6 +1268,12 @@ stock AuthenticatePlayer(playerid)
 {
     LoadPlayerSpawn(playerid);
     LoadCharacterProfile(playerid);
+    if (!LoadPlayerJob(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data pekerjaan gagal dimuat. Silakan coba masuk kembali.");
+        Kick(playerid);
+        return 0;
+    }
     gAuthenticated[playerid] = true;
     TogglePlayerSpectating(playerid, false);
     SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
@@ -1527,6 +1571,187 @@ stock UsePlayerInventoryItem(playerid, itemId)
         SendClientMessage(playerid, COLOR_GREEN, "Medkit digunakan. Kesehatan bertambah.");
     }
     RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+stock LoadPlayerJob(playerid)
+{
+    if (gDatabase == DB:0) return 0;
+    new query[192];
+    format(query, sizeof(query), "INSERT OR IGNORE INTO player_jobs (name, job_id, last_work_at) VALUES ('%s', 0, NULL)", gAccountName[playerid]);
+    new DBResult:insertResult = RunDatabaseQuery(query);
+    if (insertResult == DBResult:0) return 0;
+    db_free_result(insertResult);
+    format(query, sizeof(query), "SELECT job_id FROM player_jobs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:readResult = RunDatabaseQuery(query);
+    if (readResult == DBResult:0 || db_num_rows(readResult) != 1)
+    {
+        if (readResult != DBResult:0) db_free_result(readResult);
+        return 0;
+    }
+    new value[16];
+    db_get_field_assoc(readResult, "job_id", value, sizeof(value));
+    gPlayerJob[playerid] = strval(value);
+    db_free_result(readResult);
+    if (gPlayerJob[playerid] < 0 || gPlayerJob[playerid] > 3) return 0;
+    return 1;
+}
+
+stock ShowPlayerJob(playerid)
+{
+    new jobName[24], message[128];
+    switch (gPlayerJob[playerid])
+    {
+        case 1: format(jobName, sizeof(jobName), "Kurir");
+        case 2: format(jobName, sizeof(jobName), "Petani");
+        case 3: format(jobName, sizeof(jobName), "Mekanik");
+        default: format(jobName, sizeof(jobName), "Belum bekerja");
+    }
+    format(message, sizeof(message), "Pekerjaan saat ini: %s", jobName);
+    SendClientMessage(playerid, COLOR_GREEN, message);
+    SendClientMessage(playerid, COLOR_GREY, "Pilihan: 1 Kurir ($250), 2 Petani ($300), 3 Mekanik ($350) per tugas.");
+    SendClientMessage(playerid, COLOR_GREY, "Pilih satu kali dengan /job [1-3], lalu lakukan tugas dengan /work.");
+    return 1;
+}
+
+stock SetPlayerJob(playerid, jobId)
+{
+    if (gDatabase == DB:0 || jobId < 1 || jobId > 3) return 0;
+    if (gPlayerJob[playerid] != 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pekerjaan sudah dipilih dan tidak dapat diganti.");
+        return 0;
+    }
+    new query[192];
+    format(query, sizeof(query), "UPDATE player_jobs SET job_id=%d WHERE name='%s' AND job_id=0", jobId, gAccountName[playerid]);
+    new DBResult:updateResult = RunDatabaseQuery(query);
+    if (updateResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan ke database.");
+        return 0;
+    }
+    db_free_result(updateResult);
+    format(query, sizeof(query), "SELECT job_id FROM player_jobs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:verifyResult = RunDatabaseQuery(query);
+    if (verifyResult == DBResult:0 || db_num_rows(verifyResult) != 1)
+    {
+        if (verifyResult != DBResult:0) db_free_result(verifyResult);
+        SendClientMessage(playerid, COLOR_RED, "Verifikasi pekerjaan gagal. Hubungi admin.");
+        return 0;
+    }
+    new value[16];
+    db_get_field_assoc(verifyResult, "job_id", value, sizeof(value));
+    new storedJob = strval(value);
+    db_free_result(verifyResult);
+    if (storedJob != jobId)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pekerjaan sudah pernah dipilih atau data berubah.");
+        return 0;
+    }
+    gPlayerJob[playerid] = storedJob;
+    SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan berhasil dipilih dan tersimpan permanen.");
+    ShowPlayerJob(playerid);
+    return 1;
+}
+
+stock PerformPlayerWork(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (gPlayerJob[playerid] < 1 || gPlayerJob[playerid] > 3)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki pekerjaan. Pilih dahulu dengan /job [1-3].");
+        return 0;
+    }
+    new reward = 250;
+    if (gPlayerJob[playerid] == 2) reward = 300;
+    else if (gPlayerJob[playerid] == 3) reward = 350;
+
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba lagi.");
+        return 0;
+    }
+    db_free_result(beginResult);
+
+    new query[320];
+    format(query, sizeof(query), "SELECT job_id, CASE WHEN last_work_at IS NOT NULL AND datetime(last_work_at, '+60 seconds') > CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS on_cooldown FROM player_jobs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:jobResult = RunDatabaseQuery(query);
+    if (jobResult == DBResult:0 || db_num_rows(jobResult) != 1)
+    {
+        if (jobResult != DBResult:0) db_free_result(jobResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data pekerjaan tidak ditemukan. Transaksi dibatalkan.");
+        return 0;
+    }
+    new value[16];
+    db_get_field_assoc(jobResult, "job_id", value, sizeof(value));
+    new storedJob = strval(value);
+    db_get_field_assoc(jobResult, "on_cooldown", value, sizeof(value));
+    new onCooldown = strval(value);
+    db_free_result(jobResult);
+    if (storedJob != gPlayerJob[playerid] || storedJob < 1 || storedJob > 3)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data pekerjaan tidak cocok. Silakan login ulang.");
+        return 0;
+    }
+    if (onCooldown)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menunggu 60 detik sebelum mengambil tugas berikutnya.");
+        return 0;
+    }
+
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo akun gagal dibaca. Upah tidak diberikan.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", value, sizeof(value));
+    new currentCash = strval(value);
+    db_free_result(cashResult);
+    if (currentCash < 0 || currentCash > 2000000000 - reward)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo mencapai batas maksimum; upah tidak dapat ditambahkan.");
+        return 0;
+    }
+
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", currentCash + reward, gAccountName[playerid], currentCash);
+    new DBResult:cashUpdateResult = RunDatabaseQuery(query);
+    if (cashUpdateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Upah gagal disimpan. Tidak ada uang yang ditambahkan.");
+        return 0;
+    }
+    db_free_result(cashUpdateResult);
+    format(query, sizeof(query), "UPDATE player_jobs SET last_work_at=CURRENT_TIMESTAMP WHERE name='%s' AND job_id=%d", gAccountName[playerid], storedJob);
+    new DBResult:timeUpdateResult = RunDatabaseQuery(query);
+    if (timeUpdateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Cooldown gagal disimpan. Upah dibatalkan.");
+        return 0;
+    }
+    db_free_result(timeUpdateResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi upah gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, currentCash + reward);
+    new message[96];
+    format(message, sizeof(message), "Tugas selesai! Kamu menerima upah $%d. Ambil tugas lagi setelah 60 detik.", reward);
+    SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }
 
