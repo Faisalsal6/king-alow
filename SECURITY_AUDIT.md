@@ -75,3 +75,41 @@ This evidence verifies the tested source-level checks and build only. It does no
 The gamemode now stores failed-login counters in SQLite using the composite account-name and client-IP key. Five failures within a five-minute window trigger a 60-second cooldown for that account/IP pair. The cooldown survives disconnect/reconnect and is cleared after a successful login. A different IP does not inherit the same lockout, reducing the risk that an unrelated remote client can lock out the account globally.
 
 This is a defense-in-depth control, not a substitute for stronger password hashing or a cryptographically secure salt. The IP is supplied by the SA-MP connection and may represent a shared mobile-carrier or household NAT; players behind the same public IP can therefore share the cooldown. Live Br9lo testing is required to confirm the SQLite date functions, IP native behavior, and reconnect flow in the actual server runtime.
+
+
+## Rencana migrasi password kompatibel (belum diterapkan)
+
+Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset password massal.
+
+### Format versi yang dituju
+
+- Akun lama tetap dikenali sebagai `legacy_sha256_v1`; pasangan `salt` dan `passhash` lama tidak diubah sebelum password lama berhasil diverifikasi.
+- Tambahkan penanda versi algoritma secara aditif (misalnya kolom `password_scheme` dengan default `legacy_sha256_v1`). Migrasi schema wajib diuji terhadap salinan database lama terlebih dahulu.
+- Format baru menggunakan KDF password yang ditinjau (prioritas Argon2id; alternatif hanya jika library tepercaya dan kompatibel dengan Linux Br9lo tersedia), salt acak unik dari CSPRNG sistem operasi, serta parameter KDF yang disimpan/ditandai agar dapat dinaikkan di masa depan.
+- Implementasi harus menggunakan library/native plugin yang sumber, versi, checksum, ABI Linux 32-bit/64-bit, dependensi, dan perilaku error-nya sudah diverifikasi. Jangan menganggap plugin tersedia hanya karena nama atau contoh kode ditemukan.
+
+### Alur login dan rehash
+
+1. Baca skema hash akun. Untuk `legacy_sha256_v1`, hitung hash dengan prosedur lama yang sama persis dan bandingkan dengan hash tersimpan.
+2. Jika password salah, jalankan throttling yang sudah ada; jangan mengubah hash.
+3. Jika password benar, buat salt CSPRNG baru, hitung KDF baru, lalu perbarui hash + salt + skema dalam satu transaksi SQLite.
+4. Jika update rehash gagal, jangan menghapus atau menimpa hash lama. Catat kegagalan tanpa mencatat password/hash; kebijakan akses harus diputuskan eksplisit dan diuji agar kegagalan upgrade tidak menyebabkan kehilangan akun.
+5. Akun dengan skema baru diverifikasi hanya memakai verifier skema tersebut. Rehash ulang bila parameter KDF sudah usang.
+6. Jangan pernah menyimpan password asli, mengirimkannya ke log, atau meminta pemain mengubah password hanya karena migrasi.
+
+### Syarat sebelum implementasi
+
+- [ ] Pilih dan audit implementasi KDF + CSPRNG yang benar-benar dapat dijalankan pada image Br9lo.
+- [ ] Buktikan compile Pawn dan pemuatan native pada server SA-MP target.
+- [ ] Uji fixture hash lama: password benar diterima, password salah ditolak, hash lama tetap valid sebelum upgrade.
+- [ ] Uji rehash sukses dan verifikasi login berikutnya menggunakan skema baru.
+- [ ] Uji rollback saat penulisan hash baru gagal; hash lama harus tetap utuh.
+- [ ] Uji database lama dengan akun campuran (belum upgrade dan sudah upgrade), reconnect, restart, dan backup/restore.
+- [ ] Uji batas panjang password, salt acak berbeda untuk setiap akun, serta kegagalan CSPRNG/KDF (fail closed untuk pembuatan hash baru).
+- [ ] Jalankan seluruh tes regresi dan compile tanpa diagnostics; lakukan uji runtime di server staging sebelum produksi.
+
+**Status:** desain kompatibilitas terdokumentasi; migrasi kode belum diterapkan. Repositori saat ini hanya memuat dependency standar SA-MP dan belum membuktikan adanya KDF modern/CSPRNG yang aman pada Br9lo. Karena itu menambahkan pemanggilan plugin/native yang belum diverifikasi akan menambah risiko crash dan mengunci pemain dari akun lama. Jangan tandai blocker keamanan selesai sampai seluruh syarat di atas lolos.
+
+## CI terbaru
+
+GitHub Actions run #306 (run ID `47776949494`) selesai dengan status sukses pada commit dokumentasi QA yang diperiksa. Semua langkah job dilaporkan selesai, termasuk 47 tes regresi SQLite, validasi sintaks startup Bash, kompilasi Pawn, dan unggah artifact AMX serta paket Br9lo. Ini tetap bukti CI, bukan bukti instalasi atau runtime Br9lo.
