@@ -1445,6 +1445,7 @@ stock UsePlayerInventoryItem(playerid, itemId)
         return 0;
     }
     db_free_result(transactionResult);
+
     new query[256];
     format(query, sizeof(query), "SELECT quantity FROM player_inventory WHERE name='%s' AND item_id=%d LIMIT 1", gAccountName[playerid], itemId);
     new DBResult:readResult = db_query(gDatabase, query);
@@ -1465,6 +1466,20 @@ stock UsePlayerInventoryItem(playerid, itemId)
         SendClientMessage(playerid, COLOR_RED, "Jumlah item tidak mencukupi.");
         return 0;
     }
+
+    new newHunger = gPlayerHunger[playerid];
+    new newThirst = gPlayerThirst[playerid];
+    if (itemId == 1)
+    {
+        newHunger += 25;
+        if (newHunger > 100) newHunger = 100;
+    }
+    else if (itemId == 2)
+    {
+        newThirst += 25;
+        if (newThirst > 100) newThirst = 100;
+    }
+
     format(query, sizeof(query), "UPDATE player_inventory SET quantity=quantity-1 WHERE name='%s' AND item_id=%d AND quantity > 0", gAccountName[playerid], itemId);
     new DBResult:updateResult = db_query(gDatabase, query);
     if (updateResult == DBResult:0)
@@ -1474,6 +1489,21 @@ stock UsePlayerInventoryItem(playerid, itemId)
         return 0;
     }
     db_free_result(updateResult);
+
+    // Persist consumable effects in the same transaction as item consumption.
+    if (itemId == 1 || itemId == 2)
+    {
+        format(query, sizeof(query), "UPDATE player_needs SET hunger=%d, thirst=%d WHERE name='%s'", newHunger, newThirst, gAccountName[playerid]);
+        new DBResult:needsResult = db_query(gDatabase, query);
+        if (needsResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Efek item gagal disimpan; item tidak jadi dikonsumsi.");
+            return 0;
+        }
+        db_free_result(needsResult);
+    }
+
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -1482,29 +1512,19 @@ stock UsePlayerInventoryItem(playerid, itemId)
         return 0;
     }
     db_free_result(commitResult);
-    switch (itemId)
+
+    gPlayerHunger[playerid] = newHunger;
+    gPlayerThirst[playerid] = newThirst;
+    if (itemId == 1) SendClientMessage(playerid, COLOR_GREEN, "Kamu memakan roti. Rasa lapar berkurang.");
+    else if (itemId == 2) SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+    else
     {
-        case 1:
-        {
-            gPlayerHunger[playerid] += 25;
-            if (gPlayerHunger[playerid] > 100) gPlayerHunger[playerid] = 100;
-            SendClientMessage(playerid, COLOR_GREEN, "Kamu memakan roti. Rasa lapar berkurang.");
-        }
-        case 2:
-        {
-            gPlayerThirst[playerid] += 25;
-            if (gPlayerThirst[playerid] > 100) gPlayerThirst[playerid] = 100;
-            SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
-        }
-        case 3:
-        {
-            new Float:health;
-            GetPlayerHealth(playerid, health);
-            health += 25.0;
-            if (health > 100.0) health = 100.0;
-            SetPlayerHealth(playerid, health);
-            SendClientMessage(playerid, COLOR_GREEN, "Medkit digunakan. Kesehatan bertambah.");
-        }
+        new Float:health;
+        GetPlayerHealth(playerid, health);
+        health += 25.0;
+        if (health > 100.0) health = 100.0;
+        SetPlayerHealth(playerid, health);
+        SendClientMessage(playerid, COLOR_GREEN, "Medkit digunakan. Kesehatan bertambah.");
     }
     RefreshPlayerHUD(playerid);
     return 1;
