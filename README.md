@@ -52,7 +52,7 @@ Gamemode roleplay Indonesia untuk GTA San Andreas Multiplayer (SA-MP) / runtime 
 - Transaksi properti memvalidasi pemilik, saldo, serta hasil query dan penyimpanan.
 
 ### Kendaraan dan SIM
-- Dealer dengan empat pilihan kendaraan: Infernus, Sultan, Banshee, dan Elegy.
+- Dealer dengan delapan pilihan kendaraan: Infernus, Sultan, Banshee, Elegy, Sentinel, Premier, Cheetah, dan Jester.
 - Kendaraan pribadi: `/dealer`, `/buycar`, `/mycar`, `/parkcar`, dan `/sellcar`.
 - Kontrol kendaraan: `/engine`, `/vlock`, `/fuel`, `/refuel LITER`, dan `/carcolor WARNA1 WARNA2`.
 - Bahan bakar, kondisi kendaraan, warna, dan lokasi parkir tersimpan ke SQLite.
