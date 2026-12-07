@@ -695,7 +695,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
         SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
-        SendClientMessage(playerid, COLOR_WHITE, "/work - lakukan tugas dan dapatkan upah (cooldown 60 detik)");
+        SendClientMessage(playerid, COLOR_WHITE, "/work - mulai misi checkpoint untuk memperoleh upah");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan milikmu");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
@@ -1714,8 +1714,8 @@ stock ShowPlayerJob(playerid)
     }
     format(message, sizeof(message), "Pekerjaan saat ini: %s", jobName);
     SendClientMessage(playerid, COLOR_GREEN, message);
-    SendClientMessage(playerid, COLOR_GREY, "Pilihan: 1 Kurir ($250), 2 Petani ($300), 3 Mekanik ($350) per tugas.");
-    SendClientMessage(playerid, COLOR_GREY, "Pilih satu kali dengan /job [1-3], lalu lakukan tugas dengan /work.");
+    SendClientMessage(playerid, COLOR_GREY, "Pilihan: 1 Kurir ($250), 2 Petani ($300), 3 Mekanik ($350) per misi selesai.");
+    SendClientMessage(playerid, COLOR_GREY, "Pilih satu kali dengan /job [1-3], lalu ikuti checkpoint setelah /work.");
     return 1;
 }
 
