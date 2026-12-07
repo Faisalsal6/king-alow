@@ -66,15 +66,39 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0], 0)
 
     def test_audit_schema_accepts_known_economy_events_and_rejects_unknown_types(self):
-        self.db.execute(
-            "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
-            ("sender_one", "receiver_one", 250, "job_payout"),
+        known_types = (
+            "player_transfer", "job_payout", "vehicle_purchase",
+            "vehicle_sale", "house_purchase", "bank_deposit", "bank_withdraw",
         )
+        for event_type in known_types:
+            with self.subTest(event_type=event_type):
+                self.db.execute(
+                    "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+                    ("sender_one", "receiver_one", 250, event_type),
+                )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
                 ("sender_one", "receiver_one", 250, "unknown_event"),
             )
+
+    def test_economy_functions_write_audit_before_commit(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        functions = (
+            ("stock PerformPlayerWork", "stock IsAllowedCarModel", "job_payout"),
+            ("stock BuyPlayerVehicle", "stock SpawnOwnedVehicle", "vehicle_purchase"),
+            ("stock SellOwnedVehicle", "stock BuyPlayerHouse", "vehicle_sale"),
+            ("stock BuyPlayerHouse", "stock ShowPlayerHouse", "house_purchase"),
+        )
+        for start, end, event_type in functions:
+            with self.subTest(event_type=event_type):
+                body = source[source.index(start):source.index(end)]
+                self.assertIn('RecordMoneyTransaction(', body)
+                self.assertIn(f'"{event_type}"', body)
+                self.assertLess(body.index("RecordMoneyTransaction("), body.index('RunDatabaseQuery("COMMIT")'))
+        helper = source[source.index("stock RecordMoneyTransaction"):source.index("stock IsValidAccountName")]
+        self.assertIn("INSERT INTO money_transactions", helper)
+        self.assertIn("amount <= 2000000000", helper)
 
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
