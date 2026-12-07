@@ -805,3 +805,48 @@ class PlayerJobProgressionTests(unittest.TestCase):
         self.assertIn("UPDATE player_job_progress SET xp=%d, level=%d", source)
         self.assertIn("XP +25", source)
         self.assertIn("BEGIN IMMEDIATE", source)
+
+
+class FactionSystemTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_seeded_factions_and_membership_rank_constraints(self):
+        rows = self.db.execute("SELECT faction_id, faction_name FROM factions ORDER BY faction_id").fetchall()
+        self.assertEqual([row[0] for row in rows], [1, 2, 3, 4])
+        self.db.execute("INSERT INTO faction_members(name,faction_id,faction_rank) VALUES('member',1,10)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE faction_members SET faction_rank=11 WHERE name='member'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO faction_members(name,faction_id,faction_rank) VALUES('invalid',9,1)")
+
+    def test_faction_membership_and_audit_commit_together(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("INSERT INTO faction_members(name,faction_id,faction_rank) VALUES('member',2,3)")
+        self.db.execute("INSERT INTO faction_audit(actor_name,target_name,old_faction_id,new_faction_id,old_rank,new_rank) VALUES('admin','member',0,2,0,3)")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT faction_id,faction_rank FROM faction_members WHERE name='member'").fetchone(), (2,3))
+        self.assertEqual(self.db.execute("SELECT old_faction_id,new_faction_id,old_rank,new_rank FROM faction_audit WHERE target_name='member'").fetchone(), (0,2,0,3))
+
+    def test_faction_change_rolls_back_membership_and_audit(self):
+        self.db.execute("INSERT INTO faction_members(name,faction_id,faction_rank) VALUES('member',1,1)")
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE faction_members SET faction_id=2,faction_rank=5 WHERE name='member'")
+        self.db.execute("INSERT INTO faction_audit(actor_name,target_name,old_faction_id,new_faction_id,old_rank,new_rank) VALUES('admin','member',1,2,1,5)")
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT faction_id,faction_rank FROM faction_members WHERE name='member'").fetchone(), (1,1))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM faction_audit").fetchone()[0], 0)
+
+    def test_pawn_faction_commands_require_rcon_and_authentication(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command = source[source.index("public OnPlayerCommandText"):source.index("public UpdatePlayerHUDs")]
+        self.assertIn('strcmp(cmdtext, "/factions"', command)
+        self.assertIn('strcmp(cmdtext, "/faction"', command)
+        self.assertIn('if (!IsPlayerAdmin(playerid))', command)
+        self.assertIn('LoadPlayerFaction(playerid)', source)
+        self.assertIn('INSERT INTO faction_audit', source)

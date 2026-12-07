@@ -45,6 +45,35 @@ CREATE TABLE IF NOT EXISTS player_job_progress (
     total_earned INTEGER NOT NULL DEFAULT 0 CHECK(total_earned >= 0 AND total_earned <= 2000000000)
 );
 
+CREATE TABLE IF NOT EXISTS factions (
+    faction_id INTEGER PRIMARY KEY CHECK(faction_id BETWEEN 1 AND 4),
+    faction_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    faction_type TEXT NOT NULL
+);
+INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES
+    (1,'San Andreas Police Department','law'),
+    (2,'San Andreas Medical Department','medical'),
+    (3,'Pemerintah Los Santos','government'),
+    (4,'Bengkel Resmi Los Santos','service');
+
+CREATE TABLE IF NOT EXISTS faction_members (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    faction_id INTEGER NOT NULL CHECK(faction_id BETWEEN 1 AND 4),
+    faction_rank INTEGER NOT NULL DEFAULT 1 CHECK(faction_rank BETWEEN 1 AND 10),
+    joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS faction_audit (
+    audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_name TEXT NOT NULL COLLATE NOCASE,
+    target_name TEXT NOT NULL COLLATE NOCASE,
+    old_faction_id INTEGER NOT NULL DEFAULT 0,
+    new_faction_id INTEGER NOT NULL DEFAULT 0,
+    old_rank INTEGER NOT NULL DEFAULT 0,
+    new_rank INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS owned_vehicles (
     name TEXT PRIMARY KEY COLLATE NOCASE,
     model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611),

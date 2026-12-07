@@ -125,3 +125,10 @@ Pembaruan ini tidak memerlukan migrasi offline khusus dan tidak mengubah tabel a
 
 ### Job progression (added)
 Job assignments and cooldowns remain in `player_jobs`. Additive `player_job_progress` stores XP, level (1–20), completed jobs, and lifetime job earnings. A completed, audited payout grants 25 XP; each level requires progressively 100 × current level XP, and job pay gains 2% per level above level 1. Existing player/job records are preserved.
+
+
+### Factions and organizations
+- Four seeded organizations: police, medical, city government, and official mechanics.
+- `/factions` lists organizations; `/faction` displays the player's current membership and rank.
+- RCON administrators assign/remove membership with `/setfaction [playerid] [factionid 0-4] [rank 0-10]`; faction ID 0 and rank 0 remove membership.
+- Membership persists by account. Every change is recorded in `faction_audit` within the same SQLite transaction.

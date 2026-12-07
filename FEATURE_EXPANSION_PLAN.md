@@ -200,3 +200,10 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - 2% wage bonus per level above level 1.
 - XP, level, completion count, lifetime earnings, wage and audit record are updated inside the existing payout transaction.
 - `/job` displays progress. Existing accounts receive a default progress row on job load.
+
+
+## Implemented in the faction foundation stage
+- Persistent faction catalog, membership, ranks (1–10), and append-only change audit.
+- Four seeded organizations (law enforcement, medical, government, mechanics).
+- `/factions`, `/faction`, and RCON-only `/setfaction` commands.
+- Membership is loaded on authentication; existing accounts remain faction-free until assigned.

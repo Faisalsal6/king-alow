@@ -48,6 +48,8 @@ new gCharacterAge[MAX_PLAYERS];
 new gCharacterGender[MAX_PLAYERS];
 new gCharacterOrigin[MAX_PLAYERS];
 new gPlayerJob[MAX_PLAYERS];
+new gPlayerFaction[MAX_PLAYERS];
+new gPlayerFactionRank[MAX_PLAYERS];
 new bool:gWorkMissionActive[MAX_PLAYERS];
 new gWorkMissionStartedAt[MAX_PLAYERS];
 new Float:gWorkMissionX[MAX_PLAYERS];
@@ -205,6 +207,48 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(jobProgressResult);
+
+    // Factions and membership are additive; existing player accounts are untouched.
+    new factionsTableQuery[] = "CREATE TABLE IF NOT EXISTS factions (faction_id INTEGER PRIMARY KEY CHECK(faction_id BETWEEN 1 AND 4), faction_name TEXT NOT NULL UNIQUE COLLATE NOCASE, faction_type TEXT NOT NULL)";
+    new DBResult:factionsTableResult = db_query(gDatabase, factionsTableQuery);
+    if (factionsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel factions.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(factionsTableResult);
+    new factionSeedQuery[] = "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')";
+    new DBResult:factionSeedResult = db_query(gDatabase, factionSeedQuery);
+    if (factionSeedResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal mengisi data awal factions.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(factionSeedResult);
+    new factionMembersQuery[] = "CREATE TABLE IF NOT EXISTS faction_members (name TEXT PRIMARY KEY COLLATE NOCASE, faction_id INTEGER NOT NULL CHECK(faction_id BETWEEN 1 AND 4), faction_rank INTEGER NOT NULL DEFAULT 1 CHECK(faction_rank BETWEEN 1 AND 10), joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:factionMembersResult = db_query(gDatabase, factionMembersQuery);
+    if (factionMembersResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel faction_members.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(factionMembersResult);
+    new factionAuditQuery[] = "CREATE TABLE IF NOT EXISTS faction_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, actor_name TEXT NOT NULL COLLATE NOCASE, target_name TEXT NOT NULL COLLATE NOCASE, old_faction_id INTEGER NOT NULL DEFAULT 0, new_faction_id INTEGER NOT NULL DEFAULT 0, old_rank INTEGER NOT NULL DEFAULT 0, new_rank INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:factionAuditResult = db_query(gDatabase, factionAuditQuery);
+    if (factionAuditResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel faction_audit.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(factionAuditResult);
 
     new vehiclesTableQuery[] = "CREATE TABLE IF NOT EXISTS owned_vehicles (name TEXT PRIMARY KEY COLLATE NOCASE, model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611), purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:vehiclesTableResult = db_query(gDatabase, vehiclesTableQuery);
@@ -455,6 +499,8 @@ public OnPlayerConnect(playerid)
     gCharacterGender[playerid] = 0;
     gCharacterOrigin[playerid] = 0;
     gPlayerJob[playerid] = 0;
+    gPlayerFaction[playerid] = 0;
+    gPlayerFactionRank[playerid] = 0;
     gWorkMissionActive[playerid] = false;
     gWorkMissionX[playerid] = 0.0;
     gWorkMissionY[playerid] = 0.0;
@@ -890,6 +936,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/giveitem [playerid] [itemid] [jumlah] - berikan item ke pemain dekat");
         SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
         SendClientMessage(playerid, COLOR_WHITE, "/work - misi checkpoint, upah, dan XP pekerjaan");
+        SendClientMessage(playerid, COLOR_WHITE, "/factions - daftar organisasi | /faction - status keanggotaan");
+        SendClientMessage(playerid, COLOR_WHITE, "/setfaction [playerid] [factionid] [rank] - admin RCON");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
@@ -1082,6 +1130,40 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/work", true) == 0)
     {
         PerformPlayerWork(playerid);
+        return 1;
+    }
+
+    if (strcmp(cmdtext, "/factions", true) == 0)
+    {
+        ShowFactionList(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/faction", true) == 0)
+    {
+        ShowPlayerFaction(playerid);
+        return 1;
+    }
+    new factionTarget, factionId, factionRank;
+    if (ParseThreeIntegerArguments(cmdtext, "/setfaction", factionTarget, factionId, factionRank))
+    {
+        if (!IsPlayerAdmin(playerid))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Perintah ini hanya untuk admin RCON.");
+            return 1;
+        }
+        if (factionTarget < 0 || factionTarget >= MAX_PLAYERS || !IsPlayerConnected(factionTarget) || !gAuthenticated[factionTarget] ||
+            factionId < 0 || factionId > 4 || (factionId == 0 && factionRank != 0) ||
+            (factionId > 0 && (factionRank < 1 || factionRank > 10)))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Format: /setfaction [playerid] [factionid 0-4] [rank 0-10]. ID 0 mengeluarkan anggota.");
+            return 1;
+        }
+        SetPlayerFaction(playerid, factionTarget, factionId, factionRank);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/setfaction", true) == 0 || strfind(cmdtext, "/setfaction ", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /setfaction [playerid] [factionid 0-4] [rank 0-10].");
         return 1;
     }
     new vehicleArgument[16];
@@ -1995,6 +2077,12 @@ stock AuthenticatePlayer(playerid)
         Kick(playerid);
         return 0;
     }
+    if (!LoadPlayerFaction(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data faksi gagal dimuat. Silakan coba masuk kembali.");
+        Kick(playerid);
+        return 0;
+    }
     gAuthenticated[playerid] = true;
     TogglePlayerSpectating(playerid, false);
     SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
@@ -2437,6 +2525,136 @@ stock LoadPlayerJob(playerid)
     gPlayerJob[playerid] = strval(value);
     db_free_result(readResult);
     if (gPlayerJob[playerid] < 0 || gPlayerJob[playerid] > 3) return 0;
+    return 1;
+}
+
+stock LoadPlayerFaction(playerid)
+{
+    if (gDatabase == DB:0 || !IsValidAccountName(gAccountName[playerid])) return 0;
+    gPlayerFaction[playerid] = 0;
+    gPlayerFactionRank[playerid] = 0;
+    new query[192];
+    format(query, sizeof(query), "SELECT faction_id, faction_rank FROM faction_members WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    if (db_num_rows(result) == 1)
+    {
+        new value[16];
+        db_get_field_assoc(result, "faction_id", value, sizeof(value));
+        gPlayerFaction[playerid] = strval(value);
+        db_get_field_assoc(result, "faction_rank", value, sizeof(value));
+        gPlayerFactionRank[playerid] = strval(value);
+    }
+    db_free_result(result);
+    if (gPlayerFaction[playerid] < 0 || gPlayerFaction[playerid] > 4 ||
+        gPlayerFactionRank[playerid] < 0 || gPlayerFactionRank[playerid] > 10) return 0;
+    return 1;
+}
+
+stock ShowFactionList(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    new DBResult:result = RunDatabaseQuery("SELECT faction_id, faction_name, faction_type FROM factions ORDER BY faction_id");
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Daftar organisasi gagal dibaca.");
+        return 0;
+    }
+    SendClientMessage(playerid, COLOR_GREEN, "===== ORGANISASI REPUBLIK ROLEPLAY =====");
+    new idText[8], name[64], type[24], line[112];
+    if (db_num_rows(result) == 0) SendClientMessage(playerid, COLOR_GREY, "Belum ada organisasi terdaftar.");
+    else
+    {
+        do
+        {
+            db_get_field_assoc(result, "faction_id", idText, sizeof(idText));
+            db_get_field_assoc(result, "faction_name", name, sizeof(name));
+            db_get_field_assoc(result, "faction_type", type, sizeof(type));
+            format(line, sizeof(line), "ID %s | %s (%s)", idText, name, type);
+            SendClientMessage(playerid, COLOR_WHITE, line);
+        }
+        while (db_next_row(result));
+    }
+    db_free_result(result);
+    SendClientMessage(playerid, COLOR_GREY, "Penerimaan anggota dan pangkat dikelola oleh admin.");
+    return 1;
+}
+
+stock ShowPlayerFaction(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (gPlayerFaction[playerid] == 0)
+    {
+        SendClientMessage(playerid, COLOR_GREY, "Kamu belum tergabung dalam organisasi.");
+        return 1;
+    }
+    new query[160], name[64], value[16], message[112];
+    format(query, sizeof(query), "SELECT faction_name FROM factions WHERE faction_id=%d LIMIT 1", gPlayerFaction[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0 || db_num_rows(result) != 1)
+    {
+        if (result != DBResult:0) db_free_result(result);
+        SendClientMessage(playerid, COLOR_RED, "Data organisasi tidak tersedia.");
+        return 0;
+    }
+    db_get_field_assoc(result, "faction_name", name, sizeof(name));
+    db_free_result(result);
+    format(message, sizeof(message), "Organisasi: %s | ID: %d | Pangkat: %d/10", name, gPlayerFaction[playerid], gPlayerFactionRank[playerid]);
+    SendClientMessage(playerid, COLOR_GREEN, message);
+    return 1;
+}
+
+stock SetPlayerFaction(adminid, targetid, factionId, factionRank)
+{
+    if (gDatabase == DB:0 || !IsPlayerAdmin(adminid) || !IsPlayerConnected(targetid) ||
+        !gAuthenticated[targetid] || !IsValidAccountName(gAccountName[targetid]) ||
+        factionId < 0 || factionId > 4 || (factionId == 0 && factionRank != 0) ||
+        (factionId > 0 && (factionRank < 1 || factionRank > 10))) return 0;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+    new oldFaction = gPlayerFaction[targetid], oldRank = gPlayerFactionRank[targetid];
+    new query[512], DBResult:writeResult;
+    if (factionId == 0)
+        format(query, sizeof(query), "DELETE FROM faction_members WHERE name='%s'", gAccountName[targetid]);
+    else
+        format(query, sizeof(query), "INSERT INTO faction_members(name,faction_id,faction_rank) VALUES('%s',%d,%d) ON CONFLICT(name) DO UPDATE SET faction_id=excluded.faction_id,faction_rank=excluded.faction_rank", gAccountName[targetid], factionId, factionRank);
+    writeResult = RunDatabaseQuery(query);
+    if (writeResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(adminid, COLOR_RED, "Perubahan anggota gagal disimpan.");
+        return 0;
+    }
+    db_free_result(writeResult);
+    format(query, sizeof(query), "INSERT INTO faction_audit(actor_name,target_name,old_faction_id,new_faction_id,old_rank,new_rank) VALUES('%s','%s',%d,%d,%d,%d)", gAccountName[adminid], gAccountName[targetid], oldFaction, factionId, oldRank, factionRank);
+    writeResult = RunDatabaseQuery(query);
+    if (writeResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(adminid, COLOR_RED, "Audit organisasi gagal ditulis. Perubahan dibatalkan.");
+        return 0;
+    }
+    db_free_result(writeResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(adminid, COLOR_RED, "Transaksi organisasi gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    gPlayerFaction[targetid] = factionId;
+    gPlayerFactionRank[targetid] = factionRank;
+    if (factionId == 0)
+        SendClientMessage(targetid, COLOR_GREY, "Kamu telah dikeluarkan dari organisasi.");
+    else
+    {
+        new message[96];
+        format(message, sizeof(message), "Keanggotaan organisasi diperbarui: ID %d, pangkat %d.", factionId, factionRank);
+        SendClientMessage(targetid, COLOR_GREEN, message);
+    }
+    SendClientMessage(adminid, COLOR_GREEN, "Keanggotaan dan audit organisasi berhasil diperbarui.");
     return 1;
 }
 
