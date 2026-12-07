@@ -12,7 +12,7 @@ class SchemaVersionRegressionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = SOURCE.read_text(encoding="utf-8")
-        start = cls.source.index("// Schema version 1 marks the current additive SQLite baseline.")
+        start = cls.source.index("new schemaVersionQuery[] = \"PRAGMA user_version\"")
         end = cls.source.index("// Refuse to start with a corrupted SQLite file.", start)
         cls.versioning = cls.source[start:end]
 
