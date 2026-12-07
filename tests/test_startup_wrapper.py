@@ -66,7 +66,7 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             lines = (root / "server.cfg").read_text(encoding="utf-8").splitlines()
             self.assertIn("port 7803", lines)
             self.assertIn("port-extra keep-this", lines)
-            self.assertIn("maxplayers 50", lines)
+            self.assertIn("maxplayers 1000", lines)
             self.assertIn("plugins ", lines)
             self.assertIn("filterscripts ", lines)
             self.assertNotIn("sv_port 8803", lines)
