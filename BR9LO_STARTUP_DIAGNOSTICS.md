@@ -74,3 +74,16 @@ Historical failure runs remain in GitHub Actions. The recent failures traced dur
 ## Current schema migration note
 
 The AMX uploaded by workflow #454 includes SQLite schema v2 and the additive accounts.password_scheme migration. Existing accounts are labeled legacy_sha256_v1 without modifying salt or passhash. The migration has passed Python SQLite regression tests but has not yet been observed on the live Br9lo database; it will run only when the gamemode starts with that AMX. The current login algorithm remains SHA256_PassHash.
+
+## Binary and shared-library preflight added
+
+The current startup wrapper now writes a host preflight record to `scriptfiles/br9lo-startup-diagnostics.log` before launching SA-MP. It records UTC timestamp, kernel architecture, the `file samp03svr` output, and `ldd samp03svr` output when those utilities are available.
+
+If `ldd` reports a shared library as `not found`, the wrapper now stops before `exec ./samp03svr` and prints the missing library name. This makes an ELF/loader failure distinguishable from a gamemode crash. If `ldd` is not installed, it records a warning and continues; that case still needs host-side inspection.
+
+After the next Br9lo start attempt, retrieve:
+- `scriptfiles/br9lo-startup-diagnostics.log`
+- the complete fresh `server_log.txt`
+- the complete panel console output after the wrapper's `exec`
+
+Do not add a plugin or change the database to troubleshoot a missing shared library.

@@ -75,6 +75,39 @@ mkdir -p "$SCRIPTFILES_DIR"
 chmod +x "$SERVER_FILE"
 [[ -x "$SERVER_FILE" ]] || fail "samp03svr tidak dapat dibuat executable."
 
+# Record host facts before exec so an early ELF/loader failure leaves evidence
+# even when the SA-MP process exits before writing server_log.txt.
+DIAGNOSTIC_LOG="$SCRIPTFILES_DIR/br9lo-startup-diagnostics.log"
+{
+    printf '\n[%s] REPUBLIK startup preflight\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || printf 'time-unavailable')"
+    printf 'Kernel architecture: %s\n' "$(uname -m 2>&1 || printf 'unavailable')"
+    if command -v file >/dev/null 2>&1; then
+        file "$SERVER_FILE" 2>&1 || true
+    else
+        printf 'file utility: unavailable\n'
+    fi
+} | tee -a "$DIAGNOSTIC_LOG"
+
+if command -v ldd >/dev/null 2>&1; then
+    LDD_OUTPUT="$(ldd "$SERVER_FILE" 2>&1 || true)"
+    printf '%s\n' "$LDD_OUTPUT" | tee -a "$DIAGNOSTIC_LOG"
+    if grep -Eiq '=>[[:space:]]*not found|not found
+log "Port game: $SERVER_PORT (pastikan sama dengan alokasi UDP Br9lo)"
+log "Batas pemain: $MAX_PLAYERS"
+log "Gamemode: $GAMEMODE_FILE"
+log "Plugins dan filterscripts: kosong (build bersih)"
+log "Database lama tidak dihapus atau ditimpa."
+log "Menjalankan SA-MP server..."
+exec "$SERVER_FILE"
+ <<< "$LDD_OUTPUT"; then
+        MISSING_LIBRARIES="$(grep -Ei 'not found' <<< "$LDD_OUTPUT" | tr '\n' ';')"
+        fail "Shared library samp03svr tidak ditemukan: $MISSING_LIBRARIES. Periksa $DIAGNOSTIC_LOG."
+    fi
+else
+    log "PERINGATAN: ldd tidak tersedia; dependensi ELF tidak dapat diverifikasi otomatis."
+    printf 'ldd utility: unavailable; shared-library check skipped\n' | tee -a "$DIAGNOSTIC_LOG"
+fi
+
 log "Validasi startup selesai."
 log "Port game: $SERVER_PORT (pastikan sama dengan alokasi UDP Br9lo)"
 log "Batas pemain: $MAX_PLAYERS"

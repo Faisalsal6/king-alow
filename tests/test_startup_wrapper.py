@@ -26,12 +26,21 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             encoding="utf-8",
         )
         fake_server.chmod(0o755)
+        fake_bin = root / "fake-bin"
+        fake_bin.mkdir()
+        fake_ldd = fake_bin / "ldd"
+        fake_ldd.write_text(
+            "#!/usr/bin/env bash\\nprintf 'fake samp03svr: all shared libraries resolved\\n'\\n",
+            encoding="utf-8",
+        )
+        fake_ldd.chmod(0o755)
         (root / "br9lo-start.sh").write_text(STARTUP.read_text(encoding="utf-8"), encoding="utf-8")
         return temp, root, marker
 
     def run_wrapper(self, root, **overrides):
         env = os.environ.copy()
         env.update({"SERVER_PORT": "7803", "MAX_PLAYERS": "1000"})
+        env["PATH"] = f"{root / 'fake-bin'}{os.pathsep}{env.get('PATH', '')}"
         env.update(overrides)
         return subprocess.run(
             ["bash", "./br9lo-start.sh"],
@@ -62,6 +71,9 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             self.assertTrue(marker.exists(), "server executable was not reached")
             self.assertIn("[REPUBLIK-STARTUP] Validasi startup selesai.\n", result.stdout)
             self.assertIn("FAKE_SERVER_EXECUTED", result.stdout)
+            diagnostics = (root / "scriptfiles" / "br9lo-startup-diagnostics.log").read_text(encoding="utf-8")
+            self.assertIn("REPUBLIK startup preflight", diagnostics)
+            self.assertIn("fake samp03svr: all shared libraries resolved", diagnostics)
 
             lines = (root / "server.cfg").read_text(encoding="utf-8").splitlines()
             self.assertIn("port 7803", lines)
@@ -93,6 +105,27 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             self.assertFalse(marker.exists(), "server must not run with an invalid port")
             self.assertFalse((root / "server.cfg.br9lo-backup").exists())
             self.assertEqual((root / "server.cfg").read_text(encoding="utf-8"), original)
+
+
+    def test_missing_shared_library_fails_before_server_execution_and_is_logged(self):
+        original = "gamemode0 republik 1\\nport 7803\\n"
+        temp, root, marker = self.make_server_root(original)
+        with temp:
+            fake_ldd = root / "fake-bin" / "ldd"
+            fake_ldd.write_text(
+                "#!/usr/bin/env bash\\nprintf 'libmissing-samp.so => not found\\n'\\n",
+                encoding="utf-8",
+            )
+            fake_ldd.chmod(0o755)
+
+            result = self.run_wrapper(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("libmissing-samp.so => not found", result.stdout)
+            self.assertIn("Shared library samp03svr tidak ditemukan", result.stdout)
+            self.assertFalse(marker.exists(), "server must not execute with a missing shared library")
+
+            diagnostics = (root / "scriptfiles" / "br9lo-startup-diagnostics.log").read_text(encoding="utf-8")
+            self.assertIn("libmissing-samp.so => not found", diagnostics)
 
 
 if __name__ == "__main__":

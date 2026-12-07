@@ -241,3 +241,15 @@ Evidence is limited to the steps reported by GitHub Actions. It is not a live-ho
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47824511128
 
 The SFTP job proves file transfer, not a server restart or a successful live database migration. All existing players remain on legacy_sha256_v1; authentication still uses the legacy verifier.
+
+## Startup crash diagnostics — wrapper preflight (next deployment)
+
+- [x] Record host kernel architecture and executable format before launching SA-MP.
+- [x] Record `ldd samp03svr` output to `scriptfiles/br9lo-startup-diagnostics.log`.
+- [x] Stop before server execution if a required shared library is reported as missing.
+- [x] Add a behavioral regression test for missing-library detection and logging.
+- [ ] Deploy this wrapper revision and start the server from the Br9lo panel.
+- [ ] Inspect the resulting diagnostic log and full server log; identify and fix the actual exit cause.
+- [ ] Confirm the new schema v2 startup messages and the live database column after restart.
+
+A successful CI/SFTP run is not a runtime test. The diagnostic log only becomes available after the hosting startup command executes this wrapper.

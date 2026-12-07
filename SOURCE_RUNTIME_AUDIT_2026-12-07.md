@@ -61,7 +61,7 @@ These checks establish that the repository passed automated tests, compiled, and
 5. Back up `server.cfg`, `gamemodes/republik.amx`, and `scriptfiles/republik.db` before any changes. Never delete the database.
 6. Once the process remains online, run persistence, reconnect, gameplay, external UDP and staged load tests from `QA_CHECKLIST.md`.
 
-No production database was changed. No Br9lo files were deployed or modified by this audit. The precise cause of exit code 1 remains undetermined until the requested host evidence is inspected. No claim of crash-free or production-ready status is made.
+At the time of the original source/runtime audit no production database was modified. Later workflow #454 and subsequent repository update workflows successfully transferred the AMX and startup wrapper by SFTP. The live database was not inspected or edited directly, and the precise cause of the earlier exit code 1 remains undetermined without fresh host diagnostics. No claim of crash-free or production-ready status is made.
 
 
 ## Addendum — CI verification refresh (2026-12-07)
@@ -114,3 +114,7 @@ Workflow: https://github.com/Faisalsal6/king-alow/actions/runs/47824511128
 - CI evidence: 194 tests passed, Pawn compiler 3.10.10 had 0 diagnostics, and SFTP deployment completed successfully.
 
 The live database migration has not yet been observed. It executes only after the server starts the new gamemode. The KDF change and rehash are not implemented in this commit.
+
+## Host binary preflight — added to startup wrapper
+
+The wrapper now records host architecture, executable format, and dynamic-library resolution to `scriptfiles/br9lo-startup-diagnostics.log` before starting the process. It fails closed when `ldd` explicitly reports a missing shared library. This diagnostic has been added to the source and behaviorally tested with a fake missing-library result; it has not yet run on Br9lo because the process must be started from the hosting panel.
