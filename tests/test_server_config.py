@@ -13,7 +13,10 @@ def read_server_config():
 
 def directives(lines, key):
     values = []
-    pattern = re.compile(r"^\\s*" + re.escape(key) + r"(?:\\s+(.*?))?\\s*$", re.IGNORECASE)
+    pattern = re.compile(
+        r"^\\s*" + re.escape(key) + r"(?:\\s+(.*?))?\\s*$",
+        re.IGNORECASE,
+    )
     for raw in lines:
         line = raw.strip()
         if not line or line.startswith("#") or line.startswith(";"):
