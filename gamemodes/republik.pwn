@@ -1514,6 +1514,14 @@ stock SendPrivateMessage(senderid, targetid, const message[])
         SendClientMessage(senderid, COLOR_RED, "Pemain tujuan tidak valid atau sedang offline.");
         return 0;
     }
+    for (new i = 0; message[i] != EOS; i++)
+    {
+        if (message[i] < 32 || message[i] == '~')
+        {
+            SendClientMessage(senderid, COLOR_RED, "Pesan mengandung karakter yang tidak diizinkan.");
+            return 0;
+        }
+    }
     if (gLastPrivateMessageAt[senderid] != 0 &&
         GetTickCount() - gLastPrivateMessageAt[senderid] < 1500)
     {
