@@ -131,6 +131,18 @@ public OnGameModeInit()
     }
     db_free_result(profileTableResult);
 
+    // Persistent item stacks; account names are validated before SQL interpolation.
+    new inventoryTableQuery[] = "CREATE TABLE IF NOT EXISTS player_inventory (name TEXT NOT NULL COLLATE NOCASE, item_id INTEGER NOT NULL CHECK(item_id >= 1 AND item_id <= 3), quantity INTEGER NOT NULL CHECK(quantity >= 0 AND quantity <= 100), PRIMARY KEY(name, item_id))";
+    new DBResult:inventoryTableResult = db_query(gDatabase, inventoryTableQuery);
+    if (inventoryTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_inventory.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(inventoryTableResult);
+
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
     if (loginAttemptsTableResult == DBResult:0)
@@ -448,6 +460,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         db_free_result(newNeedsResult);
+        // Starter supplies are granted once, only during new-account registration.
+        new starterItemsQuery[256];
+        format(starterItemsQuery, sizeof(starterItemsQuery), "INSERT INTO player_inventory (name, item_id, quantity) VALUES ('%s', 1, 2), ('%s', 2, 2)", gAccountName[playerid], gAccountName[playerid]);
+        new DBResult:starterItemsResult = db_query(gDatabase, starterItemsQuery);
+        if (starterItemsResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Paket awal inventaris gagal dibuat. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(starterItemsResult);
         gPlayerHunger[playerid] = 100;
         gPlayerThirst[playerid] = 100;
         gPlayerStamina[playerid] = 100;
@@ -575,6 +599,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
+        SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
         return 1;
     }
@@ -672,6 +697,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         SendClientMessage(playerid, COLOR_GREEN, "Asal karakter berhasil diperbarui.");
         ShowCharacterProfile(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/inventory", true) == 0)
+    {
+        ShowPlayerInventory(playerid);
+        return 1;
+    }
+    new itemArgument[16];
+    if (GetCommandArgument(cmdtext, "/useitem", itemArgument, sizeof(itemArgument)))
+    {
+        new itemId = strval(itemArgument);
+        if (!IsPositiveInteger(itemArgument) || itemId < 1 || itemId > 3)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Gunakan /useitem [1-3]. 1 Roti, 2 Air Mineral, 3 Medkit.");
+            return 1;
+        }
+        UsePlayerInventoryItem(playerid, itemId);
         return 1;
     }
     if (strcmp(cmdtext, "/stats", true) == 0)
@@ -1344,6 +1386,127 @@ stock ShowCharacterProfile(playerid)
     format(message, sizeof(message), "Jenis kelamin: %s | Asal: %s", genderText, originText);
     SendClientMessage(playerid, COLOR_WHITE, message);
     SendClientMessage(playerid, COLOR_GREY, "Asal: 1 Jakarta, 2 Bandung, 3 Surabaya, 4 Medan, 5 Yogyakarta, 6 Makassar.");
+    return 1;
+}
+
+stock IsPositiveInteger(const value[])
+{
+    if (value[0] == EOS) return 0;
+    for (new i = 0; value[i] != EOS; i++)
+        if (value[i] < '0' || value[i] > '9') return 0;
+    return (strval(value) > 0);
+}
+
+stock ShowPlayerInventory(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    new query[192];
+    format(query, sizeof(query), "SELECT item_id, quantity FROM player_inventory WHERE name='%s' AND quantity > 0 ORDER BY item_id", gAccountName[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Inventaris gagal dimuat dari database.");
+        return 0;
+    }
+    SendClientMessage(playerid, COLOR_GREEN, "===== INVENTARIS REPUBLIK ROLEPLAY =====");
+    if (db_num_rows(result) == 0)
+        SendClientMessage(playerid, COLOR_GREY, "Inventaris kosong. Item awal diberikan saat registrasi akun baru.");
+    else
+    {
+        new itemText[12], quantityText[12], line[96], itemName[24];
+        do
+        {
+            db_get_field_assoc(result, "item_id", itemText, sizeof(itemText));
+            db_get_field_assoc(result, "quantity", quantityText, sizeof(quantityText));
+            switch (strval(itemText))
+            {
+                case 1: format(itemName, sizeof(itemName), "Roti");
+                case 2: format(itemName, sizeof(itemName), "Air Mineral");
+                case 3: format(itemName, sizeof(itemName), "Medkit");
+                default: format(itemName, sizeof(itemName), "Item tidak dikenal");
+            }
+            format(line, sizeof(line), "ID %s - %s: %s buah", itemText, itemName, quantityText);
+            SendClientMessage(playerid, COLOR_WHITE, line);
+        }
+        while (db_next_row(result));
+    }
+    db_free_result(result);
+    SendClientMessage(playerid, COLOR_GREY, "Gunakan /useitem [ID]. 1 Roti, 2 Air Mineral, 3 Medkit.");
+    return 1;
+}
+
+stock UsePlayerInventoryItem(playerid, itemId)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid] || itemId < 1 || itemId > 3) return 0;
+    new DBResult:transactionResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (transactionResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sibuk. Coba gunakan item kembali.");
+        return 0;
+    }
+    db_free_result(transactionResult);
+    new query[256];
+    format(query, sizeof(query), "SELECT quantity FROM player_inventory WHERE name='%s' AND item_id=%d LIMIT 1", gAccountName[playerid], itemId);
+    new DBResult:readResult = db_query(gDatabase, query);
+    if (readResult == DBResult:0 || db_num_rows(readResult) != 1)
+    {
+        if (readResult != DBResult:0) db_free_result(readResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki item tersebut.");
+        return 0;
+    }
+    new quantityText[12];
+    db_get_field_assoc(readResult, "quantity", quantityText, sizeof(quantityText));
+    new quantity = strval(quantityText);
+    db_free_result(readResult);
+    if (quantity <= 0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Jumlah item tidak mencukupi.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE player_inventory SET quantity=quantity-1 WHERE name='%s' AND item_id=%d AND quantity > 0", gAccountName[playerid], itemId);
+    new DBResult:updateResult = db_query(gDatabase, query);
+    if (updateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Item gagal digunakan; inventaris tidak berubah.");
+        return 0;
+    }
+    db_free_result(updateResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi item gagal disimpan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    switch (itemId)
+    {
+        case 1:
+        {
+            gPlayerHunger[playerid] += 25;
+            if (gPlayerHunger[playerid] > 100) gPlayerHunger[playerid] = 100;
+            SendClientMessage(playerid, COLOR_GREEN, "Kamu memakan roti. Rasa lapar berkurang.");
+        }
+        case 2:
+        {
+            gPlayerThirst[playerid] += 25;
+            if (gPlayerThirst[playerid] > 100) gPlayerThirst[playerid] = 100;
+            SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+        }
+        case 3:
+        {
+            new Float:health;
+            GetPlayerHealth(playerid, health);
+            health += 25.0;
+            if (health > 100.0) health = 100.0;
+            SetPlayerHealth(playerid, health);
+            SendClientMessage(playerid, COLOR_GREEN, "Medkit digunakan. Kesehatan bertambah.");
+        }
+    }
+    RefreshPlayerHUD(playerid);
     return 1;
 }
 
