@@ -179,6 +179,18 @@ public OnGameModeInit()
     }
     db_free_result(vehiclesTableResult);
 
+    // Parked vehicle location is additive and leaves existing ownership rows untouched.
+    new vehicleStateTableQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_state (name TEXT PRIMARY KEY COLLATE NOCASE, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, angle REAL NOT NULL, interior INTEGER NOT NULL DEFAULT 0, world INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
+    if (vehicleStateTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_state.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleStateTableResult);
+
     new housesTableQuery[] = "CREATE TABLE IF NOT EXISTS houses (house_id INTEGER PRIMARY KEY CHECK(house_id = 1), owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE, purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:housesTableResult = db_query(gDatabase, housesTableQuery);
     if (housesTableResult == DBResult:0)
@@ -444,7 +456,12 @@ public OnPlayerConnect(playerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
-    if (gAuthenticated[playerid]) SavePlayerAccount(playerid);
+    if (gAuthenticated[playerid])
+    {
+        SavePlayerAccount(playerid);
+        if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid) == gOwnedVehicle[playerid])
+            SaveOwnedVehicleState(playerid);
+    }
     CancelPlayerWorkMission(playerid);
     if (gOwnedVehicle[playerid] != INVALID_VEHICLE_ID)
     {
@@ -697,7 +714,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
         SendClientMessage(playerid, COLOR_WHITE, "/work - mulai misi checkpoint untuk memperoleh upah");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
-        SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan milikmu");
+        SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
@@ -838,6 +855,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/myvehicle", true) == 0)
     {
         SpawnOwnedVehicle(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/park", true) == 0)
+    {
+        SaveOwnedVehicleState(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/sellvehicle", true) == 0)
@@ -2016,6 +2038,32 @@ stock BuyPlayerVehicle(playerid, modelId)
     return 1;
 }
 
+stock SaveOwnedVehicleState(playerid)
+{
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan milikmu untuk memarkirkannya.");
+        return 0;
+    }
+    new Float:x, Float:y, Float:z, Float:angle;
+    GetVehiclePos(gOwnedVehicle[playerid], x, y, z);
+    GetVehicleZAngle(gOwnedVehicle[playerid], angle);
+    new query[384];
+    format(query, sizeof(query),
+        "INSERT OR REPLACE INTO vehicle_state (name, x, y, z, angle, interior, world) VALUES ('%s', %f, %f, %f, %f, %d, %d)",
+        gAccountName[playerid], x, y, z, angle, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Lokasi parkir gagal disimpan.");
+        return 0;
+    }
+    db_free_result(result);
+    SendClientMessage(playerid, COLOR_GREEN, "Lokasi parkir kendaraan berhasil disimpan.");
+    return 1;
+}
+
 stock SpawnOwnedVehicle(playerid)
 {
     if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
@@ -2048,18 +2096,42 @@ stock SpawnOwnedVehicle(playerid)
         return 0;
     }
     new Float:x, Float:y, Float:z, Float:angle;
-    GetPlayerPos(playerid, x, y, z);
-    GetPlayerFacingAngle(playerid, angle);
-    x += 4.0;
+    new interior = GetPlayerInterior(playerid);
+    new world = GetPlayerVirtualWorld(playerid);
+    new stateQuery[192];
+    format(stateQuery, sizeof(stateQuery), "SELECT x, y, z, angle, interior, world FROM vehicle_state WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:stateResult = RunDatabaseQuery(stateQuery);
+    if (stateResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data parkir kendaraan gagal dibaca.");
+        return 0;
+    }
+    if (db_num_rows(stateResult) == 1)
+    {
+        new value[32];
+        db_get_field_assoc(stateResult, "x", value, sizeof(value)); x = floatstr(value);
+        db_get_field_assoc(stateResult, "y", value, sizeof(value)); y = floatstr(value);
+        db_get_field_assoc(stateResult, "z", value, sizeof(value)); z = floatstr(value);
+        db_get_field_assoc(stateResult, "angle", value, sizeof(value)); angle = floatstr(value);
+        db_get_field_assoc(stateResult, "interior", value, sizeof(value)); interior = strval(value);
+        db_get_field_assoc(stateResult, "world", value, sizeof(value)); world = strval(value);
+    }
+    else
+    {
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, angle);
+        x += 4.0;
+    }
+    db_free_result(stateResult);
     gOwnedVehicle[playerid] = CreateVehicle(modelId, x, y, z + 0.3, angle, random(126), random(126), 600);
     if (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
     {
         SendClientMessage(playerid, COLOR_RED, "Slot kendaraan server penuh atau kendaraan gagal dibuat.");
         return 0;
     }
-    LinkVehicleToInterior(gOwnedVehicle[playerid], GetPlayerInterior(playerid));
-    SetVehicleVirtualWorld(gOwnedVehicle[playerid], GetPlayerVirtualWorld(playerid));
-    SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di dekat lokasimu.");
+    LinkVehicleToInterior(gOwnedVehicle[playerid], interior);
+    SetVehicleVirtualWorld(gOwnedVehicle[playerid], world);
+    SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di lokasi parkir terakhir.");
     return 1;
 }
 
