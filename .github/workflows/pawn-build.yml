@@ -131,12 +131,20 @@ jobs:
           rename .br9lo-start.sh.uploading-$DEPLOY_BACKUP_SUFFIX br9lo-start.sh
           ls -l gamemodes/republik.amx
           ls -l br9lo-start.sh
+          -get scriptfiles/br9lo-startup-diagnostics.log ./deploy/br9lo-startup-diagnostics.log
           -rm gamemodes/.republik.amx.backup-$DEPLOY_BACKUP_SUFFIX
           -rm .br9lo-start.sh.backup-$DEPLOY_BACKUP_SUFFIX
           bye
           SFTP_BATCH
 
           sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./deploy/sftp.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+          if [[ -s ./deploy/br9lo-startup-diagnostics.log ]]; then
+            echo "STARTUP_DIAGNOSTICS_READBACK_BEGIN"
+            cat ./deploy/br9lo-startup-diagnostics.log
+            echo "STARTUP_DIAGNOSTICS_READBACK_END"
+          else
+            echo "No startup diagnostics file exists yet. Start Br9lo from the panel, then dispatch this workflow again to collect it."
+          fi
 
  
       - name: Optional read-only Br9lo diagnostics over SSH
