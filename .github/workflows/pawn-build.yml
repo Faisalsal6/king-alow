@@ -8,12 +8,36 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      operation:
+        description: "Choose build or grant-admin"
+        required: true
+        type: choice
+        options:
+          - build
+          - grant-admin
+        default: build
+      target_account:
+        description: "SA-MP login nickname (grant-admin only)"
+        required: false
+        type: string
+      admin_level:
+        description: "Admin level (1-4)"
+        required: false
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+        default: "4"
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: "github.event_name != 'workflow_dispatch' || github.event.inputs.operation != 'grant-admin'"
     name: Compile REPUBLIK ROLEPLAY
     runs-on: ubuntu-22.04
 
@@ -321,4 +345,255 @@ jobs:
           except (OSError, ValueError, struct.error, RuntimeError) as error:
               print("ERROR:", str(error))
               sys.exit(1)
+          PY
+  grant-admin:
+    name: Grant admin after safe SQLite update
+    if: "github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'grant-admin'"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+
+    steps:
+      - name: Stop empty server, update admin level, restart
+        env:
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+          BR9LO_SFTP_PASSWORD: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+          BR9LO_SFTP_HOST: node2.br9lo.com
+          BR9LO_SFTP_PORT: '2022'
+          BR9LO_SFTP_USER: nicloreal.a34c3b6d
+          TARGET_ACCOUNT: ${{ inputs.target_account }}
+          ADMIN_LEVEL: ${{ inputs.admin_level }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import socket
+          import sqlite3
+          import struct
+          import subprocess
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          account = os.environ.get("TARGET_ACCOUNT", "").strip()
+          level_text = os.environ.get("ADMIN_LEVEL", "").strip()
+          if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.\[\]=()@-]{0,23}", account):
+              raise SystemExit("ADMIN_GRANT_ERROR: target account nickname is missing or invalid.")
+          if level_text not in {"1", "2", "3", "4"}:
+              raise SystemExit("ADMIN_GRANT_ERROR: only admin levels 1-4 can be granted here.")
+          level = int(level_text)
+          print("::add-mask::" + account)
+
+          token = os.environ.get("BR9LO_API_KEY", "").strip()
+          if not token or any(ord(ch) < 32 or ord(ch) == 127 for ch in token):
+              raise SystemExit("ADMIN_GRANT_ERROR: Br9lo API key is missing or invalid.")
+          password = os.environ.get("BR9LO_SFTP_PASSWORD", "").strip()
+          if not password:
+              raise SystemExit("ADMIN_GRANT_ERROR: SFTP password is not configured.")
+
+          base = os.environ["BR9LO_PANEL_URL"].rstrip("/")
+          server_id = os.environ["BR9LO_SERVER_ID"]
+          host = "45.154.98.154"
+          game_port = 7803
+          sftp_host = os.environ["BR9LO_SFTP_HOST"]
+          sftp_port = os.environ["BR9LO_SFTP_PORT"]
+          sftp_user = os.environ["BR9LO_SFTP_USER"]
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+          }
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              request = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  raw = response.read()
+                  return response.status, json.loads(raw.decode("utf-8")) if raw else {}
+
+          def query_info():
+              packet = b"SAMP" + socket.inet_aton(host) + struct.pack("<H", game_port) + b"i"
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                  udp.settimeout(3)
+                  udp.sendto(packet, (host, game_port))
+                  response, _ = udp.recvfrom(2048)
+              if len(response) < 20 or response[:11] != packet[:11]:
+                  raise ValueError("invalid SA-MP query response")
+              players, maximum = struct.unpack_from("<HH", response, 12)
+              length = struct.unpack_from("<I", response, 16)[0]
+              if length > 512 or 20 + length > len(response):
+                  raise ValueError("invalid hostname length")
+              hostname = response[20:20 + length].decode("utf-8", errors="replace")
+              return players, maximum, hostname
+
+          def sftp(batch_lines):
+              batch_path = Path("sftp-admin.batch")
+              batch_path.write_text("\n".join(batch_lines + ["bye"]) + "\n", encoding="utf-8")
+              completed = subprocess.run(
+                  ["sshpass", "-e", "sftp", "-P", sftp_port, "-oBatchMode=no",
+                   "-oStrictHostKeyChecking=accept-new", "-b", str(batch_path),
+                   sftp_user + "@" + sftp_host],
+                  env=os.environ.copy(), capture_output=True, text=True, timeout=90
+              )
+              if completed.returncode != 0:
+                  raise RuntimeError("Br9lo SFTP operation failed.")
+              return completed.stdout
+
+          def start_server():
+              status, _ = api("POST", "/api/client/servers/" + server_id + "/power", {"signal": "start"})
+              if status not in (200, 202, 204):
+                  raise RuntimeError("Br9lo did not accept the start action.")
+
+          stop_requested = False
+          upload_started = False
+          account_db = Path("republic.db")
+          backup_suffix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+          remote_backup = "scriptfiles/republic.db.codex-backup-" + backup_suffix
+          original_sidecars = []
+
+          try:
+              _, details = api("GET", "/api/client/servers/" + server_id)
+              attrs = details.get("attributes", {})
+              if attrs.get("identifier") != server_id or attrs.get("is_suspended") or attrs.get("is_installing"):
+                  raise RuntimeError("Br9lo server identity/state check failed.")
+              players, maximum, hostname = query_info()
+              if "REPUBLIK ROLEPLAY" not in hostname.upper():
+                  raise RuntimeError("UDP query did not identify REPUBLIK ROLEPLAY.")
+              print("UDP_PLAYERS_BEFORE:", str(players) + "/" + str(maximum))
+              if players != 0:
+                  raise RuntimeError("Admin grant skipped; active players are connected.")
+
+              status, _ = api("POST", "/api/client/servers/" + server_id + "/power", {"signal": "stop"})
+              if status not in (200, 202, 204):
+                  raise RuntimeError("Br9lo did not accept the stop action.")
+              stop_requested = True
+
+              offline_checks = 0
+              for attempt in range(1, 31):
+                  time.sleep(2)
+                  try:
+                      query_info()
+                      offline_checks = 0
+                  except (OSError, ValueError, struct.error):
+                      offline_checks += 1
+                      if offline_checks >= 3:
+                          break
+              if offline_checks < 3:
+                  raise RuntimeError("Server did not stop within 60 seconds; database was not changed.")
+
+              if not os.environ.get("SSHPASS"):
+                  os.environ["SSHPASS"] = password
+              sftp([
+                  "-get scriptfiles/republic.db ./republic.db",
+                  "-get scriptfiles/republic.db-wal ./republic.db-wal",
+                  "-get scriptfiles/republic.db-shm ./republic.db-shm",
+              ])
+              if not account_db.exists() or account_db.stat().st_size == 0:
+                  raise RuntimeError("Could not retrieve the live republic.db file.")
+              shutil.copy2(account_db, "republic.db.original")
+              for sidecar in ("republic.db-wal", "republic.db-shm"):
+                  path = Path(sidecar)
+                  if path.exists() and path.stat().st_size > 0:
+                      original = Path(sidecar + ".original")
+                      shutil.copy2(path, original)
+                      original_sidecars.append((path, original))
+
+              connection = sqlite3.connect(str(account_db), timeout=15)
+              try:
+                  connection.execute("PRAGMA journal_mode=DELETE")
+                  connection.execute("BEGIN IMMEDIATE")
+                  rows = connection.execute(
+                      "SELECT name FROM accounts WHERE name = ? COLLATE NOCASE", (account,)
+                  ).fetchall()
+                  if len(rows) != 1:
+                      connection.rollback()
+                      raise RuntimeError("Account lookup did not return exactly one matching login nickname.")
+                  account_name = rows[0][0]
+                  connection.execute(
+                      "INSERT INTO admin_levels(name,level,granted_by) VALUES(?,?,?) "
+                      "ON CONFLICT(name) DO UPDATE SET level=excluded.level,granted_by=excluded.granted_by",
+                      (account_name, level, "OWNER")
+                  )
+                  check = connection.execute("PRAGMA integrity_check").fetchone()
+                  if not check or check[0] != "ok":
+                      connection.rollback()
+                      raise RuntimeError("SQLite integrity check failed; no admin grant was uploaded.")
+                  connection.commit()
+                  saved = connection.execute(
+                      "SELECT level FROM admin_levels WHERE name = ?", (account_name,)
+                  ).fetchone()
+                  if not saved or saved[0] != level:
+                      raise RuntimeError("Admin level verification failed.")
+              finally:
+                  connection.close()
+
+              backup_lines = ["put ./republic.db.original " + remote_backup]
+              for path, original in original_sidecars:
+                  backup_lines.append("put ./" + original.name + " " + path.as_posix() + ".codex-backup-" + backup_suffix)
+              sftp(backup_lines)
+
+              upload_started = True
+              upload_lines = [
+                  "-rm scriptfiles/republic.db-wal",
+                  "-rm scriptfiles/republic.db-shm",
+                  "put ./republic.db scriptfiles/republic.db",
+                  "get scriptfiles/republic.db ./republic.db.verify",
+              ]
+              sftp(upload_lines)
+              local_hash = hashlib.sha256(account_db.read_bytes()).hexdigest()
+              remote_hash = hashlib.sha256(Path("republic.db.verify").read_bytes()).hexdigest()
+              if local_hash != remote_hash:
+                  raise RuntimeError("Uploaded database verification failed.")
+
+              print("ADMIN_GRANT: level " + str(level) + " saved for the requested account.")
+              print("DATABASE_BACKUP:", remote_backup)
+              print("DATABASE_VERIFY: SHA-256 matched")
+          except Exception as error:
+              if upload_started:
+                  try:
+                      restore_lines = ["put ./republic.db.original scriptfiles/republic.db"]
+                      for path, original in original_sidecars:
+                          restore_lines.append("put ./" + original.name + " " + path.as_posix())
+                      sftp(restore_lines)
+                      print("DATABASE_RESTORE: original file restored after failed upload")
+                  except Exception:
+                      print("DATABASE_RESTORE_ERROR: manual recovery is needed; remote backup is " + remote_backup)
+              print("ADMIN_GRANT_ERROR:", type(error).__name__, str(error))
+              if stop_requested:
+                  try:
+                      start_server()
+                      print("SERVER_START: requested after failed grant")
+                  except Exception as start_error:
+                      print("SERVER_START_ERROR:", type(start_error).__name__)
+              sys.exit(1)
+
+          if stop_requested:
+              start_server()
+              recovered = False
+              for attempt in range(1, 31):
+                  time.sleep(2)
+                  try:
+                      after = query_info()
+                      if "REPUBLIK ROLEPLAY" in after[2].upper():
+                          recovered = True
+                          print("SERVER_START: UDP query recovered")
+                          print("UDP_PLAYERS_AFTER:", str(after[0]) + "/" + str(after[1]))
+                          break
+                  except (OSError, ValueError, struct.error):
+                      pass
+              if not recovered:
+                  raise SystemExit("ADMIN_GRANT_ERROR: start was requested, but UDP did not recover within 60 seconds.")
           PY
