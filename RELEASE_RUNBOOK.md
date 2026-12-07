@@ -20,7 +20,7 @@ CI sukses hanya membuktikan langkah otomatis tersebut. CI tidak memasang file ke
 Tujuan: mempertahankan akun lama tanpa reset password massal.
 
 1. Pertahankan verifier akun lama sebagai skema `legacy_sha256_v1`. Jangan mengubah salt/hash lama sebelum password lama berhasil diverifikasi.
-2. Tambahkan versi skema secara aditif setelah migrasi diuji pada salinan database. Database produksi harus di-backup dan server dihentikan sebelum migrasi offline.
+2. Fondasi penanda skema sekarang diterapkan sebagai SQLite schema v2: password_scheme ditambahkan secara aditif dengan default legacy_sha256_v1; migrasi startup memeriksa PRAGMA table_info(accounts) dan idempotent. CI fixture membuktikan salt/hash lama tetap sama. Pada Br9lo, backup database dan verifikasi startup log tetap wajib.
 3. Skema baru harus memakai KDF password yang ditinjau (prioritas Argon2id) dan salt unik dari CSPRNG sistem operasi. Simpan versi/parameter KDF agar dapat ditingkatkan.
 4. Verifikasi terlebih dahulu library/native yang benar-benar kompatibel dengan Linux dan ABI server Br9lo, termasuk versi, checksum, dependensi, dan perilaku error. Jangan menambahkan plugin/native yang belum dibuktikan dapat dimuat.
 5. Login akun lama: verifikasi dengan algoritma lama; jika benar, buat hash baru lalu update hash, salt, dan skema dalam satu transaksi. Jika transaksi gagal, hash lama harus tetap utuh dan akun tidak boleh terkunci permanen.
@@ -33,7 +33,7 @@ Tes wajib:
 - Rehash berhasil, login berikutnya memakai skema baru, rollback menjaga hash lama.
 - Database campuran legacy/baru lolos reconnect, restart, dan backup/restore.
 
-**Gate:** jangan tandai keamanan akun selesai sampai implementasi KDF/CSPRNG yang kompatibel benar-benar tersedia dan semua tes lulus. Saat ini desain kompatibilitas sudah didokumentasikan, tetapi migrasi kode belum diterapkan. Ini blocker rilis.
+**Gate:** fondasi skema v2 sudah diterapkan, tetapi keamanan akun belum selesai. Login masih memakai SHA256_PassHash; bcrypt/KDF belum terintegrasi, belum ada rehash, dan kompatibilitas plugin pada Br9lo belum dibuktikan. Ini tetap blocker rilis.
 
 ## Gate 2 — Audit seluruh fitur Pawn
 
@@ -122,3 +122,13 @@ Untuk menyelesaikan bagian yang tidak dapat diuji oleh GitHub CI, lampirkan:
 5. Hasil tes reconnect, transaksi, restart, dan jumlah pemain saat load test.
 
 Jangan mengirim API token, password RCON, atau credential hosting ke chat atau repository. Jika credential pernah terpapar, cabut/rotasi melalui panel penyedia.
+
+## Catatan perubahan skema password — 7 Desember 2026
+
+Commit f365f874928da697f1a824d5c3c2184c66e3bf29 telah menambahkan fondasi skema versi 2:
+- Kolom password_scheme default legacy_sha256_v1.
+- Migrasi startup idempotent dan aditif; salt/hash akun lama tetap utuh.
+- Database versi lebih tinggi dari 2 ditolak.
+- Workflow #454: 194 regression tests passed, 0 Pawn compiler diagnostics, SFTP upload sukses.
+
+Belum dilakukan: perubahan login ke bcrypt, rehash akun lama, pengujian plugin di Br9lo, dan pembuktian migrasi pada database live. Jangan menganggap gate keamanan selesai.

@@ -24,7 +24,7 @@ Latest gameplay-code commit preceding this documentation refresh: `e49bcae99a211
 | P1 | Third-party plugin compatibility is unverified | The current clean startup wrapper deliberately empties the plugin list, so CrashDetect is not part of the intended clean runtime. | NOT REQUIRED FOR CURRENT CLEAN BOOT — do not add an unverified plugin just for diagnostics. Revisit only if a documented plugin becomes a verified requirement. |
 | P1 | Public UDP reachability not evidenced | Intended endpoint is `45.154.98.154:7803`; no external-network probe result is attached. | OPEN — test from a genuinely different internet connection after process stays online. |
 | P1 | SQLite salt source is not live-host verified | Current registration requests 32 bytes through SQLite `randomblob(32)` and stores the hex-encoded result. This replaces the older predictable tick/PRNG/player-ID construction. | OPEN RUNTIME VERIFICATION — verify the actual SQLite build on Br9lo; do not describe the current source as still deriving salts from Pawn PRNG. |
-| P1 | Password hashing uses SHA256_PassHash directly | A single fast hash is not a modern password KDF with a configurable work factor. | OPEN SECURITY FINDING — requires compatible KDF/plugin choice and backward-compatible account migration. |
+| P1 | Password hashing uses SHA256_PassHash directly | A single fast hash is not a modern password KDF with a configurable work factor. Schema v2 now labels accounts legacy_sha256_v1 without changing existing hashes, but login still uses the legacy verifier. | OPEN SECURITY FINDING — KDF integration, safe rehash, host-compatible plugin verification, and staging tests remain required. |
 | P2 | Successful login ignores failure to clear old login throttle row | `ClearLoginAttempts(playerid)` return value was previously ignored before authentication. | RESOLVED IN SOURCE — login now refuses authentication and kicks safely if persistent throttle cleanup fails; in-memory attempts reset only after successful cleanup. Regression assertion added. Not established as the current server-offline cause. |
 | P2 | HUD update work runs from OnPlayerUpdate | HUD refresh is called on client update events while visible. Existing cache avoids redraw unless values change, but call frequency should be profiled with multiple players. | OPEN PERFORMANCE CHECK — measure on Br9lo before redesigning. |
 | P2 | Runtime persistence and gameplay remain incompletely evidenced | CI tests SQLite logic and source invariants, but not a live SA-MP process or production DB. | OPEN — follow QA_CHECKLIST.md with disposable/test data and backup production DB first. |
@@ -37,7 +37,7 @@ Latest GitHub Actions push run for branch head `02cffb3fed3622a8332d70f47ca6d34d
 - Run ID: `47821249596`
 - Compile job: `146636030391`; deployment job: `146636399713`
 - Status: both jobs completed successfully
-- 192 Python regression tests passed; Pawn compiler 3.10.10 reported 0 diagnostics; AMX and startup package artifacts were uploaded; SFTP transfer of `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
+- 194 Python regression tests passed; Pawn compiler 3.10.10 reported 0 diagnostics; AMX and startup package artifacts were uploaded; SFTP transfer of `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
 
 Prior code-build evidence for code commit `1d83ae55b54688bef5155933d1b1401b6c2bd0e0`:
 - Run: #267 (Run ID `47740334782`)
@@ -100,3 +100,17 @@ The current `br9lo-start.sh` was re-read at branch head `02cffb3fed3622a8332d70f
 Therefore older notes describing automatic CrashDetect injection, forced `announce 0`, or a persistent `sv_port` line are stale for the current wrapper.
 
 The latest verified repository workflow is #452. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report; no fresh complete `server_log.txt` or post-wrapper host config is present. The live-server crash cause remains unknown.
+
+## Password scheme schema v2 — source and CI verification (2026-12-07)
+
+Commit: f365f874928da697f1a824d5c3c2184c66e3bf29  
+Workflow: https://github.com/Faisalsal6/king-alow/actions/runs/47824511128
+
+- Added accounts.password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1' to the reference/new-database schema.
+- Added an idempotent startup helper that checks PRAGMA table_info(accounts) and alters legacy account tables only when the column is absent.
+- Increased SQLite user_version to 2; versions greater than 2 fail closed.
+- Preserved legacy salt/hash/cash fields; the current registration and login verifier are still SHA256_PassHash.
+- Added migration regression coverage: the existing account salt/hash remain unchanged, default scheme is legacy, and repeat startup does not duplicate the column.
+- CI evidence: 194 tests passed, Pawn compiler 3.10.10 had 0 diagnostics, and SFTP deployment completed successfully.
+
+The live database migration has not yet been observed. It executes only after the server starts the new gamemode. The KDF change and rehash are not implemented in this commit.

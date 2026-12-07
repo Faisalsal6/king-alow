@@ -163,7 +163,7 @@ Latest observed CI for the unchanged `rebuild-from-zero` source revision:
 Additional source-level review covered the gamemode connect/login/register lifecycle, account-name validation before SQL interpolation, SQLite startup integrity check, timer setup/cleanup, account/bank/needs transaction rollback, money parsing bounds, HUD creation/destruction guards, and startup wrapper preflight. No new reproducible source defect was confirmed in this review, so no speculative gameplay or database code was changed.
 
 Known release blockers/limits remain:
-- Password salt entropy and password KDF are not suitable for a public production release; a compatible secure-random source, password KDF, and versioned migration plan are required. Do not silently replace existing hashes.
+- Registration uses SQLite randomblob(32) in source, but its entropy behavior on Br9lo is not live-verified. Login still uses the fast legacy SHA256_PassHash, which is not a modern password KDF. Schema v2 now adds password_scheme=legacy_sha256_v1 without rewriting old hashes; bcrypt/KDF integration and safe rehash remain release blockers.
 - The CI suite uses Python SQLite and static/source checks plus Pawn compilation; it does not execute the gamemode inside the live SA-MP process.
 - Br9lo file deployment, Startup Command configuration, live SQLite behavior, external UDP reachability, Android/PC reconnects, and staged load/crash testing remain unverified.
 
@@ -223,3 +223,21 @@ This run validates the documentation-only QA checklist correction in commit `c1f
 - [ ] Resolve the password salt entropy/password KDF release blocker using a reviewed compatible cryptographic implementation and versioned account migration. Do not silently invalidate existing accounts.
 
 Evidence is limited to the steps reported by GitHub Actions. It is not a live-host runtime or crash-free certification. The #305 code change only corrected QA documentation; it did not modify Pawn gameplay or server binaries.
+
+## Latest password schema v2 verification — run #454 (2026-12-07)
+
+- [x] Added accounts.password_scheme with default legacy_sha256_v1 to new schema.
+- [x] Added idempotent startup migration for existing databases using PRAGMA table_info(accounts).
+- [x] Preserved existing account salt, passhash, cash and player data in the migration fixture.
+- [x] Increased SQLite PRAGMA user_version to 2 and reject unknown future versions.
+- [x] Regression suite: 194 tests passed.
+- [x] Pawn compiler 3.10.10: 0 compiler diagnostics.
+- [x] SFTP upload of AMX and startup wrapper completed successfully.
+- [ ] Restart Br9lo and confirm fresh server log shows schema v2 / SQLite ready; verify live DB has password_scheme.
+- [ ] Confirm Br9lo panel Startup Command invokes bash ./br9lo-start.sh.
+- [ ] Integrate and stage-test bcrypt, then implement transactional rehash for legacy accounts. Do not enable the plugin until its Linux x86 ABI is confirmed on the host.
+- [ ] Complete external UDP, reconnect, persistence and staged load/crash tests.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47824511128
+
+The SFTP job proves file transfer, not a server restart or a successful live database migration. All existing players remain on legacy_sha256_v1; authentication still uses the legacy verifier.

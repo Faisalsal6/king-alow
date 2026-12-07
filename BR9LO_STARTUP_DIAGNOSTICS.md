@@ -60,13 +60,17 @@ Important: the current wrapper does **not** force `announce 0`, does **not** inj
 
 ## Latest repository deployment and current release gate
 
-GitHub Actions run #452 (Run ID `47821249596`) completed successfully for branch head commit `02cffb3fed3622a8332d70f47ca6d34d5738e66f`:
-- 192 Python regression tests passed.
+GitHub Actions run #454 (Run ID `47824511128`) completed successfully for commit `f365f874928da697f1a824d5c3c2184c66e3bf29`:
+- 194 Python regression tests passed.
 - Startup wrapper Bash syntax validation passed.
 - Pawn compiler 3.10.10 completed with 0 diagnostics.
 - AMX and deployment-package artifacts were created.
-- SFTP deployment job `146636399713` uploaded `gamemodes/republik.amx` and `br9lo-start.sh` successfully.
+- SFTP deployment uploaded `gamemodes/republik.amx` and `br9lo-start.sh` successfully.
 
 This confirms that the repository's deployment workflow transferred those files to the SFTP destination. It does **not** confirm that the Br9lo panel uses `bash ./br9lo-start.sh` as its Startup Command. The server owner must verify/set that panel field and restart the server before wrapper markers can be expected. The earlier owner-provided crash report remains the latest host-console evidence available in this repository; no fresh live process state or external UDP connection test is available.
 
-Historical failure runs remain in GitHub Actions. The recent failures traced during this audit were followed by successful builds: #435 → #436, #441 → #442, #447 → #448, #449/#450 → #451, and #451 → #452. A green CI run confirms repository tests, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that the live money-ledger migration has run, that SQLite persistence works in SA-MP, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
+Historical failure runs remain in GitHub Actions. The recent failures traced during this audit were followed by successful builds: #435 → #436, #441 → #442, #447 → #448, #449/#450 → #451, #451 → #452, #452 → #453, and #453 → #454. A green CI run confirms repository tests, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that the live money-ledger migration has run, that SQLite persistence works in SA-MP, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
+
+## Current schema migration note
+
+The AMX uploaded by workflow #454 includes SQLite schema v2 and the additive accounts.password_scheme migration. Existing accounts are labeled legacy_sha256_v1 without modifying salt or passhash. The migration has passed Python SQLite regression tests but has not yet been observed on the live Br9lo database; it will run only when the gamemode starts with that AMX. The current login algorithm remains SHA256_PassHash.

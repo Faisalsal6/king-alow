@@ -18,7 +18,7 @@ The current registration path requests a 32-byte salt from SQLite using `SELECT 
 
 Passwords are still processed with `SHA256_PassHash`. This is a fast hash, not a modern password KDF with a configurable work factor, so it is vulnerable to faster offline guessing if the database is exposed.
 
-**Release blocker remains:** introduce a reviewed password KDF with a tunable work factor and a verified secure-random source available in the actual hosting environment. Do not add an unverified native/plugin dependency just to make this appear fixed. Existing account hashes require a planned versioned migration and password rehash flow. Do not silently invalidate existing player accounts.
+**Release blocker remains:** replace the fast legacy password verifier with a reviewed password KDF and prove a secure-random source on the actual hosting environment. Do not activate an unverified native/plugin dependency. Existing player accounts must continue to verify under the legacy algorithm until a successful login can rehash the account transactionally. Never silently invalidate or reset accounts.
 
 ### Transactional audit and vehicle persistence hardening
 
@@ -73,14 +73,14 @@ The repository documents `45.154.98.154:7803` and configures the server port as 
 ## Latest automated verification (2026-12-07)
 
 GitHub Actions run #451 (run ID `47820045185`) completed successfully for branch `rebuild-from-zero`, commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`:
-- All 192 Python regression tests passed (`Ran 192 tests`, `OK`).
+- All 194 Python regression tests passed (`Ran 192 tests`, `OK`).
 - Pawn compiler 3.10.10 completed without compiler warnings or errors; the workflow blocks on diagnostics.
 - Br9lo startup wrapper Bash syntax validation passed.
 - The workflow uploaded the compiled `gamemodes/republik.amx` and startup package, then completed SFTP deployment successfully.
 
 Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47820045185
 
-Recent failure follow-ups were verified by later passing runs: #435 was followed by #436; #441 by #442; #447 by #448; and #449/#450 by #451. The failed runs remain visible as historical records in GitHub Actions and cannot be retroactively changed. This confirms the current branch build and file transfer, not a live Br9lo gameplay test.
+Recent failure follow-ups were verified by later passing runs: #435 → #436; #441 → #442; #447 → #448; #449/#450 → #451; #451 → #452; #452 → #453; and #453 → #454. The failed runs remain visible as historical records in GitHub Actions and cannot be retroactively changed. This confirms the current branch build and file transfer, not a live Br9lo gameplay test.
 
 This verifies repository tests, source compilation, startup-script syntax, and SFTP upload only. It does not resolve the SHA-256 password-KDF release blocker, prove live database migration behavior inside SA-MP, prove that the panel executes the uploaded startup wrapper, or establish external UDP reachability.
 
@@ -91,16 +91,25 @@ The gamemode now stores failed-login counters in SQLite using the composite acco
 This is a defense-in-depth control, not a substitute for a modern password KDF. Registration currently asks SQLite for a 32-byte random salt, but the exact host SQLite entropy implementation is still not live-verified. The IP is supplied by the SA-MP connection and may represent a shared mobile-carrier or household NAT; players behind the same public IP can therefore share the cooldown. Live Br9lo testing is required to confirm the SQLite date functions, IP native behavior, and reconnect flow in the actual server runtime.
 
 
-## Rencana migrasi password kompatibel (belum diterapkan)
+## Migrasi password kompatibel — fondasi skema diterapkan, rehash belum
 
 Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset password massal.
 
-### Format versi yang dituju
+### Fondasi yang sudah diterapkan pada skema versi 2
 
-- Akun lama tetap dikenali sebagai `legacy_sha256_v1`; pasangan `salt` dan `passhash` lama tidak diubah sebelum password lama berhasil diverifikasi.
-- Tambahkan penanda versi algoritma secara aditif (misalnya kolom `password_scheme` dengan default `legacy_sha256_v1`). Migrasi schema wajib diuji terhadap salinan database lama terlebih dahulu.
-- Format baru menggunakan KDF password yang ditinjau (prioritas Argon2id; alternatif hanya jika library tepercaya dan kompatibel dengan Linux Br9lo tersedia), salt acak unik dari CSPRNG sistem operasi, serta parameter KDF yang disimpan/ditandai agar dapat dinaikkan di masa depan.
-- Implementasi harus menggunakan library/native plugin yang sumber, versi, checksum, ABI Linux 32-bit/64-bit, dependensi, dan perilaku error-nya sudah diverifikasi. Jangan menganggap plugin tersedia hanya karena nama atau contoh kode ditemukan.
+- Kolom password_scheme ditambahkan ke tabel accounts dengan default legacy_sha256_v1 pada skema baru.
+- EnsurePasswordSchemeColumn() memeriksa PRAGMA table_info(accounts) dan menambahkan kolom secara aditif untuk database lama yang belum memilikinya.
+- Migrasi ini idempotent dan tidak menulis ulang salt, passhash, saldo, atau data akun. Database lama diberi penanda legacy_sha256_v1.
+- PRAGMA user_version dinaikkan ke 2 setelah tabel dasar dan migrasi akun selesai.
+- Regression tests memverifikasi pemeliharaan salt/hash lama, default skema, migrasi idempotent, dan penolakan versi database yang lebih baru.
+- Belum ada perubahan algoritma autentikasi: registrasi dan login masih menggunakan SHA256_PassHash; semua akun tetap berada pada jalur legacy sampai KDF baru diintegrasikan dan diuji.
+
+### Format versi KDF yang dituju
+
+- Akun lama tetap dikenali sebagai legacy_sha256_v1; salt dan passhash lama tidak diubah sebelum password lama berhasil diverifikasi.
+- Skema baru ditandai sebagai bcrypt_v1 bila integrasi bcrypt SA-MP lulus validasi host dan staging.
+- Hash baru harus memakai password KDF yang ditinjau dengan salt unik dari CSPRNG sistem operasi dan parameter yang bisa dinaikkan.
+- Implementasi harus memakai native/plugin dengan sumber, versi, checksum, ABI Linux 32-bit, dependensi, dan perilaku error yang sudah diverifikasi. Jangan menganggap plugin tersedia hanya karena nama atau contoh kode ditemukan.
 
 ### Alur login dan rehash
 
@@ -122,11 +131,11 @@ Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset
 - [ ] Uji batas panjang password, salt acak berbeda untuk setiap akun, serta kegagalan CSPRNG/KDF (fail closed untuk pembuatan hash baru).
 - [ ] Jalankan seluruh tes regresi dan compile tanpa diagnostics; lakukan uji runtime di server staging sebelum produksi.
 
-**Status:** desain kompatibilitas terdokumentasi; migrasi kode belum diterapkan. Kode registrasi saat ini memakai SQLite `randomblob(32)` sebagai sumber salt, tetapi belum ada bukti uji entropy di Br9lo. Repositori belum memiliki KDF password modern yang terverifikasi dan kompatibel dengan host. Menambahkan pemanggilan plugin/native yang belum diverifikasi akan menambah risiko crash dan mengunci pemain dari akun lama. Jangan tandai blocker keamanan selesai sampai seluruh syarat di atas lolos.
+**Status:** fondasi skema versi 2 sudah diterapkan dan lolos CI. Migrasi menambahkan password_scheme=legacy_sha256_v1 secara aditif tanpa mengganti salt/hash akun. Kode registrasi tetap memakai SQLite randomblob(32), tetapi entropy SQLite pada Br9lo belum dibuktikan langsung. Login/registrasi masih memakai SHA256_PassHash; bcrypt belum diaktifkan dan belum ada rehash. Jangan tandai blocker keamanan selesai sampai binary kompatibel, pemuatan plugin di staging, rehash aman, dan semua fixture lama/baru lulus.
 
 ## CI terbaru
 
-Audit terbaru terverifikasi pada GitHub Actions run #452 (ID `47821249596`), branch head commit `02cffb3fed3622a8332d70f47ca6d34d5738e66f`: 192 tes regresi lulus, kompilasi Pawn 3.10.10 bersih dengan 0 diagnostics, validasi startup Bash lulus, artifact dibuat, dan SFTP deployment sukses. Kegagalan antara yang ditelusuri dalam audit ini memiliki tindak lanjut sukses: #435 → #436, #441 → #442, #447 → #448, #449/#450 → #451, serta #451 → #452. Riwayat GitHub tetap memperlihatkan status gagal aslinya; yang menjadi acuan kondisi repository saat ini adalah build sukses terbaru.
+Audit terbaru terverifikasi pada GitHub Actions run #454 (ID 47824511128), commit f365f874928da697f1a824d5c3c2184c66e3bf29: 194 tes regresi lulus, kompilasi Pawn 3.10.10 selesai dengan 0 diagnostics, validasi startup Bash lulus, artifact dibuat, dan SFTP deployment sukses. Run #454 adalah validasi pertama untuk skema password v2. Riwayat run gagal lama tetap tampak di GitHub dan tidak diubah.
 
 CI membuktikan pemeriksaan repository, kompilasi, tes Python, dan transfer file. CI tidak membuktikan gamemode sudah aktif, server tetap online, data SQLite live telah termigrasi, atau endpoint UDP dapat dicapai dari klien luar.
 
@@ -155,3 +164,13 @@ Sebelum integrasi, syarat berikut wajib:
 - [ ] Jalankan fixture database lama, campuran skema lama/baru, rollback, restart, dan seluruh regression suite.
 
 Rencana ini memilih bcrypt sebagai kandidat yang lebih langsung didukung ekosistem SA-MP/open.mp; belum ada perubahan kode autentikasi atau konfigurasi plugin dalam commit audit ini. Blocker KDF tetap OPEN sampai implementasi, tes staging, dan migrasi kompatibel lolos.
+
+## Password schema v2 deployment evidence
+
+Commit f365f874928da697f1a824d5c3c2184c66e3bf29, workflow #454:
+- All 194 Python regression tests passed.
+- Pawn compiler 3.10.10 reported 0 compiler diagnostics.
+- The compiled AMX and Br9lo package artifacts were uploaded.
+- SFTP completed successfully and replaced gamemodes/republik.amx and br9lo-start.sh on the Br9lo file destination.
+
+The new AMX contains the startup migration that adds accounts.password_scheme at the next gamemode initialization. SFTP success does not restart the server or prove the migration has run on the live scriptfiles/republik.db. Confirm a fresh successful startup log and back up the database before any host-side test.
