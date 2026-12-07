@@ -1073,7 +1073,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         TransferInventoryItem(playerid, transferTarget, transferItem, transferAmount);
         return 1;
     }
-    if (strncmp(cmdtext, "/giveitem", 9, true) == 0)
+    if (strcmp(cmdtext, "/giveitem", true) == 0 || strfind(cmdtext, "/giveitem ", true) == 0)
     {
         SendClientMessage(playerid, COLOR_RED, "Format: /giveitem [playerid] [itemid 1-3] [jumlah 1-100].");
         return 1;
@@ -1092,10 +1092,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_GREEN, message);
         return 1;
     }
-    new targetPlayer, transferAmount;
-    if (ParsePayArguments(cmdtext, targetPlayer, transferAmount))
+    new targetPlayer, payAmount;
+    if (ParsePayArguments(cmdtext, targetPlayer, payAmount))
     {
-        TransferPlayerCash(playerid, targetPlayer, transferAmount);
+        TransferPlayerCash(playerid, targetPlayer, payAmount);
         return 1;
     }
     if (strcmp(cmdtext, "/pay", true) == 0)
