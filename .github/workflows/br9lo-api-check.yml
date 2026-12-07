@@ -155,7 +155,7 @@ jobs:
               for label, marker in patterns.items():
                   hits = [line for line in lines if marker in line]
                   if hits:
-                      match = re.match(r"^\\[?(\\d{2}:\\d{2}:\\d{2})\\]?", hits[-1])
+                      match = re.match(r"^\[?(\d{2}:\d{2}:\d{2})\]?", hits[-1])
                       last_time = match.group(1) if match else "unknown"
                       print(label + ":", len(hits), "last_seen=" + last_time)
 
@@ -173,7 +173,7 @@ jobs:
               for line in lines:
                   for label, marker in flow_markers:
                       if marker in line:
-                          match = re.match(r"^\\[?(\\d{2}:\\d{2}:\\d{2})\\]?", line)
+                          match = re.match(r"^\[?(\d{2}:\d{2}:\d{2})\]?", line)
                           recent_flow.append((match.group(1) if match else "time?") + ":" + label)
                           break
               if recent_flow:
@@ -181,7 +181,7 @@ jobs:
 
               for line in lines:
                   if "[RP-SPAWN]" in line and "[ERROR]" not in line:
-                      values = re.search(r"attempt=(\\d+) result=(\\d+) confirmed=(\\d+) interior=(-?\\d+) world=(-?\\d+)", line)
+                      values = re.search(r"attempt=(\d+) result=(\d+) confirmed=(\d+) interior=(-?\d+) world=(-?\d+)", line)
                       if values:
                           print(
                               "SPAWN_CHECK:",
