@@ -35,6 +35,10 @@ class PlayerCashTransferTests(unittest.TestCase):
             "UPDATE accounts SET cash=cash+300 WHERE name=? AND cash<=2000000000-300",
             ("receiver_one",),
         )
+        self.db.execute(
+            "INSERT INTO money_transactions(sender_name, receiver_name, amount, transaction_type) VALUES(?,?,?,?)",
+            ("sender_one", "receiver_one", 300, "player_transfer"),
+        )
         self.db.commit()
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 700)
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 500)
