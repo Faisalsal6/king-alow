@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - main
+      - rebuild-from-zero
   pull_request:
     branches:
       - main
+      - rebuild-from-zero
   workflow_dispatch:
+  # Run the same regression suite and Pawn compile daily, even without a push.
+  schedule:
+    - cron: '0 18 * * *'
 
 permissions:
   contents: read
@@ -16,10 +21,15 @@ jobs:
   build:
     name: Compile REPUBLIK ROLEPLAY
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    # Authenticate sampctl's GitHub API requests to avoid anonymous API rate limits.
+    env:
+      SAMPCTL_GITHUB_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install 32-bit compiler runtime
         run: |
@@ -39,11 +49,22 @@ jobs:
       - name: Resolve pinned Pawn dependencies
         run: sampctl ensure
 
+      - name: Run SQLite regression tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Compile gamemode
-        run: sampctl build
+        shell: bash
+        run: |
+          set -o pipefail
+          sampctl build 2>&1 | tee pawn-build.log
+          if grep -E '(warning|error)[[:space:]]+[0-9]+' pawn-build.log; then
+            echo "Pawn compiler diagnostics detected; refusing to publish this build."
+            exit 1
+          fi
+          test -s gamemodes/republik.amx
 
       - name: Upload compiled gamemode
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: republik-roleplay-amx
           path: gamemodes/republik.amx

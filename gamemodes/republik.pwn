@@ -1,7068 +1,1024 @@
 #include <a_samp>
+#include <string>
 
-#if defined SAMPCTL_CI
-#pragma warning disable 239
-#endif
+#define DIALOG_REGISTER 5100
+#define DIALOG_LOGIN 5101
+#define COLOR_WHITE 0xFFFFFFFF
+#define COLOR_GREEN 0x42D66BFF
+#define COLOR_RED 0xE74C3CFF
+#define COLOR_GREY 0xBFC7D5FF
 
-#if !defined IsValidVehicle
-native IsValidVehicle(vehicleid);
-#endif
+new DB:gDatabase;
+new gAutoSaveTimer;
+new gHUDTimer;
+new bool:gHUDVisible[MAX_PLAYERS];
+new bool:gPlayerSprinting[MAX_PLAYERS];
+new gPlayerHunger[MAX_PLAYERS];
+new gPlayerThirst[MAX_PLAYERS];
+new gPlayerStamina[MAX_PLAYERS];
+new gHungerTicks[MAX_PLAYERS];
+new gThirstTicks[MAX_PLAYERS];
+new PlayerText:gHUDLabel[MAX_PLAYERS][4];
+new PlayerText:gHUDBack[MAX_PLAYERS][4];
+new PlayerText:gHUDFill[MAX_PLAYERS][4];
+new PlayerText:gHUDMoney[MAX_PLAYERS];
+new gHUDLastValue[MAX_PLAYERS][4];
+new gHUDLastCash[MAX_PLAYERS];
+new gHUDLastBank[MAX_PLAYERS];
+
+forward AutoSaveAccounts();
+forward UpdatePlayerHUDs();
+forward DBResult:RunDatabaseQuery(const query[]);
+new bool:gAuthenticated[MAX_PLAYERS];
+new gLoginAttempts[MAX_PLAYERS];
+new gPlayerCash[MAX_PLAYERS];
+new gPlayerBank[MAX_PLAYERS];
+new gAccountName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
+new gAccountSalt[MAX_PLAYERS][65];
+new gAccountHash[MAX_PLAYERS][65];
+new gPlayerIP[MAX_PLAYERS][16];
 
 main()
 {
-    print("[REPUBLIK ROLEPLAY] Gamemode entry point aktif.");
-    return 1;
-}
-
-#define DIALOG_REGISTER 1000
-#define DIALOG_LOGIN 1001
-#define DIALOG_JOB 1002
-#define DIALOG_REGISTER_CONFIRM 1003
-#define DIALOG_CHAR_NAME 1004
-#define DIALOG_CHAR_AGE 1005
-#define DIALOG_CHAR_GENDER 1006
-#define DIALOG_SPAWN_SELECT 1007
-#define DIALOG_OWNER_PANEL 1008
-#define DIALOG_OWNER_OVERVIEW 1009
-#define DIALOG_OWNER_PLAYERS 1010
-#define DIALOG_OWNER_ANNOUNCE 1011
-#define DIALOG_OWNER_ADMIN 1012
-#define DIALOG_OWNER_TARGET 1013
-#define DIALOG_OWNER_ACTIONS 1014
-#define DIALOG_OWNER_TIME 1015
-#define DIALOG_OWNER_WEATHER 1016
-#define DIALOG_OWNER_FACTION 1017
-#define DIALOG_OWNER_ASSET_TARGET 1018
-#define DIALOG_OWNER_ASSET_ACTION 1019
-#define DIALOG_OWNER_ECONOMY 1020
-#define DIALOG_OWNER_AUDIT 1021
-#define DIALOG_OWNER_SECURITY 1022
-#define DIALOG_FACTION_APPS 1023
-#define DIALOG_VEHICLE_DEALER 1024
-#define DIALOG_INVENTORY 1025
-#define DIALOG_PLAYER_INVENTORY 1026
-#define DIALOG_SERVICE_HISTORY 1027
-#define DIALOG_PLAYER_STATS 1028
-#define DIALOG_GARAGE 1029
-#define COLOR_WHITE 0xFFFFFFFF
-#define COLOR_GREEN 0x33CC66FF
-#define COLOR_RED 0xE74C3CFF
-#define COLOR_YELLOW 0xF1C40FFF
-#define COLOR_BLUE 0x3498DBFF
-
-new DB:gDatabase;
-new PlayerText:gPlayerHUD[MAX_PLAYERS];
-new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
-new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
-new PlayerText:gHandIconHUD[MAX_PLAYERS];
-new PlayerText:gToastHUD[MAX_PLAYERS];
-new gToastTimer[MAX_PLAYERS];
-new gToastBuffer[MAX_PLAYERS][1024];
-new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
-new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
-new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
-new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
-new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
-new gCriticalNeedsClock[MAX_PLAYERS];
-new gNeedsTimer;
-new gAutoSaveTimer;
-new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
-new gAccountDialogTimer[MAX_PLAYERS], gAccountDialogRetries[MAX_PLAYERS];
-new gLoginAttempts[MAX_PLAYERS];
-new gPendingPassword[MAX_PLAYERS][129];
-new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
-new bool:gCharacterReady[MAX_PLAYERS];
-new bool:gHasLastLocation[MAX_PLAYERS];
-new Float:gLastPosX[MAX_PLAYERS], Float:gLastPosY[MAX_PLAYERS], Float:gLastPosZ[MAX_PLAYERS], Float:gLastPosA[MAX_PLAYERS];
-new gLastInterior[MAX_PLAYERS], gLastWorld[MAX_PLAYERS];
-new gLastHealthPercent[MAX_PLAYERS];
-new gCash[MAX_PLAYERS], gBank[MAX_PLAYERS], gLevel[MAX_PLAYERS], gJob[MAX_PLAYERS], gAdminLevel[MAX_PLAYERS];
-new gFaction[MAX_PLAYERS], gFactionRank[MAX_PLAYERS], gLastPayday[MAX_PLAYERS], gJailMinutes[MAX_PLAYERS], gJailTimer[MAX_PLAYERS];
-new bool:gCuffed[MAX_PLAYERS];
-new gFactionVehicle[MAX_PLAYERS];
-new gVehicle[MAX_PLAYERS], gOwnedVehicleModel[MAX_PLAYERS], gHouse[MAX_PLAYERS], gBusiness[MAX_PLAYERS];
-new Float:gVehicleX[MAX_PLAYERS], Float:gVehicleY[MAX_PLAYERS], Float:gVehicleZ[MAX_PLAYERS], Float:gVehicleAngle[MAX_PLAYERS];
-new Float:gVehicleFuel[MAX_PLAYERS], Float:gVehicleStoredHealth[MAX_PLAYERS];
-new gVehicleColor1[MAX_PLAYERS], gVehicleColor2[MAX_PLAYERS], gVehicleSaveClock[MAX_PLAYERS];
-new bool:gVehicleLocked[MAX_PLAYERS], bool:gVehicleEngineOn[MAX_PLAYERS];
-new gVehicleTimer;
-new gLastBizPay[MAX_PLAYERS];
-new gJobStage[MAX_PLAYERS], gJobVehicle[MAX_PLAYERS];
-new bool:gInsideHouse[MAX_PLAYERS];
-new gInsideHouseId[MAX_PLAYERS];
-new gOwnerTarget[MAX_PLAYERS];
-new gOwnerAssetTarget[MAX_PLAYERS];
-new gAuditReady;
-new gServerWorldTime = 12, gServerWeather = 10;
-new gInventory[MAX_PLAYERS][4];
-new gVehicleTrunk[MAX_PLAYERS][4];
-new gDrivingLicense[MAX_PLAYERS];
-new gEmergencyCallTime[MAX_PLAYERS];
-new gEmergencyTicket[MAX_PLAYERS];
-new gEmergencyGPSCaller[MAX_PLAYERS];
-new bool:gEmergencyCallActive[MAX_PLAYERS];
-new gEmergencyAssignedTo[MAX_PLAYERS];
-new gEmergencyCallType[MAX_PLAYERS];
-new gEmergencyCallDescription[MAX_PLAYERS][128];
-new Float:gEmergencyCallX[MAX_PLAYERS], Float:gEmergencyCallY[MAX_PLAYERS], Float:gEmergencyCallZ[MAX_PLAYERS];
-new gLicenseTestStage[MAX_PLAYERS], gLicenseVehicle[MAX_PLAYERS];
-new Float:gLicenseRouteX[MAX_PLAYERS][4], Float:gLicenseRouteY[MAX_PLAYERS][4], Float:gLicenseRouteZ[MAX_PLAYERS][4];
-
-
-stock AuditLog(actorid, targetid, const action[], const details[])
-{
-    if (!gAuditReady || gDatabase == DB:0) return 0;
-    new actor[MAX_PLAYER_NAME + 1], target[MAX_PLAYER_NAME + 1], safeDetails[160], query[512];
-    if (actorid >= 0 && IsPlayerConnected(actorid)) SafeName(actorid, actor, sizeof actor);
-    else format(actor, sizeof actor, "SERVER");
-    if (targetid >= 0 && IsPlayerConnected(targetid)) SafeName(targetid, target, sizeof target);
-    else format(target, sizeof target, "-");
-    format(safeDetails, sizeof safeDetails, "%s", details);
-    for (new i; safeDetails[i] != '\0'; i++)
-        if (safeDetails[i] == '\'' || safeDetails[i] == ';') safeDetails[i] = '_';
-    format(query, sizeof query, "INSERT INTO server_audit (event_time,actor,target,action,details) VALUES (datetime('now','localtime'),'%s','%s','%s','%s')", actor, target, action, safeDetails);
-    new DBResult:auditResult = db_query(gDatabase, query);
-    if (auditResult == DBResult:0) return 0;
-    db_free_result(auditResult);
-    return 1;
-}
-
-stock LoadWorldSettings()
-{
-    if (gDatabase == DB:0) return 0;
-    new DBResult:settings = db_query(gDatabase, "SELECT world_time,weather FROM server_settings WHERE id=1 LIMIT 1");
-    if (settings == DBResult:0) return 0;
-    if (db_num_rows(settings))
-    {
-        gServerWorldTime = db_get_field_assoc_int(settings, "world_time");
-        gServerWeather = db_get_field_assoc_int(settings, "weather");
-    }
-    db_free_result(settings);
-    if (gServerWorldTime < 0 || gServerWorldTime > 23) gServerWorldTime = 12;
-    if (gServerWeather < 0 || gServerWeather > 255) gServerWeather = 10;
-    SetWorldTime(gServerWorldTime);
-    SetWeather(gServerWeather);
-    return 1;
-}
-
-stock SaveWorldSettings()
-{
-    if (gDatabase == DB:0) return 0;
-    new query[160];
-    format(query, sizeof query, "UPDATE server_settings SET world_time=%d,weather=%d WHERE id=1",
-        gServerWorldTime, gServerWeather);
-    new DBResult:settings = db_query(gDatabase, query);
-    if (settings == DBResult:0) return 0;
-    db_free_result(settings);
-    return 1;
-}
-
-stock IsOwner(playerid)
-{
-    new ownerName[MAX_PLAYER_NAME + 1];
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gAdminLevel[playerid] < 5) return 0;
-    GetPlayerName(playerid, ownerName, sizeof ownerName);
-    return !strcmp(ownerName, "Faisal288", true);
-}
-
-stock ShowOwnerSecurityDashboard(playerid)
-{
-    if (!IsOwner(playerid))
-    {
-        AuditLog(playerid, -1, "OWNER_SECURITY_ACCESS_DENIED", "Percobaan membuka dashboard keamanan tanpa hak OWNER.");
-        return RP_SendClientMessage(playerid, COLOR_RED, "Akses dashboard keamanan ditolak."), 0;
-    }
-
-    new failedLogins, deniedOwner, protectedAttempts, adminActions;
-    new securityText[640], query[1024];
-
-    if (gDatabase == DB:0 || !gAuditReady)
-    {
-        format(securityText, sizeof securityText, "STATUS AUDIT: TIDAK TERSEDIA\n\nDatabase audit belum aktif. Periksa koneksi database server.");
-    }
-    else
-    {
-        format(query, sizeof query, "SELECT (SELECT COUNT(*) FROM server_audit WHERE action='ACCOUNT_LOGIN_FAILED' AND event_time >= datetime('now','localtime','-1 day')) AS failed_logins, ");
-        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('OWNER_ACCESS_DENIED','OWNER_SECURITY_ACCESS_DENIED') AND event_time >= datetime('now','localtime','-1 day')) AS denied_owner, ");
-        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action='OWNER_PROTECTION_BLOCK' AND event_time >= datetime('now','localtime','-1 day')) AS protected_attempts, ");
-        strcat(query, "(SELECT COUNT(*) FROM server_audit WHERE action IN ('ADMIN_ANNOUNCE','ADMIN_SET_LEVEL','ADMIN_GOTO','ADMIN_GETHERE','ADMIN_FREEZE','ADMIN_UNFREEZE','ADMIN_SET_PLAYER_LEVEL','ADMIN_SET_BANK','ADMIN_KICK','ADMIN_SET_CASH','ADMIN_SET_FACTION','RCON_MAKEADMIN','OWNER_SET_ADMIN') AND event_time >= datetime('now','localtime','-1 day')) AS admin_actions");
-        new DBResult:securityRows = db_query(gDatabase, query);
-        if (securityRows == DBResult:0)
-        {
-            format(securityText, sizeof securityText, "STATUS AUDIT: TIDAK TERSEDIA\n\nQuery dashboard keamanan gagal. Periksa database server.");
-        }
-        else
-        {
-            if (db_num_rows(securityRows))
-            {
-                failedLogins = db_get_field_assoc_int(securityRows, "failed_logins");
-                deniedOwner = db_get_field_assoc_int(securityRows, "denied_owner");
-                protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
-                adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
-                format(securityText, sizeof securityText,
-                    "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
-                    failedLogins, deniedOwner, protectedAttempts, adminActions);
-            }
-            else
-            {
-                format(securityText, sizeof securityText, "Data dashboard keamanan belum dapat dibaca. Periksa tabel server_audit pada republic.db.");
-            }
-            db_free_result(securityRows);
-        }
-    }
-
-    AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
-    ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
-        "OWNER PANEL | DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
-    return 1;
-}
-
-stock ShowOwnerPanel(playerid)
-{
-    if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
-    ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "REPUBLIK ROLEPLAY | OWNER PANEL",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
-        "PILIH", "TUTUP");
-    return 1;
-}
-
-stock ParseInts(const cmdtext[], &first, &second)
-{
-    new i, token[24], count;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
-    while (cmdtext[i] == ' ') i++;
-    while (cmdtext[i] != '\0' && count < 2)
-    {
-        new j;
-        while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
-            token[j++] = cmdtext[i++];
-        token[j] = '\0';
-        if (j > 0)
-        {
-            if (count == 0) first = strval(token);
-            else second = strval(token);
-            count++;
-        }
-        while (cmdtext[i] == ' ') i++;
-    }
-    return count;
-}
-
-// Parse satu angka setelah nama command. Nilai default dipakai jika argumen kosong.
-stock ParseCommandInteger(const cmdtext[], defaultValue)
-{
-    new i, j, token[24];
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
-    while (cmdtext[i] == ' ') i++;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
-        token[j++] = cmdtext[i++];
-    token[j] = '\0';
-    if (j == 0) return defaultValue;
-    return strval(token);
-}
-
-stock IsValidPassword(const password[])
-{
-    new hasLetter, hasDigit, length = strlen(password);
-    if (length < 8 || length > 64) return 0;
-    for (new i; i < length; i++)
-    {
-        if (password[i] == ' ') return 0;
-        if ((password[i] >= 'a' && password[i] <= 'z') || (password[i] >= 'A' && password[i] <= 'Z')) hasLetter = 1;
-        if (password[i] >= '0' && password[i] <= '9') hasDigit = 1;
-    }
-    return (hasLetter && hasDigit);
-}
-
-stock SafeName(playerid, dest[], size)
-{
-    GetPlayerName(playerid, dest, size);
-    for (new i = 0; dest[i] != '\0'; i++)
-        if (!((dest[i] >= 'a' && dest[i] <= 'z') || (dest[i] >= 'A' && dest[i] <= 'Z') ||
-            (dest[i] >= '0' && dest[i] <= '9') || dest[i] == '_')) dest[i] = '_';
-    return 1;
-}
-
-
-stock SQLSafeText(const source[], dest[], size)
-{
-    new output;
-    for (new i; source[i] != '\0' && output < size - 1; i++)
-    {
-        if (source[i] == 39)
-        {
-            if (output + 2 >= size) break;
-            dest[output++] = 39;
-            dest[output++] = 39;
-        }
-        else if (source[i] == ';' || source[i] == '\n' || source[i] == '\r')
-            dest[output++] = ' ';
-        else
-            dest[output++] = source[i];
-    }
-    dest[output] = '\0';
-    return output;
-}
-
-stock SaveEmergencyCall(playerid)
-{
-    if (gDatabase == DB:0 || !gEmergencyCallActive[playerid]) return 0;
-    new name[MAX_PLAYER_NAME + 1], safeDescription[256], query[768], DBResult:r;
-    SafeName(playerid, name, sizeof name);
-    SQLSafeText(gEmergencyCallDescription[playerid], safeDescription, sizeof safeDescription);
-    if (gEmergencyTicket[playerid] <= 0)
-    {
-        format(query, sizeof query,
-            "INSERT INTO rp_emergency_calls (caller,call_type,description,x,y,z,status,responder,created_at,updated_at) VALUES ('%s',%d,'%s',%f,%f,%f,1,'',datetime('now','localtime'),datetime('now','localtime'))",
-            name, gEmergencyCallType[playerid], safeDescription, gEmergencyCallX[playerid], gEmergencyCallY[playerid], gEmergencyCallZ[playerid]);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0) return 0;
-        db_free_result(r);
-
-        // changes() memastikan INSERT benar-benar menambahkan satu baris.
-        // last_insert_rowid() saja tidak cukup karena dapat berisi tiket lama
-        // apabila perintah INSERT sebelumnya gagal.
-        r = db_query(gDatabase, "SELECT changes() AS affected,last_insert_rowid() AS ticket");
-        if (r == DBResult:0) return 0;
-        new affected, insertedTicket;
-        if (db_num_rows(r))
-        {
-            affected = db_get_field_assoc_int(r, "affected");
-            insertedTicket = db_get_field_assoc_int(r, "ticket");
-        }
-        db_free_result(r);
-        if (affected != 1 || insertedTicket <= 0) return 0;
-        gEmergencyTicket[playerid] = insertedTicket;
-    }
-    return gEmergencyTicket[playerid] > 0;
-}
-
-stock GetActiveEmergencyTicket(playerid)
-{
-    if (gDatabase == DB:0 || !IsPlayerConnected(playerid)) return -1;
-    new name[MAX_PLAYER_NAME + 1], query[256], ticket;
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query,
-        "SELECT ticket FROM rp_emergency_calls WHERE caller='%s' AND status=1 ORDER BY ticket DESC LIMIT 1", name);
-    new DBResult:r = db_query(gDatabase, query);
-    if (r == DBResult:0) return -1;
-    if (db_num_rows(r)) ticket = db_get_field_assoc_int(r, "ticket");
-    db_free_result(r);
-    return ticket;
-}
-
-stock LoadEmergencyCall(playerid)
-{
-    if (gDatabase == DB:0 || !IsPlayerConnected(playerid)) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[320], responderName[MAX_PLAYER_NAME + 1];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT ticket,call_type,description,x,y,z,responder FROM rp_emergency_calls WHERE caller='%s' AND status=1 ORDER BY ticket DESC LIMIT 1", name);
-    new DBResult:r = db_query(gDatabase, query);
-    if (r == DBResult:0) return 0;
-    if (!db_num_rows(r))
-    {
-        db_free_result(r);
-        return 0;
-    }
-    gEmergencyTicket[playerid] = db_get_field_assoc_int(r, "ticket");
-    gEmergencyCallType[playerid] = db_get_field_assoc_int(r, "call_type");
-    db_get_field_assoc(r, "description", gEmergencyCallDescription[playerid], sizeof gEmergencyCallDescription[]);
-    gEmergencyCallX[playerid] = db_get_field_assoc_float(r, "x");
-    gEmergencyCallY[playerid] = db_get_field_assoc_float(r, "y");
-    gEmergencyCallZ[playerid] = db_get_field_assoc_float(r, "z");
-    db_get_field_assoc(r, "responder", responderName, sizeof responderName);
-    db_free_result(r);
-    gEmergencyCallActive[playerid] = true;
-    gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-    gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-    if (strlen(responderName))
-    {
-        for (new officer = 0; officer < MAX_PLAYERS; officer++)
-        {
-            if (!IsPlayerConnected(officer) || !gLoggedIn[officer] || !gCharacterReady[officer]) continue;
-            new officerName[MAX_PLAYER_NAME + 1];
-            SafeName(officer, officerName, sizeof officerName);
-            if (!strcmp(officerName, responderName, true) &&
-                ((gEmergencyCallType[playerid] == 911 && gFaction[officer] == 1) ||
-                 (gEmergencyCallType[playerid] == 112 && gFaction[officer] == 2)) && gOnDuty[officer])
-            {
-                gEmergencyAssignedTo[playerid] = officer;
-                gEmergencyGPSCaller[officer] = playerid;
-                SetPlayerMapIcon(officer, 50, gEmergencyCallX[playerid], gEmergencyCallY[playerid], gEmergencyCallZ[playerid], 0, 0xFF3333FF);
-                RP_SendClientMessage(officer, COLOR_GREEN, "Pelapor laporan yang kamu tangani telah kembali online. GPS laporan dipulihkan.");
-                break;
-            }
-        }
-        if (gEmergencyAssignedTo[playerid] == INVALID_PLAYER_ID)
-        {
-            format(query, sizeof query, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-        }
-    }
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan darurat aktif dari sesi sebelumnya berhasil dipulihkan.");
-    if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID)
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Petugas yang sebelumnya menangani laporanmu sudah terhubung kembali.");
-    else
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporanmu menunggu petugas untuk mengambilnya.");
-    return 1;
-}
-
-
-stock CountUnassignedEmergencyCalls()
-{
-    if (gDatabase == DB:0) return 0;
-    new count, DBResult:r = db_query(gDatabase, "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder=''");
-    if (r == DBResult:0) return 0;
-    if (db_num_rows(r)) count = db_get_field_assoc_int(r, "total");
-    db_free_result(r);
-    return count;
-}
-
-forward HidePlayerToast(playerid);
-public HidePlayerToast(playerid)
-{
-    if (!IsPlayerConnected(playerid)) return 0;
-    gToastBuffer[playerid][0] = '\0';
-    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
-    gToastTimer[playerid] = 0;
-    return 1;
-}
-
-stock RP_SendClientMessage(playerid, color, const message[])
-{
-    if (!IsPlayerConnected(playerid)) return 0;
-    if (gToastBuffer[playerid][0] == '\0')
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
-    else if (strlen(gToastBuffer[playerid]) + strlen(message) + 2 >= sizeof gToastBuffer[])
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
-    else
-    {
-        strcat(gToastBuffer[playerid], "\n");
-        strcat(gToastBuffer[playerid], message);
-    }
-    PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
-    PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
-    PlayerTextDrawShow(playerid, gToastHUD[playerid]);
-    if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 15000, false, "i", playerid);
-    return 1;
-}
-
-stock RP_SendClientMessageToAll(color, const message[])
-{
-    for (new i; i < MAX_PLAYERS; i++)
-        if (IsPlayerConnected(i)) RP_SendClientMessage(i, color, message);
-    return 1;
-}
-
-stock CreatePlayerHUD(playerid)
-{
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "REPUBLIK | FINANCIAL");
-    PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.17, 0.82);
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xEAF0F6FF);
-    PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101923E8);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
-    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH  $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 53.0, "BANK  $0");
-    for (new row; row < 2; row++)
-    {
-        PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][row], 0.17, 0.82);
-        PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][row], 0);
-        PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
-    }
-    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x71E0A0FF);
-    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x67C8F0FF);
-
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
-    PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.30, 1.25);
-    PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
-    PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
-
-    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "✊");
-    PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.45, 1.80);
-    PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gHandIconHUD[playerid], 0);
-    PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
-    PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
-
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 490.0, 350.0, "STATUS KARAKTER");
-    PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.18, 0.90);
-    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x101923E8);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 632.0, 431.0);
-    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 490.0, 367.0, "LAPAR       100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 490.0, 383.0, "HAUS        100%");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 490.0, 399.0, "DARAH       100%");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 490.0, 415.0, "STAMINA     100%");
-    for (new row; row < 4; row++)
-    {
-        PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][row], 0.15, 0.72);
-        PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][row], 0);
-        PlayerTextDrawUseBox(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x18212BCC);
-        PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
-    }
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 622.0, 382.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 622.0, 398.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 622.0, 414.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 622.0, 430.0);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
-
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "RIWAYAT COMMAND / SERVER");
-    PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
-    PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x101923E8);
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
-    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
-    return 1;
-}
-
-stock UpdatePlayerHUD(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new moneyText[2][40], rowText[4][32], Float:health;
-    GetPlayerHealth(playerid, health);
-    new healthPercent = floatround(health);
-    if (healthPercent < 0) healthPercent = 0;
-    if (healthPercent > 100) healthPercent = 100;
-    gLastHealthPercent[playerid] = healthPercent;
-    format(moneyText[0], sizeof moneyText[], "CASH  $%d", gCash[playerid]);
-    format(moneyText[1], sizeof moneyText[], "BANK  $%d", gBank[playerid]);
-    format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
-    format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
-    format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
-    format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
-    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][0], moneyText[0]);
-    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][1], moneyText[1]);
-    for (new row; row < 4; row++)
-        PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
-    PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
-    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][0]);
-    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][1]);
-    PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
-    PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
-    PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
-    for (new row; row < 4; row++)
-        PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
-    return 1;
-}
-
-stock SyncMoney(playerid)
-{
-    ResetPlayerMoney(playerid);
-    UpdatePlayerHUD(playerid);
-    return 1;
-}
-
-stock SaveNeeds(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query,
-        "INSERT OR REPLACE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',%d,%d,%d)",
-        name, gHunger[playerid], gThirst[playerid], gStamina[playerid]);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    return 1;
-}
-
-stock LoadNeeds(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query,
-        "INSERT OR IGNORE INTO rp_needs (name,hunger,thirst,stamina) VALUES ('%s',100,100,100)", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    format(query, sizeof query, "SELECT hunger,thirst,stamina FROM rp_needs WHERE name='%s' LIMIT 1", name);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
-    {
-        gHunger[playerid] = db_get_field_assoc_int(result, "hunger");
-        gThirst[playerid] = db_get_field_assoc_int(result, "thirst");
-        gStamina[playerid] = db_get_field_assoc_int(result, "stamina");
-        if (gHunger[playerid] < 0) gHunger[playerid] = 0;
-        if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-        if (gThirst[playerid] < 0) gThirst[playerid] = 0;
-        if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-        if (gStamina[playerid] < 0) gStamina[playerid] = 0;
-        if (gStamina[playerid] > 100) gStamina[playerid] = 100;
-    }
-    db_free_result(result);
-    gHungerClock[playerid] = 0;
-    gThirstClock[playerid] = 0;
-    gNeedsSaveClock[playerid] = 0;
-    gCriticalNeedsClock[playerid] = 0;
-    UpdatePlayerHUD(playerid);
-    return 1;
-}
-
-
-stock InventoryTotal(playerid)
-{
-    return gInventory[playerid][1] + gInventory[playerid][2] + gInventory[playerid][3];
-}
-
-stock SaveInventoryItem(playerid, itemid)
-{
-    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    if (gInventory[playerid][itemid] <= 0)
-        format(query, sizeof query, "DELETE FROM rp_inventory WHERE owner='%s' AND item_id=%d", name, itemid);
-    else
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_inventory (owner,item_id,quantity) VALUES ('%s',%d,%d)",
-            name, itemid, gInventory[playerid][itemid]);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    return 1;
-}
-
-stock LoadInventory(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192], remaining = 30;
-    SafeName(playerid, name, sizeof name);
-    for (new itemid = 1; itemid <= 3; itemid++)
-    {
-        gInventory[playerid][itemid] = 0;
-        format(query, sizeof query, "SELECT quantity FROM rp_inventory WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
-        new DBResult:result = db_query(gDatabase, query);
-        if (result == DBResult:0) return 0;
-        if (db_num_rows(result))
-            gInventory[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
-        db_free_result(result);
-        if (gInventory[playerid][itemid] < 0) gInventory[playerid][itemid] = 0;
-        if (gInventory[playerid][itemid] > remaining) gInventory[playerid][itemid] = remaining;
-        remaining -= gInventory[playerid][itemid];
-        // Rapikan data lama agar kapasitas tetap konsisten setelah login.
-        SaveInventoryItem(playerid, itemid);
-    }
-    return 1;
-}
-
-stock ShowInventory(playerid)
-{
-    new text[512];
-    format(text, sizeof text,
-        "BARANG\tJUMLAH\tAKSI\n[ROTI]\t%d\tPILIH\n[AIR]\t%d\tPILIH\n[P3K]\t%d\tPILIH\n\nKAPASITAS: %d/30\nPilih baris barang untuk menggunakannya.",
-        gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
-    ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "REPUBLIK ROLEPLAY | INVENTORY", text, "GUNAKAN", "TUTUP");
-    return 1;
-}
-
-stock VehicleTrunkTotal(playerid)
-{
-    return gVehicleTrunk[playerid][1] + gVehicleTrunk[playerid][2] + gVehicleTrunk[playerid][3];
-}
-
-stock SaveVehicleTrunkItem(playerid, itemid)
-{
-    if (itemid < 1 || itemid > 3 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    if (gVehicleTrunk[playerid][itemid] <= 0)
-        format(query, sizeof query, "DELETE FROM rp_vehicle_trunk WHERE owner='%s' AND item_id=%d", name, itemid);
-    else
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_vehicle_trunk (owner,item_id,quantity) VALUES ('%s',%d,%d)",
-            name, itemid, gVehicleTrunk[playerid][itemid]);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    return 1;
-}
-
-stock LoadVehicleTrunk(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192], remaining = 50;
-    SafeName(playerid, name, sizeof name);
-    for (new itemid = 1; itemid <= 3; itemid++)
-    {
-        gVehicleTrunk[playerid][itemid] = 0;
-        format(query, sizeof query, "SELECT quantity FROM rp_vehicle_trunk WHERE owner='%s' AND item_id=%d LIMIT 1", name, itemid);
-        new DBResult:result = db_query(gDatabase, query);
-        if (result == DBResult:0) return 0;
-        if (db_num_rows(result)) gVehicleTrunk[playerid][itemid] = db_get_field_assoc_int(result, "quantity");
-        db_free_result(result);
-        if (gVehicleTrunk[playerid][itemid] < 0) gVehicleTrunk[playerid][itemid] = 0;
-        if (gVehicleTrunk[playerid][itemid] > remaining) gVehicleTrunk[playerid][itemid] = remaining;
-        remaining -= gVehicleTrunk[playerid][itemid];
-        // Bersihkan data lama yang melebihi kapasitas total bagasi.
-        SaveVehicleTrunkItem(playerid, itemid);
-    }
-    return 1;
-}
-
-stock IsNearOwnVehicleForTrunk(playerid)
-{
-    if (gOwnedVehicleModel[playerid] <= 0) return 0;
-    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
-    // Bagasi hanya dapat diakses saat kendaraan benar-benar dipanggil ke dunia.
-    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return -2;
-    if (gVehicleLocked[playerid]) return -1;
-
-    new Float:carX, Float:carY, Float:carZ;
-    GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
-    if (!IsPlayerInRangeOfPoint(playerid, 5.0, carX, carY, carZ)) return 0;
-    return 1;
-}
-
-stock ShowVehicleTrunk(playerid)
-{
-    new text[256];
-    format(text, sizeof text,
-        "BAGASI KENDARAAN | KAPASITAS %d/50\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nSimpan: /putitem ID JUMLAH\nAmbil: /takeitem ID JUMLAH\nID: 1=Roti, 2=Air, 3=P3K",
-        VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
-    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "REPUBLIK ROLEPLAY | BAGASI", text, "TUTUP", "");
-    return 1;
-}
-
-stock SaveAccount(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "UPDATE accounts SET cash=%d,bank=%d,level=%d,job=%d WHERE name='%s'",
-        gCash[playerid], gBank[playerid], gLevel[playerid], gJob[playerid], name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    UpdatePlayerHUD(playerid);
-    format(query, sizeof query, "UPDATE rp_profiles SET faction=%d,jail=%d WHERE name='%s'",
-        gFaction[playerid], gJailMinutes[playerid], name);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    if (!SaveNeeds(playerid)) return 0;
-    return 1;
-}
-
-// Simpan perubahan saldo dan pulihkan nilai lama jika salah satu penulisan gagal.
-// Ini adalah kompensasi, bukan transaksi SQLite atomik.
-stock CommitMoneyChange(playerid, oldCash, oldBank)
-{
-    if (SaveAccount(playerid)) return 1;
-    gCash[playerid] = oldCash;
-    gBank[playerid] = oldBank;
-    SyncMoney(playerid);
-    SaveAccount(playerid);
-    return 0;
-}
-
-stock TransferCashSafely(playerid, targetid, amount)
-{
-    if (!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid) ||
-        !gLoggedIn[playerid] || !gLoggedIn[targetid] || amount < 1) return 0;
-
-    new senderCash = gCash[playerid];
-    new receiverCash = gCash[targetid];
-    if (senderCash < amount || receiverCash > 100000000 - amount) return 0;
-
-    gCash[playerid] -= amount;
-    gCash[targetid] += amount;
-    if (SaveAccount(playerid) && SaveAccount(targetid))
-    {
-        SyncMoney(playerid);
-        SyncMoney(targetid);
-        return 1;
-    }
-
-    gCash[playerid] = senderCash;
-    gCash[targetid] = receiverCash;
-    SyncMoney(playerid);
-    SyncMoney(targetid);
-    SaveAccount(playerid);
-    SaveAccount(targetid);
-    return 0;
-}
-
-stock LoadAdminLevel(playerid)
-{
-    if (gDatabase == DB:0 || !IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT level FROM admin_levels WHERE name='%s' LIMIT 1", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    gAdminLevel[playerid] = 0;
-    if (db_num_rows(result)) gAdminLevel[playerid] = db_get_field_assoc_int(result, "level");
-    db_free_result(result);
-
-    // OWNER tetap ditentukan oleh akun SA-MP yang sudah lolos autentikasi.
-    // Level 5 tidak disimpan sebagai hak sementara di tabel admin_levels.
-    if (!strcmp(name, "Faisal288", true)) gAdminLevel[playerid] = 5;
-    return 1;
-}
-
-stock LoadVehicleData(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    gVehicleFuel[playerid] = 100.0;
-    gVehicleStoredHealth[playerid] = 1000.0;
-    gVehicleX[playerid] = 1680.0;
-    gVehicleY[playerid] = -2245.0;
-    gVehicleZ[playerid] = 13.3;
-    gVehicleAngle[playerid] = 90.0;
-    gVehicleColor1[playerid] = 1;
-    gVehicleColor2[playerid] = 1;
-    gVehicleLocked[playerid] = false;
-    gVehicleEngineOn[playerid] = false;
-    gVehicleSaveClock[playerid] = 0;
-    if (gOwnedVehicleModel[playerid] <= 0) return 1;
-
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT model,x,y,z,angle,color1,color2,fuel,health,locked FROM rp_owned_vehicles WHERE owner='%s' LIMIT 1", name);
-    new DBResult:vehicleResult = db_query(gDatabase, query);
-    if (vehicleResult == DBResult:0) return 0;
-    if (db_num_rows(vehicleResult))
-    {
-        gOwnedVehicleModel[playerid] = db_get_field_assoc_int(vehicleResult, "model");
-        gVehicleX[playerid] = db_get_field_assoc_float(vehicleResult, "x");
-        gVehicleY[playerid] = db_get_field_assoc_float(vehicleResult, "y");
-        gVehicleZ[playerid] = db_get_field_assoc_float(vehicleResult, "z");
-        gVehicleAngle[playerid] = db_get_field_assoc_float(vehicleResult, "angle");
-        gVehicleColor1[playerid] = db_get_field_assoc_int(vehicleResult, "color1");
-        gVehicleColor2[playerid] = db_get_field_assoc_int(vehicleResult, "color2");
-        gVehicleFuel[playerid] = db_get_field_assoc_float(vehicleResult, "fuel");
-        gVehicleStoredHealth[playerid] = db_get_field_assoc_float(vehicleResult, "health");
-        gVehicleLocked[playerid] = db_get_field_assoc_int(vehicleResult, "locked") != 0;
-    }
-    db_free_result(vehicleResult);
-
-    // Tolak model kendaraan yang tidak termasuk katalog resmi server.
-    // Ini melindungi CreateVehicle dari model rusak akibat database lama atau edit manual.
-    if (gOwnedVehicleModel[playerid] != 411 && gOwnedVehicleModel[playerid] != 560 &&
-        gOwnedVehicleModel[playerid] != 429 && gOwnedVehicleModel[playerid] != 562)
-    {
-        if (gOwnedVehicleModel[playerid] > 0)
-        {
-            new invalidModel = gOwnedVehicleModel[playerid];
-            gOwnedVehicleModel[playerid] = 0;
-            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
-            new DBResult:cleanupResult = db_query(gDatabase, query);
-            if (cleanupResult == DBResult:0)
-            {
-                gOwnedVehicleModel[playerid] = invalidModel;
-                return 0;
-            }
-            db_free_result(cleanupResult);
-            format(query, sizeof query, "Model kendaraan tidak dikenal (%d) dihapus dari data akun.", invalidModel);
-            AuditLog(-1, playerid, "INVALID_VEHICLE_MODEL_CLEANED", query);
-            RP_SendClientMessage(playerid, COLOR_RED, "Data kendaraan tidak valid ditemukan dan diamankan. Hubungi OWNER jika kendaraanmu hilang.");
-        }
-        return 1;
-    }
-
-    if (gOwnedVehicleModel[playerid] > 0)
-    {
-        if (gVehicleX[playerid] < -3000.0 || gVehicleX[playerid] > 3000.0 ||
-            gVehicleY[playerid] < -3000.0 || gVehicleY[playerid] > 3000.0 ||
-            gVehicleZ[playerid] < -100.0 || gVehicleZ[playerid] > 1000.0)
-        {
-            gVehicleX[playerid] = 1680.0;
-            gVehicleY[playerid] = -2245.0;
-            gVehicleZ[playerid] = 13.3;
-            gVehicleAngle[playerid] = 90.0;
-        }
-        // Validasi sudut parkir agar data rusak tidak membuat kendaraan muncul dengan rotasi abnormal.
-        if (gVehicleAngle[playerid] < 0.0 || gVehicleAngle[playerid] > 360.0)
-            gVehicleAngle[playerid] = 90.0;
-        if (gVehicleFuel[playerid] < 0.0) gVehicleFuel[playerid] = 0.0;
-        if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
-        if (gVehicleStoredHealth[playerid] < 250.0) gVehicleStoredHealth[playerid] = 250.0;
-        if (gVehicleStoredHealth[playerid] > 1000.0) gVehicleStoredHealth[playerid] = 1000.0;
-        if (gVehicleColor1[playerid] < 0 || gVehicleColor1[playerid] > 255) gVehicleColor1[playerid] = 1;
-        if (gVehicleColor2[playerid] < 0 || gVehicleColor2[playerid] > 255) gVehicleColor2[playerid] = 1;
-        SaveVehicleData(playerid);
-    }
-    return 1;
-}
-
-stock SaveVehicleData(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0 || gOwnedVehicleModel[playerid] <= 0) return 0;
-    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-    {
-        GetVehiclePos(gVehicle[playerid], gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid]);
-        GetVehicleZAngle(gVehicle[playerid], gVehicleAngle[playerid]);
-        GetVehicleHealth(gVehicle[playerid], gVehicleStoredHealth[playerid]);
-        if (gVehicleStoredHealth[playerid] < 250.0) gVehicleStoredHealth[playerid] = 250.0;
-        if (gVehicleStoredHealth[playerid] > 1000.0) gVehicleStoredHealth[playerid] = 1000.0;
-    }
-    new name[MAX_PLAYER_NAME + 1], query[512];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query,
-        "INSERT OR REPLACE INTO rp_owned_vehicles (owner,model,x,y,z,angle,color1,color2,fuel,health,locked) VALUES ('%s',%d,%f,%f,%f,%f,%d,%d,%f,%f,%d)",
-        name, gOwnedVehicleModel[playerid], gVehicleX[playerid], gVehicleY[playerid], gVehicleZ[playerid],
-        gVehicleAngle[playerid], gVehicleColor1[playerid], gVehicleColor2[playerid],
-        gVehicleFuel[playerid], gVehicleStoredHealth[playerid], gVehicleLocked[playerid] ? 1 : 0);
-    new DBResult:saveResult = db_query(gDatabase, query);
-    if (saveResult == DBResult:0) return 0;
-    db_free_result(saveResult);
-    return 1;
-}
-
-stock ApplyOwnedVehicleLock(playerid)
-{
-    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return 0;
-    for (new target; target < MAX_PLAYERS; target++)
-    {
-        if (!IsPlayerConnected(target)) continue;
-        SetVehicleParamsForPlayer(gVehicle[playerid], target, 0,
-            (gVehicleLocked[playerid] && target != playerid) ? 1 : 0);
-    }
-    return 1;
-}
-
-stock ApplyVehicleLocksToPlayer(targetid)
-{
-    if (!IsPlayerConnected(targetid)) return 0;
-    for (new owner; owner < MAX_PLAYERS; owner++)
-    {
-        if (owner == targetid || !IsPlayerConnected(owner)) continue;
-        if (gVehicle[owner] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[owner])) continue;
-        SetVehicleParamsForPlayer(gVehicle[owner], targetid, 0, gVehicleLocked[owner] ? 1 : 0);
-    }
-    return 1;
-}
-
-stock SetOwnedVehicleEngine(playerid, bool:enabled)
-{
-    if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid])) return 0;
-    new engine, lights, alarm, doors, bonnet, boot, objective;
-    GetVehicleParamsEx(gVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
-    gVehicleEngineOn[playerid] = enabled;
-    SetVehicleParamsEx(gVehicle[playerid], enabled ? 1 : 0, lights, alarm, doors, bonnet, boot, objective);
-    return 1;
-}
-
-stock SpawnOwnedVehicle(playerid)
-{
-    if (gOwnedVehicleModel[playerid] <= 0) return 0;
-    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) return 0;
-    gVehicle[playerid] = CreateVehicle(gOwnedVehicleModel[playerid], gVehicleX[playerid], gVehicleY[playerid],
-        gVehicleZ[playerid], gVehicleAngle[playerid], gVehicleColor1[playerid], gVehicleColor2[playerid], -1);
-    if (gVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
-    SetVehicleHealth(gVehicle[playerid], gVehicleStoredHealth[playerid]);
-    gVehicleEngineOn[playerid] = false;
-    SetOwnedVehicleEngine(playerid, false);
-    ApplyOwnedVehicleLock(playerid);
-    return 1;
-}
-
-stock IsNearFuelStation(playerid)
-{
-    if (IsPlayerInRangeOfPoint(playerid, 12.0, 1940.8, -1772.8, 13.4)) return 1;
-    if (IsPlayerInRangeOfPoint(playerid, 12.0, 1004.0, -939.3, 42.2)) return 1;
-    if (IsPlayerInRangeOfPoint(playerid, 12.0, 655.3, -565.8, 16.3)) return 1;
-    if (IsPlayerInRangeOfPoint(playerid, 12.0, -1675.8, 412.3, 7.2)) return 1;
-    return 0;
-}
-
-stock GetVehiclePurchasePrice(model)
-{
-    switch (model)
-    {
-        case 411: return 10000;
-        case 560: return 15000;
-        case 429: return 18000;
-        case 562: return 20000;
-    }
-    return 0;
-}
-
-stock GetVehicleDisplayName(model, vehicleName[], size)
-{
-    switch (model)
-    {
-        case 411: format(vehicleName, size, "Infernus");
-        case 560: format(vehicleName, size, "Sultan");
-        case 429: format(vehicleName, size, "Banshee");
-        case 562: format(vehicleName, size, "Elegy");
-        default: format(vehicleName, size, "Kendaraan");
-    }
-    return 1;
-}
-
-forward VehicleTick();
-public VehicleTick()
-{
-    for (new playerid; playerid < MAX_PLAYERS; playerid++)
-    {
-        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        {
-            if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
-                GetPlayerVehicleID(playerid) == gVehicle[playerid] && gVehicleEngineOn[playerid])
-            {
-                new Float:health;
-                GetVehicleHealth(gVehicle[playerid], health);
-                if (health <= 250.0)
-                {
-                    SetOwnedVehicleEngine(playerid, false);
-                    SaveVehicleData(playerid);
-                    RP_SendClientMessage(playerid, COLOR_RED, "Mesin mati otomatis: kondisi kendaraan terlalu rusak. Hubungi mekanik.");
-                    AuditLog(playerid, playerid, "VEHICLE_ENGINE_DAMAGE_SHUTDOWN", "Mesin otomatis mati karena kondisi kendaraan kritis.");
-                }
-                else if (gVehicleFuel[playerid] > 0.0)
-                {
-                    gVehicleFuel[playerid] -= 0.25;
-                    if (gVehicleFuel[playerid] <= 0.0)
-                    {
-                        gVehicleFuel[playerid] = 0.0;
-                        SetOwnedVehicleEngine(playerid, false);
-                        SaveVehicleData(playerid);
-                        RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Mesin kendaraan dimatikan.");
-                        AuditLog(playerid, playerid, "VEHICLE_FUEL_EMPTY", "Mesin otomatis mati karena bahan bakar habis.");
-                    }
-                }
-            }
-            gVehicleSaveClock[playerid]++;
-            if (gVehicleSaveClock[playerid] >= 6)
-            {
-                gVehicleSaveClock[playerid] = 0;
-                SaveVehicleData(playerid);
-            }
-        }
-    }
-    return 1;
-}
-
-stock LoadAccount(playerid)
-{
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT cash,bank,level,job FROM accounts WHERE name='%s' LIMIT 1", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
-    {
-        gCash[playerid] = db_get_field_assoc_int(result, "cash");
-        gBank[playerid] = db_get_field_assoc_int(result, "bank");
-        gLevel[playerid] = db_get_field_assoc_int(result, "level");
-        gJob[playerid] = db_get_field_assoc_int(result, "job");
-    }
-    db_free_result(result);
-    format(query, sizeof query, "SELECT faction,jail FROM rp_profiles WHERE name='%s' LIMIT 1", name);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
-    {
-        gFaction[playerid] = db_get_field_assoc_int(result, "faction");
-        gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
-    }
-    db_free_result(result);
-    // Sinkronkan deadline hukuman agar waktu tetap berjalan saat pemain offline.
-    format(query, sizeof query, "SELECT CAST((strftime('%%s',release_at)-strftime('%%s','now','localtime')+59)/60 AS INTEGER) AS remaining FROM rp_jail_state WHERE name='%s' LIMIT 1", name);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
-    {
-        gJailMinutes[playerid] = db_get_field_assoc_int(result, "remaining");
-        if (gJailMinutes[playerid] < 0) gJailMinutes[playerid] = 0;
-    }
-    else if (gJailMinutes[playerid] > 0)
-    {
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", name, gJailMinutes[playerid]);
-        new DBResult:migrateResult = db_query(gDatabase, query);
-        if (migrateResult == DBResult:0) { db_free_result(result); return 0; }
-        db_free_result(migrateResult);
-    }
-    db_free_result(result);
-    if (gJailMinutes[playerid] <= 0)
-    {
-        format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", name);
-        new DBResult:clearJailResult = db_query(gDatabase, query);
-        if (clearJailResult == DBResult:0) return 0;
-        db_free_result(clearJailResult);
-        // Tandai perkara terakhir selesai jika waktu hukuman habis saat pemain offline.
-        format(query, sizeof query, "UPDATE rp_criminal_records SET status=0,released_by='AUTO',released_at=CURRENT_TIMESTAMP WHERE suspect='%s' AND status=1", name);
-        new DBResult:expiredRecordResult = db_query(gDatabase, query);
-        if (expiredRecordResult == DBResult:0) return 0;
-        db_free_result(expiredRecordResult);
-        format(query, sizeof query, "UPDATE rp_profiles SET jail=0 WHERE name='%s'", name);
-        new DBResult:expiredProfileResult = db_query(gDatabase, query);
-        if (expiredProfileResult == DBResult:0) return 0;
-        db_free_result(expiredProfileResult);
-    }
-    gFactionRank[playerid] = 0;
-    if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
-    {
-        format(query, sizeof query, "SELECT rank FROM rp_faction_ranks WHERE name='%s' AND faction=%d LIMIT 1", name, gFaction[playerid]);
-        result = db_query(gDatabase, query);
-        if (result == DBResult:0) return 0;
-        if (db_num_rows(result)) gFactionRank[playerid] = db_get_field_assoc_int(result, "rank");
-        db_free_result(result);
-        if (gFactionRank[playerid] < 1 || gFactionRank[playerid] > 5) gFactionRank[playerid] = 1;
-        format(query, sizeof query, "INSERT OR IGNORE INTO rp_faction_ranks (name,faction,rank) VALUES ('%s',%d,1)", name, gFaction[playerid]);
-        result = db_query(gDatabase, query);
-        if (result == DBResult:0) return 0;
-        db_free_result(result);
-    }
-    format(query, sizeof query, "SELECT house_id,business_id,vehicle_model FROM rp_assets WHERE name='%s' LIMIT 1", name);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
-    {
-        gHouse[playerid] = db_get_field_assoc_int(result, "house_id");
-        gBusiness[playerid] = db_get_field_assoc_int(result, "business_id");
-        gOwnedVehicleModel[playerid] = db_get_field_assoc_int(result, "vehicle_model");
-    }
-    db_free_result(result);
-    if (!LoadVehicleData(playerid)) return 0;
-    if (!LoadNeeds(playerid)) return 0;
-    return 1;
-}
-
-stock SaveAssets(playerid)
-{
-    // Jangan menulis aset sebelum pemain berhasil login dan database siap.
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,%d)",
-        name, gHouse[playerid], gBusiness[playerid], gOwnedVehicleModel[playerid]);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    return 1;
-}
-
-stock CreateLoginBrand(playerid)
-{
-    // Panel utama dibuat lebih ringkas agar area login tidak menutupi layar.
-    gLoginPanel[playerid] = CreatePlayerTextDraw(playerid, 190.0, 82.0, " ");
-    PlayerTextDrawFont(playerid, gLoginPanel[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginPanel[playerid], 0.0, 0.0);
-    PlayerTextDrawTextSize(playerid, gLoginPanel[playerid], 450.0, 181.0);
-    PlayerTextDrawUseBox(playerid, gLoginPanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginPanel[playerid], 0x0B1424E8);
-    PlayerTextDrawColor(playerid, gLoginPanel[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetShadow(playerid, gLoginPanel[playerid], 0);
-    PlayerTextDrawSetOutline(playerid, gLoginPanel[playerid], 0);
-    PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
-
-    // Kotak informasi kecil dengan aksen hijau mint.
-    gLoginInfoPanel[playerid] = CreatePlayerTextDraw(playerid, 215.0, 145.0, " ");
-    PlayerTextDrawFont(playerid, gLoginInfoPanel[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginInfoPanel[playerid], 0.0, 0.0);
-    PlayerTextDrawTextSize(playerid, gLoginInfoPanel[playerid], 425.0, 169.0);
-    PlayerTextDrawUseBox(playerid, gLoginInfoPanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginInfoPanel[playerid], 0x173B36EE);
-    PlayerTextDrawColor(playerid, gLoginInfoPanel[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetShadow(playerid, gLoginInfoPanel[playerid], 0);
-    PlayerTextDrawSetOutline(playerid, gLoginInfoPanel[playerid], 0);
-    PlayerTextDrawHide(playerid, gLoginInfoPanel[playerid]);
-
-    gLoginTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 94.0, "REPUBLIK ROLEPLAY");
-    PlayerTextDrawFont(playerid, gLoginTitle[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.40, 1.8);
-    PlayerTextDrawAlignment(playerid, gLoginTitle[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xEAF2FFFF);
-    PlayerTextDrawSetOutline(playerid, gLoginTitle[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
-    PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
-
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 122.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
-    PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.15, 0.7);
-    PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginSubtitle[playerid], 0x72D6B0FF);
-    PlayerTextDrawSetOutline(playerid, gLoginSubtitle[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
-    PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
-
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 151.0, "ANDROID & PC  |  ROLEPLAY INDONESIA");
-    PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.12, 0.6);
-    PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginHint[playerid], 0xDCE7F5FF);
-    PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLoginHint[playerid], 0);
-    PlayerTextDrawHide(playerid, gLoginHint[playerid]);
-    return 1;
-}
-
-stock ShowLoginBrand(playerid)
-{
-    PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
-    PlayerTextDrawShow(playerid, gLoginInfoPanel[playerid]);
-    PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
-    PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
-    PlayerTextDrawShow(playerid, gLoginHint[playerid]);
-    return 1;
-}
-
-stock HideLoginBrand(playerid)
-{
-    PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
-    PlayerTextDrawHide(playerid, gLoginInfoPanel[playerid]);
-    PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
-    PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
-    PlayerTextDrawHide(playerid, gLoginHint[playerid]);
-    return 1;
-}
-
-stock LoadLastLocation(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT x,y,z,a,interior,world FROM rp_spawn_state WHERE account='%s' LIMIT 1", name);
-    new DBResult:r = db_query(gDatabase, query);
-    gHasLastLocation[playerid] = false;
-    if (r == DBResult:0) return 0;
-    if (db_num_rows(r))
-    {
-        gLastPosX[playerid] = db_get_field_assoc_float(r, "x");
-        gLastPosY[playerid] = db_get_field_assoc_float(r, "y");
-        gLastPosZ[playerid] = db_get_field_assoc_float(r, "z");
-        gLastPosA[playerid] = db_get_field_assoc_float(r, "a");
-        gLastInterior[playerid] = db_get_field_assoc_int(r, "interior");
-        gLastWorld[playerid] = db_get_field_assoc_int(r, "world");
-        if (gLastPosX[playerid] != 0.0 || gLastPosY[playerid] != 0.0)
-            gHasLastLocation[playerid] = true;
-    }
-    db_free_result(r);
-    return gHasLastLocation[playerid];
-}
-
-stock GetHouseExterior(houseid, &Float:x, &Float:y, &Float:z, &Float:a)
-{
-    switch (houseid)
-    {
-        case 1: { x = 2495.3; y = -1685.4; z = 13.5; a = 180.0; }
-        case 2: { x = 2468.4; y = -1646.2; z = 13.5; a = 90.0; }
-        case 3: { x = 2412.7; y = -1646.0; z = 13.5; a = 90.0; }
-        default: return 0;
-    }
-    return 1;
-}
-
-stock GetHouseInterior(houseid, &interior, &Float:x, &Float:y, &Float:z, &Float:a)
-{
-    switch (houseid)
-    {
-        case 1: { interior = 3; x = 2496.05; y = -1693.93; z = 1014.74; a = 0.0; }
-        case 2: { interior = 7; x = 225.63; y = 1022.48; z = 1084.07; a = 0.0; }
-        case 3: { interior = 5; x = 2233.69; y = -1112.81; z = 1050.88; a = 0.0; }
-        default: return 0;
-    }
-    return 1;
-}
-
-stock GetHouseOwner(houseid, owner[], size)
-{
-    if (gDatabase == DB:0 || houseid < 1 || houseid > 3) return 0;
-    new query[128];
-    format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseid);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    new found = 0;
-    owner[0] = '\0';
-    if (db_num_rows(result))
-    {
-        db_get_field_assoc(result, "owner", owner, size);
-        found = 1;
-    }
-    db_free_result(result);
-    return found;
-}
-
-stock IsHouseOwner(playerid, houseid)
-{
-    new owner[MAX_PLAYER_NAME + 1], playerName[MAX_PLAYER_NAME + 1];
-    if (!GetHouseOwner(houseid, owner, sizeof owner) || !strlen(owner)) return 0;
-    SafeName(playerid, playerName, sizeof playerName);
-    return !strcmp(owner, playerName, false);
-}
-
-stock IsHouseKey(playerid, houseid, const owner[])
-{
-    if (!strlen(owner) || !IsPlayerConnected(playerid) || gDatabase == DB:0 ||
-        houseid < 1 || houseid > 3) return 0;
-    new guest[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, guest, sizeof guest);
-    format(query, sizeof query,
-        "SELECT 1 FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s' LIMIT 1",
-        houseid, owner, guest);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    new hasKey = db_num_rows(result) > 0;
-    db_free_result(result);
-    return hasKey;
-}
-
-stock FindNearbyHouse(playerid, Float:range)
-{
-    new foundHouse, Float:bestDistance = range;
-    for (new houseid = 1; houseid <= 3; houseid++)
-    {
-        new Float:x, Float:y, Float:z, Float:a;
-        if (!GetHouseExterior(houseid, x, y, z, a)) continue;
-        new Float:distance = GetPlayerDistanceFromPoint(playerid, x, y, z);
-        if (distance <= bestDistance)
-        {
-            bestDistance = distance;
-            foundHouse = houseid;
-        }
-    }
-    return foundHouse;
-}
-
-stock SaveLastLocation(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid] || gJailMinutes[playerid] > 0)
-        return 0;
-    new name[MAX_PLAYER_NAME + 1], query[384], interior, world;
-    new Float:x, Float:y, Float:z, Float:a;
-    if (gInsideHouse[playerid] && gInsideHouseId[playerid] >= 1 && gInsideHouseId[playerid] <= 3)
-    {
-        GetHouseExterior(gInsideHouseId[playerid], x, y, z, a);
-        x += 1.2;
-        interior = 0;
-        world = 0;
-    }
-    else
-    {
-        GetPlayerPos(playerid, x, y, z);
-        GetPlayerFacingAngle(playerid, a);
-        interior = GetPlayerInterior(playerid);
-        world = GetPlayerVirtualWorld(playerid);
-    }
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query,
-        "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
-        name, x, y, z, a, interior, world);
-    new DBResult:r = db_query(gDatabase, query);
-    if (r == DBResult:0) return 0;
-    db_free_result(r);
-    return 1;
-}
-
-stock SpawnAtAirport(playerid)
-{
-    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SpawnPlayer(playerid);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SetPlayerPos(playerid, 1685.0, -2240.0, 13.5);
-    SetPlayerFacingAngle(playerid, 180.0);
-    return 1;
-}
-
-stock SpawnAtLastLocation(playerid)
-{
-    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid], gLastPosA[playerid], 0, 0, 0, 0, 0, 0);
-    SpawnPlayer(playerid);
-    SetPlayerInterior(playerid, gLastInterior[playerid]);
-    SetPlayerVirtualWorld(playerid, gLastWorld[playerid]);
-    SetPlayerPos(playerid, gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid]);
-    SetPlayerFacingAngle(playerid, gLastPosA[playerid]);
-    return 1;
-}
-
-stock ShowSpawnSelection(playerid)
-{
-    if (gJailMinutes[playerid] > 0)
-    {
-        SpawnCitizen(playerid);
-        return 1;
-    }
-    LoadLastLocation(playerid);
-    if (gHasLastLocation[playerid])
-    {
-        ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | PILIH LOKASI",
-            "Bandara Los Santos\nLokasi terakhir saya",
-            "SPAWN", "KELUAR");
-    }
-    else
-    {
-        ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | PILIH LOKASI",
-            "Bandara Los Santos",
-            "SPAWN", "KELUAR");
-    }
-    return 1;
-}
-
-stock ShowNewPlayerTutorial(playerid)
-{
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "========== PANDUAN WARGA REPUBLIK ==========");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Jaga perilaku roleplay, hormati pemain lain, dan patuhi arahan admin.");
-    RP_SendClientMessage(playerid, COLOR_GREEN, "Panduan selesai. Selamat bermain di REPUBLIK ROLEPLAY!");
-    return 1;
-}
-
-stock ShowCharacterSetup(playerid)
-{
-    new name[MAX_PLAYER_NAME + 1], query[192];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT fullname,age,gender,skin FROM rp_characters WHERE account='%s' LIMIT 1", name);
-    new DBResult:r = db_query(gDatabase, query);
-    if (r == DBResult:0)
-    {
-        RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca identitas karakter. Login dibatalkan demi keamanan data.");
-        Kick(playerid);
-        return 0;
-    }
-    if (db_num_rows(r))
-    {
-        db_get_field_assoc(r, "fullname", gCharacterName[playerid], 25);
-        gCharacterAge[playerid] = db_get_field_assoc_int(r, "age");
-        gCharacterGender[playerid] = db_get_field_assoc_int(r, "gender");
-        gCharacterSkin[playerid] = db_get_field_assoc_int(r, "skin");
-        if (gCharacterSkin[playerid] < 0 || gCharacterSkin[playerid] > 311) gCharacterSkin[playerid] = (gCharacterGender[playerid] == 0) ? 60 : 41;
-        gCharacterReady[playerid] = true;
-        db_free_result(r);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Data karakter ditemukan. Pilih lokasi untuk memulai.");
-        ShowSpawnSelection(playerid);
-        return 1;
-    }
-    db_free_result(r);
-    gCharacterReady[playerid] = false;
-    ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
-        "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
-        "LANGKAH 1 DARI 3\n\nMasukkan nama lengkap karakter IC.\nContoh: Budi Santoso\nGunakan 3-24 karakter, huruf dan spasi.",
-        "LANJUT", "KELUAR");
-    return 1;
-}
-
-stock ShowAccountDialog(playerid)
-{
-    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
-    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
-    gAccountDialogTimer[playerid] = 0;
-    if (gDatabase == DB:0)
-    {
-        printf("[RP-LOGIN-DEBUG] Dialog ditunda: database belum siap, playerid=%d", playerid);
-        RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Hubungi administrator.");
-        return 0;
-    }
-    new name[MAX_PLAYER_NAME + 1], query[192];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0)
-    {
-        printf("[RP-LOGIN-DEBUG] Query akun gagal, playerid=%d nickname=%s", playerid, name);
-        RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca akun. Coba masuk kembali beberapa saat lagi.");
-        return 0;
-    }
-    new dialogResult;
-    printf("[RP-LOGIN-DEBUG] Database siap playerid=%d account_exists=%d", playerid, db_num_rows(result) > 0);
-    if (db_num_rows(result))
-    {
-        new loginText[256];
-        format(loginText, sizeof loginText,
-            "HALO, %s!\n\nAkun REPUBLIK ROLEPLAY kamu sudah terdaftar.\nMasukkan password akun untuk melanjutkan.\n\nKeamanan: jangan bagikan password kepada siapa pun.",
-            name);
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | SELAMAT DATANG", loginText, "MASUK", "KELUAR");
-    }
-    else
-    {
-        new registerText[320];
-        format(registerText, sizeof registerText,
-            "SELAMAT DATANG, %s!\n\nAkun belum ditemukan. Buat akun baru untuk memulai perjalananmu.\n\nSYARAT PASSWORD:\n- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tanpa spasi\n\nGunakan password unik dan jangan bagikan kepada orang lain.",
-            name);
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | BUAT AKUN", registerText, "LANJUT", "KELUAR");
-    }
-    db_free_result(result);
-    if (dialogResult)
-    {
-        gAccountDialogShown[playerid] = true;
-        gAccountDialogRetries[playerid] = 0;
-        ShowLoginBrand(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Dialog akun berhasil ditampilkan.");
-    }
-    else
-    {
-        printf("[RP-LOGIN-DEBUG] ShowPlayerDialog mengembalikan 0, playerid=%d", playerid);
-        RP_SendClientMessage(playerid, COLOR_RED, "Dialog akun gagal ditampilkan. Hubungi admin.");
-    }
-    return dialogResult;
-}
-
-stock ScheduleAccountDialog(playerid, delay)
-{
-    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) ||
-        gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
-
-    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
-    gAccountDialogTimer[playerid] = SetTimerEx("DelayedAccountDialog", delay, false, "i", playerid);
-
-    if (!gAccountDialogTimer[playerid])
-    {
-        printf("[RP-LOGIN-ERROR] Timer dialog gagal dibuat; mencoba menampilkan dialog langsung. playerid=%d", playerid);
-        return ShowAccountDialog(playerid);
-    }
-    printf("[RP-LOGIN-DEBUG] Timer dialog dijadwalkan playerid=%d delay=%d timer=%d",
-        playerid, delay, gAccountDialogTimer[playerid]);
-    return 1;
-}
-
-forward DelayedAccountDialog(playerid);
-public DelayedAccountDialog(playerid)
-{
-    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
-    gAccountDialogTimer[playerid] = 0;
-    if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
-
-    printf("[RP-LOGIN-DEBUG] Timer dialog aktif playerid=%d connected=%d logged=%d retry=%d database=%d",
-        playerid, IsPlayerConnected(playerid), gLoggedIn[playerid], gAccountDialogRetries[playerid], _:gDatabase);
-
-    if (ShowAccountDialog(playerid)) return 1;
-
-    // Coba ulang lebih lama untuk klien lambat atau saat SQLite belum siap.
-    // Login tetap dikunci sampai database berhasil memverifikasi akun.
-    if (IsPlayerConnected(playerid) && !gLoggedIn[playerid] &&
-        !gAccountDialogShown[playerid] && gAccountDialogRetries[playerid] < 10)
-    {
-        gAccountDialogRetries[playerid]++;
-        printf("[RP-LOGIN-WARN] Dialog belum tampil; percobaan ulang %d/10 untuk playerid=%d",
-            gAccountDialogRetries[playerid], playerid);
-        ScheduleAccountDialog(playerid, 3000);
-    }
-    else if (IsPlayerConnected(playerid) && !gAccountDialogShown[playerid])
-    {
-        printf("[RP-LOGIN-ERROR] Dialog akun gagal setelah 11 percobaan. playerid=%d", playerid);
-        RP_SendClientMessage(playerid, COLOR_RED, "Dialog akun belum dapat ditampilkan. Ketik /loginulang atau hubungi admin.");
-    }
-    return 0;
-}
-
-stock SpawnCitizen(playerid)
-{
-    if (gJailMinutes[playerid] > 0)
-    {
-        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 197.6, 173.4, 1003.0, 0.0, 0, 0, 0, 0, 0, 0);
-        SetPlayerInterior(playerid, 3);
-    }
-    else
-    {
-        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
-        SetPlayerInterior(playerid, 0);
-    }
-    SpawnPlayer(playerid);
-    return 1;
-}
-
-stock CompleteJailSentence(playerid, officerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], query[512];
-    SafeName(playerid, suspectName, sizeof suspectName);
-    if (officerid >= 0 && IsPlayerConnected(officerid)) SafeName(officerid, officerName, sizeof officerName);
-    else format(officerName, sizeof officerName, "AUTO");
-
-    // Perubahan status tahanan dan catatan kriminal harus berhasil bersama-sama.
-    new DBResult:result = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-
-    format(query, sizeof query, "UPDATE rp_criminal_records SET status=0,released_by='%s',released_at=CURRENT_TIMESTAMP WHERE id=(SELECT id FROM rp_criminal_records WHERE suspect='%s' AND status=1 ORDER BY id DESC LIMIT 1)", officerName, suspectName);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0)
-    {
-        result = db_query(gDatabase, "ROLLBACK");
-        if (result != DBResult:0) db_free_result(result);
-        return 0;
-    }
-    db_free_result(result);
-
-    format(query, sizeof query, "DELETE FROM rp_jail_state WHERE name='%s'", suspectName);
-    result = db_query(gDatabase, query);
-    if (result == DBResult:0)
-    {
-        result = db_query(gDatabase, "ROLLBACK");
-        if (result != DBResult:0) db_free_result(result);
-        return 0;
-    }
-    db_free_result(result);
-
-    result = db_query(gDatabase, "COMMIT");
-    if (result == DBResult:0)
-    {
-        result = db_query(gDatabase, "ROLLBACK");
-        if (result != DBResult:0) db_free_result(result);
-        return 0;
-    }
-    db_free_result(result);
-
-    gJailMinutes[playerid] = 0;
-    if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
-    gJailTimer[playerid] = 0;
-    gCuffed[playerid] = false;
-    TogglePlayerControllable(playerid, 1);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SetPlayerPos(playerid, 1552.0, -1675.0, 16.2);
-    SaveAccount(playerid);
-    if (officerid >= 0 && IsPlayerConnected(officerid))
-        AuditLog(officerid, playerid, "PRISON_EARLY_RELEASE", "Petugas membebaskan tahanan sebelum masa hukuman selesai.");
-    else
-        AuditLog(-1, playerid, "PRISON_SENTENCE_COMPLETED", "Masa hukuman selesai dan tahanan dibebaskan otomatis.");
-    if (officerid >= 0 && IsPlayerConnected(officerid)) RP_SendClientMessage(officerid, COLOR_GREEN, "Tahanan berhasil dibebaskan.");
-    RP_SendClientMessage(playerid, COLOR_GREEN, "Masa hukuman selesai. Kamu telah dibebaskan.");
-    return 1;
-}
-
-forward JailTick(playerid);
-public JailTick(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gJailMinutes[playerid] <= 0)
-    {
-        if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
-        gJailTimer[playerid] = 0;
-        return 0;
-    }
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT CAST((strftime('%%s',release_at)-strftime('%%s','now','localtime')+59)/60 AS INTEGER) AS remaining FROM rp_jail_state WHERE name='%s' LIMIT 1", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    if (db_num_rows(result)) gJailMinutes[playerid] = db_get_field_assoc_int(result, "remaining");
-    db_free_result(result);
-    if (gJailMinutes[playerid] <= 0)
-    {
-        CompleteJailSentence(playerid, -1);
-        return 1;
-    }
-    new msg[80];
-    format(msg, sizeof msg, "Sisa hukuman: %d menit.", gJailMinutes[playerid]);
-    RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-    SaveAccount(playerid);
-    return 1;
-}
-
-forward NeedsTick();
-public NeedsTick()
-{
-    for (new playerid; playerid < MAX_PLAYERS; playerid++)
-    {
-        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
-        new oldHunger = gHunger[playerid], oldThirst = gThirst[playerid], oldStamina = gStamina[playerid];
-        gHungerClock[playerid]++;
-        gThirstClock[playerid]++;
-        if (gHungerClock[playerid] >= 60)
-        {
-            gHungerClock[playerid] = 0;
-            if (gHunger[playerid] > 0) gHunger[playerid]--;
-        }
-        if (gThirstClock[playerid] >= 36)
-        {
-            gThirstClock[playerid] = 0;
-            if (gThirst[playerid] > 0) gThirst[playerid]--;
-        }
-
-        new keys, updown, leftright;
-        GetPlayerKeys(playerid, keys, updown, leftright);
-        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (keys & KEY_SPRINT) &&
-            (updown != 0 || leftright != 0))
-        {
-            if (gStamina[playerid] > 2) gStamina[playerid] -= 2;
-            else gStamina[playerid] = 0;
-        }
-        else if (gStamina[playerid] < 100)
-        {
-            gStamina[playerid] += 3;
-            if (gStamina[playerid] > 100) gStamina[playerid] = 100;
-        }
-
-        if (oldHunger > 20 && gHunger[playerid] <= 20)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: lapar mulai rendah. Gunakan /makan.");
-        if (oldThirst > 20 && gThirst[playerid] <= 20)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: haus mulai rendah. Gunakan /minum.");
-        if (oldHunger > 0 && gHunger[playerid] == 0)
-            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat lapar! Segera gunakan /makan.");
-        if (oldThirst > 0 && gThirst[playerid] == 0)
-            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat haus! Segera gunakan /minum.");
-
-        if (gHunger[playerid] == 0 || gThirst[playerid] == 0)
-        {
-            gCriticalNeedsClock[playerid]++;
-            if (gCriticalNeedsClock[playerid] >= 12)
-            {
-                gCriticalNeedsClock[playerid] = 0;
-                new Float:health;
-                GetPlayerHealth(playerid, health);
-                if (health > 2.0) SetPlayerHealth(playerid, health - 2.0);
-                else SetPlayerHealth(playerid, 0.0);
-                UpdatePlayerHUD(playerid);
-                AuditLog(-1, playerid, "CRITICAL_NEEDS_DAMAGE", "Darah berkurang 2 kerana lapar atau haus mencapai 0.");
-                RP_SendClientMessage(playerid, COLOR_RED, "Peringatan: tubuh melemah! Darah berkurang kerana lapar/haus.");
-            }
-        }
-        else gCriticalNeedsClock[playerid] = 0;
-
-        if (oldHunger != gHunger[playerid] || oldThirst != gThirst[playerid] ||
-            oldStamina != gStamina[playerid])
-        {
-            UpdatePlayerHUD(playerid);
-            if (oldHunger != gHunger[playerid] || oldThirst != gThirst[playerid])
-            {
-                SaveNeeds(playerid);
-                gNeedsSaveClock[playerid] = 0;
-            }
-            else
-            {
-                gNeedsSaveClock[playerid]++;
-                if (gNeedsSaveClock[playerid] >= 12)
-                {
-                    gNeedsSaveClock[playerid] = 0;
-                    SaveNeeds(playerid);
-                }
-            }
-        }
-    }
-    return 1;
-}
-
-stock LoadDrivingLicense(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[192];
-    SafeName(playerid, name, sizeof name);
-    format(query, sizeof query, "SELECT status FROM rp_driving_licenses WHERE owner='%s' LIMIT 1", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    gDrivingLicense[playerid] = 0;
-    if (db_num_rows(result)) gDrivingLicense[playerid] = db_get_field_assoc_int(result, "status");
-    db_free_result(result);
-    if (gDrivingLicense[playerid] != 1) gDrivingLicense[playerid] = 0;
-    return 1;
-}
-
-stock SaveDrivingLicense(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new name[MAX_PLAYER_NAME + 1], query[256];
-    SafeName(playerid, name, sizeof name);
-    if (gDrivingLicense[playerid])
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_driving_licenses (owner,status) VALUES ('%s',1)", name);
-    else
-        format(query, sizeof query, "DELETE FROM rp_driving_licenses WHERE owner='%s'", name);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0) return 0;
-    db_free_result(result);
-    return 1;
-}
-
-stock CancelDrivingTest(playerid, const reason[])
-{
-    if (gLicenseTestStage[playerid] <= 0) return 0;
-    DisablePlayerCheckpoint(playerid);
-    gLicenseTestStage[playerid] = 0;
-    if (gLicenseVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gLicenseVehicle[playerid]))
-    {
-        if (IsPlayerInVehicle(playerid, gLicenseVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-        DestroyVehicle(gLicenseVehicle[playerid]);
-    }
-    gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-    if (reason[0] != '\0') RP_SendClientMessage(playerid, COLOR_RED, reason);
-    AuditLog(playerid, playerid, "DRIVING_TEST_CANCELLED", "Ujian SIM dibatalkan sebelum selesai.");
-    return 1;
-}
-
-stock SetDrivingTestCheckpoint(playerid)
-{
-    new stage = gLicenseTestStage[playerid] - 1;
-    if (stage < 0 || stage > 3) return 0;
-    SetPlayerCheckpoint(playerid, gLicenseRouteX[playerid][stage],
-        gLicenseRouteY[playerid][stage], gLicenseRouteZ[playerid][stage], 6.0);
-    return 1;
-}
-
-stock StartDrivingTest(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
-    if (gDrivingLicense[playerid])
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu sudah memiliki SIM kendaraan kelas C."), 0;
-    if (gLicenseTestStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan."), 0;
-    if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Ujian SIM hanya dapat dimulai di dunia utama dan bukan saat ditahan."), 0;
-    if (IsPlayerInAnyVehicle(playerid) || gJobStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan dan selesaikan rute pekerjaan sebelum ujian SIM."), 0;
-    if (gCash[playerid] < 750)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian SIM adalah $750 tunai."), 0;
-
-    new Float:x, Float:y, Float:z, Float:a, Float:health;
-    GetPlayerHealth(playerid, health);
-    if (health <= 0.0)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus dalam kondisi sadar untuk mengikuti ujian SIM."), 0;
-    GetPlayerPos(playerid, x, y, z);
-    GetPlayerFacingAngle(playerid, a);
-
-    gLicenseVehicle[playerid] = CreateVehicle(560, x + 3.0, y, z, a, 1, 1, 300);
-    if (gLicenseVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gLicenseVehicle[playerid]))
-    {
-        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-        return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ujian gagal dibuat. Biaya tidak dipotong."), 0;
-    }
-
-    new oldCash = gCash[playerid];
-    gCash[playerid] -= 750;
-    if (!SaveAccount(playerid))
-    {
-        gCash[playerid] = oldCash;
-        SyncMoney(playerid);
-        SaveAccount(playerid);
-        if (IsValidVehicle(gLicenseVehicle[playerid])) DestroyVehicle(gLicenseVehicle[playerid]);
-        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-        return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian gagal disimpan. Uang dikembalikan dan ujian belum dimulai."), 0;
-    }
-    SyncMoney(playerid);
-    // Rute pendek mengelilingi titik awal ujian; tidak bergantung pada arah kamera.
-    gLicenseRouteX[playerid][0] = x + 45.0;
-    gLicenseRouteY[playerid][0] = y;
-    gLicenseRouteZ[playerid][0] = z;
-    gLicenseRouteX[playerid][1] = x + 45.0;
-    gLicenseRouteY[playerid][1] = y + 45.0;
-    gLicenseRouteZ[playerid][1] = z;
-    gLicenseRouteX[playerid][2] = x;
-    gLicenseRouteY[playerid][2] = y + 45.0;
-    gLicenseRouteZ[playerid][2] = z;
-    gLicenseRouteX[playerid][3] = x - 25.0;
-    gLicenseRouteY[playerid][3] = y;
-    gLicenseRouteZ[playerid][3] = z;
-
-    gLicenseTestStage[playerid] = 1;
-    PutPlayerInVehicle(playerid, gLicenseVehicle[playerid], 0);
-    SetDrivingTestCheckpoint(playerid);
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian SIM dimulai! Ikuti 4 checkpoint menggunakan mobil ujian. Jangan keluar dari kendaraan.");
-    AuditLog(playerid, playerid, "DRIVING_TEST_STARTED", "Pemain membayar $750 dan memulai ujian SIM mobil.");
-    return 1;
-}
-
-stock SetJobCheckpoint(playerid)
-{
-    new Float:x, Float:y, Float:z;
-    if (gJobStage[playerid] < 1 || gJobStage[playerid] > 4) return 0;
-
-    if (gJob[playerid] == 1)
-    {
-        if (gJobStage[playerid] == 1) { x = 1437.0; y = -1710.0; z = 13.5; }
-        else if (gJobStage[playerid] == 2) { x = 1170.0; y = -1323.0; z = 14.1; }
-        else if (gJobStage[playerid] == 3) { x = 1834.0; y = -1682.0; z = 13.3; }
-        else { x = 2100.0; y = -1800.0; z = 13.5; }
-    }
-    else if (gJob[playerid] == 2)
-    {
-        if (gJobStage[playerid] == 1) { x = 1481.0; y = -1740.0; z = 13.5; }
-        else if (gJobStage[playerid] == 2) { x = 1172.0; y = -1323.0; z = 14.1; }
-        else if (gJobStage[playerid] == 3) { x = 1830.0; y = -1682.0; z = 13.3; }
-        else { x = 2100.0; y = -1800.0; z = 13.5; }
-    }
-    else if (gJob[playerid] == 3)
-    {
-        if (gJobStage[playerid] == 1) { x = 1685.0; y = -2240.0; z = 13.5; }
-        else if (gJobStage[playerid] == 2) { x = 1552.0; y = -1675.0; z = 16.2; }
-        else if (gJobStage[playerid] == 3) { x = 1177.0; y = -1323.0; z = 14.1; }
-        else { x = 1481.0; y = -1740.0; z = 13.5; }
-    }
-    else return 0;
-
-    SetPlayerCheckpoint(playerid, x, y, z, 5.0);
-    return 1;
-}
-
-stock StartJobRoute(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
-    if (gJob[playerid] < 1 || gJob[playerid] > 3)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Pilih pekerjaan melalui /kerja terlebih dahulu."), 0;
-    if (gJobStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja masih aktif. Selesaikan checkpoint atau gunakan /batalkerja."), 0;
-
-    if (gJob[playerid] == 2)
-    {
-        new Float:x, Float:y, Float:z, Float:a;
-        GetPlayerPos(playerid, x, y, z);
-        GetPlayerFacingAngle(playerid, a);
-        gJobVehicle[playerid] = CreateVehicle(431, x + 4.0, y, z, a, 1, 1, 600);
-        if (gJobVehicle[playerid] == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bus kerja gagal dibuat. Coba lagi."), 0;
-        PutPlayerInVehicle(playerid, gJobVehicle[playerid], 0);
-    }
-
-    gJobStage[playerid] = 1;
-    SetJobCheckpoint(playerid);
-    if (gJob[playerid] == 1)
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift KURIR dimulai. Antar 4 paket melalui checkpoint yang ditandai.");
-    else if (gJob[playerid] == 2)
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift SUPIR BUS dimulai. Tetap gunakan bus dinas dan kunjungi 4 halte.");
-    else
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift PEKERJA UMUM dimulai. Selesaikan 4 titik pekerjaan.");
-    AuditLog(playerid, -1, "JOB_ROUTE_START", "Pemain memulai rute pekerjaan.");
-    return 1;
-}
-
-stock CancelJobRoute(playerid)
-{
-    if (gJobStage[playerid] == 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada rute kerja yang sedang aktif."), 0;
-    DisablePlayerCheckpoint(playerid);
-    gJobStage[playerid] = 0;
-    if (gJobVehicle[playerid])
-    {
-        if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-        DestroyVehicle(gJobVehicle[playerid]);
-        gJobVehicle[playerid] = 0;
-    }
-    AuditLog(playerid, -1, "JOB_ROUTE_CANCEL", "Pemain membatalkan rute pekerjaan.");
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja dibatalkan. Tidak ada bonus penyelesaian.");
-    return 1;
-}
-
-stock ParsePlayerRemainder(const cmdtext[], &targetid, remainder[], size)
-{
-    new i, j;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
-    while (cmdtext[i] == ' ') i++;
-    new token[16];
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
-        token[j++] = cmdtext[i++];
-    token[j] = '\0';
-    if (j == 0) return 0;
-    targetid = strval(token);
-    while (cmdtext[i] == ' ') i++;
-    if (cmdtext[i] == '\0') return 1;
-    format(remainder, size, "%s", cmdtext[i]);
-    return 2;
-}
-
-stock ParsePlayerAmountReason(const cmdtext[], &targetid, &amount, reason[], size)
-{
-    new i, j, token[16];
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
-    while (cmdtext[i] == ' ') i++;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
-        token[j++] = cmdtext[i++];
-    token[j] = '\0';
-    if (j == 0) return 0;
-    targetid = strval(token);
-    while (cmdtext[i] == ' ') i++;
-    j = 0;
-    while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
-        token[j++] = cmdtext[i++];
-    token[j] = '\0';
-    if (j == 0) return 1;
-    amount = strval(token);
-    while (cmdtext[i] == ' ') i++;
-    if (cmdtext[i] == '\0') return 2;
-    format(reason, size, "%s", cmdtext[i]);
-    return 3;
-}
-
-stock GetLastPoliceInsertID()
-{
-    new DBResult:r = db_query(gDatabase, "SELECT last_insert_rowid() AS id");
-    if (r == DBResult:0) return 0;
-    new id;
-    if (db_num_rows(r)) id = db_get_field_assoc_int(r, "id");
-    db_free_result(r);
-    return id;
-}
-
-stock CreatePoliceCase(officerid, suspectid, const caseType[], const summary[])
-{
-    if (gDatabase == DB:0 || !IsPlayerConnected(officerid) || !IsPlayerConnected(suspectid)) return 0;
-    new officer[MAX_PLAYER_NAME + 1], suspect[MAX_PLAYER_NAME + 1];
-    new safeType[32], safeSummary[180], query[512];
-    SafeName(officerid, officer, sizeof officer);
-    SafeName(suspectid, suspect, sizeof suspect);
-    SQLSafeText(caseType, safeType, sizeof safeType);
-    SQLSafeText(summary, safeSummary, sizeof safeSummary);
-    format(query, sizeof query,
-        "INSERT INTO rp_police_cases (suspect,officer,case_type,summary,status) VALUES ('%s','%s','%s','%s',1)",
-        suspect, officer, safeType, safeSummary);
-    new DBResult:r = db_query(gDatabase, query);
-    if (r == DBResult:0) return 0;
-    db_free_result(r);
-    return GetLastPoliceInsertID();
-}
-
-stock ExecuteDatabaseStatement(const statement[])
-{
-    if (gDatabase == DB:0)
-    {
-        print("[DATABASE][ERROR] Query tidak dijalankan: handle database tidak valid.");
-        return 0;
-    }
-    new query[512];
-    format(query, sizeof query, "%s", statement);
-    new DBResult:result = db_query(gDatabase, query);
-    if (result == DBResult:0)
-    {
-        print("[DATABASE][ERROR] SQLite menolak perintah berikut:");
-        print(query);
-        print("[DATABASE][ERROR] Periksa file database, izin tulis folder scriptfiles, dan sintaks SQL.");
-        return 0;
-    }
-    db_free_result(result);
-    return 1;
-}
-
-stock AbortDatabaseStartup()
-{
-    print("[DATABASE][FATAL] Inisialisasi skema/data awal gagal. Server dihentikan untuk mencegah database parsial.");
-    print("[DATABASE][FATAL] Lihat pesan [DATABASE][ERROR] tepat sebelum pesan ini untuk mengetahui query yang gagal.");
-    if (gDatabase != DB:0)
-    {
-        db_close(gDatabase);
-        gDatabase = DB:0;
-    }
-    SendRconCommand("exit");
-    return 1;
+    print("======================================");
+    print(" REPUBLIK ROLEPLAY - CLEAN REBUILD");
+    print(" SA-MP 0.3.7 R2 | Linux | SQLite");
+    print("======================================");
 }
 
 public OnGameModeInit()
 {
-    SetGameModeText("REPUBLIK ROLEPLAY | Indonesia");
-    ShowPlayerMarkers(PLAYER_MARKERS_MODE_GLOBAL);
-    ShowNameTags(1);
-    AddPlayerClass(0, 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
+    SetGameModeText("REPUBLIK ROLEPLAY | Indonesian RP");
+    ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
+    ShowNameTags(true);
+    SetNameTagDrawDistance(25.0);
+    SetWorldTime(12);
+    SetWeather(10);
     UsePlayerPedAnims();
-    ManualVehicleEngineAndLights();
-    gDatabase = db_open("republic.db");
-    if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_jail_state (name TEXT PRIMARY KEY,release_at TEXT NOT NULL)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_criminal_records (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,minutes INTEGER NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,arrested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,released_by TEXT NOT NULL DEFAULT '',released_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_cases (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,case_type TEXT NOT NULL,summary TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,closed_by TEXT NOT NULL DEFAULT '',closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_evidence (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,evidence_type TEXT NOT NULL,details TEXT NOT NULL,submitted_by TEXT NOT NULL,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,suspect TEXT NOT NULL,officer TEXT NOT NULL,amount INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 1,reason TEXT NOT NULL,issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,paid_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_warrants (id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,suspect TEXT NOT NULL,officer TEXT NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,executed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_cases_suspect ON rp_police_cases(suspect,id)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_evidence_case ON rp_police_evidence(case_id,id)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_tickets_suspect ON rp_police_tickets(suspect,status,id)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_police_warrants_suspect ON rp_police_warrants(suspect,status,id)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_ranks (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,rank INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,faction INTEGER NOT NULL,rank INTEGER NOT NULL,amount INTEGER NOT NULL,paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_faction_apps (name TEXT PRIMARY KEY,faction INTEGER NOT NULL,status INTEGER NOT NULL DEFAULT 0,submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_income (name TEXT PRIMARY KEY,last_collect INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_inventory (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_driving_licenses (owner TEXT PRIMARY KEY,status INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_vehicle_trunk (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_owned_vehicles (owner TEXT PRIMARY KEY,model INTEGER NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,angle REAL NOT NULL,color1 INTEGER NOT NULL DEFAULT 1,color2 INTEGER NOT NULL DEFAULT 1,fuel REAL NOT NULL DEFAULT 100,health REAL NOT NULL DEFAULT 1000,locked INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_service_history (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,mechanic TEXT NOT NULL,model INTEGER NOT NULL,cost INTEGER NOT NULL,health_before INTEGER NOT NULL,serviced_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_owned_vehicles (owner,model,x,y,z,angle,color1,color2,fuel,health,locked) SELECT name,vehicle_model,1680.0,-2245.0,13.3,90.0,1,1,100.0,1000.0,0 FROM rp_assets WHERE vehicle_model>0")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_house_locks (house_id INTEGER PRIMARY KEY,locked INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_house_keys (house_id INTEGER NOT NULL,owner TEXT NOT NULL,guest TEXT NOT NULL,granted_at TEXT NOT NULL,PRIMARY KEY(house_id,guest))")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_settings (id INTEGER PRIMARY KEY,world_time INTEGER NOT NULL DEFAULT 12,weather INTEGER NOT NULL DEFAULT 10)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_emergency_calls (ticket INTEGER PRIMARY KEY AUTOINCREMENT,caller TEXT NOT NULL,call_type INTEGER NOT NULL,description TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,status INTEGER NOT NULL DEFAULT 1,responder TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO server_settings (id,world_time,weather) VALUES (1,12,10)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (1,25000,'')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (2,40000,'')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO houses (id,price,owner) VALUES (3,65000,'')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (1,0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (2,0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_house_locks (house_id,locked) VALUES (3,0)")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,'')")) return AbortDatabaseStartup();
-    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (2,120000,'')")) return AbortDatabaseStartup();
-    if (!LoadWorldSettings()) return AbortDatabaseStartup();
-    gAuditReady = 1;
-    gNeedsTimer = SetTimer("NeedsTick", 5000, true);
-    gVehicleTimer = SetTimer("VehicleTick", 10000, true);
-    gAutoSaveTimer = SetTimer("AutoSavePlayers", 60000, true);
-    SetTimer("FactionPayday", 3600000, true);
-    print("[REPUBLIK ROLEPLAY] Database dan sistem inti berhasil dimuat.");
+    // Keep a valid default class available for SA-MP clients.
+    AddPlayerClass(60, 1481.0, -1771.0, 18.8, 90.0, 0, 0, 0, 0, 0, 0);
+
+    new databaseName[] = "republik.db";
+    gDatabase = db_open(databaseName);
+    if (gDatabase == DB:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuka database republik.db");
+        return 0;
+    }
+
+    new createTableQuery[] = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500 CHECK(cash >= 0 AND cash <= 2000000000), created_at TEXT DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:tableResult = db_query(gDatabase, createTableQuery);
+    if (tableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel accounts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(tableResult);
+    new bankTableQuery[] = "CREATE TABLE IF NOT EXISTS bank_accounts (name TEXT PRIMARY KEY COLLATE NOCASE, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000))";
+    new DBResult:bankTableResult = db_query(gDatabase, bankTableQuery);
+    if (bankTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel bank_accounts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(bankTableResult);
+
+    new needsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_needs (name TEXT PRIMARY KEY COLLATE NOCASE, hunger INTEGER NOT NULL DEFAULT 100 CHECK(hunger >= 0 AND hunger <= 100), thirst INTEGER NOT NULL DEFAULT 100 CHECK(thirst >= 0 AND thirst <= 100), stamina INTEGER NOT NULL DEFAULT 100 CHECK(stamina >= 0 AND stamina <= 100))";
+    new DBResult:needsTableResult = db_query(gDatabase, needsTableQuery);
+    if (needsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_needs.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(needsTableResult);
+
+    new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
+    new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
+    if (loginAttemptsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel login_attempts.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(loginAttemptsTableResult);
+
+    // Refuse to start with a corrupted SQLite file.
+    new integrityQuery[] = "PRAGMA integrity_check";
+    new DBResult:integrityResult = db_query(gDatabase, integrityQuery);
+    if (integrityResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: pemeriksaan integritas SQLite gagal dijalankan.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    new integrityStatus[16];
+    db_get_field(integrityResult, 0, integrityStatus, sizeof(integrityStatus));
+    db_free_result(integrityResult);
+    if (strcmp(integrityStatus, "ok", true) != 0)
+    {
+        printf("[REPUBLIK] ERROR: integritas database gagal: %s", integrityStatus);
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+
+    new autoSaveCallback[32];
+    format(autoSaveCallback, sizeof(autoSaveCallback), "AutoSaveAccounts");
+    gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);
+    if (gAutoSaveTimer == 0)
+    {
+        print("[REPUBLIK] ERROR: gagal mengaktifkan timer auto-save; startup dibatalkan.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    new hudCallback[32];
+    format(hudCallback, sizeof(hudCallback), "UpdatePlayerHUDs");
+    gHUDTimer = SetTimer(hudCallback, 500, true);
+    if (gHUDTimer == 0)
+    {
+        print("[REPUBLIK] ERROR: gagal mengaktifkan timer HUD; startup dibatalkan.");
+        KillTimer(gAutoSaveTimer);
+        gAutoSaveTimer = 0;
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    print("[REPUBLIK] HUD kebutuhan aktif; pembaruan setiap 500ms.");
+    print("[REPUBLIK] Database SQLite siap.");
+    print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
+    print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
     return 1;
 }
 
 public OnGameModeExit()
 {
-    if (gNeedsTimer) KillTimer(gNeedsTimer);
-    if (gVehicleTimer) KillTimer(gVehicleTimer);
-    if (gAutoSaveTimer) KillTimer(gAutoSaveTimer);
-    gNeedsTimer = 0;
-    gVehicleTimer = 0;
-    gAutoSaveTimer = 0;
-    SaveWorldSettings();
-    for (new i; i < MAX_PLAYERS; i++)
+    // Persist connected authenticated accounts before closing SQLite.
+    if (gAutoSaveTimer) { KillTimer(gAutoSaveTimer); gAutoSaveTimer = 0; }
+    if (gHUDTimer) { KillTimer(gHUDTimer); gHUDTimer = 0; }
+    if (gDatabase != DB:0)
     {
-        SaveAccount(i);
-        SaveVehicleData(i);
-        if (gVehicle[i] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[i])) DestroyVehicle(gVehicle[i]);
+        for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+        {
+            if (IsPlayerConnected(playerid) && gAuthenticated[playerid])
+            {
+                SavePlayerAccount(playerid);
+            }
+        }
+        db_close(gDatabase);
+        gDatabase = DB:0;
     }
-    if (gDatabase != DB:0) db_close(gDatabase);
     return 1;
 }
 
 public OnPlayerConnect(playerid)
 {
-    gLoggedIn[playerid] = false;
-    gLastHealthPercent[playerid] = -1;
-    gAccountDialogShown[playerid] = false;
-    gAccountDialogTimer[playerid] = 0;
-    gAccountDialogRetries[playerid] = 0;
+    GetPlayerName(playerid, gAccountName[playerid], MAX_PLAYER_NAME + 1);
+    GetPlayerIp(playerid, gPlayerIP[playerid], sizeof(gPlayerIP[]));
+    gAuthenticated[playerid] = false;
     gLoginAttempts[playerid] = 0;
-    gEmergencyCallTime[playerid] = 0;
-    gEmergencyTicket[playerid] = 0;
-    gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-    gEmergencyCallActive[playerid] = false;
-    gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-    gEmergencyCallType[playerid] = 0;
-    gEmergencyCallDescription[playerid][0] = '\0';
-    gHungerClock[playerid] = 0;
-    gThirstClock[playerid] = 0;
-    gNeedsSaveClock[playerid] = 0;
-    gCriticalNeedsClock[playerid] = 0;
-    gToastTimer[playerid] = 0;
-    gToastBuffer[playerid][0] = '\0';
-    gJobStage[playerid] = 0;
-    gJobVehicle[playerid] = 0;
-    gDrivingLicense[playerid] = 0;
-    gLicenseTestStage[playerid] = 0;
-    gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-    gInsideHouse[playerid] = false;
-    gInsideHouseId[playerid] = 0;
-    gPendingPassword[playerid][0] = '\0';
-    CreatePlayerHUD(playerid);
-    CreateLoginBrand(playerid);
-    gCharacterReady[playerid] = false;
-    gCharacterName[playerid][0] = '\0';
-    gCharacterAge[playerid] = 0;
-    gCharacterGender[playerid] = 0;
-    gCharacterSkin[playerid] = 60;
-    gHunger[playerid] = 100; gThirst[playerid] = 100; gStamina[playerid] = 100;
-    for (new itemid = 1; itemid <= 3; itemid++)
-    {
-        gInventory[playerid][itemid] = 0;
-        gVehicleTrunk[playerid][itemid] = 0;
-    }
-    // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
-    gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
-    gFaction[playerid] = 0; gFactionRank[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
-    gCuffed[playerid] = false; gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
-    gJailMinutes[playerid] = 0; gJailTimer[playerid] = 0; gVehicle[playerid] = INVALID_VEHICLE_ID;
-    gOwnedVehicleModel[playerid] = 0; gHouse[playerid] = 0; gBusiness[playerid] = 0; gLastBizPay[playerid] = 0;
-    gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
-    gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
-    gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1; gVehicleLocked[playerid] = false;
-    gVehicleEngineOn[playerid] = false; gVehicleSaveClock[playerid] = 0;
-    ApplyVehicleLocksToPlayer(playerid);
-    new name[MAX_PLAYER_NAME + 1]; GetPlayerName(playerid, name, sizeof name);
-    for (new i; name[i] != '\0'; i++)
-        if (!((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z') ||
-            (name[i] >= '0' && name[i] <= '9') || name[i] == '_'))
-        { RP_SendClientMessage(playerid, COLOR_RED, "Nickname hanya boleh huruf, angka, dan underscore."); Kick(playerid); return 1; }
-    AuditLog(-1, playerid, "PLAYER_CONNECT", "Pemain terhubung ke server.");
-    RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di REPUBLIK ROLEPLAY!");
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Memeriksa akun... dialog daftar/login akan segera muncul.");
-    // Timer cadangan: beberapa klien Android tidak selalu memicu callback kelas
-    // dengan timing yang sama seperti klien PC.
-    ScheduleAccountDialog(playerid, 3000);
-    printf("[RP-LOGIN-DEBUG] Connect playerid=%d nickname=%s database=%d",
-        playerid, name, _:gDatabase);
-    return 1;
-}
+    gPlayerCash[playerid] = 500;
+    gPlayerBank[playerid] = 0;
+    gAccountSalt[playerid][0] = EOS;
+    gAccountHash[playerid][0] = EOS;
+    gPlayerHunger[playerid] = 100;
+    gPlayerThirst[playerid] = 100;
+    gPlayerStamina[playerid] = 100;
+    gHungerTicks[playerid] = 0;
+    gThirstTicks[playerid] = 0;
+    gPlayerSprinting[playerid] = false;
+    gHUDVisible[playerid] = false;
+    TogglePlayerSpectating(playerid, true);
 
-public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
-{
-    if ((newkeys & KEY_NO) && !(oldkeys & KEY_NO))
+    if (gDatabase == DB:0)
     {
-        if (gLoggedIn[playerid] && gCharacterReady[playerid])
-            ShowInventory(playerid);
-    }
-    return 1;
-}
-
-public OnPlayerStateChange(playerid, newstate, oldstate)
-{
-    // Mesin kendaraan pribadi otomatis mati saat pengemudi meninggalkan kursi.
-    // Mencegah mesin tetap menyala tanpa pengemudi dan menghindari status BBM tidak konsisten.
-    if (oldstate == PLAYER_STATE_DRIVER && newstate != PLAYER_STATE_DRIVER &&
-        gVehicleEngineOn[playerid] && gVehicle[playerid] != INVALID_VEHICLE_ID &&
-        IsValidVehicle(gVehicle[playerid]))
-    {
-        SetOwnedVehicleEngine(playerid, false);
-        SaveVehicleData(playerid);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi otomatis dimatikan karena kamu turun.");
-        AuditLog(playerid, playerid, "VEHICLE_ENGINE_AUTO_OFF", "Mesin mati otomatis saat pengemudi meninggalkan kendaraan.");
-    }
-
-    if (gLicenseTestStage[playerid] > 0 && oldstate == PLAYER_STATE_DRIVER && newstate != PLAYER_STATE_DRIVER)
-        CancelDrivingTest(playerid, "Ujian SIM gagal karena kamu keluar dari kursi pengemudi.");
-
-    // Kendaraan biasa tidak dapat dikemudikan tanpa SIM; mobil ujian menjadi pengecualian.
-    if (newstate == PLAYER_STATE_DRIVER && gLoggedIn[playerid] && gCharacterReady[playerid] &&
-        !gDrivingLicense[playerid] && gLicenseTestStage[playerid] <= 0)
-    {
-        RemovePlayerFromVehicle(playerid);
-        RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki SIM mobil. Ikuti ujian dengan /simtest sebelum mengemudi.");
-        AuditLog(playerid, -1, "UNLICENSED_DRIVING_BLOCKED", "Pemain tanpa SIM mencoba mengemudikan kendaraan.");
+        SendClientMessage(playerid, COLOR_RED, "Database belum siap. Silakan coba lagi nanti.");
+        Kick(playerid);
         return 1;
     }
 
-    if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER)
+    if (!IsValidAccountName(gAccountName[playerid]))
     {
-        new vehicleid = GetPlayerVehicleID(playerid);
-        for (new owner; owner < MAX_PLAYERS; owner++)
-        {
-            if (!IsPlayerConnected(owner) || owner == playerid || gVehicle[owner] != vehicleid) continue;
-
-            // Kendaraan pribadi hanya boleh dikemudikan pemiliknya.
-            // Penumpang tetap diizinkan jika kendaraan tidak dikunci.
-            if (newstate == PLAYER_STATE_DRIVER)
-            {
-                RemovePlayerFromVehicle(playerid);
-                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadi ini hanya boleh dikemudikan pemiliknya.");
-                AuditLog(-1, playerid, "UNAUTHORIZED_PRIVATE_VEHICLE_DRIVE", "Pemain lain mencoba mengemudikan kendaraan pribadi.");
-                break;
-            }
-            if (gVehicleLocked[owner])
-            {
-                RemovePlayerFromVehicle(playerid);
-                RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan ini terkunci dan tidak dapat dimasuki.");
-                AuditLog(-1, playerid, "LOCKED_VEHICLE_ENTRY_BLOCKED", "Pemain mencoba memasuki kendaraan pribadi yang terkunci.");
-            }
-            break;
-        }
-    }
-    return 1;
-}
-
-public OnVehicleDeath(vehicleid, killerid)
-{
-    for (new tester; tester < MAX_PLAYERS; tester++)
-    {
-        if (IsPlayerConnected(tester) && gLicenseTestStage[tester] > 0 &&
-            gLicenseVehicle[tester] == vehicleid)
-        {
-            gLicenseTestStage[tester] = 0;
-            gLicenseVehicle[tester] = INVALID_VEHICLE_ID;
-            DisablePlayerCheckpoint(tester);
-            RP_SendClientMessage(tester, COLOR_RED, "Ujian SIM gagal karena kendaraan ujian hancur. Biaya ujian tidak dikembalikan.");
-            AuditLog(-1, tester, "DRIVING_TEST_VEHICLE_DESTROYED", "Kendaraan ujian SIM hancur.");
-            break;
-        }
-    }
-    for (new owner; owner < MAX_PLAYERS; owner++)
-    {
-        if (!IsPlayerConnected(owner) || !gLoggedIn[owner] ||
-            gVehicle[owner] != vehicleid) continue;
-
-        // Simpan titik kendaraan terakhir sebelum kendaraan dihancurkan.
-        GetVehiclePos(vehicleid, gVehicleX[owner], gVehicleY[owner], gVehicleZ[owner]);
-        GetVehicleZAngle(vehicleid, gVehicleAngle[owner]);
-        gVehicleStoredHealth[owner] = 250.0;
-        gVehicleEngineOn[owner] = false;
-        gVehicle[owner] = INVALID_VEHICLE_ID;
-
-        SaveVehicleData(owner);
-
-        new deathDetails[96];
-        format(deathDetails, sizeof deathDetails, "Kendaraan hancur. Killer ID: %d | Model: %d",
-            killerid, gOwnedVehicleModel[owner]);
-        AuditLog(killerid, owner, "PERSONAL_VEHICLE_DESTROYED", deathDetails);
-        RP_SendClientMessage(owner, COLOR_RED,
-            "Kendaraan pribadimu hancur! Data tersimpan. Perbaiki di mekanik sebelum digunakan kembali.");
-        break;
-    }
-    return 1;
-}
-
-public OnVehicleStreamIn(vehicleid, forplayerid)
-{
-    for (new owner; owner < MAX_PLAYERS; owner++)
-    {
-        if (!IsPlayerConnected(owner) || gVehicle[owner] != vehicleid) continue;
-        SetVehicleParamsForPlayer(vehicleid, forplayerid, 0,
-            (gVehicleLocked[owner] && owner != forplayerid) ? 1 : 0);
-        break;
-    }
-    return 1;
-}
-
-stock MoveInventoryItem(playerid, targetid, itemid, amount)
-{
-    if (!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid) ||
-        !gLoggedIn[playerid] || !gLoggedIn[targetid] ||
-        itemid < 1 || itemid > 3 || amount < 1 || gDatabase == DB:0) return 0;
-
-    new sourceBefore = gInventory[playerid][itemid];
-    new targetBefore = gInventory[targetid][itemid];
-    if (sourceBefore < amount || InventoryTotal(targetid) + amount > 30) return 0;
-
-    gInventory[playerid][itemid] -= amount;
-    gInventory[targetid][itemid] += amount;
-
-    if (SaveInventoryItem(playerid, itemid) && SaveInventoryItem(targetid, itemid))
+        SendClientMessage(playerid, COLOR_RED, "Nama akun hanya boleh memakai huruf, angka, dan underscore.");
+        Kick(playerid);
         return 1;
+    }
 
-    // Kompensasi jika salah satu penulisan database gagal.
-    gInventory[playerid][itemid] = sourceBefore;
-    gInventory[targetid][itemid] = targetBefore;
-    SaveInventoryItem(playerid, itemid);
-    SaveInventoryItem(targetid, itemid);
-    return 0;
-}
-
-stock MoveInventoryToTrunk(playerid, itemid, amount, bool:toTrunk)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] ||
-        itemid < 1 || itemid > 3 || amount < 1 || gDatabase == DB:0) return 0;
-
-    new inventoryBefore = gInventory[playerid][itemid];
-    new trunkBefore = gVehicleTrunk[playerid][itemid];
-
-    if (toTrunk)
+    new query[160];
+    format(query, sizeof(query), "SELECT salt, passhash, cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0)
     {
-        if (inventoryBefore < amount || VehicleTrunkTotal(playerid) + amount > 50) return 0;
-        gInventory[playerid][itemid] -= amount;
-        gVehicleTrunk[playerid][itemid] += amount;
+        SendClientMessage(playerid, COLOR_RED, "Database sedang bermasalah. Silakan coba lagi nanti.");
+        Kick(playerid);
+        return 1;
+    }
+
+    if (db_num_rows(result) > 0)
+    {
+        db_get_field_assoc(result, "salt", gAccountSalt[playerid], 65);
+        db_get_field_assoc(result, "passhash", gAccountHash[playerid], 65);
+        new cashText[16];
+        db_get_field_assoc(result, "cash", cashText, sizeof(cashText));
+        gPlayerCash[playerid] = strval(cashText);
+        if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
+        if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
+        new bankQuery[160];
+        format(bankQuery, sizeof(bankQuery), "INSERT OR IGNORE INTO bank_accounts (name, balance) VALUES ('%s', 0)", gAccountName[playerid]);
+        new DBResult:bankInsertResult = db_query(gDatabase, bankQuery);
+        if (bankInsertResult == DBResult:0)
+        {
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data bank gagal disiapkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(bankInsertResult);
+        format(bankQuery, sizeof(bankQuery), "SELECT balance FROM bank_accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+        new DBResult:bankLoadResult = db_query(gDatabase, bankQuery);
+        if (bankLoadResult == DBResult:0 || db_num_rows(bankLoadResult) == 0)
+        {
+            if (bankLoadResult != DBResult:0) db_free_result(bankLoadResult);
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data bank gagal dimuat.");
+            Kick(playerid);
+            return 1;
+        }
+        new bankText[16];
+        db_get_field_assoc(bankLoadResult, "balance", bankText, sizeof(bankText));
+        gPlayerBank[playerid] = strval(bankText);
+        if (gPlayerBank[playerid] < 0) gPlayerBank[playerid] = 0;
+        if (gPlayerBank[playerid] > 2000000000) gPlayerBank[playerid] = 2000000000;
+        db_free_result(bankLoadResult);
+
+        // Create a default needs row for legacy accounts, then load persisted values.
+        new needsQuery[192];
+        format(needsQuery, sizeof(needsQuery), "INSERT OR IGNORE INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)", gAccountName[playerid]);
+        new DBResult:needsInsertResult = db_query(gDatabase, needsQuery);
+        if (needsInsertResult == DBResult:0)
+        {
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal disiapkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(needsInsertResult);
+        format(needsQuery, sizeof(needsQuery), "SELECT hunger, thirst, stamina FROM player_needs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+        new DBResult:needsLoadResult = db_query(gDatabase, needsQuery);
+        if (needsLoadResult == DBResult:0 || db_num_rows(needsLoadResult) == 0)
+        {
+            if (needsLoadResult != DBResult:0) db_free_result(needsLoadResult);
+            db_free_result(result);
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal dimuat.");
+            Kick(playerid);
+            return 1;
+        }
+        new needsText[16];
+        db_get_field_assoc(needsLoadResult, "hunger", needsText, sizeof(needsText));
+        gPlayerHunger[playerid] = strval(needsText);
+        db_get_field_assoc(needsLoadResult, "thirst", needsText, sizeof(needsText));
+        gPlayerThirst[playerid] = strval(needsText);
+        db_get_field_assoc(needsLoadResult, "stamina", needsText, sizeof(needsText));
+        gPlayerStamina[playerid] = strval(needsText);
+        db_free_result(needsLoadResult);
+        gHungerTicks[playerid] = 0;
+        gThirstTicks[playerid] = 0;
+        new rateLimitStatus = IsLoginRateLimited(playerid);
+        if (rateLimitStatus != 0)
+        {
+            if (rateLimitStatus > 0)
+                SendClientMessage(playerid, COLOR_RED, "Terlalu banyak percobaan login dari koneksi ini. Coba lagi setelah 60 detik.");
+            else
+                SendClientMessage(playerid, COLOR_RED, "Status keamanan login gagal diperiksa. Silakan coba lagi nanti.");
+            db_free_result(result);
+            Kick(playerid);
+            return 1;
+        }
+        ShowPasswordDialog(playerid, DIALOG_LOGIN,
+            "REPUBLIK ROLEPLAY | LOGIN",
+            "Akun ditemukan. Masukkan password untuk melanjutkan.",
+            "Masuk", "Keluar");
     }
     else
     {
-        if (trunkBefore < amount || InventoryTotal(playerid) + amount > 30) return 0;
-        gVehicleTrunk[playerid][itemid] -= amount;
-        gInventory[playerid][itemid] += amount;
+        ShowPasswordDialog(playerid, DIALOG_REGISTER,
+            "REPUBLIK ROLEPLAY | REGISTRASI",
+            "Selamat datang! Buat password minimal 6 karakter untuk membuat akun baru.",
+            "Daftar", "Keluar");
     }
-
-    if (SaveInventoryItem(playerid, itemid) && SaveVehicleTrunkItem(playerid, itemid))
-        return 1;
-
-    // Kembalikan nilai memori dan coba pulihkan kedua tabel.
-    gInventory[playerid][itemid] = inventoryBefore;
-    gVehicleTrunk[playerid][itemid] = trunkBefore;
-    SaveInventoryItem(playerid, itemid);
-    SaveVehicleTrunkItem(playerid, itemid);
-    return 0;
-}
-
-stock SavePlayerData(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-
-    new failed = 0;
-    if (!SaveAccount(playerid)) failed++;
-    if (!SaveAssets(playerid)) failed++;
-    if (!SaveDrivingLicense(playerid)) failed++;
-
-    if (gOwnedVehicleModel[playerid] > 0 && !SaveVehicleData(playerid)) failed++;
-
-    for (new itemid = 1; itemid <= 3; itemid++)
-    {
-        if (!SaveInventoryItem(playerid, itemid)) failed++;
-        if (!SaveVehicleTrunkItem(playerid, itemid)) failed++;
-    }
-
-    // Posisi tidak disimpan saat karakter belum siap atau sedang dipenjara.
-    if (gCharacterReady[playerid] && gJailMinutes[playerid] <= 0)
-    {
-        if (!SaveLastLocation(playerid)) failed++;
-    }
-
-    if (failed > 0)
-    {
-        new name[MAX_PLAYER_NAME + 1];
-        SafeName(playerid, name, sizeof name);
-        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s.", failed, name);
-        return 0;
-    }
-
-    return 1;
-}
-
-forward FactionPayday();
-public FactionPayday()
-{
-    if (gDatabase == DB:0) return 0;
-    new paid, query[256], name[MAX_PLAYER_NAME + 1], notice[128];
-    for (new playerid; playerid < MAX_PLAYERS; playerid++)
-    {
-        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) continue;
-        if (!gOnDuty[playerid] || gFaction[playerid] < 1 || gFaction[playerid] > 3) continue;
-
-        new salary = 500 + (gFactionRank[playerid] * 250);
-        new oldBank = gBank[playerid];
-        if (salary <= 0 || oldBank > 100000000 - salary)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi ditahan karena saldo bank mencapai batas maksimum.");
-            continue;
-        }
-
-        SafeName(playerid, name, sizeof name);
-        gBank[playerid] = oldBank + salary;
-        if (!SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-            printf("[FACTION PAYDAY] Gagal menyimpan gaji untuk %s; saldo dipulihkan.", name);
-            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal disimpan. Saldo tidak berubah; hubungi admin jika berulang.");
-            continue;
-        }
-
-        format(query, sizeof query, "INSERT INTO rp_faction_payments (name,faction,rank,amount) VALUES ('%s',%d,%d,%d)",
-            name, gFaction[playerid], gFactionRank[playerid], salary);
-        new DBResult:payResult = db_query(gDatabase, query);
-        if (payResult == DBResult:0)
-        {
-            gBank[playerid] = oldBank;
-            SyncMoney(playerid);
-            if (!SaveAccount(playerid))
-                printf("[FACTION PAYDAY] PERINGATAN: rollback saldo gagal untuk %s setelah log pembayaran gagal.", name);
-            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal dicatat. Saldo dipulihkan; silakan hubungi admin.");
-            continue;
-        }
-        db_free_result(payResult);
-
-        SyncMoney(playerid);
-        format(notice, sizeof notice, "Gaji fraksi $%d masuk ke rekening bank.", salary);
-        RP_SendClientMessage(playerid, COLOR_GREEN, notice);
-        AuditLog(-1, playerid, "FACTION_PAYDAY", notice);
-        paid++;
-    }
-    printf("[FACTION PAYDAY] Gaji berhasil dibayarkan kepada %d anggota.", paid);
-    return 1;
-}
-
-forward AutoSavePlayers();
-public AutoSavePlayers()
-{
-    if (gDatabase == DB:0) return 0;
-    new saved, failed;
-    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
-    {
-        if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) continue;
-        if (SavePlayerData(playerid)) saved++;
-        else failed++;
-    }
-    if (saved > 0 || failed > 0)
-        printf("[RP-SAVE] Autosave selesai: %d pemain tersimpan, %d gagal.", saved, failed);
+    db_free_result(result);
     return 1;
 }
 
 public OnPlayerDisconnect(playerid, reason)
 {
-    printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
-    if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
-    gAccountDialogTimer[playerid] = 0;
     #pragma unused reason
-    if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
-    gJailTimer[playerid] = 0;
-    if (gLicenseTestStage[playerid] > 0)
-        CancelDrivingTest(playerid, "");
-    if (gEmergencyCallActive[playerid])
-    {
-        if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[playerid]))
-        {
-            new responder = gEmergencyAssignedTo[playerid], releaseQuery[192];
-            RemovePlayerMapIcon(responder, 50);
-            gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
-            gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
-            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            if (releaseResult != DBResult:0) db_free_result(releaseResult);
-            RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
-        }
-        gEmergencyCallActive[playerid] = false;
-        for (new caller = 0; caller < MAX_PLAYERS; caller++)
-        {
-            if (gEmergencyAssignedTo[caller] == playerid)
-            {
-                if (IsPlayerConnected(playerid))
-                    RemovePlayerMapIcon(playerid, 50);
-                gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-                gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-            }
-        }
-    }
-    for (new caller = 0; caller < MAX_PLAYERS; caller++)
-    {
-        if (gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == playerid)
-        {
-            RemovePlayerMapIcon(playerid, 50);
-            gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-            gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-            new releaseQuery[192];
-            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
-            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            if (releaseResult != DBResult:0) db_free_result(releaseResult);
-            if (IsPlayerConnected(caller))
-                RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
-        }
-    }
-    if (gDatabase != DB:0 && gLoggedIn[playerid])
-    {
-        new disconnectedResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
-        SafeName(playerid, disconnectedResponder, sizeof disconnectedResponder);
-        format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", disconnectedResponder);
-        new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-        if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
-    }
-    if (gLoggedIn[playerid])
-    {
-        AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
-        SavePlayerData(playerid);
-    }
-    if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    gToastTimer[playerid] = 0;
-    PlayerTextDrawDestroy(playerid, gToastHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
-    for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
-    PlayerTextDrawDestroy(playerid, gLoginPanel[playerid]);
-    PlayerTextDrawDestroy(playerid, gLoginInfoPanel[playerid]);
-    PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
-    PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
-    PlayerTextDrawDestroy(playerid, gLoginHint[playerid]);
-    PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
-    for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
-    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) DestroyVehicle(gVehicle[playerid]);
-    if (gJobVehicle[playerid]) DestroyVehicle(gJobVehicle[playerid]);
-    if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
-    gLoggedIn[playerid] = false;
-    return 1;
-}
-
-public OnPlayerRequestClass(playerid, classid)
-{
-    #pragma unused classid
-    // Utamakan dialog setelah layar pemilihan kelas siap; timer fallback dari
-    // OnPlayerConnect tetap menjadi pengaman jika callback ini tidak terpanggil.
-    if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
-    {
-        ScheduleAccountDialog(playerid, 1500);
-        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d", playerid, classid);
-    }
-    return 1;
-}
-
-public OnPlayerDeath(playerid, killerid, reason)
-{
-    if (gLicenseTestStage[playerid] > 0)
-        CancelDrivingTest(playerid, "Ujian SIM dibatalkan karena karaktermu tewas.");
-    if (gLoggedIn[playerid] && gCharacterReady[playerid])
-    {
-        new deathDetails[96];
-        format(deathDetails, sizeof deathDetails, "Killer ID: %d | Alasan kematian: %d", killerid, reason);
-        AuditLog(killerid, playerid, "PLAYER_DEATH", deathDetails);
-
-        // Jika pemain tewas saat mengemudikan kendaraan pribadi, matikan mesin
-        // dan simpan posisi serta kondisi kendaraan agar tidak terus berjalan.
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        {
-            SetOwnedVehicleEngine(playerid, false);
-            SaveVehicleData(playerid);
-            AuditLog(playerid, playerid, "VEHICLE_ENGINE_DEATH_SHUTDOWN", "Mesin kendaraan pribadi dimatikan saat pemilik tewas.");
-        }
-    }
-    return 1;
-}
-
-public OnPlayerSpawn(playerid)
-{
-    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
-    // Pastikan uang bawaan GTA tetap nol; darah karakter dimulai normal.
-    SetPlayerHealth(playerid, 100.0);
-    gLastHealthPercent[playerid] = -1;
-    SyncMoney(playerid);
-    UpdatePlayerHUD(playerid);
-    SetPlayerScore(playerid, gLevel[playerid]);
-    SetPlayerColor(playerid, COLOR_WHITE);
-    if (gJailMinutes[playerid] > 0)
-    {
-        SetPlayerInterior(playerid, 3);
-        SetPlayerPos(playerid, 197.6, 173.4, 1003.0);
-        if (!gJailTimer[playerid]) gJailTimer[playerid] = SetTimerEx("JailTick", 60000, true, "i", playerid);
-    }
+    if (gAuthenticated[playerid]) SavePlayerAccount(playerid);
+    DestroyPlayerHUD(playerid);
+    gAuthenticated[playerid] = false;
     return 1;
 }
 
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
-    printf("[RP-LOGIN-DEBUG] Dialog response playerid=%d dialogid=%d response=%d input_length=%d", playerid, dialogid, response, strlen(inputtext));
-    if (dialogid == DIALOG_PLAYER_INVENTORY)
-    {
-        if (!response) return 1;
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
-        if (listitem < 0 || listitem > 2) return 1;
-        new useCommand[16];
-        format(useCommand, sizeof useCommand, "/useitem %d", listitem + 1);
-        OnPlayerCommandText(playerid, useCommand);
-        return 1;
-    }
-    if (dialogid == DIALOG_GARAGE)
-    {
-        if (!response) return 1;
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+    #pragma unused listitem
+    if (gAuthenticated[playerid]) return 0;
+    if (gDatabase == DB:0) return 0;
 
-        switch (listitem)
-        {
-            case 0:
-            {
-                OnPlayerCommandText(playerid, "/mycar");
-            }
-            case 1:
-            {
-                OnPlayerCommandText(playerid, "/parkcar");
-            }
-            case 2:
-            {
-                if (gOwnedVehicleModel[playerid] <= 0)
-                    return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki kendaraan pribadi."), 1;
-
-                new vehicleName[24], garageStatus[16], lockStatus[12], engineStatus[12], statusText[256];
-                new Float:vehicleHealth = gVehicleStoredHealth[playerid];
-                GetVehicleDisplayName(gOwnedVehicleModel[playerid], vehicleName, sizeof vehicleName);
-                if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-                {
-                    format(garageStatus, sizeof garageStatus, "DI LUAR");
-                    GetVehicleHealth(gVehicle[playerid], vehicleHealth);
-                }
-                else
-                    format(garageStatus, sizeof garageStatus, "TERPARKIR");
-                if (gVehicleLocked[playerid]) format(lockStatus, sizeof lockStatus, "TERKUNCI");
-                else format(lockStatus, sizeof lockStatus, "TERBUKA");
-                if (gVehicleEngineOn[playerid]) format(engineStatus, sizeof engineStatus, "MENYALA");
-                else format(engineStatus, sizeof engineStatus, "MATI");
-                format(statusText, sizeof statusText,
-                    "KENDARAAN: %s\nSTATUS: %s\nBAHAN BAKAR: %.1f%%\nKONDISI: %.0f/1000\nKUNCI: %s\nMESIN: %s\n\nGunakan menu Garasi untuk memanggil atau memarkir kendaraan.",
-                    vehicleName, garageStatus, gVehicleFuel[playerid], vehicleHealth, lockStatus, engineStatus);
-                ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_MSGBOX,
-                    "REPUBLIK ROLEPLAY | STATUS GARASI", statusText, "KEMBALI", "");
-            }
-            default: return 1;
-        }
-        return 1;
-    }
-    if (dialogid == DIALOG_VEHICLE_DEALER)
-    {
-        if (!response) return 1;
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
-        if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian kendaraan hanya dapat dilakukan dari luar interior dan bukan saat ditahan."), 1;
-        if (gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /sellcar terlebih dahulu."), 1;
-
-        new model, price, vehicleName[24], purchaseMessage[160];
-        switch (listitem)
-        {
-            case 0: { model = 411; price = 10000; }
-            case 1: { model = 560; price = 15000; }
-            case 2: { model = 429; price = 18000; }
-            case 3: { model = 562; price = 20000; }
-            default: return 1;
-        }
-        if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli kendaraan ini."), 1;
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan lama masih aktif. Hubungi administrator."), 1;
-
-        new oldBank = gBank[playerid];
-        new oldModel = gOwnedVehicleModel[playerid];
-        new Float:oldX = gVehicleX[playerid], Float:oldY = gVehicleY[playerid];
-        new Float:oldZ = gVehicleZ[playerid], Float:oldAngle = gVehicleAngle[playerid];
-        new Float:oldFuel = gVehicleFuel[playerid], Float:oldStoredHealth = gVehicleStoredHealth[playerid];
-        new oldColor1 = gVehicleColor1[playerid], oldColor2 = gVehicleColor2[playerid];
-        new bool:oldLocked = gVehicleLocked[playerid];
-        new vehicleNameForQuery[MAX_PLAYER_NAME + 1], deleteQuery[192];
-
-        gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
-        gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
-        gVehicleColor1[playerid] = 1; gVehicleColor2[playerid] = 1;
-        gVehicleLocked[playerid] = false; gVehicleEngineOn[playerid] = false;
-        gOwnedVehicleModel[playerid] = model;
-        if (!SpawnOwnedVehicle(playerid))
-        {
-            gOwnedVehicleModel[playerid] = oldModel;
-            gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
-            gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
-            gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
-            gVehicleLocked[playerid] = oldLocked;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer gagal membuat kendaraan. Saldo tidak dipotong."), 1;
-        }
-
-        gBank[playerid] -= price;
-        if (!SaveVehicleData(playerid) || !SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-                DestroyVehicle(gVehicle[playerid]);
-            gVehicle[playerid] = INVALID_VEHICLE_ID;
-            gBank[playerid] = oldBank;
-            gOwnedVehicleModel[playerid] = oldModel;
-            gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
-            gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
-            gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
-            gVehicleLocked[playerid] = oldLocked;
-            SafeName(playerid, vehicleNameForQuery, sizeof vehicleNameForQuery);
-            format(deleteQuery, sizeof deleteQuery, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", vehicleNameForQuery);
-            new DBResult:cleanupResult = db_query(gDatabase, deleteQuery);
-            if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Kendaraan dan saldo dipulihkan; silakan coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
-        GetVehicleDisplayName(model, vehicleName, sizeof vehicleName);
-        format(purchaseMessage, sizeof purchaseMessage, "Kamu membeli %s seharga $%d. Kendaraan tersimpan permanen.", vehicleName, price);
-        AuditLog(playerid, playerid, "VEHICLE_PURCHASED", purchaseMessage);
-        RP_SendClientMessage(playerid, COLOR_GREEN, purchaseMessage);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_PANEL || dialogid == DIALOG_OWNER_OVERVIEW ||
-        dialogid == DIALOG_OWNER_PLAYERS || dialogid == DIALOG_OWNER_ANNOUNCE ||
-        dialogid == DIALOG_OWNER_ADMIN || dialogid == DIALOG_OWNER_TARGET ||
-        dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
-        dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
-        dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
-        dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT ||
-        dialogid == DIALOG_OWNER_SECURITY || dialogid == DIALOG_FACTION_APPS)
-    {
-        if (!response) return 1;
-    }
-    if (!response)
-    {
-        if (dialogid == DIALOG_REGISTER_CONFIRM)
-        {
-            gPendingPassword[playerid][0] = '\0';
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
-                "Masukkan password baru (8-64 karakter, huruf dan angka, tanpa spasi).",
-                "LANJUT", "KELUAR");
-            return 1;
-        }
-        if (dialogid == DIALOG_CHAR_AGE)
-        {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
-                "Masukkan nama lengkap karakter IC (3-24 huruf dan spasi).", "LANJUT", "KELUAR");
-            return 1;
-        }
-        if (dialogid == DIALOG_CHAR_GENDER)
-        {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
-                "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
-            return 1;
-        }
-        if (dialogid == DIALOG_SPAWN_SELECT) { Kick(playerid); return 1; }
-        if (dialogid == DIALOG_CHAR_NAME || dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_PANEL)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        if (listitem == 0)
-        {
-            new online, admins, ownerName[MAX_PLAYER_NAME + 1], overview[256], dbStatus[20];
-            if (gDatabase != DB:0) format(dbStatus, sizeof dbStatus, "AKTIF");
-            else format(dbStatus, sizeof dbStatus, "TIDAK AKTIF");
-            for (new i; i < MAX_PLAYERS; i++)
-            {
-                if (IsPlayerConnected(i))
-                {
-                    online++;
-                    if (gLoggedIn[i] && gAdminLevel[i] > 0) admins++;
-                }
-            }
-            GetPlayerName(playerid, ownerName, sizeof ownerName);
-            format(overview, sizeof overview,
-                "OWNER: %s\nLevel akses: %d/5\nWaktu dunia: %d:00\nID cuaca: %d\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
-                ownerName, gAdminLevel[playerid], gServerWorldTime, gServerWeather, online, MAX_PLAYERS, admins, dbStatus);
-            ShowPlayerDialog(playerid, DIALOG_OWNER_OVERVIEW, DIALOG_STYLE_MSGBOX,
-                "OWNER PANEL | RINGKASAN", overview, "KEMBALI", "");
-        }
-        else if (listitem == 1)
-        {
-            new list[1024], line[64], playerName[MAX_PLAYER_NAME + 1], count;
-            list[0] = '\0';
-            for (new i; i < MAX_PLAYERS; i++)
-            {
-                if (IsPlayerConnected(i))
-                {
-                    GetPlayerName(i, playerName, sizeof playerName);
-                    if (gLoggedIn[i]) format(line, sizeof line, "ID %d | %s\n", i, playerName);
-                    else format(line, sizeof line, "ID %d | %s (belum login)\n", i, playerName);
-                    if (strlen(list) + strlen(line) < sizeof list - 1) strcat(list, line);
-                    count++;
-                }
-            }
-            if (!count) format(list, sizeof list, "Tidak ada pemain online.");
-            ShowPlayerDialog(playerid, DIALOG_OWNER_PLAYERS, DIALOG_STYLE_MSGBOX,
-                "OWNER PANEL | PEMAIN ONLINE", list, "KEMBALI", "");
-        }
-        else if (listitem == 2)
-        {
-            ShowPlayerDialog(playerid, DIALOG_OWNER_TARGET, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | KELOLA PEMAIN",
-                "Masukkan ID pemain online yang ingin dikelola:", "LANJUT", "BATAL");
-        }
-        else if (listitem == 3)
-        {
-            ShowPlayerDialog(playerid, DIALOG_OWNER_ANNOUNCE, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | PENGUMUMAN",
-                "Masukkan pesan pengumuman untuk seluruh pemain:", "KIRIM", "BATAL");
-        }
-        else if (listitem == 4)
-        {
-            ShowPlayerDialog(playerid, DIALOG_OWNER_ADMIN, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | ATUR ADMIN",
-                "Masukkan ID pemain dan level admin dipisahkan spasi.\nContoh: 3 2\nLevel yang dapat diberikan: 0-4.",
-                "SIMPAN", "BATAL");
-        }
-        else if (listitem == 5)
-            ShowPlayerDialog(playerid, DIALOG_OWNER_TIME, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | WAKTU SERVER", "Masukkan jam server (0-23):", "SIMPAN", "BATAL");
-        else if (listitem == 6)
-            ShowPlayerDialog(playerid, DIALOG_OWNER_WEATHER, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | CUACA SERVER", "Masukkan ID cuaca (0-255):", "SIMPAN", "BATAL");
-        else if (listitem == 7)
-            ShowPlayerDialog(playerid, DIALOG_OWNER_FACTION, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | ATUR FRAKSI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
-        else if (listitem == 8)
-            ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_TARGET, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | KELOLA ASET", "Masukkan ID pemain online:", "LANJUT", "BATAL");
-        else if (listitem == 9)
-            ShowPlayerDialog(playerid, DIALOG_OWNER_ECONOMY, DIALOG_STYLE_INPUT,
-                "OWNER PANEL | EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
-        else if (listitem == 10)
-        {
-            new auditList[4096], row[320], eventTime[32], actor[32], target[32], action[40], details[112], query[128];
-            auditList[0] = '\0';
-            format(query, sizeof query, "SELECT event_time,actor,target,action,details FROM server_audit ORDER BY id DESC LIMIT 10");
-            new DBResult:auditRows = db_query(gDatabase, query);
-            if (auditRows == DBResult:0)
-                format(auditList, sizeof auditList, "Riwayat audit gagal dibaca. Periksa koneksi database.");
-            else
-            {
-                if (db_num_rows(auditRows))
-                {
-                    for (new n; n < db_num_rows(auditRows); n++)
-                    {
-                        db_get_field_assoc(auditRows, "event_time", eventTime, sizeof eventTime);
-                        db_get_field_assoc(auditRows, "actor", actor, sizeof actor);
-                        db_get_field_assoc(auditRows, "target", target, sizeof target);
-                        db_get_field_assoc(auditRows, "action", action, sizeof action);
-                        db_get_field_assoc(auditRows, "details", details, sizeof details);
-                        format(row, sizeof row, "[%s]\nPelaku: %s | Target: %s\nAksi: %s\nDetail: %s\n\n",
-                            eventTime, actor, target, action, details);
-                        if (strlen(auditList) + strlen(row) < sizeof auditList - 1) strcat(auditList, row);
-                        db_next_row(auditRows);
-                    }
-                }
-                else format(auditList, sizeof auditList, "Belum ada aktivitas tercatat.");
-                db_free_result(auditRows);
-            }
-            ShowPlayerDialog(playerid, DIALOG_OWNER_AUDIT, DIALOG_STYLE_MSGBOX,
-                "OWNER PANEL | 10 AKTIVITAS TERAKHIR", auditList, "KEMBALI", "");
-        }
-        else if (listitem == 11)
-        {
-            ShowOwnerSecurityDashboard(playerid);
-        }
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_OVERVIEW || dialogid == DIALOG_OWNER_PLAYERS ||
-        dialogid == DIALOG_OWNER_AUDIT || dialogid == DIALOG_OWNER_SECURITY)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_TIME)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new hour = strval(inputtext);
-        if (!strlen(inputtext) || hour < 0 || hour > 23)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Jam harus antara 0 sampai 23.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        gServerWorldTime = hour;
-        SetWorldTime(gServerWorldTime);
-        SaveWorldSettings();
-        new timeDetail[64];
-        format(timeDetail, sizeof timeDetail, "Waktu server diatur ke jam %d.", hour);
-        AuditLog(playerid, -1, "OWNER_SET_TIME", timeDetail);
-        RP_SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Waktu dunia diperbarui oleh OWNER.");
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_WEATHER)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new weather = strval(inputtext);
-        if (!strlen(inputtext) || weather < 0 || weather > 255)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "ID cuaca harus antara 0 sampai 255.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        gServerWeather = weather;
-        SetWeather(gServerWeather);
-        SaveWorldSettings();
-        new weatherDetail[64];
-        format(weatherDetail, sizeof weatherDetail, "Cuaca server diatur ke ID %d.", weather);
-        AuditLog(playerid, -1, "OWNER_SET_WEATHER", weatherDetail);
-        RP_SendClientMessageToAll(COLOR_YELLOW, "[SERVER] Cuaca diperbarui oleh OWNER.");
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_FACTION)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new split = strfind(inputtext, " ", true), id = -1, faction = -1;
-        if (split == -1)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 4 2");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        new idText[12], factionText[12];
-        strmid(idText, inputtext, 0, split, sizeof idText);
-        strmid(factionText, inputtext, split + 1, strlen(inputtext), sizeof factionText);
-        id = strval(idText);
-        faction = strval(factionText);
-        if (!strlen(idText) || !strlen(factionText) || id < 0 || id >= MAX_PLAYERS ||
-            !IsPlayerConnected(id) || !gLoggedIn[id] || faction < 0 || faction > 3)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "ID pemain atau fraksi tidak valid. Fraksi: 0-3.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        new targetName[MAX_PLAYER_NAME + 1];
-        GetPlayerName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        gFaction[id] = faction;
-        gOnDuty[id] = false;
-        SaveAccount(id);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
-        RP_SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
-        new factionDetail[64];
-        format(factionDetail, sizeof factionDetail, "Fraksi pemain diubah menjadi %d.", faction);
-        AuditLog(playerid, id, "OWNER_SET_FACTION", factionDetail);
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ECONOMY)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new split = strfind(inputtext, " ", true), target = -1, cash = -1;
-        if (split == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Format: ID JUMLAH"), ShowOwnerPanel(playerid), 1;
-        new idText[12], amountText[20], targetName[MAX_PLAYER_NAME + 1];
-        strmid(idText, inputtext, 0, split, sizeof idText);
-        strmid(amountText, inputtext, split + 1, strlen(inputtext), sizeof amountText);
-        target = strval(idText); cash = strval(amountText);
-        if (!strlen(idText) || !strlen(amountText) || target < 0 || target >= MAX_PLAYERS ||
-            !IsPlayerConnected(target) || !gLoggedIn[target] || cash < 0 || cash > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_RED, "ID atau jumlah tidak valid (0-100.000.000)."), ShowOwnerPanel(playerid), 1;
-        GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
-        gCash[target] = cash; SyncMoney(target); SaveAccount(target);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
-        RP_SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
-        new economyDetail[80];
-        format(economyDetail, sizeof economyDetail, "Cash pemain diatur menjadi %d.", cash);
-        AuditLog(playerid, target, "OWNER_SET_CASH", economyDetail);
-        ShowOwnerPanel(playerid); return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ASSET_TARGET)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new target = strval(inputtext), targetName[MAX_PLAYER_NAME + 1], title[64];
-        if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
-            return RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
-        GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
-        gOwnerAssetTarget[playerid] = target;
-        format(title, sizeof title, "ASET PEMAIN | ID %d", target);
-        ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_ACTION, DIALOG_STYLE_LIST, title,
-            "Hapus kendaraan pribadi\nAmbil kembali rumah\nAmbil kembali bisnis", "JALANKAN", "KEMBALI");
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ASSET_ACTION)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new target = gOwnerAssetTarget[playerid], targetName[MAX_PLAYER_NAME + 1], query[256];
-        if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
-        GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Aset tidak diubah."), 1;
-        if (listitem < 0 || listitem > 2)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pilihan pengelolaan aset tidak valid."), 1;
-        SafeName(target, targetName, sizeof targetName);
-
-        if (listitem == 0)
-        {
-            new oldModel = gOwnedVehicleModel[target];
-            new bool:oldLocked = gVehicleLocked[target];
-            new bool:oldEngine = gVehicleEngineOn[target];
-            if (oldModel <= 0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
-
-            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", targetName);
-            new DBResult:removeVehicleResult = db_query(gDatabase, query);
-            if (removeVehicleResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menghapus kendaraan. Kendaraan tetap aktif."), 1;
-            db_free_result(removeVehicleResult);
-
-            gOwnedVehicleModel[target] = 0;
-            gVehicleLocked[target] = false;
-            gVehicleEngineOn[target] = false;
-            if (!SaveAssets(target))
-            {
-                gOwnedVehicleModel[target] = oldModel;
-                gVehicleLocked[target] = oldLocked;
-                gVehicleEngineOn[target] = oldEngine;
-                SaveVehicleData(target);
-                SaveAssets(target);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kendaraan gagal disimpan. Data kendaraan dipulihkan."), 1;
-            }
-
-            if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
-            {
-                for (new occupant; occupant < MAX_PLAYERS; occupant++)
-                    if (IsPlayerConnected(occupant) && IsPlayerInVehicle(occupant, gVehicle[target]))
-                        RemovePlayerFromVehicle(occupant);
-                DestroyVehicle(gVehicle[target]);
-            }
-            gVehicle[target] = INVALID_VEHICLE_ID;
-            RP_SendClientMessage(target, COLOR_YELLOW, "Kendaraan pribadi kamu dihapus oleh OWNER.");
-        }
-        else if (listitem == 1)
-        {
-            new houseId = gHouse[target], houseOwner[MAX_PLAYER_NAME + 1];
-            if (houseId < 1 || houseId > 3)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki rumah yang valid."), ShowOwnerPanel(playerid), 1;
-            if (!GetHouseOwner(houseId, houseOwner, sizeof houseOwner) || strcmp(houseOwner, targetName, false))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan rumah tidak dapat diverifikasi. Tidak ada perubahan dilakukan."), 1;
-
-            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, targetName);
-            new DBResult:assetResult = db_query(gDatabase, query);
-            if (assetResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan rumah."), 1;
-            db_free_result(assetResult);
-            gHouse[target] = 0;
-            if (!SaveAssets(target))
-            {
-                gHouse[target] = houseId;
-                format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", targetName, houseId);
-                assetResult = db_query(gDatabase, query);
-                if (assetResult != DBResult:0) db_free_result(assetResult);
-                SaveAssets(target);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan rumah gagal disimpan. Kepemilikan dipulihkan."), 1;
-            }
-
-            // Kepemilikan sudah dicabut; kegagalan pembersihan kunci dilaporkan terpisah.
-            format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
-            new houseCleanupOk = ExecuteDatabaseStatement(query);
-            format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
-            if (!ExecuteDatabaseStatement(query)) houseCleanupOk = 0;
-            RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
-            if (!houseCleanupOk)
-                RP_SendClientMessage(target, COLOR_RED, "Pembersihan kunci rumah belum lengkap. Hubungi admin sebelum rumah dijual kembali.");
-        }
-        else if (listitem == 2)
-        {
-            new businessId = gBusiness[target], businessOwner[MAX_PLAYER_NAME + 1];
-            if (businessId < 1 || businessId > 2)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki bisnis yang valid."), ShowOwnerPanel(playerid), 1;
-            businessOwner[0] = '\0';
-            format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
-            new DBResult:businessCheck = db_query(gDatabase, query);
-            if (businessCheck == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
-            if (db_num_rows(businessCheck)) db_get_field_assoc(businessCheck, "owner", businessOwner, sizeof businessOwner);
-            db_free_result(businessCheck);
-            if (strcmp(businessOwner, targetName, false))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan bisnis tidak cocok. Tidak ada perubahan dilakukan."), 1;
-
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, targetName);
-            new DBResult:bizResult = db_query(gDatabase, query);
-            if (bizResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan bisnis."), 1;
-            db_free_result(bizResult);
-            gBusiness[target] = 0;
-            if (!SaveAssets(target))
-            {
-                gBusiness[target] = businessId;
-                format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", targetName, businessId);
-                bizResult = db_query(gDatabase, query);
-                if (bizResult != DBResult:0) db_free_result(bizResult);
-                SaveAssets(target);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan bisnis gagal disimpan. Kepemilikan dipulihkan."), 1;
-            }
-            RP_SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
-        }
-        new assetDetail[96];
-        if (listitem == 0) format(assetDetail, sizeof assetDetail, "Kendaraan pribadi pemain dihapus.");
-        else if (listitem == 1) format(assetDetail, sizeof assetDetail, "Rumah pemain diambil kembali.");
-        else format(assetDetail, sizeof assetDetail, "Bisnis pemain diambil kembali.");
-        AuditLog(playerid, target, "OWNER_ASSET_ACTION", assetDetail);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pengelolaan aset selesai.");
-        ShowOwnerPanel(playerid); return 1;
-    }
-    if (dialogid == DIALOG_OWNER_TARGET)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new target = strval(inputtext);
-        if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS ||
-            !IsPlayerConnected(target) || !gLoggedIn[target])
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        if (target == playerid)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat mengelola akun sendiri dari menu ini.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        gOwnerTarget[playerid] = target;
-        new targetName[MAX_PLAYER_NAME + 1], actionTitle[64];
-        GetPlayerName(target, targetName, sizeof targetName);
-        format(actionTitle, sizeof actionTitle, "KELOLA PEMAIN | ID %d - %s", target, targetName);
-        ShowPlayerDialog(playerid, DIALOG_OWNER_ACTIONS, DIALOG_STYLE_LIST, actionTitle,
-            "Teleport ke pemain\nPindahkan pemain ke lokasiku\nBekukan pemain\nBebaskan pemain\nKick pemain",
-            "JALANKAN", "KEMBALI");
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ACTIONS)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new target = gOwnerTarget[playerid], targetName[MAX_PLAYER_NAME + 1];
-        if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER utama dilindungi dari tindakan ini.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        if (listitem == 0)
-        {
-            new Float:x, Float:y, Float:z;
-            GetPlayerPos(target, x, y, z);
-            SetPlayerInterior(playerid, GetPlayerInterior(target));
-            SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(target));
-            SetPlayerPos(playerid, x + 1.0, y, z);
-        }
-        else if (listitem == 1)
-        {
-            new Float:x, Float:y, Float:z;
-            GetPlayerPos(playerid, x, y, z);
-            SetPlayerInterior(target, GetPlayerInterior(playerid));
-            SetPlayerVirtualWorld(target, GetPlayerVirtualWorld(playerid));
-            SetPlayerPos(target, x + 1.0, y, z);
-            RP_SendClientMessage(target, COLOR_YELLOW, "Kamu dipindahkan oleh OWNER.");
-        }
-        else if (listitem == 2)
-        {
-            TogglePlayerControllable(target, 0);
-            RP_SendClientMessage(target, COLOR_RED, "Kamu dibekukan oleh OWNER.");
-        }
-        else if (listitem == 3)
-        {
-            TogglePlayerControllable(target, 1);
-            RP_SendClientMessage(target, COLOR_GREEN, "Kamu dibebaskan oleh OWNER.");
-        }
-        else if (listitem == 4)
-        {
-            RP_SendClientMessage(target, COLOR_RED, "Kamu dikeluarkan dari server oleh OWNER.");
-            Kick(target);
-        }
-        new auditDetail[96];
-        if (listitem == 0) format(auditDetail, sizeof auditDetail, "OWNER teleport ke pemain ID %d.", target);
-        else if (listitem == 1) format(auditDetail, sizeof auditDetail, "OWNER membawa pemain ID %d.", target);
-        else if (listitem == 2) format(auditDetail, sizeof auditDetail, "OWNER membekukan pemain ID %d.", target);
-        else if (listitem == 3) format(auditDetail, sizeof auditDetail, "OWNER membebaskan pemain ID %d.", target);
-        else format(auditDetail, sizeof auditDetail, "OWNER kick pemain ID %d.", target);
-        AuditLog(playerid, target, "OWNER_PLAYER_ACTION", auditDetail);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Tindakan OWNER berhasil dijalankan.");
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ANNOUNCE)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        if (!strlen(inputtext) || strlen(inputtext) > 120)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Pesan harus berisi 1-120 karakter.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        new announcement[160];
-        format(announcement, sizeof announcement, "[PENGUMUMAN OWNER] %s", inputtext);
-        RP_SendClientMessageToAll(COLOR_YELLOW, announcement);
-        AuditLog(playerid, -1, "OWNER_ANNOUNCE", inputtext);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pengumuman berhasil dikirim ke seluruh pemain.");
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_OWNER_ADMIN)
-    {
-        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new split = strfind(inputtext, " ", true), id = -1, level = -1;
-        if (split == -1)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Format salah. Contoh: 3 2");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        new idText[12], levelText[12], targetName[MAX_PLAYER_NAME + 1], query[192];
-        strmid(idText, inputtext, 0, split, sizeof idText);
-        strmid(levelText, inputtext, split + 1, strlen(inputtext), sizeof levelText);
-        id = strval(idText);
-        level = strval(levelText);
-        if (id < 0 || id >= MAX_PLAYERS || !IsPlayerConnected(id) || !gLoggedIn[id] ||
-            level < 0 || level > 4 || !strlen(idText) || !strlen(levelText))
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "ID atau level tidak valid. Level yang diizinkan 0-4.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Level akun OWNER utama tidak dapat diubah dari menu ini.");
-            return ShowOwnerPanel(playerid), 1;
-        }
-        if (level == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
-        else format(query, sizeof query,
-            "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')",
-            targetName, level);
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
-        new DBResult:ownerAdminResult = db_query(gDatabase, query);
-        if (ownerAdminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), ShowOwnerPanel(playerid), 1;
-        db_free_result(ownerAdminResult);
-        gAdminLevel[id] = level;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
-        RP_SendClientMessage(id, COLOR_YELLOW, "Level admin akunmu telah diperbarui oleh OWNER.");
-        new adminDetail[96];
-        format(adminDetail, sizeof adminDetail, "Level admin diubah menjadi %d.", level);
-        AuditLog(playerid, id, "OWNER_SET_ADMIN", adminDetail);
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_SPAWN_SELECT)
-    {
-        // Jangan spawn otomatis saat pemain menekan tombol batal/keluar.
-        if (!response)
-        {
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Pemilihan spawn dibatalkan. Ketik /spawn untuk membuka pilihan lokasi kembali.");
-            return 1;
-        }
-        if (listitem == 1 && gHasLastLocation[playerid])
-            SpawnAtLastLocation(playerid);
-        else if (listitem == 0)
-            SpawnAtAirport(playerid);
-        else
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Pilihan lokasi tidak valid. Silakan pilih kembali.");
-            ShowSpawnSelection(playerid);
-            return 1;
-        }
-        ShowNewPlayerTutorial(playerid);
-        if (listitem == 1)
-            AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED", "Pemain memilih lokasi terakhir.");
-        else
-            AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED", "Pemain memilih Bandara Los Santos.");
-        return 1;
-    }
-    if (dialogid == DIALOG_CHAR_NAME)
-    {
-        new len = strlen(inputtext);
-        if (len < 3 || len > 24)
-        {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
-                "Nama harus 3-24 karakter. Gunakan huruf dan spasi saja.", "ULANGI", "KELUAR");
-            return 1;
-        }
-        for (new i; i < len; i++)
-        {
-            if (!((inputtext[i] >= 'a' && inputtext[i] <= 'z') || (inputtext[i] >= 'A' && inputtext[i] <= 'Z') || inputtext[i] == ' '))
-            {
-                ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
-                    "Nama hanya boleh berisi huruf dan spasi. Jangan gunakan angka atau simbol.", "ULANGI", "KELUAR");
-                return 1;
-            }
-        }
-        format(gCharacterName[playerid], sizeof gCharacterName[], "%s", inputtext);
-        ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
-            "LANGKAH 2 DARI 3\n\nMasukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
-        return 1;
-    }
-    if (dialogid == DIALOG_CHAR_AGE)
-    {
-        new age = strval(inputtext);
-        if (age < 18 || age > 70 || !strlen(inputtext))
-        {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | DATA WARGA",
-                "Umur tidak valid. Masukkan angka antara 18 sampai 70 tahun.", "ULANGI", "KEMBALI");
-            return 1;
-        }
-        gCharacterAge[playerid] = age;
-        ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | JENIS KELAMIN",
-            "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
-        return 1;
-    }
-    if (dialogid == DIALOG_CHAR_GENDER)
-    {
-        gCharacterGender[playerid] = listitem;
-        new name[MAX_PLAYER_NAME + 1], query[256], skin = (listitem == 0) ? 60 : 41;
-        gCharacterSkin[playerid] = skin;
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
-            name, gCharacterName[playerid], gCharacterAge[playerid], gCharacterGender[playerid], skin);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            RP_SendClientMessage(playerid, COLOR_RED, "Identitas karakter gagal disimpan. Silakan pilih jenis kelamin kembali.");
-            ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
-                "REPUBLIK ROLEPLAY | JENIS KELAMIN", "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
-            return 1;
-        }
-        db_free_result(r);
-        gCharacterReady[playerid] = true;
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Identitas karakter berhasil disimpan ke database!");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Selamat datang di Republik. Selamat membangun cerita roleplay kamu.");
-        ShowSpawnSelection(playerid);
-        return 1;
-    }
-    if (dialogid == DIALOG_JOB)
-    {
-        if (!response) return 1;
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
-        if (listitem < 0 || listitem > 2) return 1;
-        if (gJobStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan atau batalkan shift aktif dengan /batalkerja sebelum mengganti pekerjaan."), 1;
-        if (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
-
-        new oldJob = gJob[playerid];
-        gJob[playerid] = listitem + 1;
-        if (!SaveAccount(playerid))
-        {
-            gJob[playerid] = oldJob;
-            SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan. Data pekerjaan lama dipulihkan."), 1;
-        }
-        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir dipilih. Upah dibayar per checkpoint.");
-        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus dipilih. Bus dinas disediakan saat shift dimulai.");
-        else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum dipilih. Upah dibayar per checkpoint.");
-        StartJobRoute(playerid);
-        return 1;
-    }
     if (dialogid == DIALOG_REGISTER)
     {
-        if (!IsValidPassword(inputtext))
+        if (!response) { Kick(playerid); return 1; }
+        if (strlen(inputtext) < 6 || strlen(inputtext) > 64)
         {
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
-                "Password belum memenuhi syarat.\nGunakan 8-64 karakter, minimal satu huruf dan satu angka, tanpa spasi.",
-                "COBA LAGI", "KELUAR");
+            ShowPasswordDialog(playerid, DIALOG_REGISTER,
+                "REPUBLIK ROLEPLAY | REGISTRASI",
+                "Password harus 6 sampai 64 karakter. Silakan coba lagi.",
+                "Daftar", "Keluar");
             return 1;
         }
-        format(gPendingPassword[playerid], sizeof gPendingPassword[], "%s", inputtext);
-        ShowPlayerDialog(playerid, DIALOG_REGISTER_CONFIRM, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | KONFIRMASI",
-            "Satu langkah lagi!\nMasukkan ulang password yang sama untuk memastikan tidak salah ketik.",
-            "BUAT AKUN", "KEMBALI");
+
+        // Build a full-length per-account salt seed from multiple PRNG outputs.
+        new saltSeed[65];
+        format(saltSeed, sizeof(saltSeed), "%08x%08x%08x%08x%08x%08x%08x%08x",
+            GetTickCount(), random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF),
+            random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF), playerid);
+        new saltSecret[] = "REPUBLIK-ACCOUNT-SALT";
+        SHA256_PassHash(saltSeed, saltSecret, gAccountSalt[playerid], 65);
+        SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], 65);
+
+        new query[320];
+        format(query, sizeof(query),
+            "INSERT INTO accounts (name, salt, passhash, cash) VALUES ('%s','%s','%s',500)",
+            gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
+
+        // Create the account and its bank row atomically. This prevents a
+        // half-registered account if either SQLite insert or commit fails.
+        new DBResult:registrationBegin = RunDatabaseQuery("BEGIN IMMEDIATE");
+        if (registrationBegin == DBResult:0)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Silakan coba registrasi kembali.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(registrationBegin);
+
+        new DBResult:result = db_query(gDatabase, query);
+        if (result == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Registrasi gagal karena database bermasalah.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(result);
+
+        gPlayerCash[playerid] = 500;
+        gPlayerBank[playerid] = 0;
+        new bankInsertQuery[160];
+        format(bankInsertQuery, sizeof(bankInsertQuery), "INSERT INTO bank_accounts (name, balance) VALUES ('%s', 0)", gAccountName[playerid]);
+        new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);
+        if (newBankResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal dibuat. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(newBankResult);
+
+        new needsInsertQuery[192];
+        format(needsInsertQuery, sizeof(needsInsertQuery), "INSERT INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)", gAccountName[playerid]);
+        new DBResult:newNeedsResult = db_query(gDatabase, needsInsertQuery);
+        if (newNeedsResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Data kebutuhan karakter gagal dibuat. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(newNeedsResult);
+        gPlayerHunger[playerid] = 100;
+        gPlayerThirst[playerid] = 100;
+        gPlayerStamina[playerid] = 100;
+        gHungerTicks[playerid] = 0;
+        gThirstTicks[playerid] = 0;
+
+        new DBResult:registrationCommit = RunDatabaseQuery("COMMIT");
+        if (registrationCommit == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Registrasi gagal disimpan. Silakan hubungi admin.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(registrationCommit);
+        AuthenticatePlayer(playerid);
         return 1;
     }
-    if (dialogid == DIALOG_REGISTER_CONFIRM)
-    {
-        if (strcmp(gPendingPassword[playerid], inputtext, false))
-        {
-            gPendingPassword[playerid][0] = '\0';
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
-                "Konfirmasi password tidak cocok. Silakan buat password kembali.",
-                "ULANGI", "KELUAR");
-            return 1;
-        }
-        new name[MAX_PLAYER_NAME + 1], hash[65], stored[65], query[256];
-        SafeName(playerid, name, sizeof name);
-        SHA256_PassHash(gPendingPassword[playerid], name, hash, sizeof hash);
-        format(query, sizeof query, "INSERT OR IGNORE INTO accounts (name,password,cash,bank,level,job) VALUES ('%s','%s',500,5000,1,0)", name, hash);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membuat akun. Silakan coba kembali nanti.");
-            Kick(playerid);
-            return 1;
-        }
-        db_free_result(r);
-        format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi akun baru. Login dibatalkan.");
-            Kick(playerid);
-            return 1;
-        }
-        stored[0] = '\0';
-        if (db_num_rows(r)) db_get_field_assoc(r, "password", stored, sizeof stored);
-        db_free_result(r);
-        if (strcmp(hash, stored, false))
-        {
-            gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Pembuatan akun gagal atau nickname sudah digunakan. Hubungi admin jika masalah berlanjut.");
-            Kick(playerid);
-            return 1;
-        }
-        format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyiapkan profil akun. Hubungi administrator.");
-            Kick(playerid);
-            return 1;
-        }
-        db_free_result(r);
-        gPendingPassword[playerid][0] = '\0';
-        gLoggedIn[playerid] = true;
-        if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
-            !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid) || !SaveAssets(playerid))
-        {
-            gLoggedIn[playerid] = false;
-            RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
-            Kick(playerid);
-            return 1;
-        }
-        LoadEmergencyCall(playerid); // Tidak wajib: akun baru biasanya belum memiliki laporan aktif.
-        HideLoginBrand(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
-        ShowCharacterSetup(playerid);
-        return 1;
-    }
+
     if (dialogid == DIALOG_LOGIN)
     {
-        printf("[RP-LOGIN-DEBUG] Login handler entered for playerid=%d", playerid);
-        new name[MAX_PLAYER_NAME + 1], hash[65], stored[65], query[192];
-        stored[0] = '\0';
-        if (gDatabase == DB:0)
+        if (!response) { Kick(playerid); return 1; }
+        if (strlen(inputtext) == 0 || strlen(inputtext) > 64)
         {
-            RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia. Login dibatalkan.");
-            Kick(playerid);
+            ShowLoginDialog(playerid);
             return 1;
         }
-        SafeName(playerid, name, sizeof name);
-        SHA256_PassHash(inputtext, name, hash, sizeof hash);
-        format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
+
+        new enteredHash[65];
+        SHA256_PassHash(inputtext, gAccountSalt[playerid], enteredHash, sizeof(enteredHash));
+        if (strcmp(enteredHash, gAccountHash[playerid], false) == 0)
         {
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi password. Coba lagi nanti.");
-            Kick(playerid);
-            return 1;
-        }
-        if (db_num_rows(r)) db_get_field_assoc(r, "password", stored, sizeof stored);
-        db_free_result(r);
-        if (stored[0] != '\0' && !strcmp(hash, stored, false))
-        {
-            printf("[RP-LOGIN-DEBUG] Password valid for playerid=%d; loading account", playerid);
+            // Do not authenticate if the persistent throttle record cannot be
+            // cleared. Otherwise a stale lock/counter can survive a valid login.
+            if (!ClearLoginAttempts(playerid))
+            {
+                SendClientMessage(playerid, COLOR_RED, "Status keamanan login gagal diperbarui. Silakan coba lagi nanti.");
+                Kick(playerid);
+                return 1;
+            }
             gLoginAttempts[playerid] = 0;
-            format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
-            r = db_query(gDatabase, query);
-            if (r == DBResult:0)
-            {
-                RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyiapkan profil akun. Login dibatalkan.");
-                Kick(playerid);
-                return 1;
-            }
-            db_free_result(r);
-            gLoggedIn[playerid] = true;
-            if (!LoadAccount(playerid) || !LoadAdminLevel(playerid) || !LoadInventory(playerid) ||
-                !LoadVehicleTrunk(playerid) || !LoadDrivingLicense(playerid))
-            {
-                gLoggedIn[playerid] = false;
-                RP_SendClientMessage(playerid, COLOR_RED, "Data akun gagal dimuat sepenuhnya. Login dibatalkan demi keamanan data.");
-                Kick(playerid);
-                return 1;
-            }
-            printf("[RP-LOGIN-DEBUG] Account data loaded for playerid=%d; opening character setup", playerid);
-            // Laporan darurat bersifat opsional: akun tanpa laporan aktif tetap boleh login.
-            LoadEmergencyCall(playerid);
-            AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
-            HideLoginBrand(playerid);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
-            ShowCharacterSetup(playerid);
+            AuthenticatePlayer(playerid);
         }
         else
         {
-            printf("[RP-LOGIN-DEBUG] Password verification failed for playerid=%d", playerid);
-            gLoginAttempts[playerid]++;
-            new attemptDetail[96], loginMessage[192];
-            format(attemptDetail, sizeof attemptDetail, "Password salah. Percobaan ke-%d dari 5.", gLoginAttempts[playerid]);
-            AuditLog(playerid, -1, "ACCOUNT_LOGIN_FAILED", attemptDetail);
-            if (gLoginAttempts[playerid] >= 5)
+            if (!RecordFailedLogin(playerid))
             {
-                AuditLog(playerid, -1, "ACCOUNT_LOGIN_LOCKOUT", "Akun/koneksi ditutup setelah 5 password salah.");
-                RP_SendClientMessage(playerid, COLOR_RED, "Terlalu banyak password salah. Koneksi kamu akan diputus.");
+                // Fail closed: do not allow repeated guesses when the persistent
+                // throttle cannot record this failed authentication attempt.
+                SendClientMessage(playerid, COLOR_RED, "Keamanan login sedang bermasalah. Silakan coba lagi nanti.");
                 Kick(playerid);
                 return 1;
             }
-            format(loginMessage, sizeof loginMessage,
-                "PASSWORD TIDAK COCOK\n\nPercobaan %d dari 5. Sisa %d kesempatan.\nPeriksa kembali password akunmu lalu coba lagi.",
-                gLoginAttempts[playerid], 5 - gLoginAttempts[playerid]);
-            ShowLoginBrand(playerid);
-            ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-                "REPUBLIK ROLEPLAY | COBA LAGI", loginMessage, "MASUK", "KELUAR");
+            gLoginAttempts[playerid]++;
+            if (gLoginAttempts[playerid] >= 5)
+            {
+                SendClientMessage(playerid, COLOR_RED, "Terlalu banyak percobaan login. Koneksi ditutup.");
+                Kick(playerid);
+                return 1;
+            }
+            ShowLoginDialog(playerid);
+            SendClientMessage(playerid, COLOR_RED, "Password salah. Silakan coba kembali.");
         }
         return 1;
     }
     return 0;
 }
 
-stock SendNearbyRPMessage(playerid, color, const message[], Float:range)
+public OnPlayerSpawn(playerid)
 {
-    if (!IsPlayerConnected(playerid)) return 0;
-    new Float:x, Float:y, Float:z;
-    GetPlayerPos(playerid, x, y, z);
-    new interior = GetPlayerInterior(playerid);
-    new world = GetPlayerVirtualWorld(playerid);
-    for (new target; target < MAX_PLAYERS; target++)
+    if (!gAuthenticated[playerid])
     {
-        if (!IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target]) continue;
-        if (GetPlayerInterior(target) != interior || GetPlayerVirtualWorld(target) != world) continue;
-        if (IsPlayerInRangeOfPoint(target, range, x, y, z))
-            SendClientMessage(target, color, message);
+        TogglePlayerSpectating(playerid, true);
+        return 1;
     }
+    ResetPlayerMoney(playerid);
+    GivePlayerMoney(playerid, gPlayerCash[playerid]);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    CreatePlayerHUD(playerid);
+    RefreshPlayerHUD(playerid);
     return 1;
-}
-
-public OnPlayerText(playerid, text[])
-{
-    if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-    {
-        RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu.");
-        return 0;
-    }
-    if (!strlen(text)) return 0;
-    new playerName[MAX_PLAYER_NAME + 1], chatLine[160];
-    GetPlayerName(playerid, playerName, sizeof playerName);
-    format(chatLine, sizeof chatLine, "%s berkata: %s", playerName, text);
-    SendNearbyRPMessage(playerid, COLOR_WHITE, chatLine, 20.0);
-    return 0;
 }
 
 public OnPlayerUpdate(playerid)
 {
-    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
-    new Float:health;
-    GetPlayerHealth(playerid, health);
-    new healthPercent = floatround(health);
-    if (healthPercent < 0) healthPercent = 0;
-    if (healthPercent > 100) healthPercent = 100;
-    if (healthPercent != gLastHealthPercent[playerid])
-        UpdatePlayerHUD(playerid);
-    return 1;
-}
-
-public OnPlayerEnterCheckpoint(playerid)
-{
-    if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
-
-    if (gLicenseTestStage[playerid] > 0)
+    if (gAuthenticated[playerid] && gHUDVisible[playerid])
     {
-        if (gLicenseVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gLicenseVehicle[playerid]) ||
-            !IsPlayerInVehicle(playerid, gLicenseVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return CancelDrivingTest(playerid, "Ujian SIM gagal: kamu harus mengemudikan mobil ujian."), 1;
-
-        new completedStage = gLicenseTestStage[playerid];
-        gLicenseTestStage[playerid]++;
-        if (gLicenseTestStage[playerid] <= 4)
-        {
-            SetDrivingTestCheckpoint(playerid);
-            new testMessage[96];
-            format(testMessage, sizeof testMessage, "Checkpoint ujian SIM %d/4 berhasil. Lanjut ke titik berikutnya.", completedStage);
-            RP_SendClientMessage(playerid, COLOR_YELLOW, testMessage);
-        }
-        else
-        {
-            new oldLicense = gDrivingLicense[playerid];
-            gDrivingLicense[playerid] = 1;
-            if (!SaveDrivingLicense(playerid) || !SaveAccount(playerid))
-            {
-                gDrivingLicense[playerid] = oldLicense;
-                SaveDrivingLicense(playerid);
-                SaveAccount(playerid);
-                gLicenseTestStage[playerid] = 4;
-                SetDrivingTestCheckpoint(playerid);
-                return RP_SendClientMessage(playerid, COLOR_RED, "SIM gagal disimpan. Status ujian dipulihkan ke checkpoint terakhir; selesaikan lagi untuk mencoba penerbitan."), 1;
-            }
-
-            DisablePlayerCheckpoint(playerid);
-            gLicenseTestStage[playerid] = 0;
-            if (gLicenseVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gLicenseVehicle[playerid]))
-                DestroyVehicle(gLicenseVehicle[playerid]);
-            gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
-            RP_SendClientMessage(playerid, COLOR_GREEN, "SELAMAT! Ujian selesai. SIM mobil kelas C berhasil diterbitkan dan tersimpan permanen.");
-            AuditLog(playerid, playerid, "DRIVING_LICENSE_ISSUED", "Pemain lulus ujian dan menerima SIM mobil kelas C.");
-        }
-        return 1;
-    }
-
-    if (gJobStage[playerid] < 1) return 1;
-    if (gJob[playerid] == 2 && (!gJobVehicle[playerid] || !IsPlayerInVehicle(playerid, gJobVehicle[playerid])))
-    {
-        SetJobCheckpoint(playerid);
-        RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di dalam bus dinas untuk melewati halte.");
-        return 1;
-    }
-
-    new reward, bonus, totalReward, msg[144], stop = gJobStage[playerid];
-    if (stop < 1 || stop > 4)
-        return CancelJobRoute(playerid), 1;
-
-    if (gJob[playerid] == 1) reward = 150;
-    else if (gJob[playerid] == 2) reward = 200;
-    else if (gJob[playerid] == 3) reward = 125;
-    else return CancelJobRoute(playerid), 1;
-
-    if (stop == 4)
-    {
-        if (gJob[playerid] == 1) bonus = 150;
-        else if (gJob[playerid] == 2) bonus = 200;
-        else bonus = 100;
-    }
-    totalReward = reward + bonus;
-    if (gCash[playerid] > 100000000 - totalReward)
-    {
-        SetJobCheckpoint(playerid);
-        return RP_SendClientMessage(playerid, COLOR_RED, "Upah ditahan: saldo tunai akan melewati batas maksimum. Kosongkan saldo lalu coba lagi."), 1;
-    }
-
-    // Bayar dahulu ke database; checkpoint baru dipindah setelah penyimpanan berhasil.
-    new oldCash = gCash[playerid];
-    gCash[playerid] += totalReward;
-    if (!SaveAccount(playerid))
-    {
-        gCash[playerid] = oldCash;
-        SyncMoney(playerid);
-        SaveAccount(playerid);
-        SetJobCheckpoint(playerid);
-        return RP_SendClientMessage(playerid, COLOR_RED, "Upah gagal disimpan. Saldo dipulihkan dan checkpoint tetap aktif; coba lagi."), 1;
-    }
-    SyncMoney(playerid);
-
-    if (bonus > 0)
-        format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d dan bonus akhir shift +$%d.", stop, reward, bonus);
-    else
-        format(msg, sizeof msg, "Checkpoint %d/4 selesai. Upah +$%d.", stop, reward);
-    RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-    AuditLog(playerid, playerid, "JOB_ROUTE_CHECKPOINT", msg);
-
-    if (stop < 4)
-    {
-        gJobStage[playerid]++;
-        SetJobCheckpoint(playerid);
-        format(msg, sizeof msg, "Tujuan berikutnya: checkpoint %d/4.", gJobStage[playerid]);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-    }
-    else
-    {
-        DisablePlayerCheckpoint(playerid);
-        gJobStage[playerid] = 0;
-        if (gJobVehicle[playerid])
-        {
-            if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-            if (IsValidVehicle(gJobVehicle[playerid])) DestroyVehicle(gJobVehicle[playerid]);
-            gJobVehicle[playerid] = 0;
-        }
-        format(msg, sizeof msg, "Rute kerja selesai! Bonus penyelesaian +$%d. Total upah $%d sudah masuk.", bonus, totalReward);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        AuditLog(playerid, playerid, "JOB_ROUTE_COMPLETE", msg);
+        new keys, updown, leftright;
+        GetPlayerKeys(playerid, keys, updown, leftright);
+        gPlayerSprinting[playerid] = (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (keys & KEY_SPRINT) != 0 && (updown != 0 || leftright != 0));
+        RefreshPlayerHUD(playerid);
     }
     return 1;
 }
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
-    new id, amount, model, targetName[MAX_PLAYER_NAME + 1], name[MAX_PLAYER_NAME + 1], query[256], msg[160];
+    if (!gAuthenticated[playerid]) return 0;
 
-    // Pemain dapat meminta dialog login ulang jika dialog awal gagal tampil di klien Android/PC.
-    if (!strcmp(cmdtext, "/loginulang", true))
+    if (strcmp(cmdtext, "/help", true) == 0)
     {
-        if (gLoggedIn[playerid])
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu sudah login."), 1;
-        if (gAccountDialogTimer[playerid])
+        SendClientMessage(playerid, COLOR_GREEN, "REPUBLIK ROLEPLAY | Perintah dasar:");
+        SendClientMessage(playerid, COLOR_WHITE, "/stats - status akun | /balance - saldo");
+        SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
+        return 1;
+    }
+    if (strcmp(cmdtext, "/stats", true) == 0)
+    {
+        new message[96];
+        format(message, sizeof(message), "Nama: %s | Cash: $%d | Bank: $%d", gAccountName[playerid], GetPlayerMoney(playerid), gPlayerBank[playerid]);
+        SendClientMessage(playerid, COLOR_GREY, message);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/balance", true) == 0)
+    {
+        new message[96];
+        format(message, sizeof(message), "Cash: $%d | Bank: $%d", GetPlayerMoney(playerid), gPlayerBank[playerid]);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    new amount;
+    if (ParseMoneyCommand(cmdtext, "/deposit", amount))
+    {
+        new cash = GetPlayerMoney(playerid);
+        if (amount <= 0 || amount > cash || amount > (2000000000 - gPlayerBank[playerid]))
         {
-            KillTimer(gAccountDialogTimer[playerid]);
-            gAccountDialogTimer[playerid] = 0;
-        }
-        gAccountDialogShown[playerid] = false;
-        gAccountDialogRetries[playerid] = 0;
-        if (!ShowAccountDialog(playerid))
-        {
-            ScheduleAccountDialog(playerid, 2000);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Dialog login sedang disiapkan. Tunggu sebentar lalu coba /loginulang lagi."), 1;
-        }
-        return 1;
-    }
-
-    // Perintah RCON ini boleh dijalankan sebelum karakter login.
-    if (!strcmp(cmdtext, "/makeadmin", true) || strfind(cmdtext, "/makeadmin ", true) == 0)
-    {
-        if (!IsPlayerAdmin(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya RCON admin yang dapat mengatur level admin."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
-        SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
-        if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
-        else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
-        new DBResult:adminResult = db_query(gDatabase, query);
-        if (adminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
-        db_free_result(adminResult);
-        gAdminLevel[id] = amount;
-        format(msg, sizeof msg, "Level admin diatur menjadi %d melalui RCON.", amount);
-        AuditLog(playerid, id, "RCON_MAKEADMIN", msg);
-        format(msg, sizeof msg, "Level admin %s sekarang: %d.", targetName, amount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
-        return 1;
-    }
-
-    // /cc membersihkan chat standar dan panel notifikasi server milik pemain.
-    if (!strcmp(cmdtext, "/cc", true))
-    {
-        for (new line = 0; line < 100; line++)
-            SendClientMessage(playerid, COLOR_WHITE, " ");
-
-        if (gToastTimer[playerid])
-        {
-            KillTimer(gToastTimer[playerid]);
-            gToastTimer[playerid] = 0;
-        }
-        gToastBuffer[playerid][0] = '\0';
-        PlayerTextDrawHide(playerid, gToastHUD[playerid]);
-        SendClientMessage(playerid, COLOR_GREEN, "Chat dan riwayat notifikasi layar berhasil dibersihkan.");
-        return 1;
-    }
-
-    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
-    if (!gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-
-    if (strfind(cmdtext, "/me ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /me AKSI"), 1;
-        GetPlayerName(playerid, targetName, sizeof targetName);
-        format(msg, sizeof msg, "* %s %s", targetName, cmdtext[4]);
-        SendNearbyRPMessage(playerid, 0x66CCFFFF, msg, 20.0);
-        return 1;
-    }
-    if (strfind(cmdtext, "/do ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /do KETERANGAN"), 1;
-        GetPlayerName(playerid, targetName, sizeof targetName);
-        format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], targetName);
-        SendNearbyRPMessage(playerid, COLOR_YELLOW, msg, 20.0);
-        return 1;
-    }
-    if (strfind(cmdtext, "/b ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /b PESAN OOC"), 1;
-        GetPlayerName(playerid, targetName, sizeof targetName);
-        format(msg, sizeof msg, "(( %s: %s ))", targetName, cmdtext[3]);
-        SendNearbyRPMessage(playerid, 0xB8B8B8FF, msg, 20.0);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/ownerpanel", true) || strfind(cmdtext, "/ownerpanel ", true) == 0)
-    {
-        if (!IsOwner(playerid))
-        {
-            AuditLog(playerid, -1, "OWNER_ACCESS_DENIED", "Percobaan membuka OWNER PANEL tanpa hak akses.");
-            RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER.");
+            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo tidak mencukupi.");
             return 1;
         }
-        AuditLog(playerid, -1, "OPEN_OWNER_PANEL", "OWNER membuka panel kontrol.");
-        ShowOwnerPanel(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/tutorial", true))
-    {
-        ShowNewPlayerTutorial(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/spawn", true))
-    {
-        ShowSpawnSelection(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/sim", true))
-    {
-        if (gDrivingLicense[playerid])
-            RP_SendClientMessage(playerid, COLOR_GREEN, "STATUS SIM: AKTIF | Kelas C (mobil) | Terdaftar permanen.");
-        else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS SIM: BELUM MEMILIKI SIM | Gunakan /simtest untuk ujian mobil (biaya $750).");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/simtest", true))
-    {
-        StartDrivingTest(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/stats", true))
-    {
-        new statsText[768], jobName[24], factionName[24], genderName[16];
-        new licenseName[16], houseName[16], businessName[16], vehicleName[16];
-        switch (gJob[playerid])
-        {
-            case 1: format(jobName, sizeof jobName, "Kurir");
-            case 2: format(jobName, sizeof jobName, "Supir Bus");
-            case 3: format(jobName, sizeof jobName, "Pekerja Umum");
-            default: format(jobName, sizeof jobName, "Belum ada");
-        }
-        switch (gFaction[playerid])
-        {
-            case 1: format(factionName, sizeof factionName, "Kepolisian");
-            case 2: format(factionName, sizeof factionName, "EMS");
-            case 3: format(factionName, sizeof factionName, "Mekanik");
-            default: format(factionName, sizeof factionName, "Warga Sipil");
-        }
-        if (gCharacterGender[playerid] == 1) format(genderName, sizeof genderName, "Pria");
-        else format(genderName, sizeof genderName, "Wanita");
-        if (gDrivingLicense[playerid]) format(licenseName, sizeof licenseName, "AKTIF");
-        else format(licenseName, sizeof licenseName, "BELUM ADA");
-        if (gHouse[playerid] > 0) format(houseName, sizeof houseName, "Dimiliki");
-        else format(houseName, sizeof houseName, "Tidak ada");
-        if (gBusiness[playerid] > 0) format(businessName, sizeof businessName, "Dimiliki");
-        else format(businessName, sizeof businessName, "Tidak ada");
-        if (gOwnedVehicleModel[playerid] > 0) format(vehicleName, sizeof vehicleName, "Dimiliki");
-        else format(vehicleName, sizeof vehicleName, "Tidak ada");
-
-        format(statsText, sizeof statsText,
-            "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\nPROGRES ROLEPLAY\\nLevel: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\nKEUANGAN\\nUang tunai: $%d\\nSaldo bank: $%d\\n\\nKONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\nASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
-            gCharacterName[playerid], gCharacterAge[playerid], genderName,
-            gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
-            gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
-            houseName, businessName, vehicleName);
-        ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
-            "REPUBLIK ROLEPLAY | STATUS KARAKTER", statsText, "TUTUP", "");
-        return 1;
-    }
-
-    if (!strcmp(cmdtext, "/help", true))
-    {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Bagasi: /trunk, /putitem ID JUMLAH, /takeitem ID JUMLAH.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/kerja pilih pekerjaan | /kerjastatus cek shift | /berhentikerja resign | /batalkerja batalkan shift.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/applypolice /applyems /applymechanic /faction /factionmembers.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Radio fraksi: /f PESAN (hanya diterima anggota fraksi yang sama).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Darurat: /911 DESKRIPSI (Polisi) atau /112 DESKRIPSI (EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Dispatch petugas: /calls, /callinfo TIKET, /respond TIKET, /closecall TIKET.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Status laporan: /callstatus dan riwayat pribadi: /callhistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "GPS: /callgps untuk tampilkan kembali, /stopcallgps untuk sembunyikan sementara.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Status dan riwayat: /callstatus dan /callhistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Statistik dispatch: /dispatchstats.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /sellbiz /collectbiz");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair /servicehistory");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "RCON: /makeadmin ID LEVEL");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/stats", true))
-    {
-        format(msg, sizeof msg, "Level %d | Cash $%d | Bank $%d | Jail %d menit", gLevel[playerid], gCash[playerid], gBank[playerid], gJailMinutes[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
-    }
-    if (!strcmp(cmdtext, "/bank", true))
-    {
-        format(msg, sizeof msg, "Saldo bank: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
-    }
-
-    if (!strcmp(cmdtext, "/inv", true) || !strcmp(cmdtext, "/inventory", true))
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        ShowInventory(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/trunk", true))
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (gOwnedVehicleModel[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan pribadi."), 1;
-        new trunkAccess = IsNearOwnVehicleForTrunk(playerid);
-        if (trunkAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
-        if (trunkAccess == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Buka kunci kendaraan terlebih dahulu dengan /vlock."), 1;
-        if (trunkAccess == 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraan pribadimu."), 1;
-        ShowVehicleTrunk(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/putitem", true) || strfind(cmdtext, "/putitem ", true) == 0)
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        new putAccess = IsNearOwnVehicleForTrunk(playerid);
-        if (putAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
-        if (putAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
-        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /putitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
-        if (gInventory[playerid][model] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di inventory tidak mencukupi."), 1;
-        if (VehicleTrunkTotal(playerid) + amount > 50)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bagasi penuh. Kapasitas maksimal 50 barang."), 1;
-        if (!MoveInventoryToTrunk(playerid, model, amount, true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penyimpanan gagal. Data barang dikembalikan; coba lagi."), 1;
-        format(msg, sizeof msg, "%d barang ID %d berhasil disimpan ke bagasi.", amount, model);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        AuditLog(playerid, playerid, "VEHICLE_TRUNK_STORE", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/takeitem", true) || strfind(cmdtext, "/takeitem ", true) == 0)
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        new takeAccess = IsNearOwnVehicleForTrunk(playerid);
-        if (takeAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
-        if (takeAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
-        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /takeitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
-        if (gVehicleTrunk[playerid][model] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di bagasi tidak mencukupi."), 1;
-        if (InventoryTotal(playerid) + amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penuh. Kapasitas maksimal 30 barang."), 1;
-        if (!MoveInventoryToTrunk(playerid, model, amount, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengambilan gagal. Data barang dikembalikan; coba lagi."), 1;
-        format(msg, sizeof msg, "%d barang ID %d berhasil diambil dari bagasi.", amount, model);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        AuditLog(playerid, playerid, "VEHICLE_TRUNK_TAKE", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyitem ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
-        new price;
-        if (model == 1) price = 50;
-        else if (model == 2) price = 25;
-        else price = 250;
-        if (InventoryTotal(playerid) + amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
-        if (gCash[playerid] < price * amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
-        new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][model];
-        gCash[playerid] -= price * amount;
-        gInventory[playerid][model] += amount;
-        SyncMoney(playerid);
-        if (!SaveAccount(playerid) || !SaveInventoryItem(playerid, model))
-        {
-            gCash[playerid] = oldCash;
-            gInventory[playerid][model] = oldQuantity;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-            SaveInventoryItem(playerid, model);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo dan inventory dipulihkan; coba lagi."), 1;
-        }
-        format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        AuditLog(playerid, playerid, "INVENTORY_PURCHASE", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/useitem", true) || strfind(cmdtext, "/useitem ", true) == 0)
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        new Float:itemUserHealth, Float:oldHealth;
-        GetPlayerHealth(playerid, itemUserHealth);
-        if (itemUserHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat menggunakan barang saat pingsan atau mati."), 1;
-        if (ParseInts(cmdtext, model, amount) < 1 || model < 1 || model > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /useitem ID | 1=Roti, 2=Air, 3=P3K."), 1;
-        if (gInventory[playerid][model] < 1)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
-
-        new oldQuantity = gInventory[playerid][model];
-        new oldHunger = gHunger[playerid];
-        new oldThirst = gThirst[playerid];
-        new bool:needsChanged = false;
-        GetPlayerHealth(playerid, oldHealth);
-
-        if (model == 1)
-        {
-            if (gHunger[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
-            gHunger[playerid] += 30;
-            if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-            needsChanged = true;
-        }
-        else if (model == 2)
-        {
-            if (gThirst[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
-            gThirst[playerid] += 30;
-            if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-            needsChanged = true;
-        }
-        else
-        {
-            if (oldHealth >= 100.0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
-            oldHealth += 35.0;
-            if (oldHealth > 100.0) oldHealth = 100.0;
-            SetPlayerHealth(playerid, oldHealth);
-        }
-
-        gInventory[playerid][model]--;
-        if ((needsChanged && !SaveNeeds(playerid)) || !SaveInventoryItem(playerid, model))
-        {
-            gInventory[playerid][model] = oldQuantity;
-            gHunger[playerid] = oldHunger;
-            gThirst[playerid] = oldThirst;
-            SetPlayerHealth(playerid, itemUserHealth);
-            UpdatePlayerHUD(playerid);
-            if (needsChanged) SaveNeeds(playerid);
-            SaveInventoryItem(playerid, model);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penggunaan barang gagal disimpan. Status dan stok dipulihkan; silakan coba lagi."), 1;
-        }
-
-        if (model == 1)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
-        else if (model == 2)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
-        else
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan kotak P3K. Darah bertambah.");
-        AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
-        ShowInventory(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/giveitem", true) || strfind(cmdtext, "/giveitem ", true) == 0)
-    {
-        if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (ParseInts(cmdtext, id, model) < 2 || id < 0 || id >= MAX_PLAYERS ||
-            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
-            id == playerid || model < 1 || model > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /giveitem ID_PEMAIN ITEMID (1=Roti, 2=Air, 3=P3K)."), 1;
-        new Float:senderHealth, Float:receiverHealth;
-        GetPlayerHealth(playerid, senderHealth);
-        GetPlayerHealth(id, receiverHealth);
-        if (senderHealth <= 0.0 || receiverHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kedua pemain harus dalam kondisi sadar untuk memindahkan barang."), 1;
-        if (gInventory[playerid][model] < 1)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
-        if (InventoryTotal(id) >= 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penerima penuh."), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
-            GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
-            !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
-        if (!MoveInventoryItem(playerid, id, model, 1))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer barang gagal. Data dikembalikan; coba lagi."), 1;
-        format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        format(msg, sizeof msg, "Kamu menerima 1 barang ID %d dari pemain ID %d.", model, playerid);
-        RP_SendClientMessage(id, COLOR_GREEN, msg);
-        AuditLog(playerid, id, "INVENTORY_TRANSFER", "Pemain memberikan satu barang kepada pemain lain.");
-        return 1;
-    }
-
-    if (!strcmp(cmdtext, "/makan", true))
-    {
-        if (gHunger[playerid] >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
-        if (gCash[playerid] < 50)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga makanan $50."), 1;
-        new oldCash = gCash[playerid], oldHunger = gHunger[playerid];
-        gCash[playerid] -= 50;
-        gHunger[playerid] += 35;
-        if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-        SyncMoney(playerid);
-        if (!SaveAccount(playerid))
-        {
-            gCash[playerid] = oldCash;
-            gHunger[playerid] = oldHunger;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
-        }
-        AuditLog(playerid, playerid, "NEEDS_EAT", "Membeli makanan seharga 50.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu makan. Rasa lapar berkurang.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/minum", true))
-    {
-        if (gThirst[playerid] >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
-        if (gCash[playerid] < 25)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga minuman $25."), 1;
-        new oldCash = gCash[playerid], oldThirst = gThirst[playerid];
-        gCash[playerid] -= 25;
-        gThirst[playerid] += 35;
-        if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-        SyncMoney(playerid);
-        if (!SaveAccount(playerid))
-        {
-            gCash[playerid] = oldCash;
-            gThirst[playerid] = oldThirst;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
-        }
-        AuditLog(playerid, playerid, "NEEDS_DRINK", "Membeli minuman seharga 25.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/deposit", true) || strfind(cmdtext, "/deposit ", true) == 0)
-    {
-        amount = ParseCommandInteger(cmdtext, 100);
-        if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /deposit JUMLAH (default 100, maksimal 100000000)."), 1;
-        if (gCash[playerid] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk deposit sebesar itu."), 1;
-        if (gBank[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank akan melewati batas maksimum $100000000."), 1;
-        new oldCash = gCash[playerid], oldBank = gBank[playerid];
-        gCash[playerid] -= amount;
-        gBank[playerid] += amount;
-        SyncMoney(playerid);
-        if (!CommitMoneyChange(playerid, oldCash, oldBank))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Deposit gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Deposit sebesar $%d berhasil. Saldo bank sekarang $%d.", amount, gBank[playerid]);
-        AuditLog(playerid, playerid, "BANK_DEPOSIT", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/withdraw", true) || strfind(cmdtext, "/withdraw ", true) == 0)
-    {
-        amount = ParseCommandInteger(cmdtext, 100);
-        if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /withdraw JUMLAH (default 100, maksimal 100000000)."), 1;
-        if (gBank[playerid] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk penarikan sebesar itu."), 1;
-        if (gCash[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai akan melewati batas maksimum $100000000."), 1;
-        new oldCash = gCash[playerid], oldBank = gBank[playerid];
-        gBank[playerid] -= amount;
-        gCash[playerid] += amount;
-        SyncMoney(playerid);
-        if (!CommitMoneyChange(playerid, oldCash, oldBank))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penarikan gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Penarikan sebesar $%d berhasil. Uang tunai sekarang $%d.", amount, gCash[playerid]);
-        AuditLog(playerid, playerid, "BANK_WITHDRAW", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/pay", true) || strfind(cmdtext, "/pay ", true) == 0)
-    {
-        if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id >= MAX_PLAYERS ||
-            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
-            id == playerid || amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /pay ID JUMLAH (pemain harus online)."), 1;
-        if (!gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
-        if (amount > gCash[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai kamu tidak cukup."), 1;
-        if (gCash[id] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo tunai penerima mencapai batas maksimum."), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
-        if (!TransferCashSafely(playerid, id, amount))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer gagal disimpan. Saldo kedua pemain dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Kamu memberikan uang tunai $%d kepada ID %d.", amount, id);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        format(msg, sizeof msg, "Kamu menerima uang tunai $%d dari ID %d.", amount, playerid);
-        RP_SendClientMessage(id, COLOR_GREEN, msg);
-        format(msg, sizeof msg, "Transfer tunai $%d dari ID %d ke ID %d.", amount, playerid, id);
-        AuditLog(playerid, id, "PLAYER_CASH_TRANSFER", msg);
-        return 1;
-    }
-
-    if (!strcmp(cmdtext, "/kerja", true))
-    {
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
-        if (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
-        if (gJobStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
-        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | Pilih Pekerjaan",
-            "Kurir - Gaji $350\nSupir Bus - Gaji $400\nPekerja Umum - Gaji $250", "PILIH", "BATAL");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/kerjastatus", true))
-    {
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
-        new jobName[24], statusLine[144];
-        if (gJob[playerid] == 1) format(jobName, sizeof jobName, "Kurir");
-        else if (gJob[playerid] == 2) format(jobName, sizeof jobName, "Supir Bus");
-        else if (gJob[playerid] == 3) format(jobName, sizeof jobName, "Pekerja Umum");
-        else format(jobName, sizeof jobName, "Belum dipilih");
-        if (gJobStage[playerid] > 0)
-            format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT AKTIF | Checkpoint %d/4", jobName, gJobStage[playerid]);
-        else
-            format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT TIDAK AKTIF", jobName);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== STATUS PEKERJAAN ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, statusLine);
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Upah dibayar per checkpoint setelah berhasil disimpan ke database.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/berhentikerja", true))
-    {
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
-        if (gJob[playerid] == 0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki pekerjaan."), 1;
-        new oldJob = gJob[playerid];
-        gJob[playerid] = 0;
-        if (!SaveAccount(playerid))
-        {
-            gJob[playerid] = oldJob;
-            SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengunduran diri gagal disimpan. Pekerjaan lama dipulihkan."), 1;
-        }
-        if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu berhasil berhenti dari pekerjaan. Pilih pekerjaan baru melalui /kerja.");
-        AuditLog(playerid, playerid, "JOB_RESIGNED", "Pemain mengundurkan diri dari pekerjaan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/ambilgaji", true))
-    {
-        if (gJobStage[playerid] > 0)
-        {
-            format(msg, sizeof msg, "Rute aktif: checkpoint %d/4. Upah dibayar setelah tiap tujuan.", gJobStage[playerid]);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, msg), 1;
-        }
-        StartJobRoute(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/batalkerja", true))
-    {
-        CancelJobRoute(playerid);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/applypolice", true)) model = 1;
-    else if (!strcmp(cmdtext, "/applyems", true)) model = 2;
-    else if (!strcmp(cmdtext, "/applymechanic", true)) model = 3;
-    else model = -1;
-    if (model != -1)
-    {
-        if (gFaction[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki fraksi."), 1;
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query,
-            "INSERT OR REPLACE INTO rp_faction_apps (name,faction,status,submitted_at) VALUES ('%s',%d,0,datetime('now','localtime'))",
-            name, model);
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengajuan fraksi tidak dikirim."), 1;
-        new DBResult:application = db_query(gDatabase, query);
-        if (application == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan fraksi gagal disimpan. Coba lagi."), 1;
-        db_free_result(application);
-        if (model == 1) format(msg, sizeof msg, "Permohonan bergabung ke fraksi Polisi telah dikirim.");
-        else if (model == 2) format(msg, sizeof msg, "Permohonan bergabung ke fraksi EMS telah dikirim.");
-        else format(msg, sizeof msg, "Permohonan bergabung ke fraksi Mekanik telah dikirim.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        for (new admin; admin < MAX_PLAYERS; admin++)
-            if (IsPlayerConnected(admin) && gLoggedIn[admin] && gAdminLevel[admin] >= 3)
-                RP_SendClientMessage(admin, COLOR_YELLOW, "Ada permohonan fraksi baru. Ketik /factionapps untuk meninjau.");
-        AuditLog(playerid, playerid, "FACTION_APPLICATION_SUBMITTED", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/factionstatus", true))
-    {
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "SELECT faction,status,submitted_at FROM rp_faction_apps WHERE name='%s' LIMIT 1", name);
-        new DBResult:statusRow = db_query(gDatabase, query);
-        if (statusRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca status pengajuan fraksi."), 1;
-        if (!db_num_rows(statusRow))
-        {
-            db_free_result(statusRow);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum pernah mengajukan permohonan fraksi."), 1;
-        }
-        new requestedFaction = db_get_field_assoc_int(statusRow, "faction");
-        new applicationStatus = db_get_field_assoc_int(statusRow, "status");
-        new submittedAt[32], factionLabel[16];
-        db_get_field_assoc(statusRow, "submitted_at", submittedAt, sizeof submittedAt);
-        db_free_result(statusRow);
-        if (requestedFaction == 1) format(factionLabel, sizeof factionLabel, "Polisi");
-        else if (requestedFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
-        else format(factionLabel, sizeof factionLabel, "Mekanik");
-        if (applicationStatus == 0)
-            format(msg, sizeof msg, "Pengajuan %s: MENUNGGU | Dikirim: %s", factionLabel, submittedAt);
-        else if (applicationStatus == 1)
-            format(msg, sizeof msg, "Pengajuan %s: DISETUJUI | Dikirim: %s", factionLabel, submittedAt);
-        else
-            format(msg, sizeof msg, "Pengajuan %s: DITOLAK | Dikirim: %s", factionLabel, submittedAt);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/cancelfactionapp", true))
-    {
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
-        new DBResult:pendingRow = db_query(gDatabase, query);
-        if (pendingRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan yang menunggu."), 1;
-        new hasPending = db_num_rows(pendingRow);
-        db_free_result(pendingRow);
-        if (!hasPending)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada permohonan fraksi yang sedang menunggu untuk dibatalkan."), 1;
-        format(query, sizeof query, "DELETE FROM rp_faction_apps WHERE name='%s' AND status=0", name);
-        new DBResult:cancelResult = db_query(gDatabase, query);
-        if (cancelResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan gagal dibatalkan karena database tidak dapat menyimpan perubahan."), 1;
-        db_free_result(cancelResult);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Permohonan fraksi berhasil dibatalkan.");
-        AuditLog(playerid, playerid, "FACTION_APPLICATION_CANCELLED", "Pemain membatalkan permohonan fraksi yang menunggu.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/duty", true))
-    {
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
-        if (!gOnDuty[playerid] && (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0 || gJobStage[playerid] > 0))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan status tahanan, ujian SIM, atau shift pekerjaan sebelum mulai duty."), 1;
-        gOnDuty[playerid] = !gOnDuty[playerid];
-        if (gOnDuty[playerid])
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
-        else
-        {
-            for (new caller = 0; caller < MAX_PLAYERS; caller++)
-            {
-                if (gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == playerid)
-                {
-                    RemovePlayerMapIcon(playerid, 50);
-                    gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
-                    gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-                    new releaseQuery[192];
-                    format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
-                    new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-                    if (releaseResult != DBResult:0) db_free_result(releaseResult);
-                    if (IsPlayerConnected(caller))
-                        RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
-                }
-            }
-            if (gDatabase != DB:0)
-            {
-                new offDutyResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
-                SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
-                format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", offDutyResponder);
-                new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-                if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
-            }
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY. Penanganan laporan darurat dilepas.");
-        }
-        return 1;
-    }
-    if (strfind(cmdtext, "/setfrank ", true) == 0)
-    {
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 5)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfrank ID RANK (1-5)."), 1;
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || gFaction[id] != gFaction[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus anggota fraksimu."), 1;
-        if (gAdminLevel[playerid] < 4 && gFactionRank[playerid] != 5)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pimpinan fraksi atau admin level 4+ yang dapat mengatur pangkat."), 1;
-        if (gAdminLevel[playerid] < 4 && (id == playerid || amount >= gFactionRank[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu hanya dapat mengatur pangkat lebih rendah dari pangkatmu sendiri."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia; pangkat tidak diubah."), 1;
-        SafeName(id, targetName, sizeof targetName);
-        format(query, sizeof query, "INSERT OR REPLACE INTO rp_faction_ranks (name,faction,rank,updated_at) VALUES ('%s',%d,%d,datetime('now','localtime'))",
-            targetName, gFaction[id], amount);
-        new DBResult:rankResult = db_query(gDatabase, query);
-        if (rankResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan pangkat ke database."), 1;
-        db_free_result(rankResult);
-        gFactionRank[id] = amount;
-        format(msg, sizeof msg, "Pangkat anggota %s berhasil diubah menjadi level %d.", targetName, amount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_YELLOW, msg);
-        AuditLog(playerid, id, "FACTION_RANK_CHANGED", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/factionhistory", true))
-    {
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat tidak tersedia."), 1;
-        new historyQuery[320], historyLine[190], actorName[MAX_PLAYER_NAME + 1], targetHistory[MAX_PLAYER_NAME + 1];
-        format(historyQuery, sizeof historyQuery,
-            "SELECT event_time,actor,target,action,details FROM server_audit WHERE action LIKE 'FACTION_%%' ORDER BY id DESC LIMIT 5");
-        new DBResult:historyRows = db_query(gDatabase, historyQuery);
-        if (historyRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat aktivitas fraksi."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT AKTIVITAS FRAKSI TERBARU ===");
-        if (!db_num_rows(historyRows))
-            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada aktivitas fraksi yang tercatat.");
-        else
-        {
-            do
-            {
-                new eventTime[32], actionName[40], detailText[100];
-                db_get_field_assoc(historyRows, "event_time", eventTime, sizeof eventTime);
-                db_get_field_assoc(historyRows, "actor", actorName, sizeof actorName);
-                db_get_field_assoc(historyRows, "target", targetHistory, sizeof targetHistory);
-                db_get_field_assoc(historyRows, "action", actionName, sizeof actionName);
-                db_get_field_assoc(historyRows, "details", detailText, sizeof detailText);
-                format(historyLine, sizeof historyLine, "%s | %s -> %s | %s", eventTime, actorName, targetHistory, actionName);
-                RP_SendClientMessage(playerid, COLOR_WHITE, historyLine);
-                format(historyLine, sizeof historyLine, "  %s", detailText);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, historyLine);
-            }
-            while (db_next_row(historyRows));
-        }
-        db_free_result(historyRows);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/faction", true))
-    {
-        new factionName[16], dutyName[12];
-        if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "Polisi");
-        else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
-        else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "Mekanik");
-        else format(factionName, sizeof factionName, "Warga");
-        if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
-        else format(dutyName, sizeof dutyName, "OFF DUTY");
-        if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
-            format(msg, sizeof msg, "Fraksi: %s | Pangkat: %d/5 | %s", factionName, gFactionRank[playerid], dutyName);
-        else
-            format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
-    }
-    if (!strcmp(cmdtext, "/factionmembers", true))
-    {
-        new memberCount, onlineCount, memberName[MAX_PLAYER_NAME + 1], factionName[16], dutyName[12], memberLine[96];
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ANGGOTA FRAKSI ONLINE ===");
-        for (new member = 0; member < MAX_PLAYERS; member++)
-        {
-            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member])
-                continue;
-            onlineCount++;
-            if (gFaction[member] < 1 || gFaction[member] > 3)
-                continue;
-            GetPlayerName(member, memberName, sizeof memberName);
-            if (gFaction[member] == 1) format(factionName, sizeof factionName, "Polisi");
-            else if (gFaction[member] == 2) format(factionName, sizeof factionName, "EMS");
-            else format(factionName, sizeof factionName, "Mekanik");
-            if (gOnDuty[member]) format(dutyName, sizeof dutyName, "ON DUTY");
-            else format(dutyName, sizeof dutyName, "OFF DUTY");
-            format(memberLine, sizeof memberLine, "%s | %s | %s", memberName, factionName, dutyName);
-            RP_SendClientMessage(playerid, COLOR_WHITE, memberLine);
-            memberCount++;
-        }
-        if (!memberCount)
-            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
-        format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
-        return 1;
-    }
-    if (strfind(cmdtext, "/callinfo ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /callinfo NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[10]), callInfoQuery[320];
-        if (ticket <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
-        format(callInfoQuery, sizeof callInfoQuery,
-            "SELECT caller,responder,call_type,description,x,y,z,status,created_at,closed_at FROM rp_emergency_calls WHERE ticket=%d LIMIT 1",
-            ticket);
-        new DBResult:info = db_query(gDatabase, callInfoQuery);
-        if (info == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca detail tiket darurat."), 1;
-        if (!db_num_rows(info))
-        {
-            db_free_result(info);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket laporan tidak ditemukan."), 1;
-        }
-        new callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
-        new description[128], createdAt[32], closedAt[32], line[190];
-        new callType = db_get_field_assoc_int(info, "call_type");
-        new status = db_get_field_assoc_int(info, "status");
-        new Float:callX = db_get_field_assoc_float(info, "x");
-        new Float:callY = db_get_field_assoc_float(info, "y");
-        new Float:callZ = db_get_field_assoc_float(info, "z");
-        db_get_field_assoc(info, "caller", callerName, sizeof callerName);
-        db_get_field_assoc(info, "responder", responderName, sizeof responderName);
-        db_get_field_assoc(info, "description", description, sizeof description);
-        db_get_field_assoc(info, "created_at", createdAt, sizeof createdAt);
-        db_get_field_assoc(info, "closed_at", closedAt, sizeof closedAt);
-        db_free_result(info);
-
-        new viewerName[MAX_PLAYER_NAME + 1];
-        SafeName(playerid, viewerName, sizeof viewerName);
-        if (strcmp(viewerName, callerName, true) && strcmp(viewerName, responderName, true) &&
-            gAdminLevel[playerid] < 3 &&
-            !((callType == 911 && gFaction[playerid] == 1 && gOnDuty[playerid]) ||
-              (callType == 112 && gFaction[playerid] == 2 && gOnDuty[playerid])))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki akses untuk melihat detail tiket ini."), 1;
-
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DETAIL TIKET DISPATCH ===");
-        new callTypeLabel[16];
-        if (callType == 911) format(callTypeLabel, sizeof callTypeLabel, "911 POLISI");
-        else format(callTypeLabel, sizeof callTypeLabel, "112 EMS");
-        new statusLabel[12];
-        if (status) format(statusLabel, sizeof statusLabel, "AKTIF");
-        else format(statusLabel, sizeof statusLabel, "SELESAI");
-        format(line, sizeof line, "Tiket #%d | %s | %s", ticket, callTypeLabel, statusLabel);
-        RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        if (strlen(responderName))
-            format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName, responderName);
-        else
-            format(line, sizeof line, "Pelapor: %s | Petugas: Belum ditugaskan", callerName);
-        RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        format(line, sizeof line, "Keterangan: %s", description);
-        RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        format(line, sizeof line, "Lokasi: %.1f, %.1f, %.1f", callX, callY, callZ);
-        RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        format(line, sizeof line, "Dibuat: %s", createdAt);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, line);
-        if (!status && strlen(closedAt))
-        {
-            format(line, sizeof line, "Ditutup: %s", closedAt);
-            RP_SendClientMessage(playerid, COLOR_YELLOW, line);
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/calls", true))
-    {
-        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar panggilan hanya untuk Polisi dan EMS yang sedang duty."), 1;
-        new callLine[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[128], count;
-        new requiredCallType = (gFaction[playerid] == 1) ? 911 : 112;
-        if (requiredCallType == 911)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH POLISI | TIKET 911 AKTIF ===");
-        else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== DISPATCH EMS | TIKET 112 AKTIF ===");
-        new callsQuery[256];
-        format(callsQuery, sizeof callsQuery, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 AND call_type=%d ORDER BY ticket DESC LIMIT 15", requiredCallType);
-        new DBResult:callRows = db_query(gDatabase, callsQuery);
-        if (callRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database dispatch sedang bermasalah. Coba lagi nanti."), 1;
-        if (db_num_rows(callRows))
-        {
-            do
-            {
-                db_get_field_assoc(callRows, "caller", callerName, sizeof callerName);
-                db_get_field_assoc(callRows, "responder", responderName, sizeof responderName);
-                db_get_field_assoc(callRows, "description", description, sizeof description);
-                new callTypeLabel[5];
-                if (db_get_field_assoc_int(callRows, "call_type") == 911)
-                    format(callTypeLabel, sizeof callTypeLabel, "911");
-                else
-                    format(callTypeLabel, sizeof callTypeLabel, "112");
-                if (strlen(responderName))
-                    format(callLine, sizeof callLine, "#%d | %s | %s | PETUGAS %s", db_get_field_assoc_int(callRows, "ticket"),
-                        callTypeLabel, callerName, responderName);
-                else
-                    format(callLine, sizeof callLine, "#%d | %s | %s | BELUM DITANGANI", db_get_field_assoc_int(callRows, "ticket"),
-                        callTypeLabel, callerName);
-                RP_SendClientMessage(playerid, COLOR_WHITE, callLine);
-                format(callLine, sizeof callLine, "Keterangan: %s", description);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, callLine);
-                count++;
-            }
-            while (db_next_row(callRows) && count < 15);
-        }
-        db_free_result(callRows);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Tidak ada panggilan darurat aktif.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Gunakan /respond NOMOR_TIKET untuk mengambil laporan.");
-        return 1;
-    }
-    if (strfind(cmdtext, "/respond ", true) == 0)
-    {
-        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya Polisi dan EMS yang sedang duty yang dapat menangani panggilan."), 1;
-        if (strlen(cmdtext) <= 9)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /respond NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[9]), responseQuery[512], callerName[MAX_PLAYER_NAME + 1], existingResponder[MAX_PLAYER_NAME + 1];
-        new Float:callX, Float:callY, Float:callZ, callType, description[128], status;
-        if (ticket <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
-
-        // Satu petugas hanya boleh memegang satu tiket aktif agar GPS tidak saling menimpa.
-        new safeResponderCheck[MAX_PLAYER_NAME + 1], assignmentQuery[256];
-        SafeName(playerid, safeResponderCheck, sizeof safeResponderCheck);
-        format(assignmentQuery, sizeof assignmentQuery,
-            "SELECT COUNT(*) AS total FROM rp_emergency_calls WHERE status=1 AND responder='%s'",
-            safeResponderCheck);
-        new DBResult:assignmentResult = db_query(gDatabase, assignmentQuery);
-        if (assignmentResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memeriksa tugas aktif. Tiket tidak diambil."), 1;
-        new activeAssignments;
-        if (db_num_rows(assignmentResult))
-            activeAssignments = db_get_field_assoc_int(assignmentResult, "total");
-        db_free_result(assignmentResult);
-        if (activeAssignments > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu masih menangani tiket aktif. Selesaikan dengan /closecall TIKET atau kembali OFF DUTY sebelum mengambil laporan lain."), 1;
-
-        format(responseQuery, sizeof responseQuery, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
-        new DBResult:callRow = db_query(gDatabase, responseQuery);
-        if (callRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca tiket. Coba lagi."), 1;
-        if (!db_num_rows(callRow))
-        {
-            db_free_result(callRow);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak ditemukan."), 1;
-        }
-        db_get_field_assoc(callRow, "caller", callerName, sizeof callerName);
-        db_get_field_assoc(callRow, "responder", existingResponder, sizeof existingResponder);
-        callType = db_get_field_assoc_int(callRow, "call_type");
-        db_get_field_assoc(callRow, "description", description, sizeof description);
-        callX = db_get_field_assoc_float(callRow, "x");
-        callY = db_get_field_assoc_float(callRow, "y");
-        callZ = db_get_field_assoc_float(callRow, "z");
-        status = db_get_field_assoc_int(callRow, "status");
-        db_free_result(callRow);
-        if (!status)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Laporan pada tiket tersebut sudah selesai."), 1;
-        if ((callType == 911 && gFaction[playerid] != 1) ||
-            (callType == 112 && gFaction[playerid] != 2))
-        {
-            if (callType == 911)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 911 hanya dapat ditangani petugas Polisi yang sedang duty."), 1;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 112 hanya dapat ditangani petugas EMS yang sedang duty."), 1;
-        }
-        if (strlen(existingResponder))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket sudah diambil petugas lain."), 1;
-        new responderName[MAX_PLAYER_NAME + 1], safeResponder[MAX_PLAYER_NAME + 1], updateQuery[320], updateText[220];
-        GetPlayerName(playerid, responderName, sizeof responderName);
-        SafeName(playerid, safeResponder, sizeof safeResponder);
-        format(updateQuery, sizeof updateQuery, "UPDATE rp_emergency_calls SET responder='%s',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1 AND responder=''", safeResponder, ticket);
-        new DBResult:updateResult = db_query(gDatabase, updateQuery);
-        if (updateResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan penugasan tiket."), 1;
-        db_free_result(updateResult);
-        // Verifikasi harus membaca tiket yang sama, bukan buffer query umum.
-        new DBResult:verifyResult = db_query(gDatabase, responseQuery);
-        if (verifyResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penugasan tersimpan, tetapi verifikasi database gagal. Hubungi admin."), 1;
-        if (!db_num_rows(verifyResult))
-        {
-            db_free_result(verifyResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memverifikasi pengambilan tiket. Coba lagi."), 1;
-        }
-        db_get_field_assoc(verifyResult, "responder", existingResponder, sizeof existingResponder);
-        db_free_result(verifyResult);
-        if (strcmp(existingResponder, safeResponder, true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket baru saja diambil petugas lain."), 1;
-        new caller = INVALID_PLAYER_ID;
-        for (new candidate = 0; candidate < MAX_PLAYERS; candidate++)
-        {
-            if (!IsPlayerConnected(candidate) || !gLoggedIn[candidate] || !gCharacterReady[candidate]) continue;
-            new candidateName[MAX_PLAYER_NAME + 1];
-            SafeName(candidate, candidateName, sizeof candidateName);
-            if (!strcmp(candidateName, callerName, true))
-            {
-                caller = candidate;
-                break;
-            }
-        }
-        if (caller != INVALID_PLAYER_ID)
-        {
-            gEmergencyTicket[caller] = ticket;
-            gEmergencyCallType[caller] = callType;
-            format(gEmergencyCallDescription[caller], sizeof gEmergencyCallDescription[], "%s", description);
-            gEmergencyCallX[caller] = callX;
-            gEmergencyCallY[caller] = callY;
-            gEmergencyCallZ[caller] = callZ;
-            gEmergencyCallActive[caller] = true;
-            gEmergencyAssignedTo[caller] = playerid;
-            gEmergencyGPSCaller[playerid] = caller;
-            SetPlayerMapIcon(playerid, 50, callX, callY, callZ, 0, 0xFF3333FF);
-            format(updateText, sizeof updateText, "Petugas %s mengambil laporanmu. Tetap di lokasi jika aman.", responderName);
-            RP_SendClientMessage(caller, COLOR_GREEN, updateText);
-            format(updateText, sizeof updateText, "Tiket #%d diterima dari %s. GPS aktif: %.1f, %.1f, %.1f", ticket, callerName, callX, callY, callZ);
-        }
-        else
-            format(updateText, sizeof updateText, "Tiket #%d dari %s berhasil kamu ambil. Pelapor sedang offline; GPS akan aktif saat pelapor kembali.", ticket, callerName);
-        RP_SendClientMessage(playerid, COLOR_GREEN, updateText);
-        AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil tiket laporan darurat.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/dispatchstats", true))
-    {
-        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Statistik dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
-        new activeCount, closedCount, totalCount, dutyPolice, dutyEMS, statsLine[160];
-        new DBResult:stats = db_query(gDatabase, "SELECT COUNT(*) AS total,SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN status=0 THEN 1 ELSE 0 END) AS closed FROM rp_emergency_calls");
-        if (stats == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database statistik dispatch sedang bermasalah. Coba lagi nanti."), 1;
-        if (db_num_rows(stats))
-        {
-            totalCount = db_get_field_assoc_int(stats, "total");
-            activeCount = db_get_field_assoc_int(stats, "active");
-            closedCount = db_get_field_assoc_int(stats, "closed");
-        }
-        db_free_result(stats);
-        for (new member = 0; member < MAX_PLAYERS; member++)
-        {
-            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member] || !gOnDuty[member]) continue;
-            if (gFaction[member] == 1) dutyPolice++;
-            else if (gFaction[member] == 2) dutyEMS++;
-        }
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== STATISTIK PUSAT DISPATCH ===");
-        format(statsLine, sizeof statsLine, "Total tiket: %d | Aktif: %d | Selesai: %d", totalCount, activeCount, closedCount);
-        RP_SendClientMessage(playerid, COLOR_WHITE, statsLine);
-        format(statsLine, sizeof statsLine, "Petugas duty: Polisi %d | EMS %d", dutyPolice, dutyEMS);
-        RP_SendClientMessage(playerid, COLOR_WHITE, statsLine);
-        format(statsLine, sizeof statsLine, "Laporan belum ditangani online: %d", CountUnassignedEmergencyCalls());
-        RP_SendClientMessage(playerid, COLOR_GREEN, statsLine);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/dispatchhistory", true))
-    {
-        if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat pusat dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
-        new line[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[90], created[32], count;
-        new requiredHistoryType = (gFaction[playerid] == 1) ? 911 : 112;
-        new dispatchQuery[256];
-        format(dispatchQuery, sizeof dispatchQuery, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE call_type=%d ORDER BY ticket DESC LIMIT 10", requiredHistoryType);
-        new DBResult:dispatchRows = db_query(gDatabase, dispatchQuery);
-        if (dispatchRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat dispatch sedang bermasalah. Coba lagi nanti."), 1;
-        if (requiredHistoryType == 911)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH POLISI | 911 ===");
-        else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH EMS | 112 ===");
-        if (db_num_rows(dispatchRows))
-        {
-            do
-            {
-                db_get_field_assoc(dispatchRows, "caller", callerName, sizeof callerName);
-                db_get_field_assoc(dispatchRows, "responder", responderName, sizeof responderName);
-                db_get_field_assoc(dispatchRows, "description", description, sizeof description);
-                db_get_field_assoc(dispatchRows, "created_at", created, sizeof created);
-                new dispatchTypeLabel[5];
-                if (db_get_field_assoc_int(dispatchRows, "call_type") == 911)
-                    format(dispatchTypeLabel, sizeof dispatchTypeLabel, "911");
-                else
-                    format(dispatchTypeLabel, sizeof dispatchTypeLabel, "112");
-                new dispatchStatusLabel[12];
-                if (db_get_field_assoc_int(dispatchRows, "status")) format(dispatchStatusLabel, sizeof dispatchStatusLabel, "AKTIF");
-                else format(dispatchStatusLabel, sizeof dispatchStatusLabel, "SELESAI");
-                format(line, sizeof line, "#%d | %s | %s | %s",
-                    db_get_field_assoc_int(dispatchRows, "ticket"), dispatchTypeLabel, dispatchStatusLabel, callerName);
-                RP_SendClientMessage(playerid, COLOR_WHITE, line);
-                if (strlen(responderName))
-                    format(line, sizeof line, "%s | Petugas: %s | %s", description, responderName, created);
-                else
-                    format(line, sizeof line, "%s | Belum ditangani | %s", description, created);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, line);
-                count++;
-            }
-            while (db_next_row(dispatchRows) && count < 10);
-        }
-        db_free_result(dispatchRows);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada laporan yang tercatat di pusat dispatch.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/callhistory", true))
-    {
-        new historyName[MAX_PLAYER_NAME + 1], historyQuery[256], line[190], description[100], responder[MAX_PLAYER_NAME + 1], created[32], count;
-        SafeName(playerid, historyName, sizeof historyName);
-        format(historyQuery, sizeof historyQuery, "SELECT ticket,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE caller='%s' ORDER BY ticket DESC LIMIT 5", historyName);
-        new DBResult:history = db_query(gDatabase, historyQuery);
-        if (history == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat laporan sedang bermasalah. Coba lagi nanti."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT LAPORAN DARURAT TERAKHIR ===");
-        if (db_num_rows(history))
-        {
-            do
-            {
-                db_get_field_assoc(history, "description", description, sizeof description);
-                db_get_field_assoc(history, "responder", responder, sizeof responder);
-                db_get_field_assoc(history, "created_at", created, sizeof created);
-                new historyTypeLabel[5];
-                if (db_get_field_assoc_int(history, "call_type") == 911)
-                    format(historyTypeLabel, sizeof historyTypeLabel, "911");
-                else
-                    format(historyTypeLabel, sizeof historyTypeLabel, "112");
-                new historyStatusLabel[12];
-                if (db_get_field_assoc_int(history, "status")) format(historyStatusLabel, sizeof historyStatusLabel, "AKTIF");
-                else format(historyStatusLabel, sizeof historyStatusLabel, "SELESAI");
-                format(line, sizeof line, "#%d | %s | %s | %s",
-                    db_get_field_assoc_int(history, "ticket"), historyTypeLabel, historyStatusLabel, description);
-                RP_SendClientMessage(playerid, COLOR_WHITE, line);
-                if (strlen(responder))
-                    format(line, sizeof line, "Petugas: %s | %s", responder, created);
-                else
-                    format(line, sizeof line, "Petugas: belum ditugaskan | %s", created);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, line);
-                count++;
-            }
-            while (db_next_row(history) && count < 5);
-        }
-        db_free_result(history);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada riwayat laporan darurat.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/callstatus", true))
-    {
-        new caller = playerid, responder = INVALID_PLAYER_ID;
-        if (!gEmergencyCallActive[caller])
-        {
-            caller = gEmergencyGPSCaller[playerid];
-            if (caller < 0 || caller >= MAX_PLAYERS || !gEmergencyCallActive[caller] ||
-                gEmergencyAssignedTo[caller] != playerid)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki laporan darurat aktif atau tugas dispatch."), 1;
-            responder = playerid;
-        }
-        else responder = gEmergencyAssignedTo[caller];
-
-        new statusText[180], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
-        GetPlayerName(caller, callerName, sizeof callerName);
-        new activeCallTypeLabel[5];
-        if (gEmergencyCallType[caller] == 911)
-            format(activeCallTypeLabel, sizeof activeCallTypeLabel, "911");
-        else
-            format(activeCallTypeLabel, sizeof activeCallTypeLabel, "112");
-        if (responder == INVALID_PLAYER_ID)
-            format(statusText, sizeof statusText, "Laporan %s dari %s belum diambil petugas.", activeCallTypeLabel, callerName);
-        else
-        {
-            GetPlayerName(responder, responderName, sizeof responderName);
-            format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", activeCallTypeLabel, callerName, responderName);
-        }
-        RP_SendClientMessage(playerid, COLOR_YELLOW, statusText);
-        format(statusText, sizeof statusText, "Nomor tiket: #%d", gEmergencyTicket[caller]);
-        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
-        format(statusText, sizeof statusText, "Keterangan: %s", gEmergencyCallDescription[caller]);
-        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
-        format(statusText, sizeof statusText, "Koordinat: %.1f, %.1f, %.1f", gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
-        RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/callgps", true))
-    {
-        new caller = gEmergencyGPSCaller[playerid];
-        if (caller < 0 || caller >= MAX_PLAYERS || !gEmergencyCallActive[caller] ||
-            gEmergencyAssignedTo[caller] != playerid)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada laporan aktif yang ditugaskan kepadamu."), 1;
-        SetPlayerMapIcon(playerid, 50, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller], 0, 0xFF3333FF);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "GPS laporan darurat berhasil diaktifkan kembali.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/stopcallgps", true))
-    {
-        RemovePlayerMapIcon(playerid, 50);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penanda GPS disembunyikan. Gunakan /callgps untuk menampilkannya kembali.");
-        return 1;
-    }
-    if (strfind(cmdtext, "/closecall ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 11)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /closecall NOMOR_TIKET"), 1;
-        new ticket = strval(cmdtext[11]), closeCallQuery[512], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
-        if (ticket <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak valid."), 1;
-        format(closeCallQuery, sizeof closeCallQuery, "SELECT caller,responder,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
-        new DBResult:callRow = db_query(gDatabase, closeCallQuery);
-        if (callRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca tiket. Tiket belum ditutup."), 1;
-        if (!db_num_rows(callRow))
-        {
-            db_free_result(callRow);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak ditemukan."), 1;
-        }
-        db_get_field_assoc(callRow, "caller", callerName, sizeof callerName);
-        db_get_field_assoc(callRow, "responder", responderName, sizeof responderName);
-        new status = db_get_field_assoc_int(callRow, "status");
-        db_free_result(callRow);
-        if (!status)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket tersebut sudah ditutup."), 1;
-        new actorName[MAX_PLAYER_NAME + 1];
-        SafeName(playerid, actorName, sizeof actorName);
-        if (strcmp(actorName, callerName, true) && strcmp(actorName, responderName, true) && gAdminLevel[playerid] < 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pelapor, petugas penanggung jawab, atau admin level 3+ yang dapat menutup tiket."), 1;
-        new closeQuery[256];
-        format(closeQuery, sizeof closeQuery, "UPDATE rp_emergency_calls SET status=0,closed_at=datetime('now','localtime'),updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", ticket);
-        new DBResult:closeResult = db_query(gDatabase, closeQuery);
-        if (closeResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menutup tiket. Silakan coba lagi."), 1;
-        db_free_result(closeResult);
-        new caller = INVALID_PLAYER_ID, responder = INVALID_PLAYER_ID;
-        for (new candidate = 0; candidate < MAX_PLAYERS; candidate++)
-        {
-            if (!IsPlayerConnected(candidate) || !gLoggedIn[candidate]) continue;
-            new candidateName[MAX_PLAYER_NAME + 1];
-            SafeName(candidate, candidateName, sizeof candidateName);
-            if (!strcmp(candidateName, callerName, true)) caller = candidate;
-            if (strlen(responderName) && !strcmp(candidateName, responderName, true)) responder = candidate;
-        }
-        if (caller != INVALID_PLAYER_ID && gEmergencyTicket[caller] == ticket)
-        {
-            gEmergencyCallActive[caller] = false;
-            gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-            gEmergencyCallDescription[caller][0] = '\0';
-            gEmergencyTicket[caller] = 0;
-            RP_SendClientMessage(caller, COLOR_GREEN, "Laporan daruratmu telah ditutup.");
-        }
-        if (responder != INVALID_PLAYER_ID)
-        {
-            RemovePlayerMapIcon(responder, 50);
-            gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
-            if (responder != playerid)
-                RP_SendClientMessage(responder, COLOR_YELLOW, "Tiket laporan darurat yang kamu tangani telah ditutup.");
-        }
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Tiket laporan berhasil ditutup.");
-        AuditLog(playerid, caller, "EMERGENCY_CLOSED", "Tiket laporan darurat ditutup.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/911", true) || strfind(cmdtext, "/911 ", true) == 0 ||
-        !strcmp(cmdtext, "/112", true) || strfind(cmdtext, "/112 ", true) == 0)
-    {
-        if (strlen(cmdtext) <= 5)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /911 DESKRIPSI KEJADIAN atau /112 DESKRIPSI KEJADIAN"), 1;
-        new activeTicket = GetActiveEmergencyTicket(playerid);
-        if (activeTicket < 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database laporan darurat tidak dapat diperiksa. Laporan tidak dikirim demi mencegah tiket ganda."), 1;
-        if (gEmergencyCallActive[playerid] || activeTicket > 0)
-        {
-            new activeTicketMessage[144];
-            if (activeTicket > 0)
-                format(activeTicketMessage, sizeof activeTicketMessage, "Kamu masih memiliki laporan aktif #%d. Gunakan /callstatus dan tunggu laporan ditutup.", activeTicket);
-            else
-                format(activeTicketMessage, sizeof activeTicketMessage, "Kamu masih memiliki laporan darurat aktif. Tunggu laporan ditutup terlebih dahulu.");
-            return RP_SendClientMessage(playerid, COLOR_RED, activeTicketMessage), 1;
-        }
-        new currentTime = gettime();
-        if (gEmergencyCallTime[playerid] > 0 && currentTime - gEmergencyCallTime[playerid] < 60)
-        {
-            new remaining = 60 - (currentTime - gEmergencyCallTime[playerid]), cooldownText[96];
-            format(cooldownText, sizeof cooldownText, "Tunggu %d detik sebelum mengirim laporan darurat berikutnya.", remaining);
-            return RP_SendClientMessage(playerid, COLOR_RED, cooldownText), 1;
-        }
-        new callerName[MAX_PLAYER_NAME + 1], dispatchMessage[220], ticketAudit[256], callType[8];
-        new Float:callX, Float:callY, Float:callZ;
-        GetPlayerName(playerid, callerName, sizeof callerName);
-        GetPlayerPos(playerid, callX, callY, callZ);
-        if (cmdtext[1] == '9') format(callType, sizeof callType, "911");
-        else format(callType, sizeof callType, "112");
-        format(dispatchMessage, sizeof dispatchMessage, "[DARURAT %s] %s (ID %d): %s | Lokasi: %.1f, %.1f, %.1f",
-            callType, callerName, playerid, cmdtext[5], callX, callY, callZ);
-        new responders;
-        gEmergencyCallType[playerid] = (cmdtext[1] == '9') ? 911 : 112;
-        new requiredFaction = (gEmergencyCallType[playerid] == 911) ? 1 : 2;
-        for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
-        {
-            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
-            if (gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
-            responders++;
-        }
-        if (!responders)
-        {
-            if (requiredFaction == 1)
-                return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan 911 belum terkirim: tidak ada petugas Polisi yang sedang duty."), 1;
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan 112 belum terkirim: tidak ada petugas EMS yang sedang duty."), 1;
-        }
-        gEmergencyCallActive[playerid] = true;
-        gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-        format(gEmergencyCallDescription[playerid], 128, "%s", cmdtext[5]);
-        gEmergencyCallX[playerid] = callX;
-        gEmergencyCallY[playerid] = callY;
-        gEmergencyCallZ[playerid] = callZ;
-        gEmergencyTicket[playerid] = 0;
-        if (!SaveEmergencyCall(playerid))
-        {
-            gEmergencyCallActive[playerid] = false;
-            gEmergencyCallDescription[playerid][0] = '\0';
-            gEmergencyTicket[playerid] = 0;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan ke database. Petugas tidak menerima notifikasi. Silakan coba lagi."), 1;
-        }
-        gEmergencyCallTime[playerid] = currentTime;
-        for (new receiver = 0; receiver < MAX_PLAYERS; receiver++)
-        {
-            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || !gCharacterReady[receiver]) continue;
-            if (gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
-            RP_SendClientMessage(receiver, COLOR_RED, dispatchMessage);
-        }
-        format(ticketAudit, sizeof ticketAudit, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
-        AuditLog(playerid, -1, "EMERGENCY_DISPATCH", ticketAudit);
-        new ticketMessage[96];
-        format(ticketMessage, sizeof ticketMessage, "Laporan berhasil disimpan. Nomor tiket kamu: #%d", gEmergencyTicket[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, ticketMessage);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/f", true) || strfind(cmdtext, "/f ", true) == 0)
-    {
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
-        if (strlen(cmdtext) <= 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /f PESAN"), 1;
-        new senderName[MAX_PLAYER_NAME + 1], factionMessage[180], factionLabel[16];
-        GetPlayerName(playerid, senderName, sizeof senderName);
-        if (gFaction[playerid] == 1) format(factionLabel, sizeof factionLabel, "POLISI");
-        else if (gFaction[playerid] == 2) format(factionLabel, sizeof factionLabel, "EMS");
-        else format(factionLabel, sizeof factionLabel, "MEKANIK");
-        format(factionMessage, sizeof factionMessage, "[RADIO %s] %s: %s", factionLabel, senderName, cmdtext[3]);
-        new recipients;
-        for (new member = 0; member < MAX_PLAYERS; member++)
-        {
-            if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member]) continue;
-            if (gFaction[member] != gFaction[playerid]) continue;
-            RP_SendClientMessage(member, COLOR_BLUE, factionMessage);
-            recipients++;
-        }
-        if (!recipients)
-            RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada anggota fraksi yang menerima pesan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/factionapps", true))
-    {
-        if (gAdminLevel[playerid] < 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
-        new appList[1200], appLine[112], applicant[MAX_PLAYER_NAME + 1], onlineName[MAX_PLAYER_NAME + 1], appFaction, count;
-        appList[0] = '\0';
-        new DBResult:appRows = db_query(gDatabase, "SELECT name,faction FROM rp_faction_apps WHERE status=0 ORDER BY submitted_at LIMIT 20");
-        if (appRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca daftar pengajuan fraksi."), 1;
-        while (db_num_rows(appRows) && count < 20)
-        {
-            db_get_field_assoc(appRows, "name", applicant, sizeof applicant);
-            appFaction = db_get_field_assoc_int(appRows, "faction");
-            new applicantId = INVALID_PLAYER_ID;
-            for (new online = 0; online < MAX_PLAYERS; online++)
-            {
-                if (!IsPlayerConnected(online) || !gLoggedIn[online] || !gCharacterReady[online]) continue;
-                GetPlayerName(online, onlineName, sizeof onlineName);
-                if (!strcmp(onlineName, applicant, true))
-                {
-                    applicantId = online;
-                    break;
-                }
-            }
-            new factionLabel[16];
-            if (appFaction == 1) format(factionLabel, sizeof factionLabel, "Polisi");
-            else if (appFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
-            else format(factionLabel, sizeof factionLabel, "Mekanik");
-            if (applicantId == INVALID_PLAYER_ID)
-                format(appLine, sizeof appLine, "%s | %s | OFFLINE\n", applicant, factionLabel);
-            else
-                format(appLine, sizeof appLine, "%s | %s | ID %d\n", applicant, factionLabel, applicantId);
-            if (strlen(appList) + strlen(appLine) < sizeof appList - 1) strcat(appList, appLine);
-            count++;
-            if (!db_next_row(appRows)) break;
-        }
-        db_free_result(appRows);
-        if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
-        else strcat(appList, "\nID hanya ditampilkan untuk pemain online. Gunakan /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "PERMOHONAN FRAKSI | MENUNGGU", appList, "TUTUP", "");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/approvefaction", true))
-    {
-        if (gAdminLevel[playerid] < 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || id < 0 || id >= MAX_PLAYERS ||
-            !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /approvefaction ID"), 1;
-        if (gFaction[id] != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah menjadi anggota fraksi."), 1;
-        SafeName(id, targetName, sizeof targetName);
-        format(query, sizeof query, "SELECT faction FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", targetName);
-        new DBResult:appCheck = db_query(gDatabase, query), requestedFaction = 0;
-        if (appCheck == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan fraksi."), 1;
-        if (db_num_rows(appCheck)) requestedFaction = db_get_field_assoc_int(appCheck, "faction");
-        db_free_result(appCheck);
-        if (requestedFaction < 1 || requestedFaction > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada permohonan fraksi aktif untuk pemain tersebut."), 1;
-        format(query, sizeof query, "UPDATE rp_faction_apps SET status=1 WHERE name='%s' AND status=0", targetName);
-        new DBResult:appUpdate = db_query(gDatabase, query);
-        if (appUpdate == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan tidak dapat disetujui karena database gagal diperbarui."), 1;
-        db_free_result(appUpdate);
-        new oldFaction = gFaction[id];
-        gFaction[id] = requestedFaction;
-        gOnDuty[id] = false;
-        if (!SaveAccount(id))
-        {
-            gFaction[id] = oldFaction;
-            SaveAccount(id);
-            format(query, sizeof query, "UPDATE rp_faction_apps SET status=0 WHERE name='%s' AND status=1", targetName);
-            new DBResult:rollbackApp = db_query(gDatabase, query);
-            if (rollbackApp != DBResult:0) db_free_result(rollbackApp);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Persetujuan gagal disimpan ke akun. Pengajuan dikembalikan ke status menunggu."), 1;
-        }
-        new factionName[16];
-        if (requestedFaction == 1) format(factionName, sizeof factionName, "Polisi");
-        else if (requestedFaction == 2) format(factionName, sizeof factionName, "EMS");
-        else format(factionName, sizeof factionName, "Mekanik");
-        format(msg, sizeof msg, "Permohonan %s ID %d disetujui.", factionName, id);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_GREEN, "Permohonan fraksimu disetujui. Gunakan /faction untuk melihat status.");
-        AuditLog(playerid, id, "FACTION_APPLICATION_APPROVED", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/rejectfaction", true))
-    {
-        if (gAdminLevel[playerid] < 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || id < 0 || id >= MAX_PLAYERS ||
-            !IsPlayerConnected(id) || !gLoggedIn[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /rejectfaction ID"), 1;
-        SafeName(id, targetName, sizeof targetName);
-        format(query, sizeof query, "UPDATE rp_faction_apps SET status=2 WHERE name='%s' AND status=0", targetName);
-        new DBResult:appReject = db_query(gDatabase, query);
-        if (appReject == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penolakan pengajuan gagal disimpan."), 1;
-        db_free_result(appReject);
-        format(msg, sizeof msg, "Permohonan fraksi pemain ID %d ditolak atau tidak ditemukan.", id);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-        RP_SendClientMessage(id, COLOR_RED, "Permohonan fraksimu ditolak atau tidak aktif.");
-        AuditLog(playerid, id, "FACTION_APPLICATION_REJECTED", msg);
-        return 1;
-    }
-
-    if (!strcmp(cmdtext, "/houseinfo", true))
-    {
-        new line[160];
-        for (new houseid = 1; houseid <= 3; houseid++)
-        {
-            GetHouseOwner(houseid, targetName, sizeof targetName);
-            if (!strlen(targetName)) format(targetName, sizeof targetName, "TERSEDIA");
-            new price = houseid == 1 ? 25000 : (houseid == 2 ? 40000 : 65000);
-            format(line, sizeof line, "Rumah #%d | $%d | Pemilik: %s", houseid, price, targetName);
-            RP_SendClientMessage(playerid, COLOR_YELLOW, line);
-            new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
-            GetHouseExterior(houseid, doorX, doorY, doorZ, doorA);
-            format(line, sizeof line, "Pintu #%d: %.1f, %.1f, %.1f", houseid, doorX, doorY, doorZ);
-            RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        }
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Dekati pintu rumah lalu gunakan /buyhouse ID atau /enter.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/buyhouse", true))
-    {
-        if (ParseInts(cmdtext, id, amount) < 1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyhouse 1-3"), 1;
-        if (id < 1 || id > 3 || gHouse[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya rumah."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pembelian rumah dibatalkan."), 1;
-        if (gInsideHouse[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari interior rumah terlebih dahulu."), 1;
-
-        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
-        GetHouseExterior(id, doorX, doorY, doorZ, doorA);
-        if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari pintu rumah yang akan dibeli."), 1;
-
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", id);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa data rumah."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan."), 1;
-        }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Rumah sudah dimiliki."), 1;
-
-        new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
-        if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
-        SafeName(playerid, name, sizeof name);
-
-        format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, id);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan kepemilikan rumah."), 1;
-        db_free_result(r);
-
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", id);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Perubahan kepemilikan dibatalkan."), 1;
-        }
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: rumah sudah dibeli pemain lain atau kepemilikan tidak berubah."), 1;
-
-        new oldBank = gBank[playerid], oldHouse = gHouse[playerid];
-        gBank[playerid] -= price;
-        gHouse[playerid] = id;
-        if (!SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            gHouse[playerid] = oldHouse;
-            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian rumah gagal disimpan. Saldo dan kepemilikan dipulihkan; silakan coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        AuditLog(playerid, playerid, "HOUSE_PURCHASED", "Membeli rumah dan menyimpan kepemilikan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dibeli. Sekarang kamu bisa mengatur pintu dan kunci tamu.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/sellhouse", true))
-    {
-        if (!gHouse[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak punya rumah."), 1;
-        if (gHouse[playerid] < 1 || gHouse[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data ID rumah tidak valid. Hubungi administrator."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Rumah tidak dijual."), 1;
-        if (gInsideHouse[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Keluar dari rumah sebelum menjualnya."), 1;
-
-        new houseId = gHouse[playerid];
-        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
-        GetHouseExterior(houseId, doorX, doorY, doorZ, doorA);
-        if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Datangi pintu rumah milikmu untuk menjualnya."), 1;
-
-        SafeName(playerid, name, sizeof name);
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseId);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan rumah."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan. Hubungi administrator."), 1;
-        }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Rumah ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
-
-        new refund = houseId == 1 ? 12500 : (houseId == 2 ? 20000 : 32500);
-        if (gBank[playerid] > 100000000 - refund)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan rumah."), 1;
-
-        format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, name);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memproses penjualan rumah."), 1;
-        db_free_result(r);
-
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", houseId);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, houseId);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Rumah tetap milikmu."), 1;
-        }
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal. Saldo tidak berubah."), 1;
-
-        new oldBank = gBank[playerid], oldHouse = gHouse[playerid];
-        gBank[playerid] += refund;
-        gHouse[playerid] = 0;
-        if (!SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            gHouse[playerid] = oldHouse;
-            format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", name, houseId);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan rumah gagal disimpan. Saldo dan kepemilikan dipulihkan; coba lagi."), 1;
-        }
-
-        // Kunci lama hanya berlaku untuk pemilik lama; bersihkan dan buka pintu untuk pemilik berikutnya.
-        format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
-        r = db_query(gDatabase, query);
-        if (r != DBResult:0) db_free_result(r);
-        format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
-        r = db_query(gDatabase, query);
-        if (r != DBResult:0) db_free_result(r);
-
-        SyncMoney(playerid);
-        AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen dan akses kunci tamu dibersihkan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Rumah berhasil dijual kembali dengan harga 50%. Semua akses tamu telah dicabut.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/enter", true))
-    {
-        if (gInsideHouse[playerid]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu sudah berada di dalam rumah. Gunakan /exit."), 1;
-        new houseid = FindNearbyHouse(playerid, 3.5);
-        if (!houseid) return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada pintu rumah di dekatmu."), 1;
-        new houseOwner[MAX_PLAYER_NAME + 1], playerName[MAX_PLAYER_NAME + 1], queryLock[128];
-        if (!GetHouseOwner(houseid, houseOwner, sizeof houseOwner))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data rumah tidak ditemukan atau database gagal membacanya."), 1;
-        SafeName(playerid, playerName, sizeof playerName);
-        new locked;
-        format(queryLock, sizeof queryLock, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", houseid);
-        new DBResult:lockResult = db_query(gDatabase, queryLock);
-        if (lockResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kunci rumah. Akses ditolak sementara."), 1;
-        if (!db_num_rows(lockResult))
-        {
-            db_free_result(lockResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data kunci rumah tidak ditemukan. Akses ditolak sementara."), 1;
-        }
-        locked = db_get_field_assoc_int(lockResult, "locked");
-        db_free_result(lockResult);
-        if (locked && strcmp(houseOwner, playerName, false) && !IsHouseKey(playerid, houseid, houseOwner))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pintu rumah terkunci. Kamu tidak memiliki kunci."), 1;
-        new interior, Float:insideX, Float:insideY, Float:insideZ, Float:insideA;
-        GetHouseInterior(houseid, interior, insideX, insideY, insideZ, insideA);
-        SetPlayerInterior(playerid, interior);
-        SetPlayerVirtualWorld(playerid, 100 + houseid);
-        SetPlayerPos(playerid, insideX, insideY, insideZ);
-        SetPlayerFacingAngle(playerid, insideA);
-        gInsideHouse[playerid] = true;
-        gInsideHouseId[playerid] = houseid;
-        AuditLog(playerid, playerid, "HOUSE_ENTER", "Memasuki interior rumah.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu masuk ke rumah. Gunakan /exit untuk keluar.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/exit", true))
-    {
-        if (!gInsideHouse[playerid] || gInsideHouseId[playerid] < 1 || gInsideHouseId[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak sedang berada di dalam rumah."), 1;
-        new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
-        GetHouseExterior(gInsideHouseId[playerid], doorX, doorY, doorZ, doorA);
-        SetPlayerInterior(playerid, 0);
-        SetPlayerVirtualWorld(playerid, 0);
-        SetPlayerPos(playerid, doorX + 1.2, doorY, doorZ);
-        SetPlayerFacingAngle(playerid, doorA);
-        gInsideHouse[playerid] = false;
-        gInsideHouseId[playerid] = 0;
-        SaveLastLocation(playerid);
-        AuditLog(playerid, playerid, "HOUSE_EXIT", "Keluar dari interior rumah.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu keluar dari rumah.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/lockhouse", true))
-    {
-        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini hanya untuk pemilik rumah."), 1;
-        format(query, sizeof query, "SELECT locked FROM rp_house_locks WHERE house_id=%d LIMIT 1", gHouse[playerid]);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca status kunci rumah."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data kunci rumah tidak ditemukan. Hubungi administrator."), 1;
-        }
-        new locked = db_get_field_assoc_int(r, "locked");
-        db_free_result(r);
-        locked = locked ? 0 : 1;
-        format(query, sizeof query, "UPDATE rp_house_locks SET locked=%d WHERE house_id=%d", locked, gHouse[playerid]);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan kunci gagal disimpan. Status tidak diubah."), 1;
-        db_free_result(r);
-        if (locked)
-        {
-            AuditLog(playerid, playerid, "HOUSE_LOCKED", "Pemilik mengunci pintu rumah.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Pintu rumah sekarang terkunci.");
-        }
-        else
-        {
-            AuditLog(playerid, playerid, "HOUSE_UNLOCKED", "Pemilik membuka kunci pintu rumah.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Pintu rumah sekarang tidak terkunci.");
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/givehousekey", true))
-    {
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /givehousekey ID pemain"), 1;
-        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
-        if (id == playerid) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki akses sebagai pemilik."), 1;
-        SafeName(playerid, name, sizeof name);
-        SafeName(id, targetName, sizeof targetName);
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak diberikan."), 1;
-        format(query, sizeof query,
-            "INSERT OR REPLACE INTO rp_house_keys (house_id,owner,guest,granted_at) VALUES (%d,'%s','%s',datetime('now','localtime'))",
-            gHouse[playerid], name, targetName);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kunci rumah gagal disimpan. Coba lagi."), 1;
-        db_free_result(r);
-        AuditLog(playerid, id, "HOUSE_KEY_GIVEN", "Pemilik memberikan kunci rumah kepada pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kunci rumah berhasil diberikan.");
-        RP_SendClientMessage(id, COLOR_YELLOW, "Kamu menerima kunci rumah. Kamu dapat masuk saat pintu rumah terkunci.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/removehousekey", true))
-    {
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /removehousekey ID pemain"), 1;
-        if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
-        SafeName(playerid, name, sizeof name);
-        SafeName(id, targetName, sizeof targetName);
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak dicabut."), 1;
-        format(query, sizeof query,
-            "DELETE FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s'",
-            gHouse[playerid], name, targetName);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kunci gagal disimpan. Coba lagi."), 1;
-        db_free_result(r);
-        AuditLog(playerid, id, "HOUSE_KEY_REMOVED", "Pemilik mencabut kunci rumah pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Permintaan pencabutan kunci telah diproses.");
-        RP_SendClientMessage(id, COLOR_YELLOW, "Akses kunci rumahmu telah dicabut.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/businessinfo", true))
-    {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Beli: /buybiz ID | Jual: /sellbiz | Pendapatan: /collectbiz."); return 1;
-    }
-    if (!strcmp(cmdtext, "/buybiz", true))
-    {
-        if (ParseInts(cmdtext, id, amount) < 1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buybiz 1-2"), 1;
-        if (id < 1 || id > 2 || gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "ID tidak valid atau kamu sudah punya bisnis."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pembelian bisnis dibatalkan."), 1;
-
-        new price = id == 1 ? 75000 : 120000;
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", id);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa data bisnis."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1;
-        }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
-        if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
-
-        SafeName(playerid, name, sizeof name);
-        format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan kepemilikan bisnis."), 1;
-        db_free_result(r);
-
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", id);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Perubahan kepemilikan dibatalkan."), 1;
-        }
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: bisnis sudah dibeli pemain lain atau kepemilikan tidak berubah."), 1;
-
-        new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
-        gBank[playerid] -= price;
-        gBusiness[playerid] = id;
-        if (!SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            gBusiness[playerid] = oldBusiness;
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; silakan coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        AuditLog(playerid, playerid, "BUSINESS_PURCHASED", "Membeli bisnis dan menyimpan kepemilikan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/sellbiz", true))
-    {
-        if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
-        if (gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data ID bisnis tidak valid. Hubungi administrator."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Bisnis tidak dijual."), 1;
-
-        new businessId = gBusiness[playerid];
-        new refund = businessId == 1 ? 37500 : 60000;
-        if (gBank[playerid] > 100000000 - refund)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan bisnis."), 1;
-
-        SafeName(playerid, name, sizeof name);
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
-        new DBResult:r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Hubungi administrator."), 1;
-        }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
-
-        format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, name);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memproses penjualan bisnis."), 1;
-        db_free_result(r);
-
-        targetName[0] = '\0';
-        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
-        r = db_query(gDatabase, query);
-        if (r == DBResult:0)
-        {
-            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Bisnis tetap milikmu."), 1;
-        }
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal. Saldo tidak berubah."), 1;
-
-        new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
-        gBank[playerid] += refund;
-        gBusiness[playerid] = 0;
-        if (!SaveAssets(playerid) || !SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            gBusiness[playerid] = oldBusiness;
-            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        AuditLog(playerid, playerid, "BUSINESS_SOLD", "Bisnis dijual kembali dengan pengembalian 50 persen.");
-        format(msg, sizeof msg, "Bisnis berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/collectbiz", true))
-    {
-        new incomeQuery[512];
-        if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pendapatan bisnis tidak dapat diklaim."), 1;
-        if (gBank[playerid] > 100000000 - 1000)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima pendapatan."), 1;
-
-        SafeName(playerid, name, sizeof name);
-        targetName[0] = '\0';
-        format(incomeQuery, sizeof incomeQuery, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
-        new DBResult:r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            gBusiness[playerid] = 0;
-            SaveAssets(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Kepemilikan lokal telah dibersihkan."), 1;
-        }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
-        if (strcmp(targetName, name, false))
-        {
-            gBusiness[playerid] = 0;
-            SaveAssets(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
-        }
-
-        format(incomeQuery, sizeof incomeQuery,
-            "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed,COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS last_collect",
-            name, name);
-        r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa waktu klaim pendapatan."), 1;
-        if (!db_num_rows(r))
-        {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data waktu klaim tidak dapat dibaca. Coba lagi."), 1;
-        }
-        new elapsed = db_get_field_assoc_int(r, "elapsed");
-        new oldLastCollect = db_get_field_assoc_int(r, "last_collect");
-        db_free_result(r);
-        if (elapsed < 3600)
-        {
-            new remaining = 3600 - elapsed, waitMessage[128];
-            format(waitMessage, sizeof waitMessage, "Pendapatan bisnis tersedia lagi dalam %d menit.", (remaining + 59) / 60);
-            return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
-        }
-
-        format(incomeQuery, sizeof incomeQuery,
-            "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%%s','now') AS INTEGER))",
-            name);
-        r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Klaim gagal disimpan. Saldo bank belum berubah."), 1;
-        db_free_result(r);
-
-        new oldBank = gBank[playerid];
-        gBank[playerid] += 1000;
-        if (!SaveAccount(playerid))
-        {
-            gBank[playerid] = oldBank;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-
-            // Pulihkan waktu klaim lama agar kegagalan menyimpan uang tidak mengunci pemain satu jam.
-            if (oldLastCollect > 0)
-                format(incomeQuery, sizeof incomeQuery, "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',%d)", name, oldLastCollect);
-            else
-                format(incomeQuery, sizeof incomeQuery, "DELETE FROM rp_business_income WHERE name='%s'", name);
-            r = db_query(gDatabase, incomeQuery);
-            if (r != DBResult:0) db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Saldo dipulihkan dan waktu klaim dikembalikan; coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        AuditLog(playerid, playerid, "BUSINESS_INCOME_COLLECTED", "Pendapatan bisnis sebesar 1000 masuk ke rekening.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank. Waktu klaim tersimpan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/buycar", true) || !strcmp(cmdtext, "/dealer", true))
-    {
-        if (gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Jual kendaraan lama dengan /sellcar sebelum membeli lagi."), 1;
-        if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
-        ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
-            "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000",
-            "BELI", "TUTUP");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/garage", true))
-    {
-        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
-        ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | GARASI KENDARAAN",
-            "Panggil kendaraan pribadi\nParkir kendaraan pribadi\nLihat status kendaraan",
-            "PILIH", "TUTUP");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/mycar", true))
-    {
-        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya kendaraan."), 1;
-        if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan dari luar interior dan dunia privat."), 1;
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan pribadimu sudah berada di dunia. Gunakan /vlock atau /parkcar."), 1;
-        if (!SpawnOwnedVehicle(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil. Pastikan lokasi parkir aman."), 1;
-        SaveVehicleData(playerid);
-        AuditLog(playerid, playerid, "VEHICLE_SPAWNED", "Memanggil kendaraan pribadi dari lokasi parkir tersimpan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil ke lokasi parkir terakhir.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/parkcar", true))
-    {
-        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]) ||
-            !IsPlayerInVehicle(playerid, gVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan pribadimu untuk memarkirkannya."), 1;
-        if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan hanya dapat diparkir di dunia luar."), 1;
-        new bool:oldEngineState = gVehicleEngineOn[playerid];
-        SetOwnedVehicleEngine(playerid, false);
-        if (!SaveVehicleData(playerid))
-        {
-            SetOwnedVehicleEngine(playerid, oldEngineState);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Kendaraan tetap berada di tempat dan tidak diparkir."), 1;
-        }
-        RemovePlayerFromVehicle(playerid);
-        DestroyVehicle(gVehicle[playerid]);
-        gVehicle[playerid] = INVALID_VEHICLE_ID;
-        AuditLog(playerid, playerid, "VEHICLE_PARKED", "Memarkir kendaraan dan menyimpan koordinat, bahan bakar, dan kondisi.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan diparkir. Lokasi, bahan bakar, dan kondisi sudah disimpan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/engine", true))
-    {
-        if (!IsPlayerInAnyVehicle(playerid) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi untuk mengatur mesin."), 1;
-        new currentVehicle = GetPlayerVehicleID(playerid);
-        if (currentVehicle == gVehicle[playerid] && IsValidVehicle(currentVehicle))
-        {
-            if (!gVehicleEngineOn[playerid])
-            {
-                new Float:health;
-                GetVehicleHealth(currentVehicle, health);
-                if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
-                if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
-                SetOwnedVehicleEngine(playerid, true);
-                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan pribadi dinyalakan.");
-            }
-            else
-            {
-                SetOwnedVehicleEngine(playerid, false);
-                SaveVehicleData(playerid);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi dimatikan.");
-            }
-        }
-        else
-        {
-            new engine, lights, alarm, doors, bonnet, boot, objective;
-            GetVehicleParamsEx(currentVehicle, engine, lights, alarm, doors, bonnet, boot, objective);
-            if (engine == 1)
-            {
-                SetVehicleParamsEx(currentVehicle, 0, lights, alarm, doors, bonnet, boot, objective);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan dinas dimatikan.");
-            }
-            else
-            {
-                SetVehicleParamsEx(currentVehicle, 1, lights, alarm, doors, bonnet, boot, objective);
-                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan dinyalakan.");
-            }
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/vlock", true))
-    {
-        if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dipanggil. Gunakan /mycar."), 1;
-        if (!IsPlayerInVehicle(playerid, gVehicle[playerid]))
-        {
-            new Float:carX, Float:carY, Float:carZ;
-            GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
-            if (GetPlayerDistanceFromPoint(playerid, carX, carY, carZ) > 5.0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadimu maksimal 5 meter untuk mengunci."), 1;
-        }
-        gVehicleLocked[playerid] = !gVehicleLocked[playerid];
-        ApplyOwnedVehicleLock(playerid);
-        SaveVehicleData(playerid);
-        if (gVehicleLocked[playerid])
-        {
-            AuditLog(playerid, playerid, "VEHICLE_LOCKED", "Mengunci kendaraan pribadi.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dikunci.");
-        }
-        else
-        {
-            AuditLog(playerid, playerid, "VEHICLE_UNLOCKED", "Membuka kunci kendaraan pribadi.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dibuka.");
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/fuel", true))
-    {
-        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
-        format(msg, sizeof msg, "Bahan bakar kendaraan: %.1f/100 | Kondisi mesin: %.0f/1000",
-            gVehicleFuel[playerid], gVehicleStoredHealth[playerid] / 10.0);
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        {
-            new Float:health; GetVehicleHealth(gVehicle[playerid], health);
-            if (gVehicleEngineOn[playerid])
-                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN HIDUP",
-                    gVehicleFuel[playerid], health / 10.0);
-            else
-                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN MATI",
-                    gVehicleFuel[playerid], health / 10.0);
-        }
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/refuel", true) || strfind(cmdtext, "/refuel ", true) == 0)
-    {
-        if (!gOwnedVehicleModel[playerid] || gVehicle[playerid] == INVALID_VEHICLE_ID ||
-            !IsValidVehicle(gVehicle[playerid]) || !IsPlayerInVehicle(playerid, gVehicle[playerid]) ||
-            GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Masuk sebagai pengemudi kendaraan pribadimu sebelum mengisi BBM."), 1;
-        if (!IsNearFuelStation(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dekati pom bensin untuk mengisi BBM."), 1;
-        if (gVehicleEngineOn[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Matikan mesin dengan /engine sebelum mengisi BBM."), 1;
-        new litres = ParseCommandInteger(cmdtext, 20);
-        if (litres < 1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Jumlah minimal pengisian adalah 1 liter."), 1;
-        if (litres > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Maksimal pengisian adalah 100 liter per transaksi."), 1;
-        new available = floatround(100.0 - gVehicleFuel[playerid], floatround_floor);
-        if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tangki sudah penuh."), 1;
-        if (litres > available) litres = available;
-        new cost = litres * 10;
-        if (gCash[playerid] < cost)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
-        new oldCash = gCash[playerid];
-        new Float:oldFuel = gVehicleFuel[playerid];
-        gCash[playerid] -= cost;
-        gVehicleFuel[playerid] += float(litres);
-        if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
-
-        if (!SaveVehicleData(playerid) || !SaveAccount(playerid))
-        {
-            // Kompensasi jika salah satu bagian transaksi gagal tersimpan.
-            gCash[playerid] = oldCash;
-            gVehicleFuel[playerid] = oldFuel;
-            SaveVehicleData(playerid);
-            SaveAccount(playerid);
-            SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengisian BBM gagal disimpan. Uang dan jumlah BBM dipulihkan; coba lagi."), 1;
-        }
-
-        SyncMoney(playerid);
-        format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        AuditLog(playerid, playerid, "VEHICLE_REFUELED", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/carcolor", true))
-    {
-        if (!gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id > 255 || amount < 0 || amount > 255)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /carcolor WARNA1 WARNA2 (0-255)."), 1;
-        new oldColor1 = gVehicleColor1[playerid];
-        new oldColor2 = gVehicleColor2[playerid];
-        gVehicleColor1[playerid] = id;
-        gVehicleColor2[playerid] = amount;
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-            ChangeVehicleColor(gVehicle[playerid], id, amount);
-        if (!SaveVehicleData(playerid))
-        {
-            gVehicleColor1[playerid] = oldColor1;
-            gVehicleColor2[playerid] = oldColor2;
-            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-                ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
-            SaveVehicleData(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan warna gagal disimpan. Warna lama dipulihkan; coba lagi."), 1;
-        }
-        AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Warna kendaraan berhasil diubah dan disimpan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/sellcar", true))
-    {
-        if (!gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak dijual."), 1;
-
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        {
-            for (new target; target < MAX_PLAYERS; target++)
-                if (target != playerid && IsPlayerConnected(target) && IsPlayerInVehicle(target, gVehicle[playerid]))
-                    return RP_SendClientMessage(playerid, COLOR_RED, "Keluarkan penumpang dari kendaraan sebelum menjualnya."), 1;
-        }
-
-        new oldModel = gOwnedVehicleModel[playerid];
-        new oldBank = gBank[playerid];
-        new refund = GetVehiclePurchasePrice(oldModel) / 2;
-        if (refund <= 0) refund = 5000;
-        if (oldBank > 100000000 - refund)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan."), 1;
-
-        // Penjualan adalah satu transaksi SQLite: kendaraan dihapus, aset diperbarui,
-        // dan saldo bank dikreditkan bersama-sama atau semuanya dibatalkan.
-        SafeName(playerid, name, sizeof name);
-        new DBResult:sellResult = db_query(gDatabase, "BEGIN IMMEDIATE");
-        if (sellResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak dapat memulai transaksi penjualan. Kendaraan tetap aman."), 1;
-        db_free_result(sellResult);
-
-        format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
-        sellResult = db_query(gDatabase, query);
-        if (sellResult == DBResult:0)
-        {
-            sellResult = db_query(gDatabase, "ROLLBACK");
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal menghapus data kendaraan. Tidak ada perubahan saldo."), 1;
-        }
-        db_free_result(sellResult);
-
-        format(query, sizeof query,
-            "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,0)",
-            name, gHouse[playerid], gBusiness[playerid]);
-        sellResult = db_query(gDatabase, query);
-        if (sellResult == DBResult:0)
-        {
-            sellResult = db_query(gDatabase, "ROLLBACK");
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui aset. Kendaraan dan saldo tetap aman."), 1;
-        }
-        db_free_result(sellResult);
-
-        format(query, sizeof query, "UPDATE accounts SET bank=%d WHERE name='%s'", oldBank + refund, name);
-        sellResult = db_query(gDatabase, query);
-        if (sellResult == DBResult:0)
-        {
-            sellResult = db_query(gDatabase, "ROLLBACK");
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui saldo bank. Kendaraan tetap aman."), 1;
-        }
-        db_free_result(sellResult);
-
-        sellResult = db_query(gDatabase, "SELECT changes() AS affected");
-        if (sellResult == DBResult:0 || !db_num_rows(sellResult) || db_get_field_assoc_int(sellResult, "affected") != 1)
-        {
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            sellResult = db_query(gDatabase, "ROLLBACK");
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun bank tidak ditemukan. Penjualan dibatalkan dan kendaraan tetap aman."), 1;
-        }
-        db_free_result(sellResult);
-
-        sellResult = db_query(gDatabase, "COMMIT");
-        if (sellResult == DBResult:0)
-        {
-            sellResult = db_query(gDatabase, "ROLLBACK");
-            if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan penjualan. Periksa kembali garasi dan saldo sebelum mencoba lagi."), 1;
-        }
-        db_free_result(sellResult);
-
-        gBank[playerid] = oldBank + refund;
-        gOwnedVehicleModel[playerid] = 0;
-        gVehicleLocked[playerid] = false;
-        gVehicleEngineOn[playerid] = false;
-        if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-        {
-            if (IsPlayerInVehicle(playerid, gVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-            DestroyVehicle(gVehicle[playerid]);
-        }
-        gVehicle[playerid] = INVALID_VEHICLE_ID;
-        SyncMoney(playerid);
-        format(msg, sizeof msg, "Kendaraan berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
-        AuditLog(playerid, playerid, "VEHICLE_SOLD", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/heal", true))
-    {
-        if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
-        if (!IsPlayerInRangeOfPoint(playerid, 5.0, 0.0, 0.0, 0.0) && !IsPlayerInRangeOfPoint(id, 5.0, 0.0, 0.0, 0.0))
-        { /* Jarak diverifikasi di bawah menggunakan posisi aktual. */ }
-        new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berada dalam jarak 5 meter."), 1;
-        SetPlayerHealth(id, 100.0); RP_SendClientMessage(id, COLOR_GREEN, "EMS memulihkan kesehatanmu."); RP_SendClientMessage(playerid, COLOR_GREEN, "Pasien berhasil ditangani."); return 1;
-    }
-    if (!strcmp(cmdtext, "/servicehistory", true))
-    {
-        new serviceOwnerName[MAX_PLAYER_NAME + 1], serviceQuery[256];
-        SafeName(playerid, serviceOwnerName, sizeof serviceOwnerName);
-        format(serviceQuery, sizeof serviceQuery,
-            "SELECT mechanic,cost,health_before,serviced_at FROM rp_service_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
-            serviceOwnerName);
-        new DBResult:history = db_query(gDatabase, serviceQuery);
-        new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
-        format(historyText, sizeof historyText, "MEKANIK\tBIAYA\tKONDISI\tTANGGAL\n");
-        if (history == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal dibaca dari database."), 1;
-        if (db_num_rows(history) == 0)
-            strcat(historyText, "Belum ada riwayat servis kendaraan.\t-\t-\t-");
-        else
-        {
-            do
-            {
-                db_get_field(history, 0, mechanicName, sizeof mechanicName);
-                db_get_field(history, 3, servicedAt, sizeof servicedAt);
-                new cost = db_get_field_int(history, 1);
-                new healthBefore = db_get_field_int(history, 2);
-                new rowText[192];
-                format(rowText, sizeof rowText, "%s\t$%d\t%d/1000\t%s\n", mechanicName, cost, healthBefore, servicedAt);
-                if (strlen(historyText) + strlen(rowText) < sizeof historyText) strcat(historyText, rowText);
-                rowCount++;
-            }
-            while (db_next_row(history) && rowCount < 5);
-        }
-        db_free_result(history);
-        ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
-            "RIWAYAT SERVIS KENDARAAN", historyText, "Tutup", "");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/repair", true))
-    {
-        if (gFaction[playerid] != 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
-        if (IsPlayerInAnyVehicle(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan untuk melakukan perbaikan."), 1;
-
-        new repairedVehicle = INVALID_VEHICLE_ID;
-        new Float:nearestDistance = 5.0;
-        for (new vehicleid = 1; vehicleid < MAX_VEHICLES; vehicleid++)
-        {
-            if (!IsValidVehicle(vehicleid)) continue;
-            if (GetVehicleVirtualWorld(vehicleid) != GetPlayerVirtualWorld(playerid)) continue;
-
-            new Float:vehicleX, Float:vehicleY, Float:vehicleZ;
-            GetVehiclePos(vehicleid, vehicleX, vehicleY, vehicleZ);
-            new Float:distance = GetPlayerDistanceFromPoint(playerid, vehicleX, vehicleY, vehicleZ);
-            if (distance <= nearestDistance)
-            {
-                repairedVehicle = vehicleid;
-                nearestDistance = distance;
-            }
-        }
-        if (repairedVehicle == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada kendaraan dalam jarak 5 meter untuk diperbaiki."), 1;
-
-        for (new target; target < MAX_PLAYERS; target++)
-        {
-            if (IsPlayerConnected(target) && IsPlayerInVehicle(target, repairedVehicle))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan harus kosong sebelum diperbaiki."), 1;
-        }
-
-        new Float:currentVehicleHealth;
-        GetVehicleHealth(repairedVehicle, currentVehicleHealth);
-        if (currentVehicleHealth >= 999.0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan ini masih dalam kondisi sangat baik, tidak perlu diperbaiki."), 1;
-
-        new repairedOwner = INVALID_PLAYER_ID;
-        for (new owner; owner < MAX_PLAYERS; owner++)
-        {
-            if (!IsPlayerConnected(owner) || !gLoggedIn[owner]) continue;
-            if (gVehicle[owner] != repairedVehicle) continue;
-            repairedOwner = owner;
-            break;
-        }
-
-        // Biaya dihitung dari tingkat kerusakan: minimum $100, maksimum $500.
-        new repairCost = floatround((1000.0 - currentVehicleHealth) * 0.5) + 100;
-        if (repairCost < 100) repairCost = 100;
-        if (repairCost > 500) repairCost = 500;
-
-        if (repairedOwner != INVALID_PLAYER_ID && gCash[repairedOwner] < repairCost)
-        {
-            new paymentMessage[144];
-            format(paymentMessage, sizeof paymentMessage,
-                "Pemilik kendaraan membutuhkan uang tunai $%d untuk membayar perbaikan.", repairCost);
-            return RP_SendClientMessage(playerid, COLOR_RED, paymentMessage), 1;
-        }
-
-        if (repairedOwner != INVALID_PLAYER_ID)
-        {
-            new oldCash = gCash[repairedOwner];
-            new Float:oldStoredHealth = gVehicleStoredHealth[repairedOwner];
-            RepairVehicle(repairedVehicle);
-            gCash[repairedOwner] -= repairCost;
-            gVehicleStoredHealth[repairedOwner] = 1000.0;
-            if (!SaveAccount(repairedOwner) || !SaveVehicleData(repairedOwner))
-            {
-                gCash[repairedOwner] = oldCash;
-                gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
-                SetVehicleHealth(repairedVehicle, currentVehicleHealth);
-                SaveAccount(repairedOwner);
-                SaveVehicleData(repairedOwner);
-                SyncMoney(repairedOwner);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Perbaikan gagal disimpan. Uang dan kondisi kendaraan pemilik dipulihkan; coba lagi."), 1;
-            }
-            SyncMoney(repairedOwner);
-
-            new ownerName[MAX_PLAYER_NAME + 1], mechanicName[MAX_PLAYER_NAME + 1], serviceQuery[512];
-            SafeName(repairedOwner, ownerName, sizeof ownerName);
-            SafeName(playerid, mechanicName, sizeof mechanicName);
-            format(serviceQuery, sizeof serviceQuery,
-                "INSERT INTO rp_service_history (owner,mechanic,model,cost,health_before) VALUES ('%s','%s',%d,%d,%d)",
-                ownerName, mechanicName, gOwnedVehicleModel[repairedOwner], repairCost, floatround(currentVehicleHealth));
-            new DBResult:serviceResult = db_query(gDatabase, serviceQuery);
-            new bool:historySaved = (serviceResult != DBResult:0);
-            if (historySaved) db_free_result(serviceResult);
-
-            new receipt[192], ownerNotice[160], mechanicNotice[160];
-            format(receipt, sizeof receipt,
-                "Biaya bengkel $%d berdasarkan kerusakan; kendaraan diperbaiki hingga kondisi 1000.", repairCost);
-            AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", receipt);
-            format(ownerNotice, sizeof ownerNotice,
-                "Kendaraanmu selesai diperbaiki. Biaya $%d telah dipotong dari uang tunai.", repairCost);
-            format(mechanicNotice, sizeof mechanicNotice,
-                "Perbaikan berhasil. Pemilik membayar $%d sesuai tingkat kerusakan.", repairCost);
-            RP_SendClientMessage(repairedOwner, COLOR_GREEN, ownerNotice);
-            RP_SendClientMessage(playerid, COLOR_GREEN, mechanicNotice);
-            if (!historySaved)
-            {
-                RP_SendClientMessage(repairedOwner, COLOR_YELLOW, "Catatan riwayat servis gagal disimpan. Perbaikan dan pembayaran tetap berhasil.");
-                RP_SendClientMessage(playerid, COLOR_YELLOW, "Perbaikan berhasil, tetapi catatan riwayat servis gagal disimpan.");
-            }
-        }
-        else
-        {
-            RepairVehicle(repairedVehicle);
-            AuditLog(playerid, -1, "FACTION_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi tanpa biaya pemilik.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan non-pribadi berhasil diperbaiki tanpa biaya pribadi mekanik.");
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/evidence", true) || strfind(cmdtext, "/evidence ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat mencatat bukti."), 1;
-        new detail[160], evidenceType[32], caseID, target;
-        if (ParsePlayerRemainder(cmdtext, target, detail, sizeof detail) < 2 ||
-            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /evidence ID JENIS_BUKTI DESKRIPSI"), 1;
-        new split = strfind(detail, " ", true);
-        if (split <= 0 || split >= sizeof evidenceType)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Contoh: /evidence 2 Senjata Pistol ditemukan di bagasi."), 1;
-        strmid(evidenceType, detail, 0, split, sizeof evidenceType);
-        new evidenceDetail[128];
-        format(evidenceDetail, sizeof evidenceDetail, "%s", detail[split + 1]);
-        if (!strlen(evidenceDetail)) return RP_SendClientMessage(playerid, COLOR_RED, "Deskripsi bukti wajib diisi."), 1;
-        caseID = CreatePoliceCase(playerid, target, "BUKTI", evidenceDetail);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat berkas perkara bukti."), 1;
-        new officerName[MAX_PLAYER_NAME + 1], safeType[32], safeDetail[160], evidenceQuery[512];
-        SafeName(playerid, officerName, sizeof officerName);
-        SQLSafeText(evidenceType, safeType, sizeof safeType);
-        SQLSafeText(evidenceDetail, safeDetail, sizeof safeDetail);
-        format(evidenceQuery, sizeof evidenceQuery,
-            "INSERT INTO rp_police_evidence (case_id,evidence_type,details,submitted_by) VALUES (%d,'%s','%s','%s')",
-            caseID, safeType, safeDetail, officerName);
-        new DBResult:evidenceResult = db_query(gDatabase, evidenceQuery);
-        if (evidenceResult == DBResult:0)
-        {
-            format(evidenceQuery, sizeof evidenceQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
-            new DBResult:cleanup = db_query(gDatabase, evidenceQuery);
-            if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bukti gagal disimpan; berkas perkara dibatalkan."), 1;
-        }
-        db_free_result(evidenceResult);
-        new evidenceMessage[128];
-        format(evidenceMessage, sizeof evidenceMessage, "Bukti tercatat pada perkara #%d (%s).", caseID, safeType);
-        RP_SendClientMessage(playerid, COLOR_GREEN, evidenceMessage);
-        AuditLog(playerid, target, "POLICE_EVIDENCE_ADDED", evidenceMessage);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/ticket", true) || strfind(cmdtext, "/ticket ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan tilang."), 1;
-        new reason[160], target, fineAmount, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], ticketQuery[512];
-        if (ParsePlayerAmountReason(cmdtext, target, fineAmount, reason, sizeof reason) < 3 ||
-            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid ||
-            fineAmount < 1 || fineAmount > 50000 || !strlen(reason))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /ticket ID DENDA ALASAN (maksimal $50000)"), 1;
-        SafeName(target, suspect, sizeof suspect);
-        SafeName(playerid, officer, sizeof officer);
-        SQLSafeText(reason, safeReason, sizeof safeReason);
-        caseID = CreatePoliceCase(playerid, target, "TILANG", safeReason);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara tilang."), 1;
-        format(ticketQuery, sizeof ticketQuery,
-            "INSERT INTO rp_police_tickets (case_id,suspect,officer,amount,status,reason) VALUES (%d,'%s','%s',%d,1,'%s')",
-            caseID, suspect, officer, fineAmount, safeReason);
-        new DBResult:ticketResult = db_query(gDatabase, ticketQuery);
-        if (ticketResult == DBResult:0)
-        {
-            format(ticketQuery, sizeof ticketQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
-            new DBResult:cleanup = db_query(gDatabase, ticketQuery);
-            if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tilang gagal disimpan; perkara dibatalkan."), 1;
-        }
-        db_free_result(ticketResult);
-        new notice[160];
-        new ticketID = GetLastPoliceInsertID();
-        if (ticketID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Tilang tersimpan tetapi ID tidak terbaca. Hubungi administrator."), 1;
-        format(notice, sizeof notice, "Kamu menerima tilang $%d. ID tilang #%d. Bayar dengan /payticket %d.", fineAmount, ticketID, ticketID);
-        RP_SendClientMessage(target, COLOR_RED, notice);
-        format(notice, sizeof notice, "Tilang $%d diterbitkan. Perkara #%d.", fineAmount, caseID);
-        RP_SendClientMessage(playerid, COLOR_GREEN, notice);
-        AuditLog(playerid, target, "POLICE_TICKET_ISSUED", notice);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/payticket", true) || strfind(cmdtext, "/payticket ", true) == 0)
-    {
-        new ticketID = ParseCommandInteger(cmdtext, 0), owner[MAX_PLAYER_NAME + 1], payQuery[384], fineAmount;
-        if (ticketID <= 0 || gDatabase == DB:0 || !gLoggedIn[playerid])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /payticket ID_TILANG"), 1;
-        SafeName(playerid, owner, sizeof owner);
-        new DBResult:transaction = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
-        if (transaction == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba bayar kembali."), 1;
-        db_free_result(transaction);
-        format(payQuery, sizeof payQuery, "SELECT amount FROM rp_police_tickets WHERE id=%d AND suspect='%s' AND status=1 LIMIT 1", ticketID, owner);
-        new DBResult:payResult = db_query(gDatabase, payQuery);
-        if (payResult == DBResult:0)
-        {
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database tilang gagal dibaca."), 1;
-        }
-        if (!db_num_rows(payResult))
+        SetPlayerCash(playerid, cash - amount);
+        gPlayerBank[playerid] += amount;
+        RefreshPlayerHUD(playerid);
+        if (!SavePlayerAccount(playerid))
         {
-            db_free_result(payResult);
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tilang tidak ditemukan, bukan milikmu, atau sudah dibayar."), 1;
+            SetPlayerCash(playerid, cash);
+            gPlayerBank[playerid] -= amount;
+            RefreshPlayerHUD(playerid);
+            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
+            return 1;
         }
-        fineAmount = db_get_field_assoc_int(payResult, "amount");
-        db_free_result(payResult);
-        if (fineAmount <= 0 || gCash[playerid] < fineAmount)
-        {
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membayar tilang."), 1;
-        }
-        new oldCash = gCash[playerid];
-        gCash[playerid] -= fineAmount;
-        if (!SaveAccount(playerid))
-        {
-            gCash[playerid] = oldCash;
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal disimpan. Tidak ada saldo yang dipotong."), 1;
-        }
-        format(payQuery, sizeof payQuery, "UPDATE rp_police_tickets SET status=0,paid_at=datetime('now','localtime') WHERE id=%d AND suspect='%s' AND status=1", ticketID, owner);
-        payResult = db_query(gDatabase, payQuery);
-        if (payResult == DBResult:0)
-        {
-            gCash[playerid] = oldCash;
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Status tilang gagal diperbarui. Transaksi dibatalkan."), 1;
-        }
-        db_free_result(payResult);
-        transaction = db_query(gDatabase, "COMMIT");
-        if (transaction == DBResult:0)
-        {
-            gCash[playerid] = oldCash;
-            transaction = db_query(gDatabase, "ROLLBACK");
-            if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal dikonfirmasi. Transaksi dibatalkan."), 1;
-        }
-        db_free_result(transaction);
-        SyncMoney(playerid);
-        new paidNotice[120];
-        format(paidNotice, sizeof paidNotice, "Tilang #%d berhasil dibayar sebesar $%d.", ticketID, fineAmount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, paidNotice);
-        AuditLog(playerid, playerid, "POLICE_TICKET_PAID", paidNotice);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/warrant", true) || strfind(cmdtext, "/warrant ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan surat penangkapan."), 1;
-        new reason[160], target, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], warrantQuery[512];
-        if (ParsePlayerRemainder(cmdtext, target, reason, sizeof reason) < 2 ||
-            !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid || !strlen(reason))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /warrant ID ALASAN"), 1;
-        SafeName(target, suspect, sizeof suspect);
-        SafeName(playerid, officer, sizeof officer);
-        SQLSafeText(reason, safeReason, sizeof safeReason);
-        caseID = CreatePoliceCase(playerid, target, "SURAT PENANGKAPAN", safeReason);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara surat penangkapan."), 1;
-        format(warrantQuery, sizeof warrantQuery,
-            "INSERT INTO rp_police_warrants (case_id,suspect,officer,reason,status) VALUES (%d,'%s','%s','%s',1)",
-            caseID, suspect, officer, safeReason);
-        new DBResult:warrantResult = db_query(gDatabase, warrantQuery);
-        if (warrantResult == DBResult:0)
-        {
-            format(warrantQuery, sizeof warrantQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
-            new DBResult:cleanup = db_query(gDatabase, warrantQuery);
-            if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Surat penangkapan gagal disimpan; perkara dibatalkan."), 1;
-        }
-        db_free_result(warrantResult);
-        new warrantNotice[144];
-        new warrantID = GetLastPoliceInsertID();
-        if (warrantID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Surat tersimpan tetapi ID tidak terbaca. Hubungi administrator."), 1;
-        format(warrantNotice, sizeof warrantNotice, "Surat penangkapan #%d diterbitkan untuk %s.", warrantID, gCharacterName[target]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, warrantNotice);
-        RP_SendClientMessage(target, COLOR_RED, "Kepolisian menerbitkan surat penangkapan atas namamu.");
-        AuditLog(playerid, target, "POLICE_WARRANT_ISSUED", warrantNotice);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/warrants", true))
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar surat hanya untuk polisi ON DUTY."), 1;
-        new warrantQuery[256], warrantLine[160], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], reason[72], issuedAt[32], rows;
-        format(warrantQuery, sizeof warrantQuery, "SELECT id,suspect,officer,reason,status,issued_at FROM rp_police_warrants ORDER BY id DESC LIMIT 10");
-        new DBResult:warrantRows = db_query(gDatabase, warrantQuery);
-        if (warrantRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca daftar surat penangkapan."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== 10 SURAT PENANGKAPAN TERBARU ===");
-        if (!db_num_rows(warrantRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada surat penangkapan.");
-        else
-        {
-            do
-            {
-                new warrantID = db_get_field_assoc_int(warrantRows, "id");
-                new status = db_get_field_assoc_int(warrantRows, "status");
-                db_get_field_assoc(warrantRows, "suspect", suspectName, sizeof suspectName);
-                db_get_field_assoc(warrantRows, "officer", officerName, sizeof officerName);
-                db_get_field_assoc(warrantRows, "reason", reason, sizeof reason);
-                db_get_field_assoc(warrantRows, "issued_at", issuedAt, sizeof issuedAt);
-                new statusText[16];
-                if (status) format(statusText, sizeof statusText, "AKTIF");
-                else format(statusText, sizeof statusText, "DILAKSANAKAN");
-                format(warrantLine, sizeof warrantLine, "#%d %s | %s | %s | %s", warrantID, suspectName, statusText, reason, issuedAt);
-                RP_SendClientMessage(playerid, COLOR_WHITE, warrantLine);
-                rows++;
-            }
-            while (db_next_row(warrantRows) && rows < 10);
-        }
-        db_free_result(warrantRows);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Gunakan /casedetail ID_PERKARA untuk rincian.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/mytickets", true))
-    {
-        if (!gLoggedIn[playerid] || gDatabase == DB:0) return 1;
-        new owner[MAX_PLAYER_NAME + 1], ticketQuery[256], ticketLine[160], reason[72], issuedAt[32], rows;
-        SafeName(playerid, owner, sizeof owner);
-        format(ticketQuery, sizeof ticketQuery, "SELECT id,amount,status,reason,issued_at FROM rp_police_tickets WHERE suspect='%s' ORDER BY id DESC LIMIT 10", owner);
-        new DBResult:ticketRows = db_query(gDatabase, ticketQuery);
-        if (ticketRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat tilang."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT TILANG TERBARU ===");
-        if (!db_num_rows(ticketRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Kamu belum memiliki tilang.");
-        else
-        {
-            do
-            {
-                new ticketID = db_get_field_assoc_int(ticketRows, "id");
-                new ticketAmount = db_get_field_assoc_int(ticketRows, "amount");
-                new status = db_get_field_assoc_int(ticketRows, "status");
-                db_get_field_assoc(ticketRows, "reason", reason, sizeof reason);
-                db_get_field_assoc(ticketRows, "issued_at", issuedAt, sizeof issuedAt);
-                new statusText[12];
-                if (status) format(statusText, sizeof statusText, "BELUM BAYAR");
-                else format(statusText, sizeof statusText, "LUNAS");
-                format(ticketLine, sizeof ticketLine, "#%d $%d %s | %s | %s", ticketID, ticketAmount, statusText, reason, issuedAt);
-                RP_SendClientMessage(playerid, COLOR_WHITE, ticketLine);
-                rows++;
-            }
-            while (db_next_row(ticketRows) && rows < 10);
-        }
-        db_free_result(ticketRows);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/policecases", true))
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar perkara hanya untuk polisi ON DUTY."), 1;
-        new caseQuery[256], line[180], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[80], createdAt[32], rows;
-        format(caseQuery, sizeof caseQuery, "SELECT id,suspect,officer,case_type,summary,created_at,status FROM rp_police_cases ORDER BY id DESC LIMIT 10");
-        new DBResult:caseRows = db_query(gDatabase, caseQuery);
-        if (caseRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca database perkara."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== 10 PERKARA POLISI TERBARU ===");
-        if (!db_num_rows(caseRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada perkara polisi.");
-        else
-        {
-            do
-            {
-                new caseID = db_get_field_assoc_int(caseRows, "id"), status = db_get_field_assoc_int(caseRows, "status");
-                db_get_field_assoc(caseRows, "suspect", suspectName, sizeof suspectName);
-                db_get_field_assoc(caseRows, "officer", officerName, sizeof officerName);
-                db_get_field_assoc(caseRows, "case_type", typeName, sizeof typeName);
-                db_get_field_assoc(caseRows, "summary", summary, sizeof summary);
-                db_get_field_assoc(caseRows, "created_at", createdAt, sizeof createdAt);
-                new caseStatusText[12];
-                if (status) format(caseStatusText, sizeof caseStatusText, "AKTIF");
-                else format(caseStatusText, sizeof caseStatusText, "SELESAI");
-                format(line, sizeof line, "#%d %s | %s | %s | %s", caseID, typeName, suspectName, caseStatusText, createdAt);
-                RP_SendClientMessage(playerid, COLOR_WHITE, line);
-                rows++;
-            }
-            while (db_next_row(caseRows) && rows < 10);
-        }
-        db_free_result(caseRows);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Gunakan /casedetail ID untuk melihat ringkasan dan bukti perkara.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/casedetail", true) || strfind(cmdtext, "/casedetail ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Detail perkara hanya untuk polisi ON DUTY."), 1;
-        new caseID = ParseCommandInteger(cmdtext, 0), caseQuery[384], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[160], createdAt[32], detailLine[180];
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /casedetail ID"), 1;
-        format(caseQuery, sizeof caseQuery, "SELECT suspect,officer,case_type,summary,created_at,status FROM rp_police_cases WHERE id=%d LIMIT 1", caseID);
-        new DBResult:caseRow = db_query(gDatabase, caseQuery);
-        if (caseRow == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca perkara."), 1;
-        if (!db_num_rows(caseRow)) { db_free_result(caseRow); return RP_SendClientMessage(playerid, COLOR_YELLOW, "Nomor perkara tidak ditemukan."), 1; }
-        db_get_field_assoc(caseRow, "suspect", suspectName, sizeof suspectName);
-        db_get_field_assoc(caseRow, "officer", officerName, sizeof officerName);
-        db_get_field_assoc(caseRow, "case_type", typeName, sizeof typeName);
-        db_get_field_assoc(caseRow, "summary", summary, sizeof summary);
-        db_get_field_assoc(caseRow, "created_at", createdAt, sizeof createdAt);
-        format(detailLine, sizeof detailLine, "PERKARA #%d | %s | Tersangka: %s | Petugas: %s", caseID, typeName, suspectName, officerName);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, detailLine);
-        format(detailLine, sizeof detailLine, "Ringkasan: %s | Dibuat: %s", summary, createdAt);
-        RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
-        db_free_result(caseRow);
-        format(caseQuery, sizeof caseQuery, "SELECT evidence_type,details,submitted_by,submitted_at FROM rp_police_evidence WHERE case_id=%d ORDER BY id ASC LIMIT 5", caseID);
-        caseRow = db_query(gDatabase, caseQuery);
-        if (caseRow != DBResult:0)
-        {
-            while (db_num_rows(caseRow))
-            {
-                new evidenceType[32], evidenceText[100], submitter[25], submittedAt[32];
-                db_get_field_assoc(caseRow, "evidence_type", evidenceType, sizeof evidenceType);
-                db_get_field_assoc(caseRow, "details", evidenceText, sizeof evidenceText);
-                db_get_field_assoc(caseRow, "submitted_by", submitter, sizeof submitter);
-                db_get_field_assoc(caseRow, "submitted_at", submittedAt, sizeof submittedAt);
-                format(detailLine, sizeof detailLine, "BUKTI: %s | %s | %s | %s", evidenceType, evidenceText, submitter, submittedAt);
-                RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
-                if (!db_next_row(caseRow)) break;
-            }
-            db_free_result(caseRow);
-        }
-        format(caseQuery, sizeof caseQuery, "SELECT id,amount,status,reason,issued_at,paid_at FROM rp_police_tickets WHERE case_id=%d ORDER BY id DESC LIMIT 5", caseID);
-        caseRow = db_query(gDatabase, caseQuery);
-        if (caseRow != DBResult:0)
-        {
-            while (db_num_rows(caseRow))
-            {
-                new ticketID = db_get_field_assoc_int(caseRow, "id");
-                new ticketAmount = db_get_field_assoc_int(caseRow, "amount");
-                new ticketStatus = db_get_field_assoc_int(caseRow, "status");
-                new ticketReason[80], ticketDate[32], paidDate[32], ticketLine[180], ticketStatusText[16];
-                db_get_field_assoc(caseRow, "reason", ticketReason, sizeof ticketReason);
-                db_get_field_assoc(caseRow, "issued_at", ticketDate, sizeof ticketDate);
-                db_get_field_assoc(caseRow, "paid_at", paidDate, sizeof paidDate);
-                if (ticketStatus) format(ticketStatusText, sizeof ticketStatusText, "BELUM BAYAR");
-                else format(ticketStatusText, sizeof ticketStatusText, "LUNAS");
-                if (ticketStatus) format(ticketLine, sizeof ticketLine, "TILANG #%d $%d %s | %s | %s", ticketID, ticketAmount, ticketStatusText, ticketReason, ticketDate);
-                else format(ticketLine, sizeof ticketLine, "TILANG #%d $%d %s | %s | Lunas: %s", ticketID, ticketAmount, ticketStatusText, ticketReason, paidDate);
-                RP_SendClientMessage(playerid, COLOR_WHITE, ticketLine);
-                if (!db_next_row(caseRow)) break;
-            }
-            db_free_result(caseRow);
-        }
-        format(caseQuery, sizeof caseQuery, "SELECT id,status,reason,issued_at,executed_at FROM rp_police_warrants WHERE case_id=%d ORDER BY id DESC LIMIT 5", caseID);
-        caseRow = db_query(gDatabase, caseQuery);
-        if (caseRow != DBResult:0)
-        {
-            while (db_num_rows(caseRow))
-            {
-                new warrantID = db_get_field_assoc_int(caseRow, "id");
-                new warrantStatus = db_get_field_assoc_int(caseRow, "status");
-                new warrantReason[80], warrantDate[32], warrantExecuted[32], warrantLine[180], warrantStatusText[16];
-                db_get_field_assoc(caseRow, "reason", warrantReason, sizeof warrantReason);
-                db_get_field_assoc(caseRow, "issued_at", warrantDate, sizeof warrantDate);
-                db_get_field_assoc(caseRow, "executed_at", warrantExecuted, sizeof warrantExecuted);
-                if (warrantStatus) format(warrantStatusText, sizeof warrantStatusText, "AKTIF");
-                else format(warrantStatusText, sizeof warrantStatusText, "DILAKSANAKAN");
-                if (warrantStatus) format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | %s", warrantID, warrantStatusText, warrantReason, warrantDate);
-                else format(warrantLine, sizeof warrantLine, "SURAT #%d %s | %s | Eksekusi: %s", warrantID, warrantStatusText, warrantReason, warrantExecuted);
-                RP_SendClientMessage(playerid, COLOR_WHITE, warrantLine);
-                if (!warrantStatus)
-                {
-                    new recordQuery[256], recordLine[160], arrestOfficer[MAX_PLAYER_NAME + 1], releasedBy[MAX_PLAYER_NAME + 1], arrestDate[32], releaseDate[32], recordRows;
-                    format(recordQuery, sizeof recordQuery, "SELECT officer,minutes,status,arrested_at,released_by,released_at FROM rp_criminal_records WHERE suspect='%s' AND reason='Penahanan berdasarkan surat #%d' ORDER BY id DESC LIMIT 3", suspectName, warrantID);
-                    new DBResult:recordResult = db_query(gDatabase, recordQuery);
-                    if (recordResult != DBResult:0)
-                    {
-                        while (db_num_rows(recordResult) && recordRows < 3)
-                        {
-                            new jailMinutes = db_get_field_assoc_int(recordResult, "minutes");
-                            new recordStatus = db_get_field_assoc_int(recordResult, "status");
-                            db_get_field_assoc(recordResult, "officer", arrestOfficer, sizeof arrestOfficer);
-                            db_get_field_assoc(recordResult, "released_by", releasedBy, sizeof releasedBy);
-                            db_get_field_assoc(recordResult, "arrested_at", arrestDate, sizeof arrestDate);
-                            db_get_field_assoc(recordResult, "released_at", releaseDate, sizeof releaseDate);
-                            if (recordStatus) format(recordLine, sizeof recordLine, "RIWAYAT: %d menit | Petugas %s | %s | MASIH AKTIF", jailMinutes, arrestOfficer, arrestDate);
-                            else format(recordLine, sizeof recordLine, "RIWAYAT: %d menit | Petugas %s | %s | Bebas %s (%s)", jailMinutes, arrestOfficer, arrestDate, releasedBy, releaseDate);
-                            RP_SendClientMessage(playerid, COLOR_YELLOW, recordLine);
-                            recordRows++;
-                            if (!db_next_row(recordResult)) break;
-                        }
-                        db_free_result(recordResult);
-                    }
-                }
-                if (!db_next_row(caseRow)) break;
-            }
-            db_free_result(caseRow);
-        }
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/arrest", true) || strfind(cmdtext, "/arrest ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid || amount < 1 || amount > 60)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
-        if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_RED, "Borgol target terlebih dahulu dengan /cuff ID."), 1;
-        if (gJailMinutes[id] > 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus dalam jarak 5 meter dan interior/world yang sama."), 1;
-        new officerName[MAX_PLAYER_NAME + 1], suspectName[MAX_PLAYER_NAME + 1], arrestQuery[512];
-        SafeName(playerid, officerName, sizeof officerName);
-        SafeName(id, suspectName, sizeof suspectName);
-        new DBResult:jailResult = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
-        if (jailResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Ulangi proses penangkapan."), 1;
-        db_free_result(jailResult);
-        format(arrestQuery, sizeof arrestQuery, "SELECT id FROM rp_police_warrants WHERE suspect='%s' AND status=1 ORDER BY id ASC LIMIT 1", suspectName);
-        jailResult = db_query(gDatabase, arrestQuery);
-        if (jailResult == DBResult:0)
-        {
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memeriksa surat penangkapan."), 1;
-        }
-        if (!db_num_rows(jailResult))
-        {
-            db_free_result(jailResult);
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target tidak memiliki surat penangkapan aktif. Terbitkan /warrant ID ALASAN terlebih dahulu."), 1;
-        }
-        new warrantID = db_get_field_assoc_int(jailResult, "id");
-        db_free_result(jailResult);
-        format(arrestQuery, sizeof arrestQuery, "INSERT OR REPLACE INTO rp_jail_state (name,release_at) VALUES ('%s',datetime('now','localtime','+%d minutes'))", suspectName, amount);
-        jailResult = db_query(gDatabase, arrestQuery);
-        if (jailResult == DBResult:0)
-        {
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan waktu hukuman; transaksi dibatalkan."), 1;
-        }
-        db_free_result(jailResult);
-        format(arrestQuery, sizeof arrestQuery, "INSERT INTO rp_criminal_records (suspect,officer,minutes,reason,status) VALUES ('%s','%s',%d,'Penahanan berdasarkan surat #%d',1)", suspectName, officerName, amount, warrantID);
-        jailResult = db_query(gDatabase, arrestQuery);
-        if (jailResult == DBResult:0)
-        {
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal menyimpan riwayat kriminal; transaksi dibatalkan."), 1;
-        }
-        db_free_result(jailResult);
-        format(arrestQuery, sizeof arrestQuery, "UPDATE rp_police_warrants SET status=0,executed_at=datetime('now','localtime') WHERE id=%d AND status=1", warrantID);
-        jailResult = db_query(gDatabase, arrestQuery);
-        if (jailResult == DBResult:0)
-        {
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memperbarui status surat; penangkapan dibatalkan."), 1;
-        }
-        db_free_result(jailResult);
-        jailResult = db_query(gDatabase, "COMMIT");
-        if (jailResult == DBResult:0)
-        {
-            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
-            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi penangkapan gagal dikonfirmasi."), 1;
-        }
-        db_free_result(jailResult);
-        gJailMinutes[id] = amount;
-        SetPlayerInterior(id, 3);
-        SetPlayerVirtualWorld(id, 0);
-        SetPlayerPos(id, 197.6, 173.4, 1003.0);
-        if (gJailTimer[id]) KillTimer(gJailTimer[id]);
-        gJailTimer[id] = SetTimerEx("JailTick", 60000, true, "i", id);
-        gCuffed[id] = false;
-        TogglePlayerControllable(id, 1);
-        SaveAccount(id);
-        AuditLog(playerid, id, "PRISON_ARREST", "Penahanan polisi dicatat ke riwayat kriminal.");
-        new arrestMessage[128];
-        format(arrestMessage, sizeof arrestMessage, "Kamu ditahan selama %d menit. Gunakan /jailstatus untuk melihat sisa hukuman.", amount);
-        RP_SendClientMessage(id, COLOR_RED, arrestMessage);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penahanan berhasil dan masuk ke riwayat kriminal.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/release", true) || strfind(cmdtext, "/release ", true) == 0)
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat membebaskan tahanan."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || gJailMinutes[id] <= 0)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 8.0, px, py, pz) || GetPlayerInterior(id) != GetPlayerInterior(playerid) || GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tahanan harus berada dalam jarak 8 meter dan interior/world yang sama."), 1;
-        if (!CompleteJailSentence(id, playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembebasan gagal disimpan ke database. Tahanan tetap tercatat di penjara."), 1;
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/jailstatus", true))
-    {
-        if (!gLoggedIn[playerid]) return 1;
-        if (gJailMinutes[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_GREEN, "Status hukum: tidak sedang menjalani hukuman."), 1;
-        new statusMessage[100];
-        format(statusMessage, sizeof statusMessage, "Status: TAHANAN | Sisa hukuman: %d menit.", gJailMinutes[playerid]);
-        RP_SendClientMessage(playerid, COLOR_RED, statusMessage);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/jailhistory", true))
-    {
-        if (!gLoggedIn[playerid] || gDatabase == DB:0) return 1;
-        new suspectName[MAX_PLAYER_NAME + 1], historyQuery[320], line[180];
-        SafeName(playerid, suspectName, sizeof suspectName);
-        format(historyQuery, sizeof historyQuery, "SELECT officer,minutes,reason,status,arrested_at,released_by FROM rp_criminal_records WHERE suspect='%s' ORDER BY id DESC LIMIT 10", suspectName);
-        new DBResult:historyResult = db_query(gDatabase, historyQuery);
-        if (historyResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat kriminal."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT KRIMINAL (10 TERAKHIR) ===");
-        if (!db_num_rows(historyResult)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada catatan kriminal.");
-        else
-        {
-            do
-            {
-                new officerName[MAX_PLAYER_NAME + 1], reasonText[64], arrestedAt[32], releasedBy[MAX_PLAYER_NAME + 1];
-                new minutes, status;
-                db_get_field_assoc(historyResult, "officer", officerName, sizeof officerName);
-                db_get_field_assoc(historyResult, "reason", reasonText, sizeof reasonText);
-                db_get_field_assoc(historyResult, "arrested_at", arrestedAt, sizeof arrestedAt);
-                db_get_field_assoc(historyResult, "released_by", releasedBy, sizeof releasedBy);
-                minutes = db_get_field_assoc_int(historyResult, "minutes");
-                status = db_get_field_assoc_int(historyResult, "status");
-                format(line, sizeof line, "%s | %d menit | %s | %s", arrestedAt, minutes, officerName, reasonText);
-                RP_SendClientMessage(playerid, COLOR_WHITE, line);
-                if (status == 0)
-                {
-                    format(line, sizeof line, "Status: selesai/dibebaskan oleh %s", releasedBy);
-                    RP_SendClientMessage(playerid, COLOR_GREEN, line);
-                }
-                else RP_SendClientMessage(playerid, COLOR_RED, "Status: hukuman masih aktif/tercatat.");
-            }
-            while (db_next_row(historyResult));
-        }
-        db_free_result(historyResult);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/id", true))
-    {
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /id ID"), 1;
-        new identity[180], genderName[12];
-        if (gCharacterGender[id] == 0) format(genderName, sizeof genderName, "Pria");
-        else format(genderName, sizeof genderName, "Wanita");
-        format(identity, sizeof identity, "IDENTITAS: %s | Umur: %d | %s | Fraksi: %d", gCharacterName[id], gCharacterAge[id], genderName, gFaction[id]);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, identity);
-        AuditLog(playerid, id, "IDENTITY_CHECK", "Identitas karakter diperiksa.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/cuff", true) || !strcmp(cmdtext, "/uncuff", true))
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
-        if (gJailMinutes[id] > 0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz) ||
-            GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
-            GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter dan berada di interior/world yang sama."), 1;
-        if (!strcmp(cmdtext, "/cuff", true))
-        {
-            if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah diborgol."), 1;
-            gCuffed[id] = true;
-            TogglePlayerControllable(id, 0);
-            RP_SendClientMessage(id, COLOR_RED, "Kamu diborgol polisi.");
-            AuditLog(playerid, id, "POLICE_CUFF", "Pemain diborgol.");
-        }
-        else
-        {
-            if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target tidak diborgol."), 1;
-            gCuffed[id] = false;
-            TogglePlayerControllable(id, 1);
-            RP_SendClientMessage(id, COLOR_GREEN, "Borgol dilepas.");
-            AuditLog(playerid, id, "POLICE_UNCUFF", "Borgol dilepas.");
-        }
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah borgol selesai."), 1;
-    }
-    if (!strcmp(cmdtext, "/seize", true))
-    {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || id == playerid || amount < 1 || amount > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /seize ID ITEM (1=Roti, 2=Air, 3=P3K)"), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
-        if (gInventory[id][amount] <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target tidak memiliki item tersebut."), 1;
-        gInventory[id][amount] = 0;
-        SaveInventoryItem(id, amount);
-        RP_SendClientMessage(id, COLOR_RED, "Polisi menyita seluruh stok item kategori tersebut.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penyitaan berhasil.");
-        AuditLog(playerid, id, "POLICE_SEIZE", "Seluruh stok satu kategori item disita.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/medic", true))
-    {
-        if (gFaction[playerid] != 2 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS ON DUTY."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /medic ID"), 1;
-        new Float:px, Float:py, Float:pz;
-        GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berjarak maksimal 5 meter."), 1;
-        if (gInventory[playerid][3] <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "P3K EMS habis. Ambil perlengkapan dengan /fgear."), 1;
-        gInventory[playerid][3]--;
-        SaveInventoryItem(playerid, 3);
-        SetPlayerHealth(id, 75.0);
-        gLastHealthPercent[id] = -1;
-        RP_SendClientMessage(id, COLOR_GREEN, "EMS memberikan pertolongan. Kesehatan pulih menjadi 75%.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Perawatan selesai; satu P3K digunakan.");
-        AuditLog(playerid, id, "EMS_TREATMENT", "Perawatan medis diberikan.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/medcall", true) || !strcmp(cmdtext, "/mechaniccall", true) || !strcmp(cmdtext, "/towcall", true))
-    {
-        if (strlen(cmdtext) < 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /medcall DESKRIPSI, /mechaniccall DESKRIPSI, atau /towcall DESKRIPSI."), 1;
-        new Float:cx, Float:cy, Float:cz, serviceMsg[220], serviceKind[16], requiredFaction;
-        GetPlayerPos(playerid, cx, cy, cz);
-        if (!strcmp(cmdtext, "/medcall", true)) { format(serviceKind, sizeof serviceKind, "EMS"); requiredFaction = 2; }
-        else if (!strcmp(cmdtext, "/towcall", true)) { format(serviceKind, sizeof serviceKind, "DEREK"); requiredFaction = 3; }
-        else { format(serviceKind, sizeof serviceKind, "MEKANIK"); requiredFaction = 3; }
-        new description[128];
-        if (strfind(cmdtext, " ", true) == -1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Tambahkan deskripsi panggilan."), 1;
-        format(description, sizeof description, "%s", cmdtext[strfind(cmdtext, " ", true) + 1]);
-        format(serviceMsg, sizeof serviceMsg, "[PANGGILAN %s] %s (ID %d): %s | Lokasi %.1f %.1f %.1f", serviceKind, gCharacterName[playerid], playerid, description, cx, cy, cz);
-        new receivers;
-        for (new receiver; receiver < MAX_PLAYERS; receiver++)
-        {
-            if (!IsPlayerConnected(receiver) || !gLoggedIn[receiver] || gFaction[receiver] != requiredFaction || !gOnDuty[receiver]) continue;
-            RP_SendClientMessage(receiver, COLOR_YELLOW, serviceMsg);
-            receivers++;
-        }
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Panggilan layanan telah disiarkan kepada petugas duty.");
-        if (!receivers) RP_SendClientMessage(playerid, COLOR_YELLOW, "Saat ini belum ada petugas terkait yang sedang duty.");
-        AuditLog(playerid, -1, "SERVICE_CALL", serviceMsg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/tow", true))
-    {
-        if (gFaction[playerid] != 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik ON DUTY yang dapat menderek."), 1;
-        if (!IsPlayerInAnyVehicle(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Masuk ke kendaraan derek terlebih dahulu."), 1;
-        new truck = GetPlayerVehicleID(playerid);
-        if (GetVehicleModel(truck) != 525 || GetPlayerVehicleSeat(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi Towtruck."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || id < 1 || id >= MAX_VEHICLES || !IsValidVehicle(id) || id == truck)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /tow ID_KENDARAAN"), 1;
-        for (new occupant; occupant < MAX_PLAYERS; occupant++)
-        {
-            if (IsPlayerConnected(occupant) && IsPlayerInVehicle(occupant, id))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan harus kosong sebelum diderek."), 1;
-        }
-        new Float:tx, Float:ty, Float:tz;
-        GetVehiclePos(id, tx, ty, tz);
-        if (GetPlayerDistanceFromPoint(playerid, tx, ty, tz) > 10.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan target harus berjarak maksimal 10 meter."), 1;
-        AttachTrailerToVehicle(id, truck);
-        AuditLog(playerid, -1, "MECHANIC_TOW", "Kendaraan berhasil dipasang pada Towtruck.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dikaitkan. Bawa ke lokasi tujuan."), 1;
-    }
-    if (!strcmp(cmdtext, "/fgear", true))
-    {
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perlengkapan hanya untuk anggota fraksi ON DUTY."), 1;
-        if (gFaction[playerid] == 1)
-        {
-            GivePlayerWeapon(playerid, 3, 1);
-            GivePlayerWeapon(playerid, 24, 50);
-        }
-        else if (gFaction[playerid] == 2)
-        {
-            if (gInventory[playerid][3] < 5) gInventory[playerid][3] = 5;
-            SaveInventoryItem(playerid, 3);
-        }
-        else GivePlayerWeapon(playerid, 41, 100);
-        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "Perlengkapan fraksi diberikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Perlengkapan fraksi diberikan."), 1;
-    }
-    if (!strcmp(cmdtext, "/fvehicle", true))
-    {
-        if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan dinas hanya untuk fraksi ON DUTY."), 1;
-        if (gFactionVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gFactionVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan dinasmu masih aktif."), 1;
-        new Float:vx, Float:vy, Float:vz, Float:va, vehicleModel;
-        GetPlayerPos(playerid, vx, vy, vz);
-        GetPlayerFacingAngle(playerid, va);
-        if (gFaction[playerid] == 1) vehicleModel = 596;
-        else if (gFaction[playerid] == 2) vehicleModel = 416;
-        else vehicleModel = 525;
-        gFactionVehicle[playerid] = CreateVehicle(vehicleModel, vx + 3.0, vy, vz, va, 1, 1, -1);
-        if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat kendaraan dinas; slot kendaraan mungkin penuh."), 1;
-        PutPlayerInVehicle(playerid, gFactionVehicle[playerid], 0);
-        AuditLog(playerid, playerid, "FACTION_VEHICLE_SPAWN", "Kendaraan dinas dikeluarkan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan dinas dikeluarkan."), 1;
-    }
-    if (!strcmp(cmdtext, "/fvehiclepark", true))
-    {
-        if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gFactionVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada kendaraan dinas aktif."), 1;
-        if (IsPlayerInVehicle(playerid, gFactionVehicle[playerid])) RemovePlayerFromVehicle(playerid);
-        DestroyVehicle(gFactionVehicle[playerid]);
-        gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
-        AuditLog(playerid, playerid, "FACTION_VEHICLE_PARK", "Kendaraan dinas dikembalikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan dinas dikembalikan."), 1;
-    }
-    if (!strcmp(cmdtext, "/admin", true))
-    {
-        new msgAdmin[128];
-        if (gAdminLevel[playerid] == 0) format(msgAdmin, sizeof msgAdmin, "Status: Player biasa | Tidak memiliki akses admin.");
-        else if (gAdminLevel[playerid] == 1) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 1/5 | Moderator");
-        else if (gAdminLevel[playerid] == 2) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 2/5 | Junior Admin");
-        else if (gAdminLevel[playerid] == 3) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 3/5 | Senior Admin");
-        else if (gAdminLevel[playerid] == 4) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 4/5 | Head Admin");
-        else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 5/5 | Owner");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
+        SendClientMessage(playerid, COLOR_GREEN, "Deposit berhasil.");
         return 1;
     }
-    if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
+    if (ParseMoneyCommand(cmdtext, "/withdraw", amount))
     {
-        if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
-        if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
-        format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
-        RP_SendClientMessageToAll(COLOR_YELLOW, msg);
-        AuditLog(playerid, -1, "ADMIN_ANNOUNCE", cmdtext[10]);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/setadmin", true) || strfind(cmdtext, "/setadmin ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 5) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus Owner (level 5)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
-        SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        new cash = GetPlayerMoney(playerid);
+        if (amount <= 0 || amount > gPlayerBank[playerid] || amount > (2000000000 - cash))
         {
-            AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Faisal288.");
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan level adminnya tidak dapat diubah."), 1;
+            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo bank tidak mencukupi.");
+            return 1;
         }
-        if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
-        else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
-        new DBResult:setAdminResult = db_query(gDatabase, query);
-        if (setAdminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
-        db_free_result(setAdminResult);
-        gAdminLevel[id] = amount;
-        format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
-        format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
-        AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/admins", true))
-    {
-        new count;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ADMIN ONLINE ===");
-        for (new i; i < MAX_PLAYERS; i++)
+        gPlayerBank[playerid] -= amount;
+        SetPlayerCash(playerid, cash + amount);
+        RefreshPlayerHUD(playerid);
+        if (!SavePlayerAccount(playerid))
         {
-            if (IsPlayerConnected(i) && gLoggedIn[i] && gAdminLevel[i] > 0)
-            {
-                new adminName[MAX_PLAYER_NAME + 1], line[96];
-                GetPlayerName(i, adminName, sizeof adminName);
-                format(line, sizeof line, "%s | Level %d", adminName, gAdminLevel[i]);
-                RP_SendClientMessage(playerid, COLOR_WHITE, line);
-                count++;
-            }
+            gPlayerBank[playerid] += amount;
+            SetPlayerCash(playerid, cash);
+            RefreshPlayerHUD(playerid);
+            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
+            return 1;
         }
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
-        return 1;
-    }
-    if (!strcmp(cmdtext, "/a", true) || strfind(cmdtext, "/a ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
-        if (strlen(cmdtext) < 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
-        new sender[MAX_PLAYER_NAME + 1], adminChat[180];
-        GetPlayerName(playerid, sender, sizeof sender);
-        format(adminChat, sizeof adminChat, "[ADMIN] %s (L%d): %s", sender, gAdminLevel[playerid], cmdtext[3]);
-        for (new i; i < MAX_PLAYERS; i++) if (IsPlayerConnected(i) && gAdminLevel[i] > 0) RP_SendClientMessage(i, COLOR_YELLOW, adminChat);
+        SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.");
         return 1;
-    }
-    if (!strcmp(cmdtext, "/goto", true) || strfind(cmdtext, "/goto ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
-        new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
-        AuditLog(playerid, id, "ADMIN_GOTO", "Admin teleport ke lokasi pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
-    }
-    if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
-        new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
-        AuditLog(playerid, id, "ADMIN_GETHERE", "Admin memindahkan pemain ke lokasinya.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dipindahkan ke lokasimu."); RP_SendClientMessage(id, COLOR_YELLOW, "Kamu dipindahkan oleh admin."); return 1;
-    }
-    if (!strcmp(cmdtext, "/freeze", true) || strfind(cmdtext, "/freeze ", true) == 0 ||
-        !strcmp(cmdtext, "/unfreeze", true) || strfind(cmdtext, "/unfreeze ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
-        if (strfind(cmdtext, "/freeze", true) == 0)
-        {
-            TogglePlayerControllable(id, 0);
-            AuditLog(playerid, id, "ADMIN_FREEZE", "Admin membekukan pemain.");
-            RP_SendClientMessage(id, COLOR_RED, "Kamu dibekukan oleh admin.");
-        }
-        else
-        {
-            TogglePlayerControllable(id, 1);
-            AuditLog(playerid, id, "ADMIN_UNFREEZE", "Admin membebaskan pemain.");
-            RP_SendClientMessage(id, COLOR_GREEN, "Kamu dibebaskan oleh admin.");
-        }
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
-    }
-    if (!strcmp(cmdtext, "/setlevel", true) || strfind(cmdtext, "/setlevel ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
-        gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
-        format(msg, sizeof msg, "Level roleplay diatur menjadi %d.", amount);
-        AuditLog(playerid, id, "ADMIN_SET_PLAYER_LEVEL", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
-    }
-    if (!strcmp(cmdtext, "/setbank", true) || strfind(cmdtext, "/setbank ", true) == 0)
-    {
-        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
-        gBank[id] = amount; SaveAccount(id);
-        format(msg, sizeof msg, "Saldo bank diatur menjadi %d.", amount);
-        AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
-    }
-    if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0 ||
-        !strcmp(cmdtext, "/setfaction", true) || strfind(cmdtext, "/setfaction ", true) == 0 ||
-        !strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
-    {
-        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
-        {
-            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
-            GetPlayerName(id, targetName, sizeof targetName);
-            if (!strcmp(targetName, "Faisal288", true) && gAdminLevel[playerid] < 5)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
-            AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
-            Kick(id); return 1;
-        }
-        if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
-        {
-            if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-                return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
-            gCash[id] = amount; SyncMoney(id); SaveAccount(id);
-            format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
-            AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
-        }
-        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
-        gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id);
-        format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
-        AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
     }
     return 0;
+}
+
+
+
+public UpdatePlayerHUDs()
+{
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid] || !gHUDVisible[playerid]) continue;
+
+        // Needs tick in half-second steps: hunger -1 every 60s, thirst -1 every 45s.
+        gHungerTicks[playerid]++;
+        gThirstTicks[playerid]++;
+        if (gHungerTicks[playerid] >= 120)
+        {
+            gHungerTicks[playerid] = 0;
+            if (gPlayerHunger[playerid] > 0) gPlayerHunger[playerid]--;
+        }
+        if (gThirstTicks[playerid] >= 90)
+        {
+            gThirstTicks[playerid] = 0;
+            if (gPlayerThirst[playerid] > 0) gPlayerThirst[playerid]--;
+        }
+
+        // Only drain or regenerate stamina while alive and on foot.
+        // Entering a vehicle, dying, or spectating must not alter stamina.
+        new Float:playerHealth;
+        GetPlayerHealth(playerid, playerHealth);
+        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0)
+        {
+            if (gPlayerSprinting[playerid])
+            {
+                if (gPlayerStamina[playerid] > 0) gPlayerStamina[playerid] -= 2;
+                if (gPlayerStamina[playerid] < 0) gPlayerStamina[playerid] = 0;
+            }
+            else if (gPlayerStamina[playerid] < 100)
+            {
+                gPlayerStamina[playerid] += 1;
+                if (gPlayerStamina[playerid] > 100) gPlayerStamina[playerid] = 100;
+            }
+        }
+        else
+        {
+            gPlayerSprinting[playerid] = false;
+        }
+        RefreshPlayerHUD(playerid);
+    }
+    return 1;
+}
+
+stock CreatePlayerHUD(playerid)
+{
+    if (gHUDVisible[playerid]) return 1;
+
+    new const Float:rowY[4] = {365.0, 383.0, 401.0, 419.0};
+    new labelText[4][10] = {"Lapar", "Haus", "Darah", "Stamina"};
+    new initialMoneyText[] = "CASH: $0~n~BANK: $0";
+    new blankText[] = " ";
+    new const barColor[4] = {0xF5A623FF, 0x20CFE3FF, 0xF02D3AFF, 0x39E75FFF};
+
+    gHUDMoney[playerid] = CreatePlayerTextDraw(playerid, 18.0, 12.0, initialMoneyText);
+    PlayerTextDrawFont(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gHUDMoney[playerid], 0.22, 1.0);
+    PlayerTextDrawColor(playerid, gHUDMoney[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawUseBox(playerid, gHUDMoney[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gHUDMoney[playerid], 0x101B2BDD);
+    PlayerTextDrawTextSize(playerid, gHUDMoney[playerid], 150.0, 0.0);
+    PlayerTextDrawShow(playerid, gHUDMoney[playerid]);
+
+    for (new i = 0; i < 4; i++)
+    {
+        gHUDLabel[playerid][i] = CreatePlayerTextDraw(playerid, 520.0, rowY[i] - 2.0, labelText[i]);
+        PlayerTextDrawFont(playerid, gHUDLabel[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDLabel[playerid][i], 0.18, 0.9);
+        PlayerTextDrawColor(playerid, gHUDLabel[playerid][i], 0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid, gHUDLabel[playerid][i], 1);
+        PlayerTextDrawShow(playerid, gHUDLabel[playerid][i]);
+
+        gHUDBack[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], blankText);
+        PlayerTextDrawFont(playerid, gHUDBack[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDBack[playerid][i], 0.0, 0.8);
+        PlayerTextDrawUseBox(playerid, gHUDBack[playerid][i], 1);
+        PlayerTextDrawBoxColor(playerid, gHUDBack[playerid][i], 0x171717DD);
+        PlayerTextDrawTextSize(playerid, gHUDBack[playerid][i], 628.0, rowY[i] + 7.0);
+        PlayerTextDrawShow(playerid, gHUDBack[playerid][i]);
+
+        gHUDFill[playerid][i] = CreatePlayerTextDraw(playerid, 568.0, rowY[i], blankText);
+        PlayerTextDrawFont(playerid, gHUDFill[playerid][i], 1);
+        PlayerTextDrawLetterSize(playerid, gHUDFill[playerid][i], 0.0, 0.8);
+        PlayerTextDrawUseBox(playerid, gHUDFill[playerid][i], 1);
+        PlayerTextDrawBoxColor(playerid, gHUDFill[playerid][i], barColor[i]);
+        PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 628.0, rowY[i] + 7.0);
+        PlayerTextDrawShow(playerid, gHUDFill[playerid][i]);
+        gHUDLastValue[playerid][i] = -1;
+    }
+    gHUDLastCash[playerid] = -1;
+    gHUDLastBank[playerid] = -1;
+    gHUDVisible[playerid] = true;
+    return 1;
+}
+
+stock RefreshPlayerHUD(playerid)
+{
+    if (!gHUDVisible[playerid]) return 0;
+
+    new Float:health;
+    GetPlayerHealth(playerid, health);
+    new const Float:rowY[4] = {365.0, 383.0, 401.0, 419.0};
+    new values[4];
+    values[0] = gPlayerHunger[playerid];
+    values[1] = gPlayerThirst[playerid];
+    values[2] = floatround(health);
+    values[3] = gPlayerStamina[playerid];
+
+    for (new i = 0; i < 4; i++)
+    {
+        if (values[i] < 0) values[i] = 0;
+        if (values[i] > 100) values[i] = 100;
+        if (values[i] != gHUDLastValue[playerid][i])
+        {
+            new Float:barWidth = 60.0 * float(values[i]) / 100.0;
+            PlayerTextDrawTextSize(playerid, gHUDFill[playerid][i], 568.0 + barWidth, rowY[i] + 7.0);
+            PlayerTextDrawShow(playerid, gHUDFill[playerid][i]);
+            gHUDLastValue[playerid][i] = values[i];
+        }
+    }
+
+    new cash = GetPlayerMoney(playerid);
+    if (cash != gHUDLastCash[playerid] || gPlayerBank[playerid] != gHUDLastBank[playerid])
+    {
+        new moneyText[64];
+        format(moneyText, sizeof(moneyText), "CASH: $%d~n~BANK: $%d", cash, gPlayerBank[playerid]);
+        PlayerTextDrawSetString(playerid, gHUDMoney[playerid], moneyText);
+        gHUDLastCash[playerid] = cash;
+        gHUDLastBank[playerid] = gPlayerBank[playerid];
+    }
+    return 1;
+}
+
+stock DestroyPlayerHUD(playerid)
+{
+    if (!gHUDVisible[playerid]) return 1;
+    PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);
+    for (new i = 0; i < 4; i++)
+    {
+        PlayerTextDrawDestroy(playerid, gHUDLabel[playerid][i]);
+        PlayerTextDrawDestroy(playerid, gHUDBack[playerid][i]);
+        PlayerTextDrawDestroy(playerid, gHUDFill[playerid][i]);
+    }
+    gHUDVisible[playerid] = false;
+    return 1;
+}
+
+public AutoSaveAccounts()
+{
+    if (gDatabase == DB:0) return 0;
+
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (IsPlayerConnected(playerid) && gAuthenticated[playerid])
+        {
+            SavePlayerAccount(playerid);
+        }
+    }
+    return 1;
+}
+
+stock SavePlayerAccount(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+
+    // Store the live server-side money value, clamped to a valid range.
+    gPlayerCash[playerid] = GetPlayerMoney(playerid);
+    if (gPlayerCash[playerid] < 0) gPlayerCash[playerid] = 0;
+    if (gPlayerCash[playerid] > 2000000000) gPlayerCash[playerid] = 2000000000;
+
+    // Keep cash and bank in one SQLite transaction so a partial write
+    // cannot leave the two balances out of sync after a server interruption.
+    new DBResult:transactionResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (transactionResult == DBResult:0)
+    {
+        printf("[REPUBLIK] ERROR: gagal memulai transaksi akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(transactionResult);
+
+    // Verify the account row still exists while the write lock is held.
+    // The pinned SA-MP SQLite API has no affected-row native, so this
+    // SELECT is the supported invariant check before either balance is updated.
+    new accountCheckQuery[160];
+    format(accountCheckQuery, sizeof(accountCheckQuery),
+        "SELECT name FROM accounts WHERE name='%s' LIMIT 1",
+        gAccountName[playerid]);
+    new DBResult:accountCheckResult = db_query(gDatabase, accountCheckQuery);
+    if (accountCheckResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal memverifikasi akun %s sebelum menyimpan.", gAccountName[playerid]);
+        return 0;
+    }
+    if (db_num_rows(accountCheckResult) != 1)
+    {
+        db_free_result(accountCheckResult);
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: baris akun %s tidak ditemukan; transaksi dibatalkan.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(accountCheckResult);
+
+    // Repair a missing bank row inside the same transaction before saving.
+    // This keeps legacy/partially migrated accounts from silently losing bank saves.
+    new ensureBankQuery[160];
+    format(ensureBankQuery, sizeof(ensureBankQuery),
+        "INSERT OR IGNORE INTO bank_accounts (name, balance) VALUES ('%s', 0)",
+        gAccountName[playerid]);
+    new DBResult:ensureBankResult = db_query(gDatabase, ensureBankQuery);
+    if (ensureBankResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal memastikan rekening bank akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(ensureBankResult);
+
+    // Repair a missing needs row before updating it, within the same transaction.
+    new ensureNeedsQuery[192];
+    format(ensureNeedsQuery, sizeof(ensureNeedsQuery),
+        "INSERT OR IGNORE INTO player_needs (name, hunger, thirst, stamina) VALUES ('%s', 100, 100, 100)",
+        gAccountName[playerid]);
+    new DBResult:ensureNeedsResult = db_query(gDatabase, ensureNeedsQuery);
+    if (ensureNeedsResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal memastikan data kebutuhan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(ensureNeedsResult);
+
+    new query[160];
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s'",
+        gPlayerCash[playerid], gAccountName[playerid]);
+    new DBResult:saveResult = db_query(gDatabase, query);
+    if (saveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal menyimpan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(saveResult);
+
+    new bankQuery[160];
+    format(bankQuery, sizeof(bankQuery), "UPDATE bank_accounts SET balance=%d WHERE name='%s'",
+        gPlayerBank[playerid], gAccountName[playerid]);
+    new DBResult:bankSaveResult = db_query(gDatabase, bankQuery);
+    if (bankSaveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal menyimpan bank akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(bankSaveResult);
+
+    new needsSaveQuery[224];
+    format(needsSaveQuery, sizeof(needsSaveQuery), "UPDATE player_needs SET hunger=%d, thirst=%d, stamina=%d WHERE name='%s'",
+        gPlayerHunger[playerid], gPlayerThirst[playerid], gPlayerStamina[playerid], gAccountName[playerid]);
+    new DBResult:needsSaveResult = db_query(gDatabase, needsSaveQuery);
+    if (needsSaveResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal menyimpan kebutuhan akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(needsSaveResult);
+
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        printf("[REPUBLIK] ERROR: gagal commit transaksi akun %s.", gAccountName[playerid]);
+        return 0;
+    }
+    db_free_result(commitResult);
+    return 1;
+}
+
+stock DBResult:RunDatabaseQuery(const query[])
+{
+    // Pawn's SQLite API expects a mutable query buffer. Copy const literals
+    // into a local buffer to avoid compiler warning 239 at every call site.
+    new queryBuffer[512];
+    format(queryBuffer, sizeof(queryBuffer), "%s", query);
+    return db_query(gDatabase, queryBuffer);
+}
+
+stock RollbackDatabaseTransaction()
+{
+    new DBResult:rollbackResult = RunDatabaseQuery("ROLLBACK");
+    if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
+    return 1;
+}
+
+stock SetPlayerCash(playerid, amount)
+{
+    ResetPlayerMoney(playerid);
+    if (amount > 0) GivePlayerMoney(playerid, amount);
+    RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+stock ParseMoneyCommand(const commandText[], const prefix[], &amount)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+    {
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    }
+    if (commandText[prefixLength] != ' ') return 0;
+    new index = prefixLength + 1;
+    if (commandText[index] == EOS) return 0;
+    amount = 0;
+    for (; commandText[index] != EOS; index++)
+    {
+        if (commandText[index] < '0' || commandText[index] > '9') return 0;
+        new digit = commandText[index] - '0';
+        if (amount > 200000000 || (amount == 200000000 && digit > 0)) return 0;
+        amount = amount * 10 + digit;
+    }
+    return 1;
+}
+
+stock IsLoginRateLimited(playerid)
+{
+    new query[512];
+    format(query, sizeof(query),
+        "SELECT CASE WHEN locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS is_locked FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return -1;
+    new bool:isLocked = false;
+    if (db_num_rows(result) > 0)
+    {
+        new lockedText[8];
+        db_get_field_assoc(result, "is_locked", lockedText, sizeof(lockedText));
+        isLocked = (strval(lockedText) == 1);
+    }
+    db_free_result(result);
+    return isLocked ? 1 : 0;
+}
+
+stock RecordFailedLogin(playerid)
+{
+    new query[512];
+    format(query, sizeof(query),
+        "SELECT CASE WHEN datetime(window_started, '+5 minutes') <= CURRENT_TIMESTAMP THEN 0 ELSE attempts END AS active_attempts FROM login_attempts WHERE name='%s' AND ip='%s' LIMIT 1",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:readResult = RunDatabaseQuery(query);
+    if (readResult == DBResult:0) return 0;
+
+    new attempts = 0;
+    if (db_num_rows(readResult) > 0)
+    {
+        new attemptsText[8];
+        db_get_field_assoc(readResult, "active_attempts", attemptsText, sizeof(attemptsText));
+        attempts = strval(attemptsText);
+    }
+    db_free_result(readResult);
+    attempts++;
+
+    if (attempts >= 5)
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',0,CURRENT_TIMESTAMP,datetime('now','+60 seconds'))",
+            gAccountName[playerid], gPlayerIP[playerid]);
+    }
+    else if (attempts == 1)
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',1,CURRENT_TIMESTAMP,NULL)",
+            gAccountName[playerid], gPlayerIP[playerid]);
+    }
+    else
+    {
+        format(query, sizeof(query),
+            "INSERT OR REPLACE INTO login_attempts (name, ip, attempts, window_started, locked_until) VALUES ('%s','%s',%d,(SELECT window_started FROM login_attempts WHERE name='%s' AND ip='%s'),NULL)",
+            gAccountName[playerid], gPlayerIP[playerid], attempts, gAccountName[playerid], gPlayerIP[playerid]);
+    }
+    new DBResult:writeResult = RunDatabaseQuery(query);
+    if (writeResult == DBResult:0) return 0;
+    db_free_result(writeResult);
+    return 1;
+}
+
+stock ClearLoginAttempts(playerid)
+{
+    new query[512];
+    format(query, sizeof(query),
+        "DELETE FROM login_attempts WHERE name='%s' AND ip='%s'",
+        gAccountName[playerid], gPlayerIP[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    return 1;
+}
+
+stock ShowPasswordDialog(playerid, dialogid, const title[], const message[], const button1[], const button2[])
+{
+    new titleBuffer[64], messageBuffer[256], button1Buffer[16], button2Buffer[16];
+    format(titleBuffer, sizeof(titleBuffer), "%s", title);
+    format(messageBuffer, sizeof(messageBuffer), "%s", message);
+    format(button1Buffer, sizeof(button1Buffer), "%s", button1);
+    format(button2Buffer, sizeof(button2Buffer), "%s", button2);
+    ShowPlayerDialog(playerid, dialogid, DIALOG_STYLE_PASSWORD,
+        titleBuffer, messageBuffer, button1Buffer, button2Buffer);
+    return 1;
+}
+
+stock ShowLoginDialog(playerid)
+{
+    ShowPasswordDialog(playerid, DIALOG_LOGIN,
+        "REPUBLIK ROLEPLAY | LOGIN",
+        "Masukkan password akun kamu untuk masuk ke server.",
+        "Masuk", "Keluar");
+    return 1;
+}
+
+stock AuthenticatePlayer(playerid)
+{
+    gAuthenticated[playerid] = true;
+    TogglePlayerSpectating(playerid, false);
+    SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
+    SendClientMessage(playerid, COLOR_GREY, "Ketik /help untuk melihat perintah yang tersedia.");
+    SetSpawnInfo(playerid, 0, 60, 1481.0, -1771.0, 18.8, 90.0, 0, 0, 0, 0, 0, 0);
+    SpawnPlayer(playerid);
+    return 1;
+}
+
+stock IsValidAccountName(const name[])
+{
+    if (strlen(name) < 3 || strlen(name) > MAX_PLAYER_NAME) return 0;
+    for (new i = 0; name[i] != EOS; i++)
+    {
+        if ((name[i] >= 'a' && name[i] <= 'z') ||
+            (name[i] >= 'A' && name[i] <= 'Z') ||
+            (name[i] >= '0' && name[i] <= '9') ||
+            name[i] == '_') continue;
+        return 0;
+    }
+    return 1;
 }

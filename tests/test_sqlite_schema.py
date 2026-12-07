@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""SQLite schema, transaction, and deployment-config regression tests.
+
+These tests exercise the checked-in SQL schema with Python's SQLite engine.
+They do not replace tests against the SA-MP runtime or Pawn SQLite natives.
+"""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = ROOT / "sql" / "schema.sql"
+SOURCE = ROOT / "gamemodes" / "republik.pwn"
+AUDIT = ROOT / "SECURITY_AUDIT.md"
+
+
+class RepublikDatabaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = sqlite3.connect(Path(self.temp.name) / "republik-test.db")
+        self.db.execute("PRAGMA foreign_keys = ON")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
+    def test_schema_creates_required_tables_and_columns(self):
+        tables = {
+            row[0] for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        self.assertTrue({"accounts", "bank_accounts"}.issubset(tables))
+        account_columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(accounts)")
+        }
+        bank_columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(bank_accounts)")
+        }
+        self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
+        self.assertTrue({"name", "balance"}.issubset(bank_columns))
+
+    def test_login_attempts_schema_persists_account_and_ip_scoped_cooldown(self):
+        columns = {
+            row[1] for row in self.db.execute("PRAGMA table_info(login_attempts)")
+        }
+        self.assertTrue(
+            {"name", "ip", "attempts", "window_started", "locked_until"}.issubset(columns)
+        )
+        self.db.execute(
+            "INSERT INTO login_attempts(name, ip, attempts, window_started) "
+            "VALUES(?,?,?,CURRENT_TIMESTAMP)",
+            ("player_one", "203.0.113.10", 4),
+        )
+        self.db.execute(
+            "UPDATE login_attempts SET attempts=0, locked_until=datetime('now','+60 seconds') "
+            "WHERE name=? AND ip=?",
+            ("player_one", "203.0.113.10"),
+        )
+        locked = self.db.execute(
+            "SELECT locked_until > CURRENT_TIMESTAMP FROM login_attempts "
+            "WHERE name=? AND ip=?",
+            ("player_one", "203.0.113.10"),
+        ).fetchone()[0]
+        self.assertEqual(locked, 1)
+        self.assertIsNone(
+            self.db.execute(
+                "SELECT 1 FROM login_attempts WHERE name=? AND ip=?",
+                ("player_one", "203.0.113.11"),
+            ).fetchone()
+        )
+
+    def test_login_throttle_source_is_checked_before_dialog_and_cleared_on_success(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        connect = source[source.index("public OnPlayerConnect"):source.index("public OnPlayerDisconnect")]
+        login = source[source.index("if (dialogid == DIALOG_LOGIN)"):source.index("public OnPlayerSpawn")]
+        self.assertIn("GetPlayerIp(playerid, gPlayerIP[playerid]", connect)
+        self.assertIn("IsLoginRateLimited(playerid)", connect)
+        self.assertLess(connect.index("IsLoginRateLimited(playerid)"), connect.index("ShowPasswordDialog(playerid, DIALOG_LOGIN"))
+        self.assertIn("if (!RecordFailedLogin(playerid))", login)
+        self.assertIn("Keamanan login sedang bermasalah", login)
+        self.assertLess(login.index("if (!RecordFailedLogin(playerid))"), login.index("gLoginAttempts[playerid]++"))
+        self.assertIn("if (!ClearLoginAttempts(playerid))", login)
+        self.assertIn("Status keamanan login gagal diperbarui", login)
+        self.assertIn("gLoginAttempts[playerid] = 0;", login)
+        self.assertLess(
+            login.index("if (!ClearLoginAttempts(playerid))"),
+            login.index("AuthenticatePlayer(playerid);"),
+        )
+        self.assertIn("datetime(window_started, '+5 minutes')", source)
+        self.assertIn("datetime('now','+60 seconds')", source)
+        self.assertIn("new queryBuffer[512];", source)
+        rate_limit = source[source.index("stock IsLoginRateLimited"):source.index("stock ShowPasswordDialog")]
+        self.assertEqual(rate_limit.count("new query[512];"), 3)
+        self.assertIn("else if (attempts == 1)", source)
+
+    def test_player_needs_schema_has_bounded_defaults(self):
+        row = self.db.execute(
+            "SELECT hunger, thirst, stamina FROM player_needs WHERE name='legacy_user'"
+        ).fetchone()
+        self.assertIsNone(row)
+        self.db.execute("INSERT INTO accounts(name, salt, passhash) VALUES(?,?,?)",
+                        ("legacy_user", "salt", "hash"))
+        self.db.execute("INSERT OR IGNORE INTO player_needs(name) VALUES(?)", ("legacy_user",))
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("legacy_user",),
+            ).fetchone(),
+            (100, 100, 100),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET hunger=101 WHERE name=?", ("legacy_user",)
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET stamina=-1 WHERE name=?", ("legacy_user",)
+            )
+
+    def test_player_needs_persist_across_connection_reopen(self):
+        self.db.execute("INSERT INTO accounts(name, salt, passhash) VALUES(?,?,?)",
+                        ("persist_user", "salt", "hash"))
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("persist_user", 63, 42, 88),
+        )
+        self.db.commit()
+        db_path = Path(self.temp.name) / "republik-test.db"
+        self.db.close()
+        self.db = sqlite3.connect(db_path)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("persist_user",),
+            ).fetchone(),
+            (63, 42, 88),
+        )
+
+    def test_player_needs_source_load_and_save_are_inside_account_lifecycle(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS player_needs", source)
+        self.assertIn("INSERT OR IGNORE INTO player_needs", source)
+        self.assertIn("SELECT hunger, thirst, stamina FROM player_needs", source)
+        self.assertIn("UPDATE player_needs SET hunger=%d, thirst=%d, stamina=%d", source)
+        registration = source[source.index("if (dialogid == DIALOG_REGISTER)"):
+                              source.index("if (dialogid == DIALOG_LOGIN)")]
+        self.assertIn("INSERT INTO player_needs", registration)
+        save = source[source.index("stock SavePlayerAccount"):
+                      source.index("stock DBResult:RunDatabaseQuery")]
+        self.assertIn("needsSaveResult", save)
+        self.assertIn("INSERT OR IGNORE INTO player_needs", save)
+        self.assertIn("RollbackDatabaseTransaction();", save)
+
+
+    def test_cash_bank_and_needs_all_persist_after_database_reopen(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("full_state_user", "salt", "hash", 2345),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("full_state_user", 6789),
+        )
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("full_state_user", 63, 42, 88),
+        )
+        self.db.commit()
+        db_path = Path(self.temp.name) / "republik-test.db"
+        self.db.close()
+        self.db = sqlite3.connect(db_path)
+        self.assertEqual(
+            self.db.execute(
+                "SELECT cash FROM accounts WHERE name=?", ("full_state_user",)
+            ).fetchone()[0],
+            2345,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT balance FROM bank_accounts WHERE name=?", ("full_state_user",)
+            ).fetchone()[0],
+            6789,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("full_state_user",),
+            ).fetchone(),
+            (63, 42, 88),
+        )
+
+    def test_failed_needs_write_rolls_back_cash_bank_and_needs_together(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("atomic_full_user", "salt", "hash", 500),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("atomic_full_user", 100),
+        )
+        self.db.execute(
+            "INSERT INTO player_needs(name, hunger, thirst, stamina) VALUES(?,?,?,?)",
+            ("atomic_full_user", 90, 80, 70),
+        )
+        self.db.commit()
+
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=? WHERE name=?", (400, "atomic_full_user")
+        )
+        self.db.execute(
+            "UPDATE bank_accounts SET balance=? WHERE name=?", (200, "atomic_full_user")
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE player_needs SET hunger=? WHERE name=?",
+                (101, "atomic_full_user"),
+            )
+        self.db.rollback()
+
+        self.assertEqual(
+            self.db.execute(
+                "SELECT cash FROM accounts WHERE name=?", ("atomic_full_user",)
+            ).fetchone()[0],
+            500,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT balance FROM bank_accounts WHERE name=?", ("atomic_full_user",)
+            ).fetchone()[0],
+            100,
+        )
+        self.assertEqual(
+            self.db.execute(
+                "SELECT hunger, thirst, stamina FROM player_needs WHERE name=?",
+                ("atomic_full_user",),
+            ).fetchone(),
+            (90, 80, 70),
+        )
+
+    def test_cash_constraints_reject_invalid_values(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("negative_cash", "salt", "hash", -1),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("overflow_cash", "salt", "hash", 2_000_000_001),
+            )
+
+    def test_account_names_are_case_insensitive_unique(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("Test_User", "salt", "hash", 500),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+                ("test_user", "salt2", "hash2", 500),
+            )
+
+    def test_bank_balance_constraints_reject_invalid_values(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+                ("negative", -1),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+                ("overflow", 2_000_000_001),
+            )
+
+    def test_cash_and_bank_updates_rollback_together(self):
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("atomic_user", "salt", "hash", 500),
+        )
+        self.db.execute(
+            "INSERT INTO bank_accounts(name, balance) VALUES(?,?)",
+            ("atomic_user", 100),
+        )
+        self.db.commit()
+
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=? WHERE name=?", (400, "atomic_user")
+        )
+        self.db.execute(
+            "UPDATE bank_accounts SET balance=? WHERE name=?", (200, "atomic_user")
+        )
+        self.db.rollback()
+
+        cash = self.db.execute(
+            "SELECT cash FROM accounts WHERE name=?", ("atomic_user",)
+        ).fetchone()[0]
+        bank = self.db.execute(
+            "SELECT balance FROM bank_accounts WHERE name=?", ("atomic_user",)
+        ).fetchone()[0]
+        self.assertEqual((cash, bank), (500, 100))
+
+    def test_autosave_timer_failure_aborts_gamemode_startup(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_call = 'gAutoSaveTimer = SetTimer(autoSaveCallback, 300000, true);'
+        self.assertIn(timer_call, source)
+        timer_position = source.index(timer_call)
+        failure_guard = source.index('if (gAutoSaveTimer == 0)', timer_position)
+        database_close = source.index('db_close(gDatabase);', failure_guard)
+        database_reset = source.index('gDatabase = DB:0;', database_close)
+        startup_abort = source.index('return 0;', database_reset)
+        success_log = source.index('[REPUBLIK] Auto-save akun aktif setiap 5 menit.', timer_position)
+        self.assertLess(timer_position, failure_guard)
+        self.assertLess(failure_guard, database_close)
+        self.assertLess(database_close, database_reset)
+        self.assertLess(database_reset, startup_abort)
+        self.assertLess(startup_abort, success_log)
+
+    def test_pawn_source_keeps_transaction_guards(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', source)
+        self.assertIn('RunDatabaseQuery("COMMIT")', source)
+        self.assertIn('RunDatabaseQuery("ROLLBACK")', source)
+        self.assertIn("SavePlayerAccount(playerid)", source)
+        self.assertIn("PRAGMA integrity_check", source)
+        self.assertIn("SELECT name FROM accounts WHERE name='%s' LIMIT 1", source)
+        self.assertIn("db_num_rows(accountCheckResult) != 1", source)
+        self.assertIn("RollbackDatabaseTransaction();", source)
+
+    def test_security_audit_matches_account_save_invariant(self):
+        audit = AUDIT.read_text(encoding="utf-8")
+        self.assertIn("Account-row invariant during saves", audit)
+        self.assertIn("Password salt entropy and password KDF", audit)
+        self.assertNotIn("does not verify that the UPDATE accounts", audit)
+
+    def test_clean_server_configs_match_and_do_not_load_external_plugins(self):
+        config = [
+            line for line in (ROOT / "server.cfg").read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("echo ")
+        ]
+        example = [
+            line for line in (ROOT / "server.cfg.example").read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("echo ")
+        ]
+        self.assertEqual(config, example)
+
+        directives = {}
+        for raw_line in config:
+            line = raw_line.strip()
+            if not line:
+                continue
+            key, _, value = line.partition(" ")
+            directives[key.lower()] = value.strip()
+
+        self.assertEqual(directives.get("gamemode0"), "republik 1")
+        self.assertEqual(directives.get("filterscripts"), "")
+        self.assertEqual(directives.get("plugins"), "")
+        self.assertEqual(directives.get("rcon"), "0")
+        self.assertNotIn(directives.get("rcon_password", "").lower(), {"", "0", "changeme"})
+        self.assertNotIn("mysql_static", directives.get("plugins", "").lower())
+
+    def test_unauthenticated_players_cannot_run_commands_or_spawn(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command_handler = source.index("public OnPlayerCommandText")
+        auth_guard = source.index("if (!gAuthenticated[playerid]) return 0;", command_handler)
+        first_command = source.index('strcmp(cmdtext, "/help"', command_handler)
+        self.assertLess(auth_guard, first_command)
+
+        spawn_handler = source.index("public OnPlayerSpawn")
+        spawn_guard = source.index("if (!gAuthenticated[playerid])", spawn_handler)
+        spectate_guard = source.index("TogglePlayerSpectating(playerid, true);", spawn_guard)
+        return_guard = source.index("return 1;", spectate_guard)
+        self.assertLess(spawn_guard, spectate_guard)
+        self.assertLess(spectate_guard, return_guard)
+
+    def test_login_attempt_limit_is_enforced_before_authentication(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        login_handler = source.index("if (dialogid == DIALOG_LOGIN)")
+        increment = source.index("gLoginAttempts[playerid]++;", login_handler)
+        limit = source.index("gLoginAttempts[playerid] >= 5", increment)
+        kick = source.index("Kick(playerid);", limit)
+        self.assertLess(increment, limit)
+        self.assertLess(limit, kick)
+
+    def test_registration_uses_single_transaction_for_account_and_bank(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        registration = source.index("if (dialogid == DIALOG_REGISTER)")
+        account_sql = source.index('"INSERT INTO accounts', registration)
+        begin = source.index('RunDatabaseQuery("BEGIN IMMEDIATE")', account_sql)
+        account_execute = source.index("new DBResult:result = db_query(gDatabase, query);", begin)
+        bank_sql = source.index('"INSERT INTO bank_accounts', account_execute)
+        bank_execute = source.index("new DBResult:newBankResult = db_query(gDatabase, bankInsertQuery);", bank_sql)
+        commit = source.index('RunDatabaseQuery("COMMIT")', bank_execute)
+        self.assertLess(account_sql, begin)
+        self.assertLess(begin, account_execute)
+        self.assertLess(account_execute, bank_sql)
+        self.assertLess(bank_sql, bank_execute)
+        self.assertLess(bank_execute, commit)
+        self.assertIn("RollbackDatabaseTransaction();", source[begin:commit])
+
+    def test_money_parser_rejects_non_digits_and_caps_integer_overflow(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        parser = source[source.index("stock ParseMoneyCommand"):source.index("stock ShowPasswordDialog")]
+        self.assertIn("commandText[index] < '0' || commandText[index] > '9'", parser)
+        self.assertIn("amount > 200000000 || (amount == 200000000 && digit > 0)", parser)
+        self.assertIn("if (commandText[index] == EOS) return 0;", parser)
+
+    def test_database_is_closed_only_after_timer_is_stopped_and_players_saved(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        exit_handler = source[source.index("public OnGameModeExit"):source.index("public OnPlayerConnect")]
+        kill_timer = exit_handler.index("KillTimer(gAutoSaveTimer)")
+        save_players = exit_handler.index("SavePlayerAccount(playerid)")
+        close_database = exit_handler.index("db_close(gDatabase)")
+        self.assertLess(kill_timer, save_players)
+        self.assertLess(save_players, close_database)
+
+
+    def test_hud_timer_failure_aborts_startup_and_cleans_up(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_call = 'gHUDTimer = SetTimer(hudCallback, 500, true);'
+        self.assertIn(timer_call, source)
+        timer_position = source.index(timer_call)
+        failure_guard = source.index('if (gHUDTimer == 0)', timer_position)
+        kill_autosave = source.index('KillTimer(gAutoSaveTimer);', failure_guard)
+        database_close = source.index('db_close(gDatabase);', kill_autosave)
+        startup_abort = source.index('return 0;', database_close)
+        self.assertLess(timer_position, failure_guard)
+        self.assertLess(failure_guard, kill_autosave)
+        self.assertLess(kill_autosave, database_close)
+        self.assertLess(database_close, startup_abort)
+
+    def test_hud_updates_health_on_player_update_and_needs_on_timer(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        update_handler = source[source.index("public OnPlayerUpdate"):source.index("public OnPlayerCommandText")]
+        self.assertIn("GetPlayerKeys(playerid, keys, updown, leftright);", update_handler)
+        self.assertIn("gPlayerSprinting[playerid]", update_handler)
+        self.assertIn("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT", update_handler)
+        self.assertIn("(updown != 0 || leftright != 0)", update_handler)
+        self.assertIn("RefreshPlayerHUD(playerid);", update_handler)
+        timer_handler = source[source.index("public UpdatePlayerHUDs"):source.index("stock CreatePlayerHUD")]
+        self.assertIn("gHungerTicks[playerid] >= 120", timer_handler)
+        self.assertIn("gThirstTicks[playerid] >= 90", timer_handler)
+        self.assertIn("gPlayerStamina[playerid] -= 2", timer_handler)
+        self.assertIn("gPlayerStamina[playerid] += 1", timer_handler)
+
+    def test_hud_player_textdraws_are_destroyed_on_disconnect(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        disconnect = source[source.index("public OnPlayerDisconnect"):source.index("public OnDialogResponse")]
+        self.assertIn("DestroyPlayerHUD(playerid);", disconnect)
+        destroy = source[source.index("stock DestroyPlayerHUD"):source.index("public AutoSaveAccounts")]
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);", destroy)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDFill[playerid][i]);", destroy)
+
+    def test_hud_bar_width_is_clamped_and_only_redrawn_when_value_changes(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        refresh = source[source.index("stock RefreshPlayerHUD"):source.index("stock DestroyPlayerHUD")]
+        self.assertIn("if (values[i] < 0) values[i] = 0;", refresh)
+        self.assertIn("if (values[i] > 100) values[i] = 100;", refresh)
+        self.assertIn("if (values[i] != gHUDLastValue[playerid][i])", refresh)
+        self.assertIn("568.0 + barWidth, rowY[i] + 7.0", refresh)
+
+
+    def test_hud_uses_supported_player_textdraw_creation_native(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("CreatePlayerTextDraw(playerid,", source)
+        self.assertNotIn("PlayerTextDrawCreate(", source)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gHUDMoney[playerid]);", source)
+
+    def test_hud_creation_is_idempotent_for_repeated_spawn(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        create_hud = source[source.index("stock CreatePlayerHUD"):source.index("stock RefreshPlayerHUD")]
+        self.assertIn("if (gHUDVisible[playerid]) return 1;", create_hud)
+        spawn = source[source.index("public OnPlayerSpawn"):source.index("public OnPlayerUpdate")]
+        self.assertIn("CreatePlayerHUD(playerid);", spawn)
+        self.assertIn("RefreshPlayerHUD(playerid);", spawn)
+
+
+    def test_stamina_changes_only_for_alive_on_foot_players(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        timer_handler = source[source.index("public UpdatePlayerHUDs"):source.index("stock CreatePlayerHUD")]
+        self.assertIn("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0", timer_handler)
+        self.assertIn("GetPlayerHealth(playerid, playerHealth);", timer_handler)
+        self.assertIn("else\n        {\n            gPlayerSprinting[playerid] = false;", timer_handler)
+        self.assertLess(
+            timer_handler.index("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0"),
+            timer_handler.index("gPlayerStamina[playerid] -= 2"),
+        )
+        self.assertLess(
+            timer_handler.index("GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && playerHealth > 0.0"),
+            timer_handler.index("gPlayerStamina[playerid] += 1"),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

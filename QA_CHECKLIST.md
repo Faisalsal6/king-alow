@@ -1,0 +1,97 @@
+# REPUBLIK ROLEPLAY — Runtime QA Checklist
+
+A successful Pawn build is necessary but does not prove that a SA-MP server is crash-free. Complete these tests on a private Br9lo instance before public launch.
+
+## Startup and database
+- [ ] Upload the exact `republik.amx` artifact from the latest successful Actions run.
+- [ ] Confirm `server.cfg` uses the port assigned by the hosting panel.
+- [ ] Confirm `scriptfiles/` exists and is writable by the server process.
+- [ ] Start with a fresh database and confirm the log reports SQLite ready and gamemode loaded.
+- [ ] Confirm `scriptfiles/republik.db` is created.
+- [ ] Stop and start the server again; confirm the database integrity check passes.
+
+## Account flow
+- [ ] Register a new account with a password of at least 6 characters.
+- [ ] Disconnect and reconnect; confirm the account asks for login.
+- [ ] Login with the correct password; confirm the player spawns.
+- [ ] Enter an incorrect password five times; confirm the connection is closed.
+- [ ] Try a nickname containing punctuation; confirm it is rejected safely.
+- [ ] Confirm a player cannot use commands before authentication.
+
+## Bank and economy
+- [ ] Confirm a newly registered account starts with $500 cash and $0 bank.
+- [ ] Check `/balance` and `/stats` show the correct balances.
+- [ ] Deposit a valid amount and confirm cash decreases while bank increases.
+- [ ] Withdraw a valid amount and confirm bank decreases while cash increases.
+- [ ] Try zero, negative, alphabetic, malformed, over-balance, and excessively large amounts; confirm no balance changes.
+- [ ] Disconnect and reconnect; confirm both cash and bank balances persist.
+- [ ] Restart the server and confirm both balances persist.
+- [ ] Run repeated deposit/withdraw cycles and confirm cash + bank always equal the expected total after reconnect and restart.
+- [ ] On a disposable test copy only, simulate a failed SQLite write/commit and confirm rollback leaves both balances unchanged; never test failure injection on production data.
+
+## Persistence and lifecycle
+- [ ] Stay connected longer than five minutes; confirm autosave messages/errors in logs as applicable.
+- [ ] Disconnect normally and reconnect; confirm the account still works.
+- [ ] Restart the gamemode/server normally while players are online; confirm their saved account data remains.
+- [ ] Back up `scriptfiles/republik.db` before updating the AMX.
+- [ ] Verify that an intentionally damaged test database is rejected by the startup integrity check; never perform this test on production data.
+
+## HUD and player status
+- [ ] Confirm the HUD appears once after successful login and spawn.
+- [ ] Confirm reconnect and respawn do not create duplicate PlayerTextDraws.
+- [ ] Confirm cash and bank text refresh immediately after deposit/withdraw and after any cash-changing gameplay action.
+- [ ] Confirm the health bar follows damage, healing, death, and respawn.
+- [ ] Confirm hunger decreases by one point per 60 seconds and thirst by one point per 45 seconds while spawned.
+- [ ] Confirm stamina decreases while sprinting and regenerates when sprint is released.
+- [ ] Confirm stamina does not decrease or regenerate while dead, spectating, or inside a vehicle.
+- [ ] Confirm bar widths stay between 0% and 100% at minimum and maximum values.
+- [ ] Confirm HUD elements are destroyed on disconnect and do not remain after reconnect.
+- [ ] Test HUD visibility and placement on Android and PC at different resolutions/aspect ratios.
+- [ ] Monitor server responsiveness and packet/update behavior with multiple players; ensure no visible flicker or delayed bar updates.
+- [ ] Reconnect and confirm hunger, thirst, and stamina load their previously saved values.
+- [ ] Restart the server and confirm all three needs persist.
+- [ ] Confirm a legacy account without a `player_needs` row receives 100/100/100 once, then persists normally.
+- [ ] On a disposable database copy, simulate a failed needs update and confirm the whole cash/bank/needs save transaction rolls back.
+
+## Client and load tests
+- [x] Connect from SA-MP Android. (Confirmed tested by server owner.)
+- [x] Connect from SA-MP PC. (Confirmed tested by server owner.)
+- [x] Connect Android and PC clients at the same time. (Confirmed tested by server owner.)
+- [ ] Test reconnects and repeated login dialogs.
+- [ ] Gradually test multiple concurrent players and monitor CPU, memory, server log, and database errors.
+
+## Release gate
+Do not call the server production-ready until every applicable checkbox is completed and no unexpected errors or crashes occur. Record the SA-MP server build, hosting allocation port, test date, player count, and relevant log excerpts for each release.
+
+
+## Public-network and account-abuse checks
+- [ ] Confirm Br9lo explicitly allocates UDP port 7803 to this server instance.
+- [ ] Confirm the uploaded `server.cfg` uses `port 7803` and the running process actually listens on that UDP port.
+- [ ] Connect from a network outside the hosting provider (not only localhost/panel console) using `45.154.98.154:7803`.
+- [ ] Confirm the public IP/port is reachable from both Android and PC clients.
+- [ ] Confirm the RCON password is unique, strong, never committed to Git, and changed immediately if it was ever exposed.
+- [ ] Confirm the server process has only the permissions it needs and `scriptfiles/republik.db` is not publicly downloadable.
+- [ ] Test repeated wrong-password attempts across disconnect/reconnect cycles. The current counter resets on reconnect, so do not treat the existing five-attempt limit as a complete public brute-force defense.
+- [ ] Before unrestricted public launch, implement and test a reconnect-resistant login cooldown/rate limit that does not create an easy account-lockout denial of service.
+- [ ] Test a full restart with multiple players online and confirm the host restarts cleanly without database corruption.
+- [ ] Monitor server logs, CPU, memory, disk space, and SQLite errors during a staged player-load test.
+
+
+## Operator-confirmed live tests (2026-12-07)
+- [x] Direct server testing on Br9lo — confirmed tested by the server owner.
+- [x] Simultaneous SA-MP Android + PC client testing — confirmed tested by the server owner.
+
+Evidence note: These two statuses are recorded from the server owner's confirmation in the project conversation. No Br9lo console log, external probe result, test duration, player count, or crash/stability report was attached to this repository update. Keep the remaining runtime, persistence, abuse, and load-test items open until their results are recorded. Do not infer that every Br9lo network/security checklist item has passed from the general live-test confirmation alone.
+
+
+## Automated build evidence (2026-12-07)
+
+- [x] GitHub Actions run #234 completed successfully for branch head `cafe3b48cc234c4283fb79cb37be2d569a3807dd` (PR merge build).
+- [x] Python regression suite: 36 tests passed, 0 failed.
+- [x] Pawn compiler: version 3.10.10, 0 compiler diagnostics.
+- [x] Compiled artifact `republik-roleplay-amx` uploaded successfully (artifact ID `16007729158`, SHA-256 `b868a2b52d0f4a676e26244ef7c0ae1a7582f05bca4c99cf8308a1a50e6cbae8`).
+- [x] Owner confirms server spawn, registration, and login on Android and PC in the current project conversation.
+- [ ] Live runtime stability, crash resistance, Br9lo resource/load behavior, and database failure-injection tests remain open; CI does not run a live SA-MP server.
+- [ ] Password salt entropy and password KDF release blocker remains open pending a compatible, reviewed cryptographic implementation and account migration plan.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47697612486
