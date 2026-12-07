@@ -48,6 +48,10 @@ new gCharacterAge[MAX_PLAYERS];
 new gCharacterGender[MAX_PLAYERS];
 new gCharacterOrigin[MAX_PLAYERS];
 new gPlayerJob[MAX_PLAYERS];
+new bool:gWorkMissionActive[MAX_PLAYERS];
+new Float:gWorkMissionX[MAX_PLAYERS];
+new Float:gWorkMissionY[MAX_PLAYERS];
+new Float:gWorkMissionZ[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
 new Float:gHouseExitX[MAX_PLAYERS];
@@ -300,6 +304,10 @@ public OnPlayerConnect(playerid)
     gCharacterGender[playerid] = 0;
     gCharacterOrigin[playerid] = 0;
     gPlayerJob[playerid] = 0;
+    gWorkMissionActive[playerid] = false;
+    gWorkMissionX[playerid] = 0.0;
+    gWorkMissionY[playerid] = 0.0;
+    gWorkMissionZ[playerid] = 0.0;
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     gInsideHouse[playerid] = false;
     gHouseExitInterior[playerid] = 0;
@@ -437,6 +445,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
     if (gAuthenticated[playerid]) SavePlayerAccount(playerid);
+    CancelPlayerWorkMission(playerid);
     if (gOwnedVehicle[playerid] != INVALID_VEHICLE_ID)
     {
         DestroyVehicle(gOwnedVehicle[playerid]);
@@ -607,6 +616,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
 public OnPlayerSpawn(playerid)
 {
+    if (gWorkMissionActive[playerid]) CancelPlayerWorkMission(playerid);
     if (!gAuthenticated[playerid])
     {
         TogglePlayerSpectating(playerid, true);
@@ -628,6 +638,24 @@ public OnPlayerSpawn(playerid)
     }
     CreatePlayerHUD(playerid);
     RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+public OnPlayerEnterCheckpoint(playerid)
+{
+    if (!gAuthenticated[playerid] || !gWorkMissionActive[playerid]) return 1;
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Selesaikan misi di dunia luar yang benar.");
+        return 1;
+    }
+    if (GetPlayerDistanceFromPoint(playerid, gWorkMissionX[playerid], gWorkMissionY[playerid], gWorkMissionZ[playerid]) > 8.0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu belum berada di lokasi tujuan.");
+        return 1;
+    }
+    CancelPlayerWorkMission(playerid);
+    CompletePlayerWork(playerid);
     return 1;
 }
 
@@ -1731,7 +1759,61 @@ stock SetPlayerJob(playerid, jobId)
     return 1;
 }
 
+stock CancelPlayerWorkMission(playerid)
+{
+    if (gWorkMissionActive[playerid])
+    {
+        DisablePlayerCheckpoint(playerid);
+        gWorkMissionActive[playerid] = false;
+        gWorkMissionX[playerid] = 0.0;
+        gWorkMissionY[playerid] = 0.0;
+        gWorkMissionZ[playerid] = 0.0;
+    }
+    return 1;
+}
+
 stock PerformPlayerWork(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (gPlayerJob[playerid] < 1 || gPlayerJob[playerid] > 3)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki pekerjaan. Pilih dahulu dengan /job [1-3].");
+        return 0;
+    }
+    if (gWorkMissionActive[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Selesaikan tugas yang sedang berjalan terlebih dahulu.");
+        return 0;
+    }
+
+    switch (gPlayerJob[playerid])
+    {
+        case 1:
+        {
+            gWorkMissionX[playerid] = 1960.0;
+            gWorkMissionY[playerid] = -2180.0;
+            gWorkMissionZ[playerid] = 13.5;
+        }
+        case 2:
+        {
+            gWorkMissionX[playerid] = 2220.0;
+            gWorkMissionY[playerid] = -1720.0;
+            gWorkMissionZ[playerid] = 13.5;
+        }
+        case 3:
+        {
+            gWorkMissionX[playerid] = 1481.0;
+            gWorkMissionY[playerid] = -1771.0;
+            gWorkMissionZ[playerid] = 18.8;
+        }
+    }
+    gWorkMissionActive[playerid] = true;
+    SetPlayerCheckpoint(playerid, gWorkMissionX[playerid], gWorkMissionY[playerid], gWorkMissionZ[playerid], 4.0);
+    SendClientMessage(playerid, COLOR_GREEN, "Misi pekerjaan dimulai. Ikuti checkpoint untuk menyelesaikan tugas.");
+    return 1;
+}
+
+stock CompletePlayerWork(playerid)
 {
     if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
     if (gPlayerJob[playerid] < 1 || gPlayerJob[playerid] > 3)
