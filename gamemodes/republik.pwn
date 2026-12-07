@@ -437,7 +437,15 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SHA256_PassHash(inputtext, gAccountSalt[playerid], enteredHash, sizeof(enteredHash));
         if (strcmp(enteredHash, gAccountHash[playerid], false) == 0)
         {
-            ClearLoginAttempts(playerid);
+            // Do not authenticate if the persistent throttle record cannot be
+            // cleared. Otherwise a stale lock/counter can survive a valid login.
+            if (!ClearLoginAttempts(playerid))
+            {
+                SendClientMessage(playerid, COLOR_RED, "Status keamanan login gagal diperbarui. Silakan coba lagi nanti.");
+                Kick(playerid);
+                return 1;
+            }
+            gLoginAttempts[playerid] = 0;
             AuthenticatePlayer(playerid);
         }
         else
