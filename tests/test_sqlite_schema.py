@@ -499,7 +499,17 @@ if __name__ == "__main__":
     unittest.main(verbosity=2)
 
 
-class PlayerReportTests(RepublikDatabaseTests):
+class PlayerReportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = sqlite3.connect(Path(self.temp.name) / "republik-reports-test.db")
+        self.db.execute("PRAGMA foreign_keys = ON")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
     def test_player_reports_schema_and_index(self):
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(player_reports)")}
         self.assertTrue({"report_id", "player_name", "message", "status", "created_at", "closed_by"}.issubset(columns))
