@@ -169,3 +169,7 @@ Repository ini **belum dinyatakan production-ready**. Hal berikut harus diuji at
 ## Lisensi
 
 Bebas dimodifikasi untuk proyek REPUBLIK ROLEPLAY.
+
+## AI error monitor
+
+See [AI_ERROR_AUTOFIX.md](AI_ERROR_AUTOFIX.md) for the scheduled error monitor, ChatGPT API setup, validation limits, and safe Br9lo deployment behavior.
