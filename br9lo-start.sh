@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
-# Safe Br9lo startup for the clean REPUBLIK ROLEPLAY build.
-# Invoke with: bash ./br9lo-start.sh
+# Deterministic, conservative startup for REPUBLIK ROLEPLAY on Br9lo.
+# Set the Br9lo Startup Command to: bash ./br9lo-start.sh
 set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
 CONFIG_FILE="./server.cfg"
 SERVER_FILE="./samp03svr"
 GAMEMODE_FILE="./gamemodes/republik.amx"
+SCRIPTFILES_DIR="./scriptfiles"
 
 SERVER_PORT="${SERVER_PORT:-7803}"
 MAX_PLAYERS="${MAX_PLAYERS:-50}"
+MAX_PLAYERS_LIMIT=50
 
-log() { printf '[REPUBLIK-STARTUP] %s\n' "$*"; }
-fail() { printf '[REPUBLIK-STARTUP][ERROR] %s\n' "$*" >&2; exit 1; }
+log() { printf '[REPUBLIK-STARTUP] %s\\n' "$*"; }
+fail() { printf '[REPUBLIK-STARTUP][ERROR] %s\\n' "$*" >&2; exit 1; }
 
 while [[ -f .installing ]]; do
     log "Menunggu proses instalasi Br9lo selesai..."
     sleep 2
 done
 
-[[ -x "$SERVER_FILE" || -f "$SERVER_FILE" ]] || fail "Executable samp03svr tidak ditemukan."
+[[ -f "$SERVER_FILE" ]] || fail "Executable samp03svr tidak ditemukan."
 [[ -f "$CONFIG_FILE" ]] || fail "server.cfg tidak ditemukan."
 [[ -s "$GAMEMODE_FILE" ]] || fail "gamemodes/republik.amx tidak ada atau kosong. Build dan upload AMX terlebih dahulu."
 
@@ -26,9 +31,9 @@ done
 (( SERVER_PORT >= 1 && SERVER_PORT <= 65535 )) || fail "SERVER_PORT di luar rentang 1-65535."
 [[ "$MAX_PLAYERS" =~ ^[0-9]+$ ]] || fail "MAX_PLAYERS harus berupa angka."
 (( MAX_PLAYERS >= 1 )) || fail "MAX_PLAYERS minimal 1."
-if (( MAX_PLAYERS > 50 )); then
-    log "MAX_PLAYERS dari panel adalah ${MAX_PLAYERS}; dibatasi ke 50 untuk boot awal yang konservatif."
-    MAX_PLAYERS=50
+if (( MAX_PLAYERS > MAX_PLAYERS_LIMIT )); then
+    log "MAX_PLAYERS dari panel adalah ${MAX_PLAYERS}; dibatasi ke ${MAX_PLAYERS_LIMIT} untuk boot aman."
+    MAX_PLAYERS="$MAX_PLAYERS_LIMIT"
 fi
 
 # Keep one original backup; never overwrite it on later starts.
@@ -37,27 +42,44 @@ if [[ ! -e "${CONFIG_FILE}.br9lo-backup" ]]; then
     log "Backup awal dibuat: server.cfg.br9lo-backup"
 fi
 
-# Require the intended clean gamemode directive; do not silently invent it.
-grep -Eq '^[[:space:]]*gamemode0[[:space:]]+republik[[:space:]]+1([[:space:]]|$)' "$CONFIG_FILE" \
+# Exactly one intended gamemode directive is required.
+GAMEMODE_COUNT="$(grep -Eic '^[[:space:]]*gamemode0[[:space:]]+' "$CONFIG_FILE" || true)"
+[[ "$GAMEMODE_COUNT" == "1" ]] || fail "server.cfg harus memiliki tepat satu direktif gamemode0 republik 1."
+grep -Eiq '^[[:space:]]*gamemode0[[:space:]]+republik[[:space:]]+1([[:space:]]|$)' "$CONFIG_FILE" \
     || fail "server.cfg harus berisi: gamemode0 republik 1"
 
 set_config_value() {
     local key="$1"
     local value="$2"
-    if grep -Eiq "^[[:space:]]*${key}[[:space:]]+" "$CONFIG_FILE"; then
-        sed -i -E "s/^[[:space:]]*${key}[[:space:]]+.*/${key} ${value}/I" "$CONFIG_FILE"
+    if grep -Eiq "^[[:space:]]*${key}[[:space:]]*" "$CONFIG_FILE"; then
+        sed -i -E "s/^[[:space:]]*${key}[[:space:]]*.*/${key} ${value}/I" "$CONFIG_FILE"
     else
-        printf '%s %s\n' "$key" "$value" >> "$CONFIG_FILE"
+        printf '%s %s\\n' "$key" "$value" >> "$CONFIG_FILE"
     fi
 }
 
 set_config_value "port" "$SERVER_PORT"
 set_config_value "maxplayers" "$MAX_PLAYERS"
 
+# This clean gamemode has no required plugins or filterscripts.
+# Clear stale crashdetect/legacy entries rather than loading unverified binaries.
+set_config_value "plugins" ""
+set_config_value "filterscripts" ""
+
+# sv_port was injected by the old panel command; it is not part of this setup.
+sed -i -E '/^[[:space:]]*sv_port[[:space:]]+/Id' "$CONFIG_FILE"
+
+mkdir -p "$SCRIPTFILES_DIR"
+[[ -d "$SCRIPTFILES_DIR" && -w "$SCRIPTFILES_DIR" ]] || fail "Folder scriptfiles tidak dapat ditulis."
+
 chmod +x "$SERVER_FILE"
-log "Port game: $SERVER_PORT"
+[[ -x "$SERVER_FILE" ]] || fail "samp03svr tidak dapat dibuat executable."
+
+log "Validasi startup selesai."
+log "Port game: $SERVER_PORT (pastikan sama dengan alokasi UDP Br9lo)"
 log "Batas pemain: $MAX_PLAYERS"
 log "Gamemode: $GAMEMODE_FILE"
-log "Plugin dan filterscript tidak diubah oleh script ini."
+log "Plugins dan filterscripts: kosong (build bersih)"
+log "Database lama tidak dihapus atau ditimpa."
 log "Menjalankan SA-MP server..."
 exec "$SERVER_FILE"
