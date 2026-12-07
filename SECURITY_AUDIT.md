@@ -20,6 +20,14 @@ Passwords are still processed with `SHA256_PassHash`. This is a fast hash, not a
 
 **Release blocker remains:** introduce a reviewed password KDF with a tunable work factor and a verified secure-random source available in the actual hosting environment. Do not add an unverified native/plugin dependency just to make this appear fixed. Existing account hashes require a planned versioned migration and password rehash flow. Do not silently invalidate existing player accounts.
 
+### Transactional audit and vehicle persistence hardening
+
+Staff level changes and mute/unmute/ban/unban actions now write their moderation state and the matching `admin_audit` row inside the same SQLite transaction. If the audit insert or COMMIT fails, the permission or punishment change rolls back. Kick actions still require a successful audit insert before the player is kicked.
+
+Vehicle parking now saves odometer, position, maintenance, fuel, health, and damage state atomically. Fuel is updated in runtime memory only after the SQLite update and COMMIT succeed; on a fuel-save failure, the engine is stopped to avoid continuing with divergent in-memory and persisted fuel. These paths have source and Python regression coverage, but SA-MP's embedded SQLite transaction behavior still requires live-host verification.
+
+The reference `sql/schema.sql` now declares the same 30 runtime table names, and a non-empty parity regression test prevents a vacuous match. The test suite also compares all `RecordMoneyTransaction` call types against the runtime and reference ledger constraints.
+
 ### Runtime behavior not covered by CI
 
 The CI pipeline runs Python SQLite regression tests and compiles the Pawn gamemode. It does not execute the gamemode under a live SA-MP server. The following still require host testing:
@@ -35,7 +43,9 @@ The CI pipeline runs Python SQLite regression tests and compiles the Pawn gamemo
 
 ### Existing database schema compatibility
 
-The gamemode uses `CREATE TABLE IF NOT EXISTS`; this does not retrofit balance CHECK constraints into tables created by older versions. Run `tools/migrate_balance_constraints.py` only with the SA-MP server stopped and only after a verified backup. The migration tool deliberately refuses unknown schema layouts or invalid balances.
+The gamemode uses `CREATE TABLE IF NOT EXISTS`; this does not retrofit every CHECK constraint into a table created by an older version. The money ledger now has an explicit startup migration for legacy `money_transactions` tables: it creates a replacement table with the current allowed transaction types, copies every existing row and ID, swaps the table inside one `BEGIN IMMEDIATE` transaction, and rolls back on any failure. Startup stops if that migration cannot complete, rather than running with a ledger that would reject repair or tax entries. Python regression tests cover successful migration, preservation of old rows, acceptance of new ledger types, and rollback on copy failure; the actual migration has not yet been observed against the live Br9lo database.
+
+The separate `tools/migrate_balance_constraints.py` tool still must be run only with the SA-MP server stopped and only after a verified backup. It deliberately refuses unknown schema layouts or invalid balances. Never run an offline migration tool while the live server has the database open.
 
 ## Release gate
 
@@ -62,15 +72,17 @@ The repository documents `45.154.98.154:7803` and configures the server port as 
 
 ## Latest automated verification (2026-12-07)
 
-GitHub Actions run #442 (run ID `47817300919`) completed successfully for branch `rebuild-from-zero`, commit `f31894e051ff58952622258189d0d0c8caa17ee7`:
-- All 177 Python regression tests passed (`Ran 177 tests`, `OK`).
-- Pawn compiler 3.10.10 completed with zero compiler diagnostics. The workflow rejects any compiler warning or error.
-- Br9lo startup wrapper syntax validation passed.
-- The workflow uploaded the compiled `gamemodes/republik.amx`, startup package, and completed SFTP upload of `gamemodes/republik.amx` and `br9lo-start.sh`.
+GitHub Actions run #451 (run ID `47820045185`) completed successfully for branch `rebuild-from-zero`, commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`:
+- All 192 Python regression tests passed (`Ran 192 tests`, `OK`).
+- Pawn compiler 3.10.10 completed without compiler warnings or errors; the workflow blocks on diagnostics.
+- Br9lo startup wrapper Bash syntax validation passed.
+- The workflow uploaded the compiled `gamemodes/republik.amx` and startup package, then completed SFTP deployment successfully.
 
-Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47817300919
+Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47820045185
 
-This verifies repository tests, source compilation, and SFTP upload only. It does not resolve the SHA-256 password-KDF release blocker, prove live database behavior, prove that the panel executes the uploaded startup wrapper, or establish external UDP reachability.
+Recent failure follow-ups were verified by later passing runs: #435 was followed by #436; #441 by #442; #447 by #448; and #449/#450 by #451. The failed runs remain visible as historical records in GitHub Actions and cannot be retroactively changed. This confirms the current branch build and file transfer, not a live Br9lo gameplay test.
+
+This verifies repository tests, source compilation, startup-script syntax, and SFTP upload only. It does not resolve the SHA-256 password-KDF release blocker, prove live database migration behavior inside SA-MP, prove that the panel executes the uploaded startup wrapper, or establish external UDP reachability.
 
 ## Reconnect-resistant login throttling (source update)
 
@@ -114,6 +126,6 @@ Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset
 
 ## CI terbaru
 
-Status audit terakhir adalah GitHub Actions run #442, commit `f31894e051ff58952622258189d0d0c8caa17ee7`: 177 tes regresi lulus, kompilasi Pawn bersih, validasi startup Bash lulus, dan deployment SFTP sukses. Run #441 sebelumnya gagal hanya pada dua assertion tes yang masih menggunakan perilaku lama; assertion diperbarui dan run #442 lulus. Run #435 sebelumnya juga memiliki satu assertion teks garasi yang diperbaiki pada #436.
+Audit terbaru terverifikasi pada GitHub Actions run #451 (ID `47820045185`), commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`: 192 tes regresi lulus, kompilasi Pawn bersih, validasi startup Bash lulus, dan deployment SFTP sukses. Kegagalan antara yang ditelusuri dalam audit ini memiliki tindak lanjut sukses: #435 → #436, #441 → #442, #447 → #448, serta #449/#450 → #451. Kegagalan yang lebih lama juga mencakup fixture tes, simbol Pawn yang belum tersedia, pemeriksaan konfigurasi lama, serta percobaan SFTP yang mendahului pipeline upload saat ini. Riwayat GitHub tetap memperlihatkan status gagal aslinya; yang menjadi acuan kondisi saat ini adalah build sukses terbaru.
 
-Kegagalan workflow lama tetap terlihat sebagai riwayat di GitHub Actions, tetapi setiap kegagalan yang tercantum di atas sudah diikuti perbaikan dan build sukses yang lebih baru. CI bukan bukti live runtime Br9lo.
+CI membuktikan pemeriksaan repository, kompilasi, tes Python, dan transfer file. CI tidak membuktikan gamemode sudah aktif, server tetap online, data SQLite live telah termigrasi, atau endpoint UDP dapat dicapai dari klien luar.

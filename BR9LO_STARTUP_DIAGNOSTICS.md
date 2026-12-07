@@ -58,12 +58,12 @@ The supplied wrapper therefore explains the observed `maxplayers: 1000` and `ann
 
 ## Latest repository deployment and current release gate
 
-GitHub Actions run #442 (Run ID `47817300919`) completed successfully for commit `f31894e051ff58952622258189d0d0c8caa17ee7`:
-- 177 Python regression tests passed.
+GitHub Actions run #451 (Run ID `47820045185`) completed successfully for commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`:
+- 192 Python regression tests passed.
 - Startup wrapper Bash syntax validation passed.
-- Pawn compile completed with no diagnostics.
+- Pawn compile completed without diagnostics.
 - SFTP deployment of the compiled `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
 
 This confirms that the repository's deployment workflow transferred those files to the SFTP destination. It does **not** confirm that the Br9lo panel uses `bash ./br9lo-start.sh` as its Startup Command. The server owner must verify/set that panel field and restart the server before wrapper markers can be expected. The earlier owner-provided crash report remains the latest host-console evidence available in this repository; no fresh live process state or external UDP connection test is available.
 
-GitHub CI proves source checks, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that live SQLite persistence works, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
+Historical failure runs remain in GitHub Actions. The recent failures traced during this audit were followed by successful builds: #435 → #436, #441 → #442, #447 → #448, and #449/#450 → #451. A green CI run confirms repository tests, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that the live money-ledger migration has run, that SQLite persistence works in SA-MP, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
