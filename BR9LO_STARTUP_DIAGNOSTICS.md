@@ -163,3 +163,9 @@ This change is additive and preserves any existing row or ownership/balance. No 
 ## Vehicle-table query checkpoints
 
 The live log for the single-row seed revision reached `vehicle-tax-table-ready` but had not yet shown the complete vehicle-table group. The next diagnostic revision adds before/after markers around the vehicle-damage, service-history, odometer, service-schedule, and parked-state queries. It also marks the first single-row business seed query. These markers are observational only and do not modify the database.
+
+## SQLite seed compatibility and vehicle-table trace — 2026-12-07
+
+The Br9lo SQLite engine reports version 3.7.0.1. The live multi-row faction seed failed; single-row `INSERT OR IGNORE` statements are now used for the default factions, businesses, and stock rows. Registration starter supplies are also inserted as separate statements within the same account transaction, so partial registration is still rolled back.
+
+The runtime source now emits pre/post markers around the vehicle-damage, service-history, odometer, service-schedule, and vehicle-state queries. This will show the last query completed on the actual host. Existing tables and player balances are preserved; no destructive schema operation was introduced.
