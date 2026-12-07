@@ -159,6 +159,8 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertIn("UPDATE bank_accounts SET balance=", helper)
         self.assertIn('"bank_deposit"', helper)
         self.assertIn('"bank_withdraw"', helper)
+        self.assertIn('SendClientMessage(playerid, COLOR_GREEN, "Deposit berhasil.")', helper)
+        self.assertIn('SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.")', helper)
         self.assertLess(helper.index("RecordMoneyTransaction("), helper.index('RunDatabaseQuery("COMMIT")'))
 
     def test_pawn_command_has_proximity_and_transaction_guards(self):
