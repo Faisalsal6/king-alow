@@ -114,3 +114,23 @@ Workflow: https://github.com/Faisalsal6/king-alow/actions/runs/47827631660
 - Therefore no host architecture, `ldd` output, running-process state, live schema-v2 confirmation, or fresh server startup log is currently available.
 
 **P0 remains open.** The hosting panel must start the server with Startup Command `bash ./br9lo-start.sh`. Once started, dispatch the Pawn build workflow again; its SFTP step will attempt to read the startup diagnostics file and print it into the Actions log. Do not claim the earlier crash is fixed until that evidence exists.
+
+## Confirmed gamemode startup blocker — faction bootstrap (2026-12-07)
+
+The Br9lo `server_log.txt` read through SFTP showed a repeatable failure after the additive `password_scheme` migration:
+
+```text
+[REPUBLIK] Kolom password_scheme ditambahkan; semua akun lama tetap legacy_sha256_v1.
+[REPUBLIK] ERROR: gagal mengisi data awal factions.
+```
+
+The old startup code treated this optional organization seed as fatal, closed the shared SQLite handle, and returned failure from `OnGameModeInit`. That made every subsequent player connection fail the database-ready check, even though the account tables had opened successfully. The exact legacy table shape/error has not yet been conclusively identified.
+
+The source fix now isolates the faction subsystem:
+- faction table/seed/membership/audit initialization failures mark only `gFactionsAvailable=false`;
+- the shared SQLite connection remains open;
+- player authentication loads a zero/no-faction state when this optional subsystem is unavailable;
+- `/factions`, `/faction`, and `/setfaction` report that the feature is temporarily disabled rather than issuing incompatible queries;
+- `PRAGMA table_info(factions)` column metadata is written to the server log when the seed fails, without exposing player records.
+
+The actual faction schema migration remains pending until the new host log reveals its existing columns. This mitigation is specifically to restore the core account/login path without deleting or rewriting legacy faction/account data. It does not certify Android/PC login until a real post-deploy session succeeds.

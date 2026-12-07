@@ -9,6 +9,7 @@
 #define COLOR_GREY 0xBFC7D5FF
 
 new DB:gDatabase;
+new bool:gFactionsAvailable;
 new gAutoSaveTimer;
 new gHUDTimer;
 new bool:gHUDVisible[MAX_PLAYERS];
@@ -224,47 +225,53 @@ public OnGameModeInit()
     }
     db_free_result(jobProgressResult);
 
-    // Factions and membership are additive; existing player accounts are untouched.
+    // Factions are optional for account login. A legacy factions table must
+    // never close the shared database or prevent unrelated players from joining.
+    gFactionsAvailable = true;
     new factionsTableQuery[] = "CREATE TABLE IF NOT EXISTS factions (faction_id INTEGER PRIMARY KEY CHECK(faction_id BETWEEN 1 AND 4), faction_name TEXT NOT NULL UNIQUE COLLATE NOCASE, faction_type TEXT NOT NULL)";
     new DBResult:factionsTableResult = db_query(gDatabase, factionsTableQuery);
     if (factionsTableResult == DBResult:0)
     {
-        print("[REPUBLIK] ERROR: gagal membuat tabel factions.");
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
+        print("[REPUBLIK] PERINGATAN: tabel factions tidak kompatibel; sistem fraksi dinonaktifkan sementara.");
+        gFactionsAvailable = false;
     }
-    db_free_result(factionsTableResult);
-    new factionSeedQuery[] = "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')";
-    new DBResult:factionSeedResult = db_query(gDatabase, factionSeedQuery);
-    if (factionSeedResult == DBResult:0)
+    else db_free_result(factionsTableResult);
+
+    if (gFactionsAvailable)
     {
-        print("[REPUBLIK] ERROR: gagal mengisi data awal factions.");
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
+        new factionSeedQuery[] = "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')";
+        new DBResult:factionSeedResult = db_query(gDatabase, factionSeedQuery);
+        if (factionSeedResult == DBResult:0)
+        {
+            print("[REPUBLIK] PERINGATAN: seed factions gagal; login akun tetap diaktifkan tanpa sistem fraksi.");
+            LogFactionTableSchema();
+            gFactionsAvailable = false;
+        }
+        else db_free_result(factionSeedResult);
     }
-    db_free_result(factionSeedResult);
+
     new factionMembersQuery[] = "CREATE TABLE IF NOT EXISTS faction_members (name TEXT PRIMARY KEY COLLATE NOCASE, faction_id INTEGER NOT NULL CHECK(faction_id BETWEEN 1 AND 4), faction_rank INTEGER NOT NULL DEFAULT 1 CHECK(faction_rank BETWEEN 1 AND 10), joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:factionMembersResult = db_query(gDatabase, factionMembersQuery);
     if (factionMembersResult == DBResult:0)
     {
-        print("[REPUBLIK] ERROR: gagal membuat tabel faction_members.");
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
+        print("[REPUBLIK] PERINGATAN: tabel faction_members tidak kompatibel; pemain tetap dapat login tanpa fraksi.");
+        gFactionsAvailable = false;
     }
-    db_free_result(factionMembersResult);
+    else db_free_result(factionMembersResult);
+
     new factionAuditQuery[] = "CREATE TABLE IF NOT EXISTS faction_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, actor_name TEXT NOT NULL COLLATE NOCASE, target_name TEXT NOT NULL COLLATE NOCASE, old_faction_id INTEGER NOT NULL DEFAULT 0, new_faction_id INTEGER NOT NULL DEFAULT 0, old_rank INTEGER NOT NULL DEFAULT 0, new_rank INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:factionAuditResult = db_query(gDatabase, factionAuditQuery);
     if (factionAuditResult == DBResult:0)
     {
-        print("[REPUBLIK] ERROR: gagal membuat tabel faction_audit.");
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
+        print("[REPUBLIK] PERINGATAN: tabel faction_audit tidak kompatibel; sistem fraksi dinonaktifkan sementara.");
+        gFactionsAvailable = false;
     }
-    db_free_result(factionAuditResult);
+    else db_free_result(factionAuditResult);
+
+    if (gFactionsAvailable)
+        print("[REPUBLIK] Sistem organisasi/fraksi siap.");
+    else
+        print("[REPUBLIK] Sistem fraksi sementara nonaktif; database inti dan login tetap berjalan.");
 
     new vehiclesTableQuery[] = "CREATE TABLE IF NOT EXISTS owned_vehicles (name TEXT PRIMARY KEY COLLATE NOCASE, model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611), purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:vehiclesTableResult = db_query(gDatabase, vehiclesTableQuery);
@@ -2761,6 +2768,37 @@ stock EnsureMoneyTransactionsSchema()
     return 1;
 }
 
+stock LogFactionTableSchema()
+{
+    if (gDatabase == DB:0) return 0;
+    new DBResult:result = RunDatabaseQuery("PRAGMA table_info(factions)");
+    if (result == DBResult:0)
+    {
+        print("[REPUBLIK][DB_SCHEMA] PRAGMA table_info(factions) gagal dibaca.");
+        return 0;
+    }
+
+    new columnName[64], columnType[32], notNullValue[8], defaultValue[32], primaryKey[8];
+    if (db_num_rows(result) == 0)
+        print("[REPUBLIK][DB_SCHEMA] Tabel factions tidak memiliki kolom yang terbaca.");
+    else
+    {
+        do
+        {
+            db_get_field_assoc(result, "name", columnName, sizeof(columnName));
+            db_get_field_assoc(result, "type", columnType, sizeof(columnType));
+            db_get_field_assoc(result, "notnull", notNullValue, sizeof(notNullValue));
+            db_get_field_assoc(result, "dflt_value", defaultValue, sizeof(defaultValue));
+            db_get_field_assoc(result, "pk", primaryKey, sizeof(primaryKey));
+            printf("[REPUBLIK][DB_SCHEMA] factions.%s type=%s notnull=%s default=%s pk=%s",
+                columnName, columnType, notNullValue, defaultValue, primaryKey);
+        }
+        while (db_next_row(result));
+    }
+    db_free_result(result);
+    return 1;
+}
+
 stock EnsurePasswordSchemeColumn()
 {
     if (gDatabase == DB:0) return 0;
@@ -3304,6 +3342,8 @@ stock LoadPlayerFaction(playerid)
     if (gDatabase == DB:0 || !IsValidAccountName(gAccountName[playerid])) return 0;
     gPlayerFaction[playerid] = 0;
     gPlayerFactionRank[playerid] = 0;
+    // Legacy faction layouts are isolated from the core account/login flow.
+    if (!gFactionsAvailable) return 1;
     new query[192];
     format(query, sizeof(query), "SELECT faction_id, faction_rank FROM faction_members WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:result = RunDatabaseQuery(query);
@@ -3325,6 +3365,11 @@ stock LoadPlayerFaction(playerid)
 stock ShowFactionList(playerid)
 {
     if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (!gFactionsAvailable)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Sistem organisasi sedang diperbaiki. Login dan fitur akun tetap normal.");
+        return 0;
+    }
     new DBResult:result = RunDatabaseQuery("SELECT faction_id, faction_name, faction_type FROM factions ORDER BY faction_id");
     if (result == DBResult:0)
     {
@@ -3354,6 +3399,11 @@ stock ShowFactionList(playerid)
 stock ShowPlayerFaction(playerid)
 {
     if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    if (!gFactionsAvailable)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Sistem organisasi sedang diperbaiki. Login dan fitur akun tetap normal.");
+        return 0;
+    }
     if (gPlayerFaction[playerid] == 0)
     {
         SendClientMessage(playerid, COLOR_GREY, "Kamu belum tergabung dalam organisasi.");
@@ -3377,6 +3427,11 @@ stock ShowPlayerFaction(playerid)
 
 stock SetPlayerFaction(adminid, targetid, factionId, factionRank)
 {
+    if (!gFactionsAvailable)
+    {
+        SendClientMessage(adminid, COLOR_RED, "Sistem organisasi sedang diperbaiki; perubahan fraksi dinonaktifkan sementara.");
+        return 0;
+    }
     if (gDatabase == DB:0 || !IsPlayerAdmin(adminid) || !IsPlayerConnected(targetid) ||
         !gAuthenticated[targetid] || !IsValidAccountName(gAccountName[targetid]) ||
         factionId < 0 || factionId > 4 || (factionId == 0 && factionRank != 0) ||
