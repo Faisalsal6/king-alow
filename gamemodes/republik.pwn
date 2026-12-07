@@ -1945,7 +1945,7 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(beginResult);
-    new query[256];
+    new query[256], value[24];
     format(query, sizeof(query), "SELECT purchase_price FROM owned_vehicles WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:vehicleResult = RunDatabaseQuery(query);
     if (vehicleResult == DBResult:0 || db_num_rows(vehicleResult) != 1)
@@ -1955,11 +1955,30 @@ stock SellOwnedVehicle(playerid)
         SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki kendaraan.");
         return 0;
     }
-    new value[24];
     db_get_field_assoc(vehicleResult, "purchase_price", value, sizeof(value));
     new refund = strval(value) / 2;
     db_free_result(vehicleResult);
-    format(query, sizeof(query), "UPDATE accounts SET cash=cash+%d WHERE name='%s' AND cash <= 2000000000-%d", refund, gAccountName[playerid], refund);
+
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo gagal dibaca. Kendaraan tidak dijual.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", value, sizeof(value));
+    new cash = strval(value);
+    db_free_result(cashResult);
+    if (cash < 0 || cash > 2000000000 - refund)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo akan melewati batas maksimum. Kendaraan tidak dijual.");
+        return 0;
+    }
+
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash + refund, gAccountName[playerid], cash);
     new DBResult:creditResult = RunDatabaseQuery(query);
     if (creditResult == DBResult:0)
     {
@@ -1990,15 +2009,7 @@ stock SellOwnedVehicle(playerid)
         DestroyVehicle(gOwnedVehicle[playerid]);
         gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     }
-    // Refresh the in-memory balance from the committed database value.
-    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
-    new DBResult:balanceResult = RunDatabaseQuery(query);
-    if (balanceResult != DBResult:0 && db_num_rows(balanceResult) == 1)
-    {
-        db_get_field_assoc(balanceResult, "cash", value, sizeof(value));
-        SetPlayerCash(playerid, strval(value));
-    }
-    if (balanceResult != DBResult:0) db_free_result(balanceResult);
+    SetPlayerCash(playerid, cash + refund);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual dengan pengembalian 50% harga beli.");
     return 1;
 }
