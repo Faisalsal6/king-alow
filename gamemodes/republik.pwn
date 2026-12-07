@@ -57,6 +57,8 @@ new gOwnedVehicle[MAX_PLAYERS];
 new bool:gOwnedVehicleLocked[MAX_PLAYERS];
 new gLastReportAt[MAX_PLAYERS];
 new gLastItemTransferAt[MAX_PLAYERS];
+new gLastPrivateMessageFrom[MAX_PLAYERS];
+new gLastPrivateMessageAt[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
 new Float:gHouseExitX[MAX_PLAYERS];
 new Float:gHouseExitY[MAX_PLAYERS];
@@ -387,6 +389,8 @@ public OnPlayerConnect(playerid)
     gOwnedVehicleLocked[playerid] = false;
     gLastReportAt[playerid] = 0;
     gLastItemTransferAt[playerid] = 0;
+    gLastPrivateMessageFrom[playerid] = INVALID_PLAYER_ID;
+    gLastPrivateMessageAt[playerid] = 0;
     // Door parameters are per-client: inherit locks from vehicles already in the world.
     for (new ownerid = 0; ownerid < MAX_PLAYERS; ownerid++)
     {
@@ -544,6 +548,9 @@ public OnPlayerDisconnect(playerid, reason)
     gOwnedVehicleLocked[playerid] = false;
     DestroyPlayerHUD(playerid);
     gAuthenticated[playerid] = false;
+    for (new recipient = 0; recipient < MAX_PLAYERS; recipient++)
+        if (gLastPrivateMessageFrom[recipient] == playerid) gLastPrivateMessageFrom[recipient] = INVALID_PLAYER_ID;
+    gLastPrivateMessageFrom[playerid] = INVALID_PLAYER_ID;
     return 1;
 }
 
@@ -802,6 +809,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/stats - status akun | /balance - saldo");
         SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
         SendClientMessage(playerid, COLOR_WHITE, "/pay [playerid] [jumlah] - transfer uang dekat pemain");
+        SendClientMessage(playerid, COLOR_WHITE, "/pm [playerid] [pesan] | /reply [pesan] - pesan pribadi");
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
@@ -819,6 +827,33 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/enterhouse | /exithouse - masuk/keluar rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
         SendClientMessage(playerid, COLOR_WHITE, "/report [pesan] - kirim laporan ke admin");
+        return 1;
+    }
+    new privateMessage[128], privateTarget;
+    if (ParsePrivateMessageArguments(cmdtext, "/pm", privateTarget, privateMessage, sizeof(privateMessage)))
+    {
+        SendPrivateMessage(playerid, privateTarget, privateMessage);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/pm", true) == 0 || strfind(cmdtext, "/pm ", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /pm [playerid] [pesan]");
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/reply", privateMessage, sizeof(privateMessage)))
+    {
+        privateTarget = gLastPrivateMessageFrom[playerid];
+        if (privateTarget == INVALID_PLAYER_ID || !IsPlayerConnected(privateTarget) || !gAuthenticated[privateTarget])
+        {
+            SendClientMessage(playerid, COLOR_RED, "Tidak ada pesan pribadi yang bisa dibalas.");
+            return 1;
+        }
+        SendPrivateMessage(playerid, privateTarget, privateMessage);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/reply", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /reply [pesan]");
         return 1;
     }
     new reportText[128];
@@ -1446,6 +1481,55 @@ stock SetPlayerCash(playerid, amount)
     ResetPlayerMoney(playerid);
     if (amount > 0) GivePlayerMoney(playerid, amount);
     RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+stock ParsePrivateMessageArguments(const commandText[], const prefix[], &targetid, message[], messageSize)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    if (commandText[prefixLength] != ' ') return 0;
+    new index = prefixLength + 1, start = index;
+    while (commandText[index] >= '0' && commandText[index] <= '9') index++;
+    if (index == start || index - start >= 10 || commandText[index] != ' ') return 0;
+    new targetText[12];
+    strmid(targetText, commandText, start, index, sizeof(targetText));
+    targetid = strval(targetText);
+    while (commandText[index] == ' ') index++;
+    if (commandText[index] == EOS) return 0;
+    strmid(message, commandText, index, strlen(commandText), messageSize);
+    if (strlen(message) < 1 || strlen(message) > 120) return 0;
+    for (new j = 0; message[j] != EOS; j++)
+        if (message[j] < 32 || message[j] == '~') return 0;
+    return 1;
+}
+
+stock SendPrivateMessage(senderid, targetid, const message[])
+{
+    if (targetid < 0 || targetid >= MAX_PLAYERS || targetid == senderid ||
+        !IsPlayerConnected(targetid) || !gAuthenticated[targetid] ||
+        strlen(message) < 1 || strlen(message) > 120)
+    {
+        SendClientMessage(senderid, COLOR_RED, "Pemain tujuan tidak valid atau sedang offline.");
+        return 0;
+    }
+    if (gLastPrivateMessageAt[senderid] != 0 &&
+        GetTickCount() - gLastPrivateMessageAt[senderid] < 1500)
+    {
+        SendClientMessage(senderid, COLOR_RED, "Tunggu sebentar sebelum mengirim pesan pribadi lagi.");
+        return 0;
+    }
+    new senderName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    new senderLine[160], targetLine[160];
+    GetPlayerName(senderid, senderName, sizeof(senderName));
+    GetPlayerName(targetid, targetName, sizeof(targetName));
+    format(targetLine, sizeof(targetLine), "[PM dari %s] %s", senderName, message);
+    format(senderLine, sizeof(senderLine), "[PM ke %s] %s", targetName, message);
+    SendClientMessage(targetid, COLOR_WHITE, targetLine);
+    SendClientMessage(senderid, COLOR_GREEN, senderLine);
+    gLastPrivateMessageFrom[targetid] = senderid;
+    gLastPrivateMessageAt[senderid] = GetTickCount();
     return 1;
 }
 
