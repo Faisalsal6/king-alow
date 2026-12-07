@@ -14,9 +14,11 @@ This is a source-level safeguard, not proof that every SQLite native behaves cor
 
 ### Password salt entropy and password KDF
 
-The current gamemode derives a per-account salt from `GetTickCount()`, Pawn `random()` outputs, and `playerid`, then hashes that seed with the fixed string `REPUBLIK-ACCOUNT-SALT`. These are not cryptographically secure entropy sources. The account password is processed with `SHA256_PassHash`, but this is not a modern, configurable password KDF with a tunable work factor.
+The current registration path requests a 32-byte salt from SQLite using `SELECT lower(hex(randomblob(32)))` and stores the 64-character hexadecimal value with the account. The source no longer derives salts from `GetTickCount()`, Pawn `random()`, or the player slot. However, the exact entropy behavior of the SQLite build on Br9lo has not been verified in the live host environment.
 
-**Release blocker:** replace salt generation and password storage with a reviewed cryptographic design backed by a trusted secure-random source and a password KDF available in the actual hosting environment. Do not add an unverified native/plugin dependency just to make this appear fixed. Existing account hashes require a planned versioned migration and password rehash flow. Do not silently invalidate existing player accounts.
+Passwords are still processed with `SHA256_PassHash`. This is a fast hash, not a modern password KDF with a configurable work factor, so it is vulnerable to faster offline guessing if the database is exposed.
+
+**Release blocker remains:** introduce a reviewed password KDF with a tunable work factor and a verified secure-random source available in the actual hosting environment. Do not add an unverified native/plugin dependency just to make this appear fixed. Existing account hashes require a planned versioned migration and password rehash flow. Do not silently invalidate existing player accounts.
 
 ### Runtime behavior not covered by CI
 
@@ -25,6 +27,7 @@ The CI pipeline runs Python SQLite regression tests and compiles the Pawn gamemo
 - Dialog registration/login flow, reconnects, and duplicate account edge cases.
 - Deposit/withdraw rollback behavior under real database errors.
 - Save-on-disconnect, save-on-shutdown, and abrupt process termination.
+- Vehicle snapshot atomicity, fuel persistence, and odometer updates under actual SA-MP SQLite natives.
 - Multiple concurrent players and repeated transactions.
 - Android and PC client compatibility.
 - Hosting restart, file permissions, database lock and disk-full behavior.
@@ -59,22 +62,21 @@ The repository documents `45.154.98.154:7803` and configures the server port as 
 
 ## Latest automated verification (2026-12-07)
 
-GitHub Actions push run #254 completed successfully for branch `rebuild-from-zero`, commit `4e90e2e4d4414ff2c3deb9640f990fbad0559b6b`:
-- All 40 Python SQLite regression tests passed (`Ran 40 tests`, `OK`).
-- Pawn compiler 3.10.10 completed with zero compiler diagnostics; the workflow's compile step succeeded.
-- The build verified `gamemodes/republik.amx` and uploaded the `republik-roleplay-amx` artifact (artifact ID `16009641470`; ZIP SHA-256 `7e377813ddf3d94490a1cc4e3e87aa04f3bcb4ccccc6f8464244abd23f838e2d`).
-- The latest tests include persistence of cash, bank, and needs after closing/reopening SQLite, and atomic rollback when a needs write fails.
-- The owner separately reported successful spawn, registration, and login on Android and PC in the project conversation; this is operator-reported testing, not CI evidence.
+GitHub Actions run #442 (run ID `47817300919`) completed successfully for branch `rebuild-from-zero`, commit `f31894e051ff58952622258189d0d0c8caa17ee7`:
+- All 177 Python regression tests passed (`Ran 177 tests`, `OK`).
+- Pawn compiler 3.10.10 completed with zero compiler diagnostics. The workflow rejects any compiler warning or error.
+- Br9lo startup wrapper syntax validation passed.
+- The workflow uploaded the compiled `gamemodes/republik.amx`, startup package, and completed SFTP upload of `gamemodes/republik.amx` and `br9lo-start.sh`.
 
-Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47701735832
+Build evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47817300919
 
-This evidence verifies the tested source-level checks and build only. It does not resolve the password salt/KDF release blocker, prove resistance to runtime crashes, or replace Br9lo persistence, load, reconnect, database-failure, and shutdown tests. The artifact is a compiled AMX, not proof that it has been deployed or tested on the hosting panel.
+This verifies repository tests, source compilation, and SFTP upload only. It does not resolve the SHA-256 password-KDF release blocker, prove live database behavior, prove that the panel executes the uploaded startup wrapper, or establish external UDP reachability.
 
 ## Reconnect-resistant login throttling (source update)
 
 The gamemode now stores failed-login counters in SQLite using the composite account-name and client-IP key. Five failures within a five-minute window trigger a 60-second cooldown for that account/IP pair. The cooldown survives disconnect/reconnect and is cleared after a successful login. A different IP does not inherit the same lockout, reducing the risk that an unrelated remote client can lock out the account globally.
 
-This is a defense-in-depth control, not a substitute for stronger password hashing or a cryptographically secure salt. The IP is supplied by the SA-MP connection and may represent a shared mobile-carrier or household NAT; players behind the same public IP can therefore share the cooldown. Live Br9lo testing is required to confirm the SQLite date functions, IP native behavior, and reconnect flow in the actual server runtime.
+This is a defense-in-depth control, not a substitute for a modern password KDF. Registration currently asks SQLite for a 32-byte random salt, but the exact host SQLite entropy implementation is still not live-verified. The IP is supplied by the SA-MP connection and may represent a shared mobile-carrier or household NAT; players behind the same public IP can therefore share the cooldown. Live Br9lo testing is required to confirm the SQLite date functions, IP native behavior, and reconnect flow in the actual server runtime.
 
 
 ## Rencana migrasi password kompatibel (belum diterapkan)
@@ -108,8 +110,10 @@ Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset
 - [ ] Uji batas panjang password, salt acak berbeda untuk setiap akun, serta kegagalan CSPRNG/KDF (fail closed untuk pembuatan hash baru).
 - [ ] Jalankan seluruh tes regresi dan compile tanpa diagnostics; lakukan uji runtime di server staging sebelum produksi.
 
-**Status:** desain kompatibilitas terdokumentasi; migrasi kode belum diterapkan. Repositori saat ini hanya memuat dependency standar SA-MP dan belum membuktikan adanya KDF modern/CSPRNG yang aman pada Br9lo. Karena itu menambahkan pemanggilan plugin/native yang belum diverifikasi akan menambah risiko crash dan mengunci pemain dari akun lama. Jangan tandai blocker keamanan selesai sampai seluruh syarat di atas lolos.
+**Status:** desain kompatibilitas terdokumentasi; migrasi kode belum diterapkan. Kode registrasi saat ini memakai SQLite `randomblob(32)` sebagai sumber salt, tetapi belum ada bukti uji entropy di Br9lo. Repositori belum memiliki KDF password modern yang terverifikasi dan kompatibel dengan host. Menambahkan pemanggilan plugin/native yang belum diverifikasi akan menambah risiko crash dan mengunci pemain dari akun lama. Jangan tandai blocker keamanan selesai sampai seluruh syarat di atas lolos.
 
 ## CI terbaru
 
-GitHub Actions run #306 (run ID `47776949494`) selesai dengan status sukses pada commit dokumentasi QA yang diperiksa. Semua langkah job dilaporkan selesai, termasuk 47 tes regresi SQLite, validasi sintaks startup Bash, kompilasi Pawn, dan unggah artifact AMX serta paket Br9lo. Ini tetap bukti CI, bukan bukti instalasi atau runtime Br9lo.
+Status audit terakhir adalah GitHub Actions run #442, commit `f31894e051ff58952622258189d0d0c8caa17ee7`: 177 tes regresi lulus, kompilasi Pawn bersih, validasi startup Bash lulus, dan deployment SFTP sukses. Run #441 sebelumnya gagal hanya pada dua assertion tes yang masih menggunakan perilaku lama; assertion diperbarui dan run #442 lulus. Run #435 sebelumnya juga memiliki satu assertion teks garasi yang diperbaiki pada #436.
+
+Kegagalan workflow lama tetap terlihat sebagai riwayat di GitHub Actions, tetapi setiap kegagalan yang tercantum di atas sudah diikuti perbaikan dan build sukses yang lebih baru. CI bukan bukti live runtime Br9lo.

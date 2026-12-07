@@ -56,11 +56,14 @@ The supplied wrapper therefore explains the observed `maxplayers: 1000` and `ann
 - `announce 0` disables masterlist announcement; it does not by itself prevent Direct Connect.
 - A public connection test must be performed from a network outside the hosting provider against the allocated endpoint `45.154.98.154:7803` (UDP).
 
-## Current release gate
+## Latest repository deployment and current release gate
 
-Latest GitHub Actions evidence:
-- Workflow: Pawn build, run #273 (Run ID `47743822726`), completed successfully for documentation commit `fa8c7dc5b3d5e8d9a4cd2a53afb9aa4fb3e96276`.
-- Job `Compile REPUBLIK ROLEPLAY` completed successfully; dependency resolution, SQLite regression tests, Pawn compile, and AMX artifact upload all succeeded.
-- The prior code build #267 (Run ID `47740334782`) recorded 40 regression tests passed, 0 failed; Pawn compiler 3.10.10; 0 compiler diagnostics; artifact `republik-roleplay-amx` (Artifact ID `16025651121`).
+GitHub Actions run #442 (Run ID `47817300919`) completed successfully for commit `f31894e051ff58952622258189d0d0c8caa17ee7`:
+- 177 Python regression tests passed.
+- Startup wrapper Bash syntax validation passed.
+- Pawn compile completed with no diagnostics.
+- SFTP deployment of the compiled `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
 
-Run #273 was triggered by a documentation-only commit and is not a new runtime test or a fix for the Br9lo exit. CI proves source compilation and automated checks only. Br9lo still has not been shown to stay online, live SQLite persistence and gameplay are unverified, and public UDP reachability has not been tested. Do not label the server crash-free or production-ready until the runtime checklist is completed.
+This confirms that the repository's deployment workflow transferred those files to the SFTP destination. It does **not** confirm that the Br9lo panel uses `bash ./br9lo-start.sh` as its Startup Command. The server owner must verify/set that panel field and restart the server before wrapper markers can be expected. The earlier owner-provided crash report remains the latest host-console evidence available in this repository; no fresh live process state or external UDP connection test is available.
+
+GitHub CI proves source checks, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that live SQLite persistence works, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
