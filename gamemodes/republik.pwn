@@ -554,6 +554,16 @@ public OnPlayerUpdate(playerid)
     return 1;
 }
 
+public OnPlayerText(playerid, text[])
+{
+    if (!gAuthenticated[playerid]) return 0;
+    if (strlen(text) == 0) return 0;
+    new message[144];
+    format(message, sizeof(message), "%s berkata: %s", gAccountName[playerid], text);
+    SendLocalRoleplayMessage(playerid, message, 20.0);
+    return 0;
+}
+
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!gAuthenticated[playerid]) return 0;
@@ -565,6 +575,53 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
+        SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
+        return 1;
+    }
+    new roleplayText[128];
+    if (GetCommandArgument(cmdtext, "/me", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        format(roleplayMessage, sizeof(roleplayMessage), "* %s %s", gAccountName[playerid], roleplayText);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 20.0);
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/do", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        format(roleplayMessage, sizeof(roleplayMessage), "* %s ((%s))", roleplayText, gAccountName[playerid]);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 20.0);
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/try", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        if (random(2) == 1)
+            format(roleplayMessage, sizeof(roleplayMessage), "* %s mencoba %s dan berhasil.", gAccountName[playerid], roleplayText);
+        else
+            format(roleplayMessage, sizeof(roleplayMessage), "* %s mencoba %s tetapi gagal.", gAccountName[playerid], roleplayText);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 20.0);
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/b", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        format(roleplayMessage, sizeof(roleplayMessage), "(( %s: %s ))", gAccountName[playerid], roleplayText);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 20.0);
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/low", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        format(roleplayMessage, sizeof(roleplayMessage), "%s berbisik: %s", gAccountName[playerid], roleplayText);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 5.0);
+        return 1;
+    }
+    if (GetCommandArgument(cmdtext, "/shout", roleplayText, sizeof(roleplayText)))
+    {
+        new roleplayMessage[144];
+        format(roleplayMessage, sizeof(roleplayMessage), "%s berteriak: %s", gAccountName[playerid], roleplayText);
+        SendLocalRoleplayMessage(playerid, roleplayMessage, 60.0);
         return 1;
     }
     if (strcmp(cmdtext, "/profile", true) == 0)
@@ -1184,6 +1241,33 @@ stock LoadPlayerSpawn(playerid)
         return 0;
     }
     gHasSavedSpawn[playerid] = true;
+    return 1;
+}
+
+stock GetCommandArgument(const commandText[], const prefix[], output[], outputSize)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    if (commandText[prefixLength] != ' ' || outputSize <= 1) return 0;
+    strmid(output, commandText, prefixLength + 1, strlen(commandText), outputSize);
+    return (strlen(output) > 0);
+}
+
+stock SendLocalRoleplayMessage(playerid, const message[], Float:range)
+{
+    if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid]) return 0;
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    new playerInterior = GetPlayerInterior(playerid);
+    new playerWorld = GetPlayerVirtualWorld(playerid);
+    for (new targetid = 0; targetid < MAX_PLAYERS; targetid++)
+    {
+        if (!IsPlayerConnected(targetid) || !gAuthenticated[targetid]) continue;
+        if (GetPlayerInterior(targetid) != playerInterior || GetPlayerVirtualWorld(targetid) != playerWorld) continue;
+        if (IsPlayerInRangeOfPoint(targetid, range, x, y, z))
+            SendClientMessage(targetid, COLOR_WHITE, message);
+    }
     return 1;
 }
 
