@@ -1446,7 +1446,12 @@ stock ShowLoginDialog(playerid)
 stock AuthenticatePlayer(playerid)
 {
     LoadPlayerSpawn(playerid);
-    LoadCharacterProfile(playerid);
+    if (!LoadCharacterProfile(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data profil karakter gagal dimuat. Koneksi ditutup untuk mencegah sesi tidak konsisten.");
+        Kick(playerid);
+        return 0;
+    }
     if (!LoadPlayerJob(playerid))
     {
         SendClientMessage(playerid, COLOR_RED, "Data pekerjaan gagal dimuat. Silakan coba masuk kembali.");
