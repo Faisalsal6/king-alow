@@ -163,6 +163,31 @@ class PlayerCashTransferTests(unittest.TestCase):
         self.assertIn('SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.")', helper)
         self.assertLess(helper.index("RecordMoneyTransaction("), helper.index('RunDatabaseQuery("COMMIT")'))
 
+    def test_jobs_are_checkpoint_missions_and_payout_only_after_arrival(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        start = source[source.index("stock PerformPlayerWork"):source.index("stock CompletePlayerWork")]
+        self.assertIn("SetPlayerCheckpoint(playerid", start)
+        self.assertIn("gWorkMissionActive[playerid] = true", start)
+        self.assertNotIn("RecordMoneyTransaction(", start)
+        self.assertNotIn("SetPlayerCash(playerid", start)
+        callback = source[source.index("public OnPlayerEnterCheckpoint"):source.index("public OnPlayerUpdate")]
+        self.assertIn("gWorkMissionActive[playerid]", callback)
+        self.assertIn("GetPlayerInterior(playerid) != 0", callback)
+        self.assertIn("GetPlayerVirtualWorld(playerid) != 0", callback)
+        self.assertIn("GetPlayerDistanceFromPoint", callback)
+        self.assertIn("CancelPlayerWorkMission(playerid)", callback)
+        self.assertIn("CompletePlayerWork(playerid)", callback)
+
+    def test_work_mission_cleans_up_on_disconnect_and_spawn(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        disconnect = source[source.index("public OnPlayerDisconnect"):source.index("public OnDialogResponse")]
+        spawn = source[source.index("public OnPlayerSpawn"):source.index("public OnPlayerUpdate")]
+        cancel = source[source.index("stock CancelPlayerWorkMission"):source.index("stock PerformPlayerWork")]
+        self.assertIn("CancelPlayerWorkMission(playerid)", disconnect)
+        self.assertIn("CancelPlayerWorkMission(playerid)", spawn)
+        self.assertIn("DisablePlayerCheckpoint(playerid)", cancel)
+        self.assertIn("gWorkMissionActive[playerid] = false", cancel)
+
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn('/pay [playerid] [jumlah]', source)
