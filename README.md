@@ -105,3 +105,11 @@ Tool akan:
 Versi ini menambahkan tabel `player_needs` secara aditif. Server membuat tabel jika belum ada; akun lama yang belum memiliki baris kebutuhan dibuat dengan nilai default 100 untuk lapar, haus, dan stamina. Nilai yang tersimpan dimuat saat pemain connect dan diperbarui dalam transaksi penyimpanan akun (cash, bank, dan kebutuhan). Skema referensi ada di `sql/schema.sql`.
 
 Pembaruan ini tidak memerlukan migrasi offline khusus dan tidak mengubah tabel akun/bank lama. Tetap hentikan server dan buat salinan `scriptfiles/republik.db` sebelum mengganti AMX. Jika query pembuatan atau pemuatan kebutuhan gagal, pemain ditolak masuk agar data tidak dimainkan dengan status yang belum berhasil dimuat.
+
+
+## Sistem bisnis pemain (CI rollout)
+- `/business` menampilkan tiga lokasi bisnis awal beserta harga, pemilik, dan kas.
+- `/buybiz [ID]` membeli bisnis hanya dari jarak 5 meter di dunia/interior utama; satu akun maksimal satu bisnis.
+- `/bizdeposit [jumlah]` dan `/bizwithdraw [jumlah]` memindahkan uang tunai dan kas bisnis dalam transaksi SQLite atomik.
+- Tabel `businesses` dan `business_transactions` dibuat secara additive; lokasi awal dimasukkan dengan `INSERT OR IGNORE` sehingga pemilik/kas yang sudah tersimpan tidak ditimpa saat restart.
+- Batas saldo tunai/kas bisnis adalah $2.000.000.000. Sistem pemasukan pelanggan, stok, pekerja, dan penjualan bisnis belum termasuk milestone ini.

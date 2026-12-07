@@ -175,3 +175,12 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - Admin list shows at most the five newest open reports; closing records the admin account name and retains report history.
 - Automated tests cover schema constraints/index, persistence, escaping and command permission gates.
 - This is a support/report queue, not a complete admin rank, ban, mute, or staff audit framework.
+
+
+## Implemented follow-up — player-owned businesses (CI pending)
+- Added three seeded business locations with fixed IDs, prices, and world coordinates.
+- Added `/business`, `/buybiz [ID]`, `/bizdeposit [jumlah]`, and `/bizwithdraw [jumlah]`.
+- Purchase requires authenticated account, proximity within 5 metres, main interior/world, available ownership, and one-business-per-account rule.
+- Purchase and cash movement use SQLite `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK` with a separate append-only business transaction ledger.
+- Schema changes are additive; `INSERT OR IGNORE` does not overwrite existing owner or balance fields.
+- Customer sales, stock, employee payroll, business upgrades, and business resale remain future work.

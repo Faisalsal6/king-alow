@@ -65,6 +65,31 @@ CREATE TABLE IF NOT EXISTS money_transactions (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS businesses (
+    business_id INTEGER PRIMARY KEY CHECK(business_id BETWEEN 1 AND 3),
+    business_name TEXT NOT NULL,
+    owner_name TEXT UNIQUE COLLATE NOCASE,
+    purchase_price INTEGER NOT NULL CHECK(purchase_price > 0 AND purchase_price <= 2000000000),
+    balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000),
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    z REAL NOT NULL
+);
+
+INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES
+    (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0),
+    (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0),
+    (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0);
+
+CREATE TABLE IF NOT EXISTS business_transactions (
+    transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    actor_name TEXT NOT NULL COLLATE NOCASE,
+    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase', 'deposit', 'withdraw')),
+    amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS houses (
     house_id INTEGER PRIMARY KEY CHECK(house_id = 1),
     owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE,

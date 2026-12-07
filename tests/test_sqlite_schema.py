@@ -572,6 +572,73 @@ class OwnedVehicleLifecycleCommandTests(unittest.TestCase):
         self.assertIn("gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;", despawn)
 
 
+class PlayerBusinessTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.db.execute("INSERT INTO accounts(name, salt, passhash, cash) VALUES('owner', 'salt', 'hash', 1000000)")
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_business_schema_seeds_locations_without_overwriting_existing_ownership(self):
+        rows = self.db.execute("SELECT business_id, owner_name, purchase_price FROM businesses ORDER BY business_id").fetchall()
+        self.assertEqual([row[0] for row in rows], [1, 2, 3])
+        self.db.execute("UPDATE businesses SET owner_name='owner', balance=4500 WHERE business_id=1")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.assertEqual(self.db.execute("SELECT owner_name, balance FROM businesses WHERE business_id=1").fetchone(), ("owner", 4500))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM business_transactions").fetchone()[0], 0)
+
+    def test_purchase_and_cash_management_are_atomic_and_audited(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash-250000 WHERE name='owner' AND cash>=250000")
+        self.db.execute("UPDATE businesses SET owner_name='owner' WHERE business_id=1 AND owner_name IS NULL")
+        self.db.execute("INSERT INTO business_transactions(business_id, actor_name, transaction_type, amount) VALUES(1,'owner','purchase',250000)")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='owner'").fetchone()[0], 750000)
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash-100000 WHERE name='owner'")
+        self.db.execute("UPDATE businesses SET balance=balance+100000 WHERE business_id=1")
+        self.db.execute("INSERT INTO business_transactions(business_id, actor_name, transaction_type, amount) VALUES(1,'owner','deposit',100000)")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='owner'").fetchone()[0], 650000)
+        self.assertEqual(self.db.execute("SELECT balance FROM businesses WHERE business_id=1").fetchone()[0], 100000)
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash+40000 WHERE name='owner'")
+        self.db.execute("UPDATE businesses SET balance=balance-40000 WHERE business_id=1")
+        self.db.execute("INSERT INTO business_transactions(business_id, actor_name, transaction_type, amount) VALUES(1,'owner','withdraw',40000)")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='owner'").fetchone()[0], 690000)
+        self.assertEqual(self.db.execute("SELECT balance FROM businesses WHERE business_id=1").fetchone()[0], 60000)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM business_transactions").fetchone()[0], 3)
+
+    def test_business_balance_limits_and_single_owner_are_enforced(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE businesses SET balance=2000000001 WHERE business_id=1")
+        self.db.execute("UPDATE businesses SET owner_name='owner' WHERE business_id=1")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE businesses SET owner_name='owner' WHERE business_id=2")
+
+    def test_pawn_business_commands_use_auth_location_ownership_and_transactions(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command = source[source.index("public OnPlayerCommandText"):source.index("public UpdatePlayerHUDs")]
+        for item in ('"/business"', '"/buybiz"', '"/bizdeposit"', '"/bizwithdraw"',
+                     "BuyPlayerBusiness(playerid, strval(businessArgument))",
+                     "TransferBusinessFunds(playerid, businessAmount, true)",
+                     "TransferBusinessFunds(playerid, businessAmount, false)"):
+            self.assertIn(item, command)
+        purchase = source[source.index("stock BuyPlayerBusiness"):source.index("stock TransferBusinessFunds")]
+        for guard in ("!gAuthenticated[playerid]", "IsPlayerInRangeOfPoint(playerid, 5.0",
+                      "GetPlayerInterior(playerid) != 0", "GetPlayerVirtualWorld(playerid) != 0",
+                      "BEGIN IMMEDIATE", "owner_name IS NULL", "business_transactions", "COMMIT", "ROLLBACK"):
+            self.assertIn(guard, purchase)
+        funds = source[source.index("stock TransferBusinessFunds"):source.index("stock BuyPlayerHouse")]
+        for guard in ("!gAuthenticated[playerid]", "businessBalance > 2000000000 - amount",
+                      "businessBalance < amount", "business_transactions", "COMMIT", "ROLLBACK"):
+            self.assertIn(guard, funds)
+
+
 class PrivateMessageCommandTests(unittest.TestCase):
     def test_private_message_commands_enforce_session_and_content_guards(self):
         source = SOURCE.read_text()
