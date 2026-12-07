@@ -454,6 +454,7 @@ public OnGameModeInit()
         gDatabase = DB:0;
         return 0;
     }
+    print("[REPUBLIK][BOOT_STAGE] money-ledger-ready");
 
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
@@ -504,6 +505,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(reportsIndexResult);
+    print("[REPUBLIK][BOOT_STAGE] runtime-tables-ready");
 
     if (currentSchemaVersion < 2)
     {
@@ -519,7 +521,7 @@ public OnGameModeInit()
         db_free_result(setSchemaVersionResult);
         print("[REPUBLIK] Database schema berhasil diperbarui ke versi 2 (password scheme).");
     }
-
+    print("[REPUBLIK][BOOT_STAGE] schema-version-checked");
 
     // Refuse to start with a corrupted SQLite file.
     new integrityQuery[] = "PRAGMA integrity_check";
@@ -541,6 +543,7 @@ public OnGameModeInit()
         gDatabase = DB:0;
         return 0;
     }
+    print("[REPUBLIK][BOOT_STAGE] sqlite-integrity-ok");
 
     new autoSaveCallback[32];
     format(autoSaveCallback, sizeof(autoSaveCallback), "AutoSaveAccounts");
@@ -567,6 +570,7 @@ public OnGameModeInit()
     print("[REPUBLIK] HUD kebutuhan aktif; pembaruan setiap 500ms.");
     print("[REPUBLIK] Database SQLite siap.");
     print("[REPUBLIK] Auto-save akun aktif setiap 5 menit.");
+    print("[REPUBLIK][BOOT_STAGE] sqlite-initialization-complete");
     print("[REPUBLIK] Gamemode bersih berhasil dimuat.");
     return 1;
 }
@@ -2771,33 +2775,107 @@ stock EnsureMoneyTransactionsSchema()
 stock LogFactionTableSchema()
 {
     if (gDatabase == DB:0) return 0;
-    new DBResult:result = RunDatabaseQuery("PRAGMA table_info(factions)");
-    if (result == DBResult:0)
+
+    new DBResult:sqlResult = RunDatabaseQuery(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='factions' LIMIT 1"
+    );
+    if (sqlResult != DBResult:0)
+    {
+        new tableSql[512];
+        db_get_field(sqlResult, 0, tableSql, sizeof(tableSql));
+        printf("[REPUBLIK][DB_SCHEMA] factions CREATE SQL: %s", tableSql);
+        db_free_result(sqlResult);
+    }
+
+    new DBResult:columnsResult = RunDatabaseQuery("PRAGMA table_info(factions)");
+    if (columnsResult == DBResult:0)
     {
         print("[REPUBLIK][DB_SCHEMA] PRAGMA table_info(factions) gagal dibaca.");
         return 0;
     }
 
     new columnName[64], columnType[32], notNullValue[8], defaultValue[32], primaryKey[8];
-    if (db_num_rows(result) == 0)
+    if (db_num_rows(columnsResult) == 0)
         print("[REPUBLIK][DB_SCHEMA] Tabel factions tidak memiliki kolom yang terbaca.");
     else
     {
         do
         {
-            db_get_field_assoc(result, "name", columnName, sizeof(columnName));
-            db_get_field_assoc(result, "type", columnType, sizeof(columnType));
-            db_get_field_assoc(result, "notnull", notNullValue, sizeof(notNullValue));
-            db_get_field_assoc(result, "dflt_value", defaultValue, sizeof(defaultValue));
-            db_get_field_assoc(result, "pk", primaryKey, sizeof(primaryKey));
+            db_get_field_assoc(columnsResult, "name", columnName, sizeof(columnName));
+            db_get_field_assoc(columnsResult, "type", columnType, sizeof(columnType));
+            db_get_field_assoc(columnsResult, "notnull", notNullValue, sizeof(notNullValue));
+            db_get_field_assoc(columnsResult, "dflt_value", defaultValue, sizeof(defaultValue));
+            db_get_field_assoc(columnsResult, "pk", primaryKey, sizeof(primaryKey));
             printf("[REPUBLIK][DB_SCHEMA] factions.%s type=%s notnull=%s default=%s pk=%s",
                 columnName, columnType, notNullValue, defaultValue, primaryKey);
         }
-        while (db_next_row(result));
+        while (db_next_row(columnsResult));
     }
-    db_free_result(result);
+    db_free_result(columnsResult);
+
+    new DBResult:indexResult = RunDatabaseQuery("PRAGMA index_list(factions)");
+    if (indexResult != DBResult:0)
+    {
+        new indexName[96], uniqueValue[8], originValue[16];
+        if (db_num_rows(indexResult) > 0)
+        {
+            do
+            {
+                db_get_field_assoc(indexResult, "name", indexName, sizeof(indexName));
+                db_get_field_assoc(indexResult, "unique", uniqueValue, sizeof(uniqueValue));
+                db_get_field_assoc(indexResult, "origin", originValue, sizeof(originValue));
+                printf("[REPUBLIK][DB_SCHEMA] factions index=%s unique=%s origin=%s",
+                    indexName, uniqueValue, originValue);
+            }
+            while (db_next_row(indexResult));
+        }
+        db_free_result(indexResult);
+    }
+
+    new DBResult:triggerResult = RunDatabaseQuery(
+        "SELECT name, sql FROM sqlite_master WHERE type='trigger' AND tbl_name='factions'"
+    );
+    if (triggerResult != DBResult:0)
+    {
+        if (db_num_rows(triggerResult) > 0)
+        {
+            new triggerName[96], triggerSql[512];
+            do
+            {
+                db_get_field_assoc(triggerResult, "name", triggerName, sizeof(triggerName));
+                db_get_field_assoc(triggerResult, "sql", triggerSql, sizeof(triggerSql));
+                printf("[REPUBLIK][DB_SCHEMA] factions trigger=%s sql=%s", triggerName, triggerSql);
+            }
+            while (db_next_row(triggerResult));
+        }
+        db_free_result(triggerResult);
+    }
+
+    new DBResult:rowsResult = RunDatabaseQuery(
+        "SELECT faction_id, faction_name, faction_type FROM factions ORDER BY faction_id"
+    );
+    if (rowsResult != DBResult:0)
+    {
+        new idValue[16], nameValue[64], typeValue[24];
+        if (db_num_rows(rowsResult) == 0)
+            print("[REPUBLIK][DB_SCHEMA] factions rows=0");
+        else
+        {
+            do
+            {
+                db_get_field_assoc(rowsResult, "faction_id", idValue, sizeof(idValue));
+                db_get_field_assoc(rowsResult, "faction_name", nameValue, sizeof(nameValue));
+                db_get_field_assoc(rowsResult, "faction_type", typeValue, sizeof(typeValue));
+                printf("[REPUBLIK][DB_SCHEMA] faction row id=%s name=%s type=%s",
+                    idValue, nameValue, typeValue);
+            }
+            while (db_next_row(rowsResult));
+        }
+        db_free_result(rowsResult);
+    }
     return 1;
 }
+
 
 stock EnsurePasswordSchemeColumn()
 {

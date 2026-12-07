@@ -47,6 +47,22 @@ class FactionStartupDegradationTests(unittest.TestCase):
         self.assertIn("PRAGMA table_info(factions)", helper)
         self.assertIn('db_get_field_assoc(result, "name"', helper)
         self.assertIn("[REPUBLIK][DB_SCHEMA] factions.%s", helper)
+        self.assertIn("sqlite_master", helper)
+        self.assertIn("PRAGMA index_list(factions)", helper)
+        self.assertIn("type='trigger'", helper)
+        self.assertIn("SELECT faction_id, faction_name, faction_type FROM factions", helper)
+
+    def test_startup_checkpoints_identify_late_initialization_failures(self):
+        markers = [
+            "[REPUBLIK][BOOT_STAGE] money-ledger-ready",
+            "[REPUBLIK][BOOT_STAGE] runtime-tables-ready",
+            "[REPUBLIK][BOOT_STAGE] schema-version-checked",
+            "[REPUBLIK][BOOT_STAGE] sqlite-integrity-ok",
+            "[REPUBLIK][BOOT_STAGE] sqlite-initialization-complete",
+        ]
+        positions = [self.source.index(marker) for marker in markers]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("[REPUBLIK] Gamemode bersih berhasil dimuat.", self.source)
 
 
 if __name__ == "__main__":

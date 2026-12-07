@@ -134,3 +134,16 @@ The source fix now isolates the faction subsystem:
 - `PRAGMA table_info(factions)` column metadata is written to the server log when the seed fails, without exposing player records.
 
 The actual faction schema migration remains pending until the new host log reveals its existing columns. This mitigation is specifically to restore the core account/login path without deleting or rewriting legacy faction/account data. It does not certify Android/PC login until a real post-deploy session succeeds.
+
+## Additional safe SQLite startup diagnostics
+
+After the faction fallback was deployed, the latest host log showed that it reached the end of faction initialization and accepted client joins, but the expected final SQLite/gamemode-ready markers were absent from the captured tail. A diagnostic-only source update now adds ordered `[REPUBLIK][BOOT_STAGE]` markers after:
+- money-ledger migration;
+- runtime table creation;
+- schema-version check;
+- SQLite integrity check;
+- successful timer setup and full SQLite initialization.
+
+When faction seeding fails, the diagnostic helper also reads the table's CREATE SQL, column definitions, indexes, triggers, and existing organization rows. These are schema/configuration records, not player account or password data. No table, row, account, or balance is modified by the diagnostics.
+
+Use the next fresh Br9lo startup log to identify the last completed stage. Do not fix the legacy `factions` table by dropping it or wiping the database.
