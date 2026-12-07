@@ -21,7 +21,8 @@ This plan expands the existing SA-MP 0.3.7 R2 SQLite foundation into a complete 
 - **CI PASS:** proximity-checked player cash transfer (/pay), with atomic sender/receiver balance updates and an append-only audit record in the same SQLite transaction. Build #337 passed.
 - **CI PASS:** bank deposit/withdraw now updates wallet, bank balance, and audit ledger in one SQLite transaction; rollback is tested.
 - **CI PASS:** job checkpoint missions and persistent vehicle parking state. Build #366 passed SQLite regression tests, Pawn compilation, startup validation, and both deployment artifact uploads.
-- **NOT YET IMPLEMENTED:** multiple house listings/keys/storage/rent; vehicle locks/fuel/health/mileage/keys/impound and advanced garage features; business system; factions; staff permission tiers and moderation; player-to-player item transfer; expanded multi-stop job routes and anti-teleport checks; password KDF migration; live Br9lo runtime verification.
+- **CI PASS (new-account salt generation):** new registrations obtain a 256-bit hex salt from SQLite `randomblob(32)` instead of a tick-count/player-ID/Pawn-PRNG-derived seed; salt-query failure fails closed. Legacy accounts and the existing SHA256 verification path remain compatible. Regression tests cover salt length/format, variation, fail-closed behavior, and legacy verification. This improves salt unpredictability but **does not upgrade the fast SHA-256 password KDF**.
+- **NOT YET IMPLEMENTED:** versioned slow password KDF migration (Argon2id/bcrypt/scrypt or an appropriately supported alternative); multiple house listings/keys/storage/rent; vehicle locks/fuel/health/mileage/keys/impound and advanced garage features; business system; factions; staff permission tiers and moderation; player-to-player item transfer; expanded multi-stop job routes and anti-teleport checks; live Br9lo runtime verification.
 
 These labels distinguish code presence from automated verification. CI PASS does not imply live runtime validation.
 
@@ -124,7 +125,7 @@ These labels distinguish code presence from automated verification. CI PASS does
 9. Keep backward compatibility for existing accounts and player data. Never reset the production database to make a new feature work.
 10. Mark a feature complete only after source, automated tests, compile, and runtime evidence all exist.
 
-## Immediate next implementation milestone
+## Latest security hardening update\n\n- New-account salt generation now uses SQLite `randomblob(32)` and validates a 64-character hexadecimal salt before hashing. Existing accounts retain their original salt/hash and can still authenticate. The registration flow aborts if salt generation fails.\n- Automated regression coverage was added in `tests/test_account_salt.py`.\n- This is an interim entropy improvement only: `SHA256_PassHash` remains a fast hash and the versioned password-KDF migration remains a release blocker until compatible KDF support is verified on Br9lo.\n\n## Immediate next implementation milestone
 
 Start with **Phase 0 + Phase 1 design**:
 - Inventory the actual Br9lo server build, available native functions, and plugin-free capabilities.
