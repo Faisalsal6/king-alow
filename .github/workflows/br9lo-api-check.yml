@@ -25,9 +25,16 @@ jobs:
           import urllib.error
           import urllib.request
 
-          token = os.environ.get("BR9LO_API_KEY", "")
+          # GitHub Secrets are sometimes pasted with a trailing newline or spaces.
+          # Trim surrounding whitespace and reject embedded control characters before
+          # constructing the HTTP Authorization header.
+          token = os.environ.get("BR9LO_API_KEY", "").strip()
           if not token:
               print("ERROR: GitHub Secret BR9LO_API_KEY is missing or empty.")
+              sys.exit(1)
+          if any(ord(ch) < 32 or ord(ch) == 127 for ch in token):
+              print("ERROR: BR9LO_API_KEY contains an embedded newline/control character.")
+              print("Fix: recreate the GitHub Actions secret with only the API key, no line breaks.")
               sys.exit(1)
 
           base = os.environ["BR9LO_PANEL_URL"].rstrip("/")
@@ -57,6 +64,9 @@ jobs:
                   sys.exit(1)
               except urllib.error.URLError:
                   print("ERROR: Could not reach the Br9lo panel API.")
+                  sys.exit(1)
+              except ValueError:
+                  print("ERROR: Invalid HTTP header value. Check BR9LO_API_KEY for embedded line breaks or control characters.")
                   sys.exit(1)
               except (json.JSONDecodeError, UnicodeDecodeError):
                   print("ERROR: API response was not valid JSON.")
