@@ -2089,8 +2089,8 @@ stock SpawnOwnedVehicle(playerid)
         return 0;
     }
     new value[16];
-    db_get_field_assoc(result, "model_id", value, sizeof(value));
-    new modelId = strval(value);
+    db_get_field_assoc(result, "model_id", stateValue, sizeof(stateValue));
+    new modelId = strval(stateValue);
     db_free_result(result);
     if (!IsAllowedCarModel(modelId))
     {
@@ -2111,13 +2111,13 @@ stock SpawnOwnedVehicle(playerid)
     }
     if (db_num_rows(stateResult) == 1)
     {
-        new value[32];
-        db_get_field_assoc(stateResult, "x", value, sizeof(value)); x = floatstr(value);
-        db_get_field_assoc(stateResult, "y", value, sizeof(value)); y = floatstr(value);
-        db_get_field_assoc(stateResult, "z", value, sizeof(value)); z = floatstr(value);
-        db_get_field_assoc(stateResult, "angle", value, sizeof(value)); angle = floatstr(value);
-        db_get_field_assoc(stateResult, "interior", value, sizeof(value)); interior = strval(value);
-        db_get_field_assoc(stateResult, "world", value, sizeof(value)); world = strval(value);
+        new stateValue[32];
+        db_get_field_assoc(stateResult, "x", stateValue, sizeof(stateValue)); x = floatstr(stateValue);
+        db_get_field_assoc(stateResult, "y", stateValue, sizeof(stateValue)); y = floatstr(stateValue);
+        db_get_field_assoc(stateResult, "z", stateValue, sizeof(stateValue)); z = floatstr(stateValue);
+        db_get_field_assoc(stateResult, "angle", stateValue, sizeof(stateValue)); angle = floatstr(stateValue);
+        db_get_field_assoc(stateResult, "interior", stateValue, sizeof(stateValue)); interior = strval(stateValue);
+        db_get_field_assoc(stateResult, "world", stateValue, sizeof(stateValue)); world = strval(stateValue);
         hasSavedState = true;
     }
     else
