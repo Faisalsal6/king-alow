@@ -493,13 +493,27 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
 
-        // Build a full-length per-account salt seed from multiple PRNG outputs.
-        new saltSeed[65];
-        format(saltSeed, sizeof(saltSeed), "%08x%08x%08x%08x%08x%08x%08x%08x",
-            GetTickCount(), random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF),
-            random(0x7FFFFFFF), random(0x7FFFFFFF), random(0x7FFFFFFF), playerid);
-        new saltSecret[] = "REPUBLIK-ACCOUNT-SALT";
-        SHA256_PassHash(saltSeed, saltSecret, gAccountSalt[playerid], 65);
+        // Generate a 256-bit per-account salt using SQLite's randomblob().
+        // This avoids predictable salts derived from tick count, player ID, or
+        // Pawn's non-cryptographic random() PRNG. Existing account salts remain
+        // untouched; only newly registered accounts use this generation path.
+        new saltQuery[] = "SELECT lower(hex(randomblob(32))) AS salt";
+        new DBResult:saltResult = db_query(gDatabase, saltQuery);
+        if (saltResult == DBResult:0 || db_num_rows(saltResult) == 0)
+        {
+            if (saltResult != DBResult:0) db_free_result(saltResult);
+            SendClientMessage(playerid, COLOR_RED, "Generator keamanan registrasi gagal. Silakan coba lagi nanti.");
+            Kick(playerid);
+            return 1;
+        }
+        db_get_field_assoc(saltResult, "salt", gAccountSalt[playerid], sizeof(gAccountSalt[]));
+        db_free_result(saltResult);
+        if (strlen(gAccountSalt[playerid]) != 64)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Salt keamanan tidak valid. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
         SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], 65);
 
         new query[320];
