@@ -93,8 +93,7 @@ jobs:
           resources = state.get('resources', {})
           print('LIVE_STATE:', state.get('current_state', 'unknown'))
           print('CPU_PERCENT:', resources.get('cpu_absolute', 'unavailable'))
-          for key in ('memory_bytes', 'disk_bytes', 'network_rx_bytes', 'network_tx_bytes')
-              :
+          for key in ('memory_bytes', 'disk_bytes', 'network_rx_bytes', 'network_tx_bytes'):
               value = resources.get(key)
               print(key.upper() + ':', round(value / 1048576, 2) if key in ('memory_bytes', 'disk_bytes') and isinstance(value, (int, float)) else value if value is not None else 'unavailable')
           print('RESULT: Read-only live check completed. No files, database, or power state were changed.')
