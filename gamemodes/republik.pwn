@@ -1851,6 +1851,12 @@ stock PerformPlayerWork(playerid)
         return 0;
     }
     db_free_result(timeUpdateResult);
+    if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], reward, "job_payout"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit upah gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -1942,6 +1948,12 @@ stock BuyPlayerVehicle(playerid, modelId)
         return 0;
     }
     db_free_result(insertResult);
+    if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", 150000, "vehicle_purchase"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit pembelian kendaraan gagal. Transaksi dibatalkan.");
+        return 0;
+    }
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -2064,6 +2076,12 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(deleteResult);
+    if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit penjualan kendaraan gagal. Transaksi dibatalkan.");
+        return 0;
+    }
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -2156,6 +2174,12 @@ stock BuyPlayerHouse(playerid)
         return 0;
     }
     db_free_result(insertResult);
+    if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", 50000, "house_purchase"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit pembelian rumah gagal. Transaksi dibatalkan.");
+        return 0;
+    }
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -2384,6 +2408,19 @@ stock TransferPlayerCash(playerid, targetPlayer, amount)
     SendClientMessage(targetPlayer, COLOR_GREEN, message);
     format(message, sizeof(message), "Transfer $%d berhasil dikirim kepada %s.", amount, gAccountName[targetPlayer]);
     SendClientMessage(playerid, COLOR_GREEN, message);
+    return 1;
+}
+
+stock RecordMoneyTransaction(const senderName[], const receiverName[], amount, const transactionType[])
+{
+    if (gDatabase == DB:0 || amount <= 0 || amount > 2000000000) return 0;
+    new query[512];
+    format(query, sizeof(query),
+        "INSERT INTO money_transactions (sender_name, receiver_name, amount, transaction_type) VALUES ('%s','%s',%d,'%s')",
+        senderName, receiverName, amount, transactionType);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
     return 1;
 }
 
