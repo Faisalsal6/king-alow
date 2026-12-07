@@ -2411,9 +2411,15 @@ stock ProcessPlayerBankTransaction(playerid, amount, bool:deposit)
     format(verifyAccountQuery, sizeof(verifyAccountQuery),
         "SELECT name FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:verifyAccountResult = RunDatabaseQuery(verifyAccountQuery);
-    if (verifyAccountResult == DBResult:0 || db_num_rows(verifyAccountResult) != 1)
+    if (verifyAccountResult == DBResult:0)
     {
-        if (verifyAccountResult != DBResult:0) db_free_result(verifyAccountResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Gagal memverifikasi akun. Transaksi dibatalkan.");
+        return 0;
+    }
+    if (db_num_rows(verifyAccountResult) != 1)
+    {
+        db_free_result(verifyAccountResult);
         RollbackDatabaseTransaction();
         SendClientMessage(playerid, COLOR_RED, "Data akun tidak ditemukan. Transaksi dibatalkan.");
         return 0;
