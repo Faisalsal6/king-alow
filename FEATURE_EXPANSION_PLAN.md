@@ -10,7 +10,18 @@ This plan expands the existing SA-MP 0.3.7 R2 SQLite foundation into a complete 
 - Basic spawn, /help, /stats, HUD for hunger/thirst/health/stamina/cash/bank.
 - CI compiles Pawn and runs SQLite regression tests.
 
-Not yet present in the baseline: inventory, usable items, jobs, vehicles, houses, businesses, factions, organizations, admin tools, chat channels, character selection, player-to-player economy, missions, and full roleplay interaction systems.
+### Current implementation snapshot (source and CI verified)
+
+- **CI PASS:** character profile fields and commands (/profile, /setage, /setgender, /setorigin).
+- **CI PASS:** local roleplay chat and emote commands (/me, /do, /try, /b, /low, /shout).
+- **CI PASS:** SQLite inventory and consumable use (/inventory, /useitem).
+- **CI PASS:** persistent basic job selection and cooldown-protected payouts (/job, /work).
+- **CI PASS:** basic vehicle ownership, purchase, spawn, and sale (/buyvehicle, /myvehicle, /sellvehicle).
+- **CI PASS:** first single-house ownership and private interior entry/exit (/buyhouse, /myhouse, /enterhouse, /exithouse).
+- **IN PROGRESS:** proximity-checked player cash transfer (/pay) with SQLite transaction and regression tests; latest build must be checked before promoting it to CI PASS.
+- **NOT YET IMPLEMENTED:** multiple house listings/keys/storage/rent; vehicle parking/locks/fuel/health/position persistence; business system; factions; staff permission tiers and moderation; player-to-player item transfer; full job missions/checkpoints; password KDF migration; live Br9lo runtime verification.
+
+These labels distinguish code presence from automated verification. CI PASS does not imply live runtime validation.
 
 ## Product scope — target feature set
 
