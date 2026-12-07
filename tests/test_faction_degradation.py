@@ -45,7 +45,7 @@ class FactionStartupDegradationTests(unittest.TestCase):
         end = self.source.index("stock EnsurePasswordSchemeColumn()", start)
         helper = self.source[start:end]
         self.assertIn("PRAGMA table_info(factions)", helper)
-        self.assertIn('db_get_field_assoc(result, "name"', helper)
+        self.assertIn('db_get_field_assoc(columnsResult, "name"', helper)
         self.assertIn("[REPUBLIK][DB_SCHEMA] factions.%s", helper)
         self.assertIn("sqlite_master", helper)
         self.assertIn("PRAGMA index_list(factions)", helper)
