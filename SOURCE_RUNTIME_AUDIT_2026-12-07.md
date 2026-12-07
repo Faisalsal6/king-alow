@@ -70,7 +70,7 @@ This addendum supersedes the older workflow-run references above for the current
 
 Branch: `rebuild-from-zero`  
 Branch head inspected: `32717cca80284fe533c3ce2c3a3ae8ad9bf25022`  
-Latest startup-diagnostics document commit: `32717cca80284fe533c3ce2c3a3ae8ad9bf25022`
+Latest startup-diagnostics and binary-preflight commit: `4eb03a78d42fdf3c9d3ea345b005e7a109a7a20f`
 
 | Trigger | Workflow run | Job | Result |
 |---|---:|---:|---|
@@ -99,7 +99,7 @@ The current `br9lo-start.sh` was re-read at branch head `02cffb3fed3622a8332d70f
 
 Therefore older notes describing automatic CrashDetect injection, forced `announce 0`, or a persistent `sv_port` line are stale for the current wrapper.
 
-The latest verified repository workflow is #452. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report; no fresh complete `server_log.txt` or post-wrapper host config is present. The live-server crash cause remains unknown.
+The latest verified repository workflow is #459. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report; no fresh `scriptfiles/br9lo-startup-diagnostics.log`, complete `server_log.txt`, or post-wrapper host config has been observed. The live-server crash cause remains unknown.
 
 ## Password scheme schema v2 — source and CI verification (2026-12-07)
 
@@ -111,10 +111,24 @@ Workflow: https://github.com/Faisalsal6/king-alow/actions/runs/47824511128
 - Increased SQLite user_version to 2; versions greater than 2 fail closed.
 - Preserved legacy salt/hash/cash fields; the current registration and login verifier are still SHA256_PassHash.
 - Added migration regression coverage: the existing account salt/hash remain unchanged, default scheme is legacy, and repeat startup does not duplicate the column.
-- CI evidence: 194 tests passed, Pawn compiler 3.10.10 had 0 diagnostics, and SFTP deployment completed successfully.
+- CI evidence for schema v2 itself: 194 tests passed, Pawn compiler 3.10.10 had 0 diagnostics, and SFTP deployment completed successfully.
+- Latest wrapper diagnostics workflow #459: 195 tests passed, Pawn compiler 3.10.10 had 0 diagnostics, and SFTP deployment completed successfully; remote SFTP listing confirmed the new AMX and wrapper file sizes.
 
 The live database migration has not yet been observed. It executes only after the server starts the new gamemode. The KDF change and rehash are not implemented in this commit.
 
 ## Host binary preflight — added to startup wrapper
 
 The wrapper now records host architecture, executable format, and dynamic-library resolution to `scriptfiles/br9lo-startup-diagnostics.log` before starting the process. It fails closed when `ldd` explicitly reports a missing shared library. This diagnostic has been added to the source and behaviorally tested with a fake missing-library result; it has not yet run on Br9lo because the process must be started from the hosting panel.
+
+
+## Latest crash-diagnostic wrapper deployment — workflow #459
+
+Commit `4eb03a78d42fdf3c9d3ea345b005e7a109a7a20f`:
+- 195 regression tests passed.
+- `bash -n br9lo-start.sh` passed.
+- Pawn compiler 3.10.10 reported 0 diagnostics.
+- SFTP replaced `gamemodes/republik.amx` (445152 bytes) and `br9lo-start.sh` (4592 bytes).
+
+The wrapper now writes `scriptfiles/br9lo-startup-diagnostics.log` and detects missing shared libraries with `ldd` before executing the SA-MP process. The live log does not exist in evidence until the Br9lo Startup Command runs this revision.
+
+The failed runs #456 and #458 were analyzed and fixed in later commits; #457 and #459 both passed CI and SFTP. The earlier exit-code-1 event is still not explained until a fresh host startup is performed and its diagnostic/server logs are read.

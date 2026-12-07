@@ -75,11 +75,13 @@ Historical failure runs remain in GitHub Actions. The recent failures traced dur
 
 The AMX uploaded by workflow #454 includes SQLite schema v2 and the additive accounts.password_scheme migration. Existing accounts are labeled legacy_sha256_v1 without modifying salt or passhash. The migration has passed Python SQLite regression tests but has not yet been observed on the live Br9lo database; it will run only when the gamemode starts with that AMX. The current login algorithm remains SHA256_PassHash.
 
-## Binary and shared-library preflight added
+## Binary and shared-library preflight — deployed by workflow #459
 
-The current startup wrapper now writes a host preflight record to `scriptfiles/br9lo-startup-diagnostics.log` before launching SA-MP. It records UTC timestamp, kernel architecture, the `file samp03svr` output, and `ldd samp03svr` output when those utilities are available.
+The current startup wrapper writes a host preflight record to `scriptfiles/br9lo-startup-diagnostics.log` before launching SA-MP. It records UTC timestamp, kernel architecture, the `file samp03svr` output, and `ldd samp03svr` output when those utilities are available.
 
-If `ldd` reports a shared library as `not found`, the wrapper now stops before `exec ./samp03svr` and prints the missing library name. This makes an ELF/loader failure distinguishable from a gamemode crash. If `ldd` is not installed, it records a warning and continues; that case still needs host-side inspection.
+If `ldd` reports a shared library as `not found`, the wrapper stops before `exec ./samp03svr` and prints a clear error. This makes an ELF/loader failure distinguishable from a gamemode crash. If `ldd` is not installed, it records a warning and continues; that case still needs host-side inspection.
+
+Workflow #459 passed 195 regression tests, Bash syntax validation, Pawn compilation with 0 diagnostics, and SFTP. The remote listing confirmed `gamemodes/republik.amx` (445152 bytes) and `br9lo-start.sh` (4592 bytes) at the SFTP destination. This is file-transfer evidence, not proof the panel restarted the container.
 
 After the next Br9lo start attempt, retrieve:
 - `scriptfiles/br9lo-startup-diagnostics.log`
@@ -87,3 +89,16 @@ After the next Br9lo start attempt, retrieve:
 - the complete panel console output after the wrapper's `exec`
 
 Do not add a plugin or change the database to troubleshoot a missing shared library.
+
+
+## Latest status — workflow #459 (2026-12-07)
+
+- Commit: `4eb03a78d42fdf3c9d3ea345b005e7a109a7a20f`
+- Workflow: [#459](https://github.com/Faisalsal6/king-alow/actions/runs/47826575055) — success
+- Regression tests: 195 passed.
+- Pawn compiler: 3.10.10, 0 diagnostics.
+- Startup wrapper: Bash syntax passed.
+- SFTP: successful; remote AMX size 445152 bytes and startup wrapper size 4592 bytes.
+- Host restart and runtime log: still not evidenced.
+
+The failed intermediate workflow runs were not ignored: #456 failed because the first diagnostic block had a broken Bash quote; #457 corrected that syntax and passed 195 tests plus SFTP. #458 then exposed an unset-variable error in the missing-library failure branch; #459 removed that reference and passed all checks. Failed history remains visible in GitHub Actions.

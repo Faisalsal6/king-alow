@@ -253,3 +253,29 @@ The SFTP job proves file transfer, not a server restart or a successful live dat
 - [ ] Confirm the new schema v2 startup messages and the live database column after restart.
 
 A successful CI/SFTP run is not a runtime test. The diagnostic log only becomes available after the hosting startup command executes this wrapper.
+
+
+## Current priority board — verified against latest repository state (workflow #459)
+
+| Priority | Pekerjaan | Status | Evidence / next gate |
+|---|---|---|---|
+| P0 | Restart and verifikasi database Br9lo | Menunggu tindakan panel | AMX schema v2 sudah dikirim; migration only runs after gamemode start. Need fresh startup log and verify accounts.password_scheme in live DB |
+| P0 | Diagnosis penyebab server crash | Diagnostik deployed; root cause open | Wrapper records architecture/file/ldd to scriptfiles/br9lo-startup-diagnostics.log; start once and inspect it plus full server_log.txt |
+| P1 | Integrasi bcrypt | Belum diaktifkan | Candidate binary/ABI must be verified against actual samp03svr and staged before enabling plugin |
+| P1 | Migrasi hash lama setelah login berhasil | Fondasi schema v2 selesai; rehash belum | Existing accounts stay legacy_sha256_v1; login still uses SHA256_PassHash |
+| P1 | Pengujian login dan registrasi langsung | Belum diuji live | Requires Br9lo process online and a disposable test account |
+| P1 | Pengujian koneksi UDP publik | Belum diuji | Requires process online and allocated UDP port confirmed; external network test |
+| P2 | Pengujian beban dan crash | Belum diuji | Stage after login, persistence, reconnect and UDP checks pass |
+
+### Latest evidence — workflow #459 (2026-12-07)
+
+- [x] 195 Python regression tests passed.
+- [x] Startup-wrapper Bash syntax passed.
+- [x] Pawn compiler 3.10.10 completed with 0 diagnostics.
+- [x] AMX and startup package uploaded as artifacts.
+- [x] SFTP completed and remote file sizes were confirmed.
+- [ ] Restart through Br9lo panel and inspect the newly generated startup diagnostics/server log.
+- [ ] Verify live DB schema v2 and account table contents without changing old hashes.
+- [ ] Keep bcrypt inactive until host ABI/load and staging tests pass.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47826575055

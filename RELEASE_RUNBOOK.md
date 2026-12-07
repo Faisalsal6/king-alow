@@ -132,3 +132,14 @@ Commit f365f874928da697f1a824d5c3c2184c66e3bf29 telah menambahkan fondasi skema 
 - Workflow #454: 194 regression tests passed, 0 Pawn compiler diagnostics, SFTP upload sukses.
 
 Belum dilakukan: perubahan login ke bcrypt, rehash akun lama, pengujian plugin di Br9lo, dan pembuktian migrasi pada database live. Jangan menganggap gate keamanan selesai.
+
+## Latest startup-diagnostic deployment — workflow #459
+
+The Br9lo startup wrapper now performs a host binary/dependency preflight before executing SA-MP:
+- records kernel architecture and `file samp03svr`;
+- records `ldd samp03svr` output in `scriptfiles/br9lo-startup-diagnostics.log`;
+- refuses to launch when a shared library is reported as missing.
+
+Workflow #459 passed 195 tests, Bash syntax validation, Pawn compilation with 0 diagnostics, and SFTP upload. The remote SFTP listing confirmed the AMX and wrapper were replaced. It did not restart the Br9lo process.
+
+**Next required host action:** start the server from the Br9lo panel using `bash ./br9lo-start.sh`, then inspect `scriptfiles/br9lo-startup-diagnostics.log` and the complete fresh `server_log.txt`. Do not enable bcrypt yet. The KDF integration, live schema verification, login tests, UDP test and load/crash test remain open.
