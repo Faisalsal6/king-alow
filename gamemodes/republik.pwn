@@ -913,7 +913,9 @@ stock LoadVehicleData(playerid)
     // Tolak model kendaraan yang tidak termasuk katalog resmi server.
     // Ini melindungi CreateVehicle dari model rusak akibat database lama atau edit manual.
     if (gOwnedVehicleModel[playerid] != 411 && gOwnedVehicleModel[playerid] != 560 &&
-        gOwnedVehicleModel[playerid] != 429 && gOwnedVehicleModel[playerid] != 562)
+        gOwnedVehicleModel[playerid] != 429 && gOwnedVehicleModel[playerid] != 562 &&
+        gOwnedVehicleModel[playerid] != 405 && gOwnedVehicleModel[playerid] != 426 &&
+        gOwnedVehicleModel[playerid] != 415 && gOwnedVehicleModel[playerid] != 559)
     {
         if (gOwnedVehicleModel[playerid] > 0)
         {
@@ -1048,6 +1050,10 @@ stock GetVehiclePurchasePrice(model)
         case 560: return 15000;
         case 429: return 18000;
         case 562: return 20000;
+        case 405: return 12000;
+        case 426: return 14000;
+        case 415: return 22000;
+        case 559: return 24000;
     }
     return 0;
 }
@@ -1060,6 +1066,10 @@ stock GetVehicleDisplayName(model, vehicleName[], size)
         case 560: format(vehicleName, size, "Sultan");
         case 429: format(vehicleName, size, "Banshee");
         case 562: format(vehicleName, size, "Elegy");
+        case 405: format(vehicleName, size, "Sentinel");
+        case 426: format(vehicleName, size, "Premier");
+        case 415: format(vehicleName, size, "Cheetah");
+        case 559: format(vehicleName, size, "Jester");
         default: format(vehicleName, size, "Kendaraan");
     }
     return 1;
@@ -2840,6 +2850,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             case 1: { model = 560; price = 15000; }
             case 2: { model = 429; price = 18000; }
             case 3: { model = 562; price = 20000; }
+            case 4: { model = 405; price = 12000; }
+            case 5: { model = 426; price = 14000; }
+            case 6: { model = 415; price = 22000; }
+            case 7: { model = 559; price = 24000; }
             default: return 1;
         }
         if (gBank[playerid] < price)
@@ -3195,7 +3209,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan aktif pemain perlu dibereskan sebelum aset baru ditambahkan."), 1;
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_VEHICLE, DIALOG_STYLE_LIST,
                 "OWNER PANEL | TAMBAH KENDARAAN",
-                "Infernus\nSultan\nBanshee\nElegy", "TAMBAHKAN", "KEMBALI");
+                "Infernus\nSultan\nBanshee\nElegy\nSentinel\nPremier\nCheetah\nJester", "TAMBAHKAN", "KEMBALI");
             return 1;
         }
         if (listitem == 4)
@@ -3374,7 +3388,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak ditambahkan."), 1;
-        if (listitem < 0 || listitem > 3)
+        if (listitem < 0 || listitem > 7)
             return RP_SendClientMessage(playerid, COLOR_RED, "Pilihan kendaraan tidak valid."), 1;
         if (gOwnedVehicleModel[target] > 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
@@ -3388,6 +3402,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             case 1: model = 560;
             case 2: model = 429;
             case 3: model = 562;
+            case 4: model = 405;
+            case 5: model = 426;
+            case 6: model = 415;
+            case 7: model = 559;
         }
         SafeName(target, targetName, sizeof targetName);
 
@@ -6218,7 +6236,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
             "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
-            "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000",
+            "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000\nSentinel  | $12.000\nPremier   | $14.000\nCheetah   | $22.000\nJester    | $24.000",
             "BELI", "TUTUP");
         return 1;
     }
