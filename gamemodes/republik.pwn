@@ -44,6 +44,7 @@ main()
 #define DIALOG_SERVICE_HISTORY 1027
 #define DIALOG_PLAYER_STATS 1028
 #define DIALOG_GARAGE 1029
+#define DIALOG_OWNER_ASSET_VEHICLE 1030
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -2852,6 +2853,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         dialogid == DIALOG_OWNER_ACTIONS || dialogid == DIALOG_OWNER_TIME ||
         dialogid == DIALOG_OWNER_WEATHER || dialogid == DIALOG_OWNER_FACTION ||
         dialogid == DIALOG_OWNER_ASSET_TARGET || dialogid == DIALOG_OWNER_ASSET_ACTION ||
+        dialogid == DIALOG_OWNER_ASSET_VEHICLE ||
         dialogid == DIALOG_OWNER_ECONOMY || dialogid == DIALOG_OWNER_AUDIT ||
         dialogid == DIALOG_OWNER_SECURITY || dialogid == DIALOG_FACTION_APPS)
     {
@@ -3114,7 +3116,89 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gOwnerAssetTarget[playerid] = target;
         format(title, sizeof title, "ASET PEMAIN | ID %d", target);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_ACTION, DIALOG_STYLE_LIST, title,
-            "Hapus kendaraan pribadi\nAmbil kembali rumah\nAmbil kembali bisnis", "JALANKAN", "KEMBALI");
+            "Hapus kendaraan pribadi\nAmbil kembali rumah\nAmbil kembali bisnis\nTambah kendaraan pribadi", "JALANKAN", "KEMBALI");
+        return 1;
+    }
+    if (dialogid == DIALOG_OWNER_ASSET_VEHICLE)
+    {
+        if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
+        if (!response) return 1;
+        new target = gOwnerAssetTarget[playerid], targetName[MAX_PLAYER_NAME + 1];
+        if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
+        GetPlayerName(target, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Faisal288", true))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak ditambahkan."), 1;
+        if (listitem < 0 || listitem > 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pilihan kendaraan tidak valid."), 1;
+        if (gOwnedVehicleModel[target] > 0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
+        if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan aktif pemain perlu dibereskan sebelum aset baru ditambahkan."), 1;
+
+        new model, vehicleName[24], query[192];
+        switch (listitem)
+        {
+            case 0: model = 411;
+            case 1: model = 560;
+            case 2: model = 429;
+            case 3: model = 562;
+        }
+        SafeName(target, targetName, sizeof targetName);
+
+        new oldModel = gOwnedVehicleModel[target];
+        new Float:oldX = gVehicleX[target], Float:oldY = gVehicleY[target];
+        new Float:oldZ = gVehicleZ[target], Float:oldAngle = gVehicleAngle[target];
+        new Float:oldFuel = gVehicleFuel[target], Float:oldHealth = gVehicleStoredHealth[target];
+        new oldColor1 = gVehicleColor1[target], oldColor2 = gVehicleColor2[target];
+        new bool:oldLocked = gVehicleLocked[target], bool:oldEngine = gVehicleEngineOn[target];
+
+        new DBResult:grantResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (grantResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak dapat memulai penambahan kendaraan. Tidak ada perubahan dilakukan."), 1;
+        db_free_result(grantResult);
+
+        gOwnedVehicleModel[target] = model;
+        gVehicleX[target] = 1680.0; gVehicleY[target] = -2245.0; gVehicleZ[target] = 13.3; gVehicleAngle[target] = 90.0;
+        gVehicleFuel[target] = 100.0; gVehicleStoredHealth[target] = 1000.0;
+        gVehicleColor1[target] = 1; gVehicleColor2[target] = 1;
+        gVehicleLocked[target] = false; gVehicleEngineOn[target] = false;
+        if (!SaveVehicleData(target) || !SaveAssets(target))
+        {
+            grantResult = db_query(gDatabase, "ROLLBACK");
+            if (grantResult != DBResult:0) db_free_result(grantResult);
+            gOwnedVehicleModel[target] = oldModel;
+            gVehicleX[target] = oldX; gVehicleY[target] = oldY; gVehicleZ[target] = oldZ; gVehicleAngle[target] = oldAngle;
+            gVehicleFuel[target] = oldFuel; gVehicleStoredHealth[target] = oldHealth;
+            gVehicleColor1[target] = oldColor1; gVehicleColor2[target] = oldColor2;
+            gVehicleLocked[target] = oldLocked; gVehicleEngineOn[target] = oldEngine;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Semua perubahan dibatalkan."), 1;
+        }
+
+        grantResult = db_query(gDatabase, "COMMIT");
+        if (grantResult == DBResult:0)
+        {
+            grantResult = db_query(gDatabase, "ROLLBACK");
+            if (grantResult != DBResult:0) db_free_result(grantResult);
+            gOwnedVehicleModel[target] = oldModel;
+            gVehicleX[target] = oldX; gVehicleY[target] = oldY; gVehicleZ[target] = oldZ; gVehicleAngle[target] = oldAngle;
+            gVehicleFuel[target] = oldFuel; gVehicleStoredHealth[target] = oldHealth;
+            gVehicleColor1[target] = oldColor1; gVehicleColor2[target] = oldColor2;
+            gVehicleLocked[target] = oldLocked; gVehicleEngineOn[target] = oldEngine;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan penambahan kendaraan. Semua perubahan dibatalkan."), 1;
+        }
+        db_free_result(grantResult);
+
+        GetVehicleDisplayName(model, vehicleName, sizeof vehicleName);
+        format(query, sizeof query, "OWNER menambahkan kendaraan %s ke akun pemain.", vehicleName);
+        AuditLog(playerid, target, "OWNER_ASSET_GRANT", query);
+        format(query, sizeof query, "Kendaraan pribadi %s ditambahkan OWNER. Gunakan /mycar untuk memanggilnya.", vehicleName);
+        RP_SendClientMessage(target, COLOR_GREEN, query);
+        format(query, sizeof query, "Kendaraan %s berhasil ditambahkan ke akun pemain.", vehicleName);
+        RP_SendClientMessage(playerid, COLOR_GREEN, query);
+        ShowOwnerPanel(playerid);
         return 1;
     }
     if (dialogid == DIALOG_OWNER_ASSET_ACTION)
@@ -3128,8 +3212,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Aset tidak diubah."), 1;
-        if (listitem < 0 || listitem > 2)
+        if (listitem < 0 || listitem > 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "Pilihan pengelolaan aset tidak valid."), 1;
+        if (listitem == 3)
+        {
+            if (gOwnedVehicleModel[target] > 0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
+            if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan aktif pemain perlu dibereskan sebelum aset baru ditambahkan."), 1;
+            ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_VEHICLE, DIALOG_STYLE_LIST,
+                "OWNER PANEL | TAMBAH KENDARAAN",
+                "Infernus\nSultan\nBanshee\nElegy", "TAMBAHKAN", "KEMBALI");
+            return 1;
+        }
         SafeName(target, targetName, sizeof targetName);
 
         if (listitem == 0)
