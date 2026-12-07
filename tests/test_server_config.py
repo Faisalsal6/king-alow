@@ -14,7 +14,7 @@ def read_server_config():
 def directives(lines, key):
     values = []
     pattern = re.compile(
-        r"^\\s*" + re.escape(key) + r"(?:\\s+(.*?))?\\s*$",
+        r"^\s*" + re.escape(key) + r"(?:\s+(.*?))?\s*$",
         re.IGNORECASE,
     )
     for raw in lines:
@@ -51,7 +51,7 @@ class ServerConfigSafetyTests(unittest.TestCase):
         self.assertEqual(directives(lines, "sv_port"), [])
 
     def test_no_legacy_filterscript_or_plugin_names_are_reintroduced(self):
-        joined = "\\n".join(read_server_config()).lower()
+        joined = "\n".join(read_server_config()).lower()
         for legacy_name in (
             "antiddos", "weaponholder", "discord-connector", "mysql_static",
             "sampvoice", "crashfix", "whirlpool", "pawncmd", "nativechecker",
