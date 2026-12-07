@@ -63,6 +63,10 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn('SaveOwnedVehicleState(playerid);', source)
         self.assertIn('strcmp(cmdtext, "/park", true)', source)
         self.assertIn('SaveOwnedVehicleState(playerid, false);', source)
+        shutdown = source[source.index("public OnGameModeExit"):source.index("public OnPlayerConnect")]
+        self.assertIn("SavePlayerAccount(playerid);", shutdown)
+        self.assertIn("SaveOwnedVehicleState(playerid, false);", shutdown)
+        self.assertLess(shutdown.index("SavePlayerAccount(playerid);"), shutdown.index("SaveOwnedVehicleState(playerid, false);"))
         sale = source[source.index("stock SellOwnedVehicle"):source.index("stock BuyPlayerHouse")]
         self.assertIn("DELETE FROM vehicle_state", sale)
         self.assertLess(sale.index("DELETE FROM vehicle_state"), sale.index('RunDatabaseQuery("COMMIT")'))
