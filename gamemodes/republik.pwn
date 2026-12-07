@@ -940,6 +940,28 @@ public OnPlayerEnterCheckpoint(playerid)
 
 public OnPlayerUpdate(playerid)
 {
+    if (gAuthenticated[playerid] && gOwnedVehicle[playerid] != INVALID_VEHICLE_ID &&
+        GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
+        GetPlayerVehicleID(playerid) == gOwnedVehicle[playerid])
+    {
+        new engine, lights, alarm, doors, bonnet, boot, objective;
+        GetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+        if (engine == 1 && gettime() - gVehicleFuelTick[playerid] >= 60)
+        {
+            gVehicleFuelTick[playerid] = gettime();
+            if (gOwnedVehicleFuel[playerid] > 0) gOwnedVehicleFuel[playerid]--;
+            if (gOwnedVehicleFuel[playerid] <= 0)
+            {
+                gOwnedVehicleFuel[playerid] = 0;
+                SetVehicleParamsEx(gOwnedVehicle[playerid], 0, lights, alarm, doors, bonnet, boot, objective);
+                SendClientMessage(playerid, COLOR_RED, "Bensin habis. Mesin kendaraan otomatis mati.");
+            }
+            new fuelSave[192];
+            format(fuelSave, sizeof(fuelSave), "UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], gettime(), gAccountName[playerid]);
+            new DBResult:fuelSaveResult = RunDatabaseQuery(fuelSave);
+            if (fuelSaveResult != DBResult:0) db_free_result(fuelSaveResult);
+        }
+    }
     if (gAuthenticated[playerid] && gHUDVisible[playerid])
     {
         new keys, updown, leftright;
