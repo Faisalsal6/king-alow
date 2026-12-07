@@ -2407,6 +2407,31 @@ stock ProcessPlayerBankTransaction(playerid, amount, bool:deposit)
     }
     db_free_result(beginResult);
 
+    new verifyAccountQuery[160];
+    format(verifyAccountQuery, sizeof(verifyAccountQuery),
+        "SELECT name FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:verifyAccountResult = RunDatabaseQuery(verifyAccountQuery);
+    if (verifyAccountResult == DBResult:0 || db_num_rows(verifyAccountResult) != 1)
+    {
+        if (verifyAccountResult != DBResult:0) db_free_result(verifyAccountResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data akun tidak ditemukan. Transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(verifyAccountResult);
+
+    new ensureBankQuery[192];
+    format(ensureBankQuery, sizeof(ensureBankQuery),
+        "INSERT OR IGNORE INTO bank_accounts (name, balance) VALUES ('%s', 0)", gAccountName[playerid]);
+    new DBResult:ensureBankResult = RunDatabaseQuery(ensureBankQuery);
+    if (ensureBankResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Rekening bank gagal diverifikasi. Transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(ensureBankResult);
+
     new accountQuery[192];
     format(accountQuery, sizeof(accountQuery), "UPDATE accounts SET cash=%d WHERE name='%s'", newCash, gAccountName[playerid]);
     new DBResult:accountResult = RunDatabaseQuery(accountQuery);
