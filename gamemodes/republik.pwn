@@ -2095,10 +2095,8 @@ stock BuyPlayerHouse(playerid)
     }
     db_free_result(ownerResult);
 
-    new DBResult:cashResult = RunDatabaseQuery("SELECT cash FROM accounts WHERE name=(SELECT name FROM accounts WHERE name COLLATE NOCASE = name COLLATE NOCASE LIMIT 1) LIMIT 1");
-    if (cashResult != DBResult:0) db_free_result(cashResult);
     format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
-    cashResult = RunDatabaseQuery(query);
+    new DBResult:cashResult = RunDatabaseQuery(query);
     if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
     {
         if (cashResult != DBResult:0) db_free_result(cashResult);
