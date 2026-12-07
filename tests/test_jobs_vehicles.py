@@ -69,6 +69,7 @@ class JobsAndVehiclesTests(unittest.TestCase):
 
     def test_work_payout_and_cooldown_can_be_committed_as_one_transaction(self):
         self.db.execute("INSERT INTO player_jobs(name, job_id) VALUES(?,?)", ("driver_one", 1))
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         self.db.execute("UPDATE accounts SET cash=cash+250 WHERE name=?", ("driver_one",))
         self.db.execute(
