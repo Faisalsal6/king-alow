@@ -3764,6 +3764,15 @@ stock SpawnOwnedVehicle(playerid)
     }
     db_free_result(stateResult);
     if (!hasSavedState) z += 0.3;
+    new legacyTaxSeed[256];
+    format(legacyTaxSeed, sizeof(legacyTaxSeed), "INSERT OR IGNORE INTO vehicle_tax(name,paid_until,updated_at) VALUES('%s',%d,%d)", gAccountName[playerid], gettime() + 2592000, gettime());
+    new DBResult:legacyTaxResult = RunDatabaseQuery(legacyTaxSeed);
+    if (legacyTaxResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data pajak kendaraan gagal disiapkan.");
+        return 0;
+    }
+    db_free_result(legacyTaxResult);
     new maintenanceSeed[256];
     format(maintenanceSeed, sizeof(maintenanceSeed), "INSERT OR IGNORE INTO vehicle_maintenance(name,fuel,health,updated_at) VALUES('%s',100,1000,%d)", gAccountName[playerid], gettime());
     new DBResult:maintenanceSeedResult = RunDatabaseQuery(maintenanceSeed);
