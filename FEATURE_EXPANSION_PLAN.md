@@ -153,3 +153,12 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - SA-MP vehicle door parameters are per-player, so the server applies the selected state to every connected client rather than only the owner.
 - Vehicle lock state is intentionally session/world state: a vehicle destroyed on disconnect is recreated unlocked on the next spawn. Persistent lock preferences are not claimed.
 - Automated regression coverage checks ownership binding, range/world guards, all-client application, command registration, and help text.
+
+
+## Implemented follow-up — personal vehicle engine controls
+
+- Added `/engine` to toggle the engine of the player's own spawned vehicle.
+- The command requires an authenticated owner and the player must be the driver of that exact owned vehicle; passengers, on-foot players, and other vehicles are rejected.
+- Existing lights, alarm, door, bonnet, boot, and objective parameters are read and preserved when toggling the engine.
+- Engine state is a live vehicle state and is not represented as persistent across vehicle destruction/restart.
+- Automated source regression tests cover command registration and owner/driver authorization.

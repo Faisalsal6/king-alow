@@ -786,6 +786,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
+        SendClientMessage(playerid, COLOR_WHITE, "/engine - hidupkan/matikan mesin kendaraan pribadi saat mengemudi");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
@@ -936,6 +937,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/unlockvehicle", true) == 0)
     {
         SetOwnedVehicleLock(playerid, false);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/engine", true) == 0)
+    {
+        ToggleOwnedVehicleEngine(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/park", true) == 0)
@@ -2199,6 +2205,31 @@ stock SetOwnedVehicleLock(playerid, bool:locked)
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dikunci.");
     else
         SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dibuka.");
+    return 1;
+}
+
+stock ToggleOwnedVehicleEngine(playerid)
+{
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan pribadi yang dikeluarkan.");
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER ||
+        GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan pribadimu.");
+        return 0;
+    }
+
+    new engine, lights, alarm, doors, bonnet, boot, objective;
+    GetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+    engine = (engine == 1) ? 0 : 1;
+    SetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+    if (engine == 1)
+        SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan berhasil dinyalakan.");
+    else
+        SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan berhasil dimatikan.");
     return 1;
 }
 

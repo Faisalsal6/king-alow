@@ -29,6 +29,21 @@ class PersonalVehicleLockTests(unittest.TestCase):
         self.assertIn("GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vehicleid)", function)
         self.assertIn("IsPlayerInRangeOfPoint(playerid, 5.0, x, y, z)", function)
 
+    def test_engine_command_is_registered_and_documented(self):
+        self.assertIn('strcmp(cmdtext, "/engine", true)', self.source)
+        self.assertIn('/engine - hidupkan/matikan mesin kendaraan pribadi', self.source)
+
+    def test_engine_toggle_requires_authenticated_owner_driving_own_vehicle(self):
+        start = self.source.index("stock ToggleOwnedVehicleEngine")
+        end = self.source.index("stock SpawnOwnedVehicle", start)
+        function = self.source[start:end]
+        self.assertIn("gAuthenticated[playerid]", function)
+        self.assertIn("gOwnedVehicle[playerid] == INVALID_VEHICLE_ID", function)
+        self.assertIn("GetPlayerState(playerid) != PLAYER_STATE_DRIVER", function)
+        self.assertIn("GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid]", function)
+        self.assertIn("GetVehicleParamsEx", function)
+        self.assertIn("SetVehicleParamsEx", function)
+
     def test_new_connections_inherit_existing_vehicle_locks(self):
         connect_start = self.source.index("public OnPlayerConnect")
         connect_end = self.source.index("public OnPlayerDisconnect", connect_start)
