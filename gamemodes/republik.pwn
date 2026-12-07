@@ -68,6 +68,10 @@ new gNeedsTimer;
 new gAutoSaveTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gAccountDialogTimer[MAX_PLAYERS], gAccountDialogRetries[MAX_PLAYERS];
+new gSpawnTimer[MAX_PLAYERS], gSpawnAttempts[MAX_PLAYERS];
+new bool:gSpawnPending[MAX_PLAYERS], bool:gSpawnConfirmed[MAX_PLAYERS];
+new Float:gPendingSpawnX[MAX_PLAYERS], Float:gPendingSpawnY[MAX_PLAYERS], Float:gPendingSpawnZ[MAX_PLAYERS], Float:gPendingSpawnAngle[MAX_PLAYERS];
+new gPendingSpawnInterior[MAX_PLAYERS], gPendingSpawnWorld[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPendingPassword[MAX_PLAYERS][129];
 new gCharacterName[MAX_PLAYERS][25], gCharacterAge[MAX_PLAYERS], gCharacterGender[MAX_PLAYERS], gCharacterSkin[MAX_PLAYERS];
@@ -1379,28 +1383,94 @@ stock SaveLastLocation(playerid)
     return 1;
 }
 
+forward DelayedCharacterSpawn(playerid);
+
+stock ArmCharacterSpawnTimer(playerid, delay)
+{
+    if (!IsPlayerConnected(playerid) || !gSpawnPending[playerid]) return 0;
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    new callbackName[32];
+    format(callbackName, sizeof callbackName, "DelayedCharacterSpawn");
+    gSpawnTimer[playerid] = SetTimerEx(callbackName, delay, false, "i", playerid);
+    return (gSpawnTimer[playerid] != 0);
+}
+
+stock BeginCharacterSpawn(playerid, Float:x, Float:y, Float:z, Float:angle, interior, world)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid]) return 0;
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = 0;
+    gPendingSpawnX[playerid] = x;
+    gPendingSpawnY[playerid] = y;
+    gPendingSpawnZ[playerid] = z;
+    gPendingSpawnAngle[playerid] = angle;
+    gPendingSpawnInterior[playerid] = interior;
+    gPendingSpawnWorld[playerid] = world;
+    gSpawnAttempts[playerid] = 0;
+    gSpawnConfirmed[playerid] = false;
+    gSpawnPending[playerid] = true;
+    TogglePlayerSpectating(playerid, false);
+    if (!ArmCharacterSpawnTimer(playerid, 900))
+    {
+        gSpawnPending[playerid] = false;
+        RP_SendClientMessage(playerid, COLOR_RED, "Timer spawn gagal dibuat. Ketik /spawn untuk mencoba kembali.");
+        return 0;
+    }
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "Login selesai. Menyiapkan lokasi spawn kota...");
+    return 1;
+}
+
+public DelayedCharacterSpawn(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gSpawnTimer[playerid] = 0;
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid] ||
+        !gSpawnPending[playerid]) return 0;
+    if (gSpawnAttempts[playerid] >= 5)
+    {
+        gSpawnPending[playerid] = false;
+        printf("[RP-SPAWN][ERROR] Spawn belum terkonfirmasi setelah 5 percobaan; playerid=%d", playerid);
+        RP_SendClientMessage(playerid, COLOR_RED, "Spawn kota belum berhasil. Ketik /spawn untuk mencoba lagi atau hubungi admin.");
+        return 0;
+    }
+    gSpawnAttempts[playerid]++;
+    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
+        TogglePlayerSpectating(playerid, false);
+    SetPlayerInterior(playerid, gPendingSpawnInterior[playerid]);
+    SetPlayerVirtualWorld(playerid, gPendingSpawnWorld[playerid]);
+    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid],
+        gPendingSpawnX[playerid], gPendingSpawnY[playerid], gPendingSpawnZ[playerid],
+        gPendingSpawnAngle[playerid], 0, 0, 0, 0, 0, 0);
+    new spawnResult = SpawnPlayer(playerid);
+    printf("[RP-SPAWN] playerid=%d attempt=%d result=%d confirmed=%d interior=%d world=%d",
+        playerid, gSpawnAttempts[playerid], spawnResult, gSpawnConfirmed[playerid],
+        gPendingSpawnInterior[playerid], gPendingSpawnWorld[playerid]);
+    if (gSpawnConfirmed[playerid])
+    {
+        SetPlayerInterior(playerid, gPendingSpawnInterior[playerid]);
+        SetPlayerVirtualWorld(playerid, gPendingSpawnWorld[playerid]);
+        SetPlayerPos(playerid, gPendingSpawnX[playerid], gPendingSpawnY[playerid], gPendingSpawnZ[playerid]);
+        SetPlayerFacingAngle(playerid, gPendingSpawnAngle[playerid]);
+        return spawnResult;
+    }
+    if (!ArmCharacterSpawnTimer(playerid, 1500))
+    {
+        gSpawnPending[playerid] = false;
+        RP_SendClientMessage(playerid, COLOR_RED, "Percobaan spawn tertunda gagal dijadwalkan. Ketik /spawn untuk mencoba kembali.");
+        return 0;
+    }
+    return spawnResult;
+}
+
 stock SpawnAtAirport(playerid)
 {
-    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SpawnPlayer(playerid);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SetPlayerPos(playerid, 1685.0, -2240.0, 13.5);
-    SetPlayerFacingAngle(playerid, 180.0);
-    return 1;
+    return BeginCharacterSpawn(playerid, 1685.0, -2240.0, 13.5, 180.0, 0, 0);
 }
 
 stock SpawnAtLastLocation(playerid)
 {
-    SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid], gLastPosA[playerid], 0, 0, 0, 0, 0, 0);
-    SpawnPlayer(playerid);
-    SetPlayerInterior(playerid, gLastInterior[playerid]);
-    SetPlayerVirtualWorld(playerid, gLastWorld[playerid]);
-    SetPlayerPos(playerid, gLastPosX[playerid], gLastPosY[playerid], gLastPosZ[playerid]);
-    SetPlayerFacingAngle(playerid, gLastPosA[playerid]);
-    return 1;
+    return BeginCharacterSpawn(playerid, gLastPosX[playerid], gLastPosY[playerid],
+        gLastPosZ[playerid], gLastPosA[playerid], gLastInterior[playerid], gLastWorld[playerid]);
 }
 
 stock ShowSpawnSelection(playerid)
@@ -1582,17 +1652,8 @@ public DelayedAccountDialog(playerid)
 stock SpawnCitizen(playerid)
 {
     if (gJailMinutes[playerid] > 0)
-    {
-        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 197.6, 173.4, 1003.0, 0.0, 0, 0, 0, 0, 0, 0);
-        SetPlayerInterior(playerid, 3);
-    }
-    else
-    {
-        SetSpawnInfo(playerid, 0, gCharacterSkin[playerid], 1685.0, -2240.0, 13.5, 180.0, 0, 0, 0, 0, 0, 0);
-        SetPlayerInterior(playerid, 0);
-    }
-    SpawnPlayer(playerid);
-    return 1;
+        return BeginCharacterSpawn(playerid, 197.6, 173.4, 1003.0, 0.0, 3, 0);
+    return BeginCharacterSpawn(playerid, 1685.0, -2240.0, 13.5, 180.0, 0, 0);
 }
 
 stock CompleteJailSentence(playerid, officerid)
@@ -2153,6 +2214,10 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
+    gSpawnTimer[playerid] = 0;
+    gSpawnAttempts[playerid] = 0;
+    gSpawnPending[playerid] = false;
+    gSpawnConfirmed[playerid] = false;
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gAccountDialogTimer[playerid] = 0;
@@ -2499,6 +2564,10 @@ public AutoSavePlayers()
 public OnPlayerDisconnect(playerid, reason)
 {
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = 0;
+    gSpawnPending[playerid] = false;
+    gSpawnConfirmed[playerid] = false;
     if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
     gAccountDialogTimer[playerid] = 0;
     #pragma unused reason
@@ -2617,6 +2686,13 @@ public OnPlayerDeath(playerid, killerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
+    if (gSpawnPending[playerid])
+    {
+        gSpawnConfirmed[playerid] = true;
+        gSpawnPending[playerid] = false;
+        if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+        gSpawnTimer[playerid] = 0;
+    }
     if (!gLoggedIn[playerid] || !gCharacterReady[playerid]) return 1;
     // Pastikan uang bawaan GTA tetap nol; darah karakter dimulai normal.
     SetPlayerHealth(playerid, 100.0);
