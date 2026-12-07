@@ -1,0 +1,87 @@
+name: Br9lo API read-only check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-check:
+    name: Verify Br9lo Client API access
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Check server details and live resource state
+        env:
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("BR9LO_API_KEY", "")
+          if not token:
+              print("ERROR: GitHub Secret BR9LO_API_KEY is missing or empty.")
+              sys.exit(1)
+
+          base = os.environ["BR9LO_PANEL_URL"].rstrip("/")
+          server_id = os.environ["BR9LO_SERVER_ID"]
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/json",
+          }
+
+          def get_json(path):
+              request = urllib.request.Request(base + path, headers=headers, method="GET")
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      if response.status != 200:
+                          print("ERROR: API returned HTTP", response.status)
+                          sys.exit(1)
+                      return json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as error:
+                  hints = {
+                      401: "API key invalid, revoked, or wrong key type.",
+                      403: "API key lacks permission for this server or endpoint.",
+                      404: "Panel route or server identifier was not found.",
+                      502: "Panel/Wings upstream error; check Br9lo status.",
+                  }
+                  print("ERROR: Br9lo API returned HTTP", error.code)
+                  print("Hint:", hints.get(error.code, "Check panel/API availability."))
+                  sys.exit(1)
+              except urllib.error.URLError:
+                  print("ERROR: Could not reach the Br9lo panel API.")
+                  sys.exit(1)
+              except (json.JSONDecodeError, UnicodeDecodeError):
+                  print("ERROR: API response was not valid JSON.")
+                  sys.exit(1)
+
+          details = get_json("/api/client/servers/" + server_id)
+          attrs = details.get("attributes", {})
+          if attrs.get("identifier") != server_id:
+              print("ERROR: API response did not match the requested server identifier.")
+              sys.exit(1)
+
+          print("AUTHENTICATION: OK")
+          print("SERVER:", attrs.get("name", "(name unavailable)"))
+          print("IDENTIFIER:", attrs.get("identifier", "(unavailable)"))
+          print("SUSPENDED:", attrs.get("is_suspended", "unknown"))
+          print("INSTALLING:", attrs.get("is_installing", "unknown"))
+
+          stats = get_json("/api/client/servers/" + server_id + "/resources")
+          state = stats.get("attributes", {})
+          resources = state.get("resources", {})
+          print("LIVE STATE:", state.get("current_state", "unknown"))
+          print("CPU PERCENT:", resources.get("cpu_absolute", "unavailable"))
+          memory = resources.get("memory_bytes")
+          disk = resources.get("disk_bytes")
+          print("MEMORY MiB:", round(memory / 1048576, 2) if isinstance(memory, (int, float)) else "unavailable")
+          print("DISK MiB:", round(disk / 1048576, 2) if isinstance(disk, (int, float)) else "unavailable")
+          print("RESULT: Read-only Br9lo API check passed. No server files or power state were changed.")
+          PY
