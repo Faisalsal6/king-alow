@@ -423,7 +423,7 @@ public OnGameModeInit()
     db_free_result(stockSeedResult);
 
     // Append-only audit trail for player-to-player cash transfers.
-    new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw','vehicle_repair','vehicle_tax')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:moneyTransactionsTableResult = db_query(gDatabase, moneyTransactionsTableQuery);
     if (moneyTransactionsTableResult == DBResult:0)
     {
@@ -433,6 +433,13 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(moneyTransactionsTableResult);
+    if (!EnsureMoneyTransactionsSchema())
+    {
+        print("[REPUBLIK] ERROR: migrasi money_transactions gagal; gamemode tidak akan berjalan dengan ledger tidak kompatibel.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
 
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
@@ -2667,6 +2674,83 @@ stock ClearLoginAttempts(playerid)
     new DBResult:result = RunDatabaseQuery(query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
+    return 1;
+}
+
+stock EnsureMoneyTransactionsSchema()
+{
+    if (gDatabase == DB:0) return 0;
+    new DBResult:inspectResult = RunDatabaseQuery("SELECT sql FROM sqlite_master WHERE type='table' AND name='money_transactions' LIMIT 1");
+    if (inspectResult == DBResult:0 || db_num_rows(inspectResult) != 1)
+    {
+        if (inspectResult != DBResult:0) db_free_result(inspectResult);
+        print("[REPUBLIK] ERROR: definisi tabel money_transactions tidak dapat dibaca.");
+        return 0;
+    }
+    new schemaSql[1024];
+    db_get_field_assoc(inspectResult, "sql", schemaSql, sizeof(schemaSql));
+    db_free_result(inspectResult);
+    new bool:hasVehicleRepair = (strfind(schemaSql, "'vehicle_repair'", true) != -1);
+    new bool:hasVehicleTax = (strfind(schemaSql, "'vehicle_tax'", true) != -1);
+    if (hasVehicleRepair && hasVehicleTax) return 1;
+
+    // Older databases were created before vehicle repair/tax audit events existed.
+    // Rebuild this one ledger table inside a transaction and preserve every old row.
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: database sibuk saat migrasi money_transactions.");
+        return 0;
+    }
+    db_free_result(beginResult);
+
+    new createQuery[] = "CREATE TABLE money_transactions_migration (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw','vehicle_repair','vehicle_tax')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:createResult = RunDatabaseQuery(createQuery);
+    if (createResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        print("[REPUBLIK] ERROR: tabel migrasi money_transactions gagal dibuat.");
+        return 0;
+    }
+    db_free_result(createResult);
+
+    new copyQuery[] = "INSERT INTO money_transactions_migration(transaction_id,sender_name,receiver_name,amount,transaction_type,created_at) SELECT transaction_id,sender_name,receiver_name,amount,transaction_type,created_at FROM money_transactions ORDER BY transaction_id";
+    new DBResult:copyResult = RunDatabaseQuery(copyQuery);
+    if (copyResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        print("[REPUBLIK] ERROR: data ledger lama gagal disalin; migrasi dibatalkan.");
+        return 0;
+    }
+    db_free_result(copyResult);
+
+    new DBResult:dropResult = RunDatabaseQuery("DROP TABLE money_transactions");
+    if (dropResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        print("[REPUBLIK] ERROR: tabel ledger lama gagal diganti.");
+        return 0;
+    }
+    db_free_result(dropResult);
+
+    new DBResult:renameResult = RunDatabaseQuery("ALTER TABLE money_transactions_migration RENAME TO money_transactions");
+    if (renameResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        print("[REPUBLIK] ERROR: tabel ledger hasil migrasi gagal diaktifkan.");
+        return 0;
+    }
+    db_free_result(renameResult);
+
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        print("[REPUBLIK] ERROR: transaksi migrasi money_transactions gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    print("[REPUBLIK] Ledger transaksi uang berhasil dimigrasikan secara aman.");
     return 1;
 }
 

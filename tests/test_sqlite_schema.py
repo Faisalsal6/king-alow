@@ -44,6 +44,100 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertGreater(len(reference_tables), 0, "no reference schema tables were detected")
         self.assertEqual(runtime_tables, reference_tables)
 
+    def test_money_transaction_schema_accepts_every_gameplay_audit_type(self):
+        transaction_types = (
+            "player_transfer",
+            "job_payout",
+            "vehicle_purchase",
+            "vehicle_sale",
+            "house_purchase",
+            "bank_deposit",
+            "bank_withdraw",
+            "vehicle_repair",
+            "vehicle_tax",
+        )
+        for transaction_type in transaction_types:
+            with self.subTest(transaction_type=transaction_type):
+                self.db.execute(
+                    "INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES(?,?,?,?)",
+                    ("SYSTEM", "driver_one", 100, transaction_type),
+                )
+        self.db.commit()
+        saved = {
+            row[0] for row in self.db.execute(
+                "SELECT DISTINCT transaction_type FROM money_transactions"
+            )
+        }
+        self.assertEqual(saved, set(transaction_types))
+
+    def test_legacy_money_transaction_constraint_migration_preserves_rows(self):
+        legacy = sqlite3.connect(":memory:")
+        try:
+            legacy.execute("""
+                CREATE TABLE money_transactions (
+                    transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_name TEXT NOT NULL COLLATE NOCASE,
+                    receiver_name TEXT NOT NULL COLLATE NOCASE,
+                    amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+                    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            legacy.execute(
+                "INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES(?,?,?,?)",
+                ("SYSTEM", "driver_one", 250, "vehicle_purchase"),
+            )
+            legacy.execute("BEGIN IMMEDIATE")
+            legacy.execute("""
+                CREATE TABLE money_transactions_migration (
+                    transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_name TEXT NOT NULL COLLATE NOCASE,
+                    receiver_name TEXT NOT NULL COLLATE NOCASE,
+                    amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+                    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw','vehicle_repair','vehicle_tax')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            legacy.execute("""
+                INSERT INTO money_transactions_migration(transaction_id,sender_name,receiver_name,amount,transaction_type,created_at)
+                SELECT transaction_id,sender_name,receiver_name,amount,transaction_type,created_at
+                FROM money_transactions ORDER BY transaction_id
+            """)
+            legacy.execute("DROP TABLE money_transactions")
+            legacy.execute("ALTER TABLE money_transactions_migration RENAME TO money_transactions")
+            legacy.commit()
+            row = legacy.execute(
+                "SELECT transaction_id,sender_name,receiver_name,amount,transaction_type FROM money_transactions"
+            ).fetchone()
+            self.assertEqual(row, (1, "SYSTEM", "driver_one", 250, "vehicle_purchase"))
+            for transaction_type in ("vehicle_repair", "vehicle_tax"):
+                legacy.execute(
+                    "INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES(?,?,?,?)",
+                    ("driver_one", "SYSTEM", 100, transaction_type),
+                )
+            legacy.commit()
+            self.assertEqual(
+                legacy.execute("SELECT COUNT(*) FROM money_transactions").fetchone()[0],
+                3,
+            )
+        finally:
+            legacy.close()
+
+    def test_pawn_migrates_legacy_money_ledger_before_gameplay(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        startup = source[source.index("new moneyTransactionsTableQuery"):source.index("new loginAttemptsTableQuery")]
+        self.assertIn("EnsureMoneyTransactionsSchema()", startup)
+        migration = source[source.index("stock EnsureMoneyTransactionsSchema"):source.index("stock ShowPasswordDialog")]
+        self.assertIn("SELECT sql FROM sqlite_master", migration)
+        self.assertIn("'vehicle_repair'", migration)
+        self.assertIn("'vehicle_tax'", migration)
+        self.assertIn("BEGIN IMMEDIATE", migration)
+        self.assertIn("INSERT INTO money_transactions_migration", migration)
+        self.assertIn("DROP TABLE money_transactions", migration)
+        self.assertIn("ALTER TABLE money_transactions_migration RENAME TO money_transactions", migration)
+        self.assertIn('RunDatabaseQuery("COMMIT")', migration)
+        self.assertGreaterEqual(migration.count("RollbackDatabaseTransaction()"), 4)
+
     def test_schema_creates_required_tables_and_columns(self):
         tables = {
             row[0] for row in self.db.execute(
