@@ -595,7 +595,7 @@ class PlayerBusinessShopTests(unittest.TestCase):
         self.db.execute("INSERT INTO player_inventory(name,item_id,quantity) VALUES('buyer',1,3) ON CONFLICT(name,item_id) DO UPDATE SET quantity=quantity+excluded.quantity")
         self.db.execute("UPDATE business_stock SET quantity=quantity-3 WHERE business_id=1 AND item_id=1 AND quantity>=3")
         self.db.execute("UPDATE businesses SET balance=balance+150 WHERE business_id=1 AND balance<=2000000000-150")
-        self.db.execute("INSERT INTO business_transactions(business_id,actor_name,transaction_type,amount) VALUES(1,'buyer','sale',150)")
+        self.db.execute("INSERT INTO business_sales(business_id,buyer_name,item_id,quantity,total_amount) VALUES(1,'buyer',1,3,150)")
         self.db.commit()
         self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='buyer'").fetchone()[0], 9850)
         self.assertEqual(self.db.execute("SELECT quantity FROM player_inventory WHERE name='buyer' AND item_id=1").fetchone()[0], 3)
@@ -616,7 +616,7 @@ class PlayerBusinessShopTests(unittest.TestCase):
         types = {row[1] for row in self.db.execute("PRAGMA table_info(business_transactions)")}
         self.assertIn("transaction_type", types)
         allowed = self.db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='business_transactions'").fetchone()[0]
-        self.assertIn("'purchase','deposit','withdraw'", allowed)
+        self.assertIn("'purchase', 'deposit', 'withdraw'", allowed)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM business_sales").fetchone()[0], 0)
 
     def test_pawn_shop_requires_location_and_runs_atomic_purchase(self):
