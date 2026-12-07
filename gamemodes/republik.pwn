@@ -2199,6 +2199,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(deleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_state WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:stateDeleteResult = RunDatabaseQuery(query);
+    if (stateDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data parkir gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(stateDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();
