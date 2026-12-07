@@ -185,3 +185,19 @@ Security note: any hosting API key pasted into a chat or public repository shoul
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47770836496
 
 Branch safety note: `main` and `rebuild-from-zero` have diverged. Do not merge automatically; review the separate Br9lo API-check workflow and other main-branch changes for compatibility before integrating them into the clean rebuild.
+
+## Latest automated build evidence — run #303 (2026-12-07)
+
+- [x] GitHub Actions run #303 completed successfully on commit `3c9c7dead10a749bb8baa1f53747c2b4018ac608`.
+- [x] All 47 Python regression tests passed.
+- [x] Br9lo startup Bash syntax and behavioral wrapper tests passed.
+- [x] Pawn compiler 3.10.10 completed with zero compiler diagnostics.
+- [x] Compiled AMX artifact uploaded: `republik-roleplay-amx` (artifact ID `16037534257`; ZIP SHA-256 `fd59ac87474f9ba4d8f8de08019ce549fa7d9a6794e18d8a0ea036343089f42a`).
+- [x] Br9lo deployment package uploaded: `republik-roleplay-br9lo-package` (artifact ID `16037939659`; ZIP SHA-256 `1d85e2a5a7af4082b98c58a73226e726273aae4e28e4da2b1b4188efd47dfbd8`).
+- [ ] Install the exact run #303 package on Br9lo, verify deployed file hashes, and confirm the panel Startup Command is `bash ./br9lo-start.sh`.
+- [ ] Obtain fresh Br9lo logs showing SQLite ready and gamemode loaded; verify external UDP reachability, persistence, reconnect behavior, and staged load/crash stability.
+- [ ] Password salt entropy and password KDF remain a security release blocker. Do not migrate or replace existing hashes without a compatible reviewed KDF and a versioned migration plan.
+
+Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47771151361
+
+This is automated source/build evidence only. It does not confirm deployment to Br9lo or prove live crash-free operation. The older run #302 record above is historical and superseded by this run #303 record.
