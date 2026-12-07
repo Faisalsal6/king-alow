@@ -497,3 +497,39 @@ class RepublikDatabaseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class PlayerReportTests(unittest.TestCase):
+    def test_player_reports_schema_and_index(self):
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(player_reports)")}
+        self.assertTrue({"report_id", "player_name", "message", "status", "created_at", "closed_by"}.issubset(columns))
+        indexes = {row[1] for row in self.db.execute("PRAGMA index_list(player_reports)")}
+        self.assertIn("idx_player_reports_status_id", indexes)
+
+    def test_player_report_length_and_status_constraints(self):
+        self.db.execute("INSERT INTO player_reports(player_name, message) VALUES(?,?)", ("report_user", "Tolong cek bug"))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO player_reports(player_name, message) VALUES(?,?)", ("short_user", "ok"))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE player_reports SET status='deleted' WHERE player_name='report_user'")
+
+    def test_player_report_persists_and_admin_can_close_without_deleting_history(self):
+        self.db.execute("INSERT INTO player_reports(player_name, message) VALUES(?,?)", ("report_user", "Ada pemain melakukan bug"))
+        report_id = self.db.execute("SELECT report_id FROM player_reports WHERE player_name=?", ("report_user",)).fetchone()[0]
+        self.db.execute("UPDATE player_reports SET status='closed', closed_by=? WHERE report_id=?", ("rcon_admin", report_id))
+        row = self.db.execute("SELECT status, closed_by, message FROM player_reports WHERE report_id=?", (report_id,)).fetchone()
+        self.assertEqual(row, ("closed", "rcon_admin", "Ada pemain melakukan bug"))
+
+    def test_report_source_escapes_sql_and_restricts_admin_commands_to_rcon(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        escape = source[source.index("stock EscapeReportText"):source.index("stock SubmitPlayerReport")]
+        self.assertIn("output[writeIndex++] = '\'';", escape)
+        self.assertIn("input[i] < 32 || input[i] == '~'", escape)
+        self.assertIn("GetTickCount() - gLastReportAt[playerid] < 60000", source)
+        command = source[source.index("public OnPlayerCommandText"):source.index("stock ParseMoneyCommand")]
+        self.assertIn('GetCommandArgument(cmdtext, "/report"', command)
+        self.assertIn('strcmp(cmdtext, "/reports", true)', command)
+        self.assertIn('GetCommandArgument(cmdtext, "/reportclose"', command)
+        self.assertGreaterEqual(command.count("if (!IsPlayerAdmin(playerid))"), 2)
+        self.assertIn("stock ShowOpenPlayerReports", source)
+        self.assertIn("stock ClosePlayerReport", source)

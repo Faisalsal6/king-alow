@@ -162,3 +162,14 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - Existing lights, alarm, door, bonnet, boot, and objective parameters are read and preserved when toggling the engine.
 - Engine state is a live vehicle state and is not represented as persistent across vehicle destruction/restart.
 - Automated source regression tests cover command registration and owner/driver authorization.
+
+
+## Implemented follow-up — player support reports and RCON moderation
+
+- Added additive `player_reports` table and indexed open-report lookup; no existing account, balance, inventory, or vehicle row is rewritten.
+- Players can submit a 3–120 character report with `/report [pesan]`; server-side cooldown is 60 seconds per connected session.
+- Text is escaped for SQLite single-quoted literals; control characters and SA-MP tilde color injection are rejected.
+- Only authenticated players who are also RCON admins can use `/reports` and `/reportclose [ID]`.
+- Admin list shows at most the five newest open reports; closing records the admin account name and retains report history.
+- Automated tests cover schema constraints/index, persistence, escaping and command permission gates.
+- This is a support/report queue, not a complete admin rank, ban, mute, or staff audit framework.

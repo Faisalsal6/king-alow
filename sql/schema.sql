@@ -71,3 +71,15 @@ CREATE TABLE IF NOT EXISTS houses (
     purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000),
     purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+
+CREATE TABLE IF NOT EXISTS player_reports (
+    report_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_name TEXT NOT NULL COLLATE NOCASE,
+    message TEXT NOT NULL CHECK(length(message) BETWEEN 3 AND 120),
+    status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open', 'closed')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    closed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_player_reports_status_id
+    ON player_reports(status, report_id DESC);

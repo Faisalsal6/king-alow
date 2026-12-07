@@ -55,6 +55,7 @@ new Float:gWorkMissionY[MAX_PLAYERS];
 new Float:gWorkMissionZ[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
 new bool:gOwnedVehicleLocked[MAX_PLAYERS];
+new gLastReportAt[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
 new Float:gHouseExitX[MAX_PLAYERS];
 new Float:gHouseExitY[MAX_PLAYERS];
@@ -247,6 +248,27 @@ public OnGameModeInit()
     }
     db_free_result(loginAttemptsTableResult);
 
+    new reportsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_reports (report_id INTEGER PRIMARY KEY AUTOINCREMENT, player_name TEXT NOT NULL COLLATE NOCASE, message TEXT NOT NULL CHECK(length(message) BETWEEN 3 AND 120), status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_by TEXT)";
+    new DBResult:reportsTableResult = db_query(gDatabase, reportsTableQuery);
+    if (reportsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_reports.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(reportsTableResult);
+    new reportsIndexQuery[] = "CREATE INDEX IF NOT EXISTS idx_player_reports_status_id ON player_reports(status, report_id DESC)";
+    new DBResult:reportsIndexResult = db_query(gDatabase, reportsIndexQuery);
+    if (reportsIndexResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat index player_reports.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(reportsIndexResult);
+
     if (currentSchemaVersion < 1)
     {
         new setSchemaVersionQuery[] = "PRAGMA user_version = 1";
@@ -362,12 +384,12 @@ public OnPlayerConnect(playerid)
     gWorkMissionZ[playerid] = 0.0;
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleLocked[playerid] = false;
+    gLastReportAt[playerid] = 0;
     // Door parameters are per-client: inherit locks from vehicles already in the world.
     for (new ownerid = 0; ownerid < MAX_PLAYERS; ownerid++)
     {
         if (ownerid == playerid || !IsPlayerConnected(ownerid)) continue;
-        if (gOwnedVehicleLocked[ownerid] && gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID &&
-            gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID)
+        if (gOwnedVehicleLocked[ownerid] && gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID)
             SetVehicleParamsForPlayer(gOwnedVehicle[ownerid], playerid, 0, 1);
     }
     gInsideHouse[playerid] = false;
@@ -792,8 +814,42 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/enterhouse | /exithouse - masuk/keluar rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
+        SendClientMessage(playerid, COLOR_WHITE, "/report [pesan] - kirim laporan ke admin");
         return 1;
     }
+    new reportText[128];
+    if (GetCommandArgument(cmdtext, "/report", reportText, sizeof(reportText)))
+    {
+        SubmitPlayerReport(playerid, reportText);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/reports", true) == 0)
+    {
+        if (!IsPlayerAdmin(playerid))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin RCON.");
+            return 1;
+        }
+        ShowOpenPlayerReports(playerid);
+        return 1;
+    }
+    new reportIdText[16];
+    if (GetCommandArgument(cmdtext, "/reportclose", reportIdText, sizeof(reportIdText)))
+    {
+        if (!IsPlayerAdmin(playerid))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin RCON.");
+            return 1;
+        }
+        if (!IsPositiveInteger(reportIdText))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Format: /reportclose [ID laporan]");
+            return 1;
+        }
+        ClosePlayerReport(playerid, strval(reportIdText));
+        return 1;
+    }
+
     new roleplayText[128];
     if (GetCommandArgument(cmdtext, "/me", roleplayText, sizeof(roleplayText)))
     {
@@ -1566,6 +1622,122 @@ stock GetCommandArgument(const commandText[], const prefix[], output[], outputSi
     return (strlen(output) > 0);
 }
 
+stock EscapeReportText(const input[], output[], outputSize)
+{
+    if (outputSize < 2) return 0;
+    new writeIndex = 0;
+    for (new i = 0; input[i] != EOS; i++)
+    {
+        if (input[i] < 32 || input[i] == '~') return 0;
+        if (input[i] == '\'')
+        {
+            if (writeIndex + 2 >= outputSize) return 0;
+            output[writeIndex++] = '\'';
+            output[writeIndex++] = '\'';
+        }
+        else
+        {
+            if (writeIndex + 1 >= outputSize) return 0;
+            output[writeIndex++] = input[i];
+        }
+    }
+    output[writeIndex] = EOS;
+    return (writeIndex > 0);
+}
+
+stock SubmitPlayerReport(playerid, const reportText[])
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    new reportLength = strlen(reportText);
+    if (reportLength < 3 || reportLength > 120)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Laporan harus berisi 3 sampai 120 karakter.");
+        return 0;
+    }
+    if (gLastReportAt[playerid] != 0 && GetTickCount() - gLastReportAt[playerid] < 60000)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Tunggu 60 detik sebelum mengirim laporan berikutnya.");
+        return 0;
+    }
+    new escapedText[241], query[512];
+    if (!EscapeReportText(reportText, escapedText, sizeof(escapedText)))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Laporan berisi karakter yang tidak diizinkan.");
+        return 0;
+    }
+    format(query, sizeof(query), "INSERT INTO player_reports (player_name, message) VALUES ('%s','%s')", gAccountName[playerid], escapedText);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Laporan gagal disimpan. Coba lagi nanti.");
+        return 0;
+    }
+    db_free_result(result);
+    gLastReportAt[playerid] = GetTickCount();
+    SendClientMessage(playerid, COLOR_GREEN, "Laporan berhasil dikirim. Admin akan memeriksanya.");
+    return 1;
+}
+
+stock ShowOpenPlayerReports(playerid)
+{
+    if (gDatabase == DB:0 || !IsPlayerAdmin(playerid)) return 0;
+    new DBResult:result = RunDatabaseQuery("SELECT report_id, player_name, message FROM player_reports WHERE status='open' ORDER BY report_id DESC LIMIT 5");
+    if (result == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Daftar laporan gagal dibaca dari database.");
+        return 0;
+    }
+    SendClientMessage(playerid, COLOR_GREEN, "===== LAPORAN PEMAIN TERBUKA (5 TERBARU) =====");
+    if (db_num_rows(result) == 0)
+        SendClientMessage(playerid, COLOR_GREY, "Tidak ada laporan terbuka.");
+    else
+    {
+        new idText[12], nameText[MAX_PLAYER_NAME + 1], messageText[97], line[144];
+        do
+        {
+            db_get_field_assoc(result, "report_id", idText, sizeof(idText));
+            db_get_field_assoc(result, "player_name", nameText, sizeof(nameText));
+            db_get_field_assoc(result, "message", messageText, sizeof(messageText));
+            format(line, sizeof(line), "#%s %s: %s", idText, nameText, messageText);
+            SendClientMessage(playerid, COLOR_WHITE, line);
+        }
+        while (db_next_row(result));
+    }
+    db_free_result(result);
+    SendClientMessage(playerid, COLOR_GREY, "Tutup laporan dengan /reportclose [ID].");
+    return 1;
+}
+
+stock ClosePlayerReport(playerid, reportId)
+{
+    if (gDatabase == DB:0 || !IsPlayerAdmin(playerid) || reportId < 1) return 0;
+    new query[256];
+    format(query, sizeof(query), "SELECT report_id FROM player_reports WHERE report_id=%d AND status='open' LIMIT 1", reportId);
+    new DBResult:checkResult = RunDatabaseQuery(query);
+    if (checkResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pemeriksaan laporan gagal.");
+        return 0;
+    }
+    if (db_num_rows(checkResult) == 0)
+    {
+        db_free_result(checkResult);
+        SendClientMessage(playerid, COLOR_RED, "Laporan tidak ditemukan atau sudah ditutup.");
+        return 0;
+    }
+    db_free_result(checkResult);
+    format(query, sizeof(query), "UPDATE player_reports SET status='closed', closed_by='%s' WHERE report_id=%d AND status='open'", gAccountName[playerid], reportId);
+    new DBResult:updateResult = RunDatabaseQuery(query);
+    if (updateResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Laporan gagal ditutup.");
+        return 0;
+    }
+    db_free_result(updateResult);
+    SendClientMessage(playerid, COLOR_GREEN, "Laporan berhasil ditutup.");
+    return 1;
+}
+
 stock SendLocalRoleplayMessage(playerid, const message[], Float:range)
 {
     if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid]) return 0;
@@ -2167,8 +2339,7 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
 
 stock SetOwnedVehicleLock(playerid, bool:locked)
 {
-    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID ||
-        gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
     {
         SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dikeluarkan.");
         return 0;
