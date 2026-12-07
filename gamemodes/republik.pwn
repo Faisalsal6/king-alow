@@ -1216,6 +1216,27 @@ stock RecordAdminAudit(const actor[], const target[], const action[], const reas
     return 1;
 }
 
+stock BeginAdminAction()
+{
+    if (gDatabase == DB:0) return 0;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+    return 1;
+}
+
+stock CommitAdminAction()
+{
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        return 0;
+    }
+    db_free_result(commitResult);
+    return 1;
+}
+
 stock ParseModerationArguments(const commandText[], const prefix[], &targetid, &duration, reason[], reasonSize)
 {
     new prefixLength = strlen(prefix);
@@ -1259,14 +1280,29 @@ stock ProcessAdminCommands(playerid, const cmdtext[])
         if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || duration < 0 || duration > 3)
         { SendClientMessage(playerid, COLOR_RED, "Format: /setadmin [playerid] [level 0-3]. Target harus sudah login."); return 1; }
         if (targetid == playerid) { SendClientMessage(playerid, COLOR_RED, "Level RCON tidak dapat diubah melalui perintah ini."); return 1; }
+        if (!BeginAdminAction()) { SendClientMessage(playerid, COLOR_RED, "Database sibuk; level staff tidak diubah."); return 1; }
         if (duration == 0) format(query, sizeof(query), "DELETE FROM staff_roles WHERE name='%s'", gAccountName[targetid]);
         else format(query, sizeof(query), "INSERT OR REPLACE INTO staff_roles(name,level,assigned_by) VALUES('%s',%d,'%s')", gAccountName[targetid], duration, gAccountName[playerid]);
         new DBResult:roleResult = RunDatabaseQuery(query);
-        if (roleResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Perubahan level staff gagal disimpan."); return 1; }
+        if (roleResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Perubahan level staff gagal disimpan.");
+            return 1;
+        }
         db_free_result(roleResult);
         format(reason, sizeof(reason), "level=%d", duration);
         if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "setadmin", reason, 0))
-        { SendClientMessage(playerid, COLOR_RED, "Audit gagal dicatat; periksa database."); return 1; }
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit gagal dicatat; perubahan level dibatalkan.");
+            return 1;
+        }
+        if (!CommitAdminAction())
+        {
+            SendClientMessage(playerid, COLOR_RED, "Transaksi level staff gagal diselesaikan.");
+            return 1;
+        }
         GetPlayerName(targetid, targetName, sizeof(targetName));
         SendClientMessage(playerid, COLOR_GREEN, "Level staff berhasil diperbarui.");
         SendClientMessage(targetid, COLOR_GREEN, "Level staff akunmu telah diperbarui.");
@@ -1280,12 +1316,28 @@ stock ProcessAdminCommands(playerid, const cmdtext[])
         if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || targetid == playerid || duration < 1 || duration > 10080)
         { SendClientMessage(playerid, COLOR_RED, "Format: /mute [playerid] [menit 1-10080] [alasan]."); return 1; }
         if (GetStaffLevel(targetid) >= level) { SendClientMessage(playerid, COLOR_RED, "Tidak dapat memberi hukuman kepada staff setingkat/lebih tinggi."); return 1; }
+        if (!BeginAdminAction()) { SendClientMessage(playerid, COLOR_RED, "Database sibuk; mute tidak diterapkan."); return 1; }
         format(query, sizeof(query), "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES('%s','mute','%s','%s',%d,%d)",
             gAccountName[targetid], reason, gAccountName[playerid], gettime(), gettime() + duration * 60);
         new DBResult:muteResult = RunDatabaseQuery(query);
-        if (muteResult == DBResult:0 || !RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "mute", reason, duration * 60))
-        { if (muteResult != DBResult:0) db_free_result(muteResult); SendClientMessage(playerid, COLOR_RED, "Mute gagal disimpan atau audit gagal."); return 1; }
+        if (muteResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Mute gagal disimpan.");
+            return 1;
+        }
         db_free_result(muteResult);
+        if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "mute", reason, duration * 60))
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit mute gagal; hukuman dibatalkan.");
+            return 1;
+        }
+        if (!CommitAdminAction())
+        {
+            SendClientMessage(playerid, COLOR_RED, "Transaksi mute gagal diselesaikan.");
+            return 1;
+        }
         SendClientMessage(targetid, COLOR_RED, "Kamu dibisukan oleh staff untuk sementara waktu.");
         SendClientMessage(playerid, COLOR_GREEN, "Mute berhasil diterapkan.");
         return 1;
@@ -1297,11 +1349,27 @@ stock ProcessAdminCommands(playerid, const cmdtext[])
         if (level < 2) { SendClientMessage(playerid, COLOR_RED, "Perintah ini memerlukan level moderator (2)."); return 1; }
         if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid])
         { SendClientMessage(playerid, COLOR_RED, "Target tidak valid."); return 1; }
+        if (!BeginAdminAction()) { SendClientMessage(playerid, COLOR_RED, "Database sibuk; unmute dibatalkan."); return 1; }
         format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='mute' AND active=1", gAccountName[targetid]);
         new DBResult:unmuteResult = RunDatabaseQuery(query);
-        if (unmuteResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Unmute gagal."); return 1; }
+        if (unmuteResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Unmute gagal.");
+            return 1;
+        }
         db_free_result(unmuteResult);
-        RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "unmute", "manual", 0);
+        if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "unmute", "manual", 0))
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit unmute gagal; perubahan dibatalkan.");
+            return 1;
+        }
+        if (!CommitAdminAction())
+        {
+            SendClientMessage(playerid, COLOR_RED, "Transaksi unmute gagal diselesaikan.");
+            return 1;
+        }
         SendClientMessage(targetid, COLOR_GREEN, "Mute akunmu telah dicabut.");
         SendClientMessage(playerid, COLOR_GREEN, "Mute berhasil dicabut.");
         return 1;
@@ -1314,13 +1382,28 @@ stock ProcessAdminCommands(playerid, const cmdtext[])
         if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || targetid == playerid || duration < 1 || duration > 8760)
         { SendClientMessage(playerid, COLOR_RED, "Format: /ban [playerid] [jam 1-8760] [alasan]."); return 1; }
         if (GetStaffLevel(targetid) >= level) { SendClientMessage(playerid, COLOR_RED, "Tidak dapat memblokir staff setingkat/lebih tinggi."); return 1; }
+        if (!BeginAdminAction()) { SendClientMessage(playerid, COLOR_RED, "Database sibuk; ban tidak diterapkan."); return 1; }
         format(query, sizeof(query), "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES('%s','ban','%s','%s',%d,%d)",
             gAccountName[targetid], reason, gAccountName[playerid], gettime(), gettime() + duration * 3600);
         new DBResult:banResult = RunDatabaseQuery(query);
-        if (banResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Ban gagal disimpan."); return 1; }
+        if (banResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Ban gagal disimpan.");
+            return 1;
+        }
         db_free_result(banResult);
         if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "ban", reason, duration * 3600))
-        { SendClientMessage(playerid, COLOR_RED, "Audit ban gagal dicatat."); return 1; }
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit ban gagal; hukuman dibatalkan.");
+            return 1;
+        }
+        if (!CommitAdminAction())
+        {
+            SendClientMessage(playerid, COLOR_RED, "Transaksi ban gagal diselesaikan.");
+            return 1;
+        }
         SendClientMessage(targetid, COLOR_RED, "Akunmu diblokir sementara oleh staff.");
         SendClientMessage(playerid, COLOR_GREEN, "Ban tersimpan. Pemain akan dikeluarkan.");
         Kick(targetid);
@@ -1332,11 +1415,27 @@ stock ProcessAdminCommands(playerid, const cmdtext[])
     {
         if (level < 4) { SendClientMessage(playerid, COLOR_RED, "Unban memerlukan RCON/owner."); return 1; }
         if (!IsValidAccountName(targetName)) { SendClientMessage(playerid, COLOR_RED, "Format: /unban [nama akun]."); return 1; }
+        if (!BeginAdminAction()) { SendClientMessage(playerid, COLOR_RED, "Database sibuk; unban dibatalkan."); return 1; }
         format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='ban' AND active=1", targetName);
         new DBResult:unbanResult = RunDatabaseQuery(query);
-        if (unbanResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Unban gagal."); return 1; }
+        if (unbanResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Unban gagal.");
+            return 1;
+        }
         db_free_result(unbanResult);
-        RecordAdminAudit(gAccountName[playerid], targetName, "unban", "manual", 0);
+        if (!RecordAdminAudit(gAccountName[playerid], targetName, "unban", "manual", 0))
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit unban gagal; perubahan dibatalkan.");
+            return 1;
+        }
+        if (!CommitAdminAction())
+        {
+            SendClientMessage(playerid, COLOR_RED, "Transaksi unban gagal diselesaikan.");
+            return 1;
+        }
         SendClientMessage(playerid, COLOR_GREEN, "Ban akun berhasil dicabut.");
         return 1;
     }

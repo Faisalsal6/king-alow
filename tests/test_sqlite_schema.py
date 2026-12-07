@@ -901,6 +901,60 @@ class AdminModerationTests(RepublikDatabaseTests):
             );
         """)
 
+    def test_admin_staff_change_rolls_back_when_audit_insert_fails(self):
+        self.db.execute(
+            "CREATE TRIGGER reject_staff_audit BEFORE INSERT ON admin_audit BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END"
+        )
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "INSERT INTO staff_roles(name,level,assigned_by) VALUES(?,?,?)",
+            ("helper_one", 1, "rcon_owner"),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO admin_audit(actor_name,target_name,action,reason,duration_seconds,created_at) VALUES(?,?,?,?,?,?)",
+                ("rcon_owner", "helper_one", "setadmin", "level=1", 0, 1900000000),
+            )
+        self.db.rollback()
+        self.assertIsNone(self.db.execute("SELECT 1 FROM staff_roles WHERE name=?", ("helper_one",)).fetchone())
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM admin_audit").fetchone()[0], 0)
+
+    def test_admin_punishment_rolls_back_when_audit_insert_fails(self):
+        self.db.execute(
+            "CREATE TRIGGER reject_punishment_audit BEFORE INSERT ON admin_audit BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END"
+        )
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES(?,?,?,?,?,?)",
+            ("player_one", "mute", "spam", "moderator", 1900000000, 1900000600),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO admin_audit(actor_name,target_name,action,reason,duration_seconds,created_at) VALUES(?,?,?,?,?,?)",
+                ("moderator", "player_one", "mute", "spam", 600, 1900000000),
+            )
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM player_punishments WHERE target_name=?", ("player_one",)).fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM admin_audit").fetchone()[0], 0)
+
+    def test_pawn_admin_mutations_commit_only_with_audit(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        admin = source[source.index("stock ProcessAdminCommands"):source.index("public OnPlayerText")]
+        for start, end in (
+            ('ParseTwoIntegerArguments(cmdtext, "/setadmin"', 'if (strfind(cmdtext, "/setadmin"'),
+            ('ParseModerationArguments(cmdtext, "/mute"', 'if (strfind(cmdtext, "/mute"'),
+            ('ParseTwoIntegerArguments(cmdtext, "/unmute"', 'if (strfind(cmdtext, "/unmute"'),
+            ('ParseModerationArguments(cmdtext, "/ban"', 'if (strfind(cmdtext, "/ban"'),
+            ('GetCommandArgument(cmdtext, "/unban"', 'if (strfind(cmdtext, "/unban"'),
+        ):
+            action = admin[admin.index(start):admin.index(end, admin.index(start))]
+            self.assertIn("BeginAdminAction()", action)
+            self.assertIn("RecordAdminAudit(", action)
+            self.assertIn("CommitAdminAction()", action)
+            self.assertIn("RollbackDatabaseTransaction()", action)
+
     def test_staff_roles_enforce_level_range_and_persist(self):
         self.db.execute(
             "INSERT INTO staff_roles(name,level,assigned_by) VALUES(?,?,?)",
