@@ -882,46 +882,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     new amount;
     if (ParseMoneyCommand(cmdtext, "/deposit", amount))
     {
-        new cash = GetPlayerMoney(playerid);
-        if (amount <= 0 || amount > cash || amount > (2000000000 - gPlayerBank[playerid]))
-        {
-            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo tidak mencukupi.");
-            return 1;
-        }
-        SetPlayerCash(playerid, cash - amount);
-        gPlayerBank[playerid] += amount;
-        RefreshPlayerHUD(playerid);
-        if (!SavePlayerAccount(playerid))
-        {
-            SetPlayerCash(playerid, cash);
-            gPlayerBank[playerid] -= amount;
-            RefreshPlayerHUD(playerid);
-            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
-            return 1;
-        }
-        SendClientMessage(playerid, COLOR_GREEN, "Deposit berhasil.");
+        ProcessPlayerBankTransaction(playerid, amount, true);
         return 1;
     }
     if (ParseMoneyCommand(cmdtext, "/withdraw", amount))
     {
-        new cash = GetPlayerMoney(playerid);
-        if (amount <= 0 || amount > gPlayerBank[playerid] || amount > (2000000000 - cash))
-        {
-            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo bank tidak mencukupi.");
-            return 1;
-        }
-        gPlayerBank[playerid] -= amount;
-        SetPlayerCash(playerid, cash + amount);
-        RefreshPlayerHUD(playerid);
-        if (!SavePlayerAccount(playerid))
-        {
-            gPlayerBank[playerid] += amount;
-            SetPlayerCash(playerid, cash);
-            RefreshPlayerHUD(playerid);
-            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
-            return 1;
-        }
-        SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.");
+        ProcessPlayerBankTransaction(playerid, amount, false);
         return 1;
     }
     return 0;
@@ -2408,6 +2374,91 @@ stock TransferPlayerCash(playerid, targetPlayer, amount)
     SendClientMessage(targetPlayer, COLOR_GREEN, message);
     format(message, sizeof(message), "Transfer $%d berhasil dikirim kepada %s.", amount, gAccountName[targetPlayer]);
     SendClientMessage(playerid, COLOR_GREEN, message);
+    return 1;
+}
+
+stock ProcessPlayerBankTransaction(playerid, amount, bool:deposit)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid] || amount <= 0 || amount > 2000000000) return 0;
+
+    new cash = GetPlayerMoney(playerid);
+    new bank = gPlayerBank[playerid];
+    if (deposit)
+    {
+        if (amount > cash || amount > (2000000000 - bank))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo tidak mencukupi.");
+            return 0;
+        }
+    }
+    else if (amount > bank || amount > (2000000000 - cash))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Jumlah tidak valid atau saldo bank tidak mencukupi.");
+        return 0;
+    }
+
+    new newCash = deposit ? cash - amount : cash + amount;
+    new newBank = deposit ? bank + amount : bank - amount;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Bank sedang sibuk. Coba kembali.");
+        return 0;
+    }
+    db_free_result(beginResult);
+
+    new accountQuery[192];
+    format(accountQuery, sizeof(accountQuery), "UPDATE accounts SET cash=%d WHERE name='%s'", newCash, gAccountName[playerid]);
+    new DBResult:accountResult = RunDatabaseQuery(accountQuery);
+    if (accountResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Gagal memperbarui saldo tunai. Transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(accountResult);
+
+    new bankQuery[192];
+    format(bankQuery, sizeof(bankQuery), "UPDATE bank_accounts SET balance=%d WHERE name='%s'", newBank, gAccountName[playerid]);
+    new DBResult:bankResult = RunDatabaseQuery(bankQuery);
+    if (bankResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Gagal memperbarui saldo bank. Transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(bankResult);
+
+    if (deposit)
+    {
+        if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", amount, "bank_deposit"))
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Audit deposit gagal. Transaksi dibatalkan.");
+            return 0;
+        }
+    }
+    else if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], amount, "bank_withdraw"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Audit penarikan gagal. Transaksi dibatalkan.");
+        return 0;
+    }
+
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Gagal menyelesaikan transaksi bank.");
+        return 0;
+    }
+    db_free_result(commitResult);
+
+    SetPlayerCash(playerid, newCash);
+    gPlayerCash[playerid] = newCash;
+    gPlayerBank[playerid] = newBank;
+    RefreshPlayerHUD(playerid);
+    SendClientMessage(playerid, COLOR_GREEN, deposit ? "Deposit berhasil." : "Penarikan berhasil.");
     return 1;
 }
 
