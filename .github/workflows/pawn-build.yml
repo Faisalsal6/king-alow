@@ -80,15 +80,13 @@ jobs:
           name: republik-roleplay-br9lo-package
           path: |
             br9lo-start.sh
-            server.cfg
             gamemodes/republik.amx
-            BR9LO_DEPLOYMENT.md
           if-no-files-found: error
           retention-days: 14
 
 
   deploy-br9lo:
-    name: Deploy verified AMX to Br9lo via SFTP
+    name: Deploy verified runtime files to Br9lo via SFTP
     needs: build
     if: (github.event_name == 'push' && github.ref == 'refs/heads/rebuild-from-zero') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/rebuild-from-zero')
     runs-on: ubuntu-22.04
@@ -101,7 +99,7 @@ jobs:
       - name: Download compiled gamemode artifact
         uses: actions/download-artifact@v6
         with:
-          name: republik-roleplay-amx
+          name: republik-roleplay-br9lo-package
           path: ./deploy
 
       - name: Validate deployment secret and artifact
@@ -109,7 +107,9 @@ jobs:
           BR9LO_SFTP_PASSWORD: ${{ secrets.BR9LO_SFTP_PASSWORD }}
         run: |
           test -n "$BR9LO_SFTP_PASSWORD" || { echo "Missing BR9LO_SFTP_PASSWORD repository secret."; exit 1; }
-          test -s ./deploy/republik.amx || { echo "Compiled AMX artifact is missing."; exit 1; }
+          test -s ./deploy/gamemodes/republik.amx || { echo "Compiled AMX artifact is missing."; exit 1; }
+          test -s ./deploy/br9lo-start.sh || { echo "Br9lo startup wrapper is missing."; exit 1; }
+          bash -n ./deploy/br9lo-start.sh
 
       - name: Upload gamemode through SFTP
         env:
