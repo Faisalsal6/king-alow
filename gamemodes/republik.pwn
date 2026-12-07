@@ -1,3 +1,4 @@
+// OWNER transfer: Faisal288 -> Azamzuki; activate through the guarded safe-restart workflow.
 #include <a_samp>
 
 #if defined SAMPCTL_CI
