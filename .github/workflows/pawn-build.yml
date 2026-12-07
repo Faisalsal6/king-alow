@@ -55,7 +55,7 @@ jobs:
 
   deploy-br9lo:
     name: Upload verified AMX to Br9lo
-    if: "github.event_name == 'push' && github.event.head_commit.message == 'deploy: upload verified Republik build to Br9lo [deploy-br9lo]'"
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))"
     runs-on: ubuntu-22.04
     permissions:
       actions: read
@@ -195,5 +195,132 @@ jobs:
               sys.exit(1)
           except RuntimeError as error:
               print("ERROR:", error)
+              sys.exit(1)
+          PY
+
+  safe-restart-br9lo:
+    name: Restart Br9lo only when the server is confirmed empty
+    needs: deploy-br9lo
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[safe-restart]')"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check player count and request graceful restart
+        env:
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import socket
+          import struct
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          token = os.environ.get("BR9LO_API_KEY", "").strip()
+          if not token or any(ord(ch) < 32 or ord(ch) == 127 for ch in token):
+              print("RESTART_SKIPPED: Br9lo API key is missing or invalid.")
+              sys.exit(1)
+
+          base = os.environ["BR9LO_PANEL_URL"].rstrip("/")
+          server_id = os.environ["BR9LO_SERVER_ID"]
+          host = "45.154.98.154"
+          port = 7803
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+          }
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              request = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  raw = response.read()
+                  return response.status, json.loads(raw.decode("utf-8")) if raw else {}
+
+          def query_info():
+              packet = b"SAMP" + socket.inet_aton(host) + struct.pack("<H", port) + b"i"
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                  udp.settimeout(3)
+                  udp.sendto(packet, (host, port))
+                  response, _ = udp.recvfrom(2048)
+              if len(response) < 16 or response[:11] != packet[:11] or response[11:12] != b"i":
+                  raise ValueError("invalid SA-MP query response")
+              players, maximum = struct.unpack_from("<HH", response, 12)
+              length = struct.unpack_from("<I", response, 16)[0]
+              if length > 512 or 20 + length > len(response):
+                  raise ValueError("invalid hostname length")
+              hostname = response[20:20 + length].decode("utf-8", errors="replace")
+              return players, maximum, hostname
+
+          try:
+              _, details = api("GET", "/api/client/servers/" + server_id)
+              attrs = details.get("attributes", {})
+              if attrs.get("identifier") != server_id:
+                  raise RuntimeError("Br9lo server identifier did not match.")
+              if attrs.get("is_suspended") or attrs.get("is_installing"):
+                  print("RESTART_SKIPPED: server is suspended or installing.")
+                  sys.exit(0)
+
+              _, resources = api("GET", "/api/client/servers/" + server_id + "/resources")
+              state = resources.get("attributes", {}).get("current_state", "unknown")
+              print("BR9LO_STATE_BEFORE:", state)
+              players, maximum, hostname = query_info()
+              print("UDP_HOSTNAME_BEFORE:", hostname)
+              print("UDP_PLAYERS_BEFORE:", str(players) + "/" + str(maximum))
+              if "REPUBLIK ROLEPLAY" not in hostname.upper():
+                  print("RESTART_SKIPPED: UDP query did not identify REPUBLIK ROLEPLAY.")
+                  sys.exit(0)
+              if players != 0:
+                  print("RESTART_SKIPPED: active players are connected; no one was disconnected.")
+                  sys.exit(0)
+
+              status, _ = api("POST", "/api/client/servers/" + server_id + "/power", {"signal": "restart"})
+              if status not in (200, 202, 204):
+                  raise RuntimeError("Br9lo did not accept the graceful restart.")
+              print("POWER_ACTION: graceful restart accepted")
+
+              saw_stop = False
+              recovered = False
+              last_state = "unknown"
+              for attempt in range(1, 16):
+                  time.sleep(4)
+                  _, current = api("GET", "/api/client/servers/" + server_id + "/resources")
+                  last_state = current.get("attributes", {}).get("current_state", "unknown")
+                  try:
+                      after = query_info()
+                  except (OSError, ValueError, struct.error):
+                      after = None
+                  if last_state in ("offline", "stopping") or after is None:
+                      saw_stop = True
+                  if after and (saw_stop or attempt >= 4):
+                      recovered = True
+                      print("UDP_QUERY_AFTER_RESTART: PASS")
+                      print("UDP_HOSTNAME_AFTER:", after[2])
+                      print("UDP_PLAYERS_AFTER:", str(after[0]) + "/" + str(after[1]))
+                      break
+                  print("RESTART_CHECK:", attempt, "state=" + last_state, "udp=" + ("PASS" if after else "WAITING"))
+
+              print("BR9LO_STATE_AFTER:", last_state)
+              if not recovered:
+                  raise RuntimeError("Restart was accepted, but public UDP did not recover within 60 seconds.")
+              print("RESULT: Updated gamemode loaded after graceful restart.")
+          except urllib.error.HTTPError as error:
+              print("BR9LO_API_HTTP_ERROR:", error.code)
+              sys.exit(1)
+          except urllib.error.URLError as error:
+              print("BR9LO_API_NETWORK_ERROR:", type(error.reason).__name__)
+              sys.exit(1)
+          except (OSError, ValueError, struct.error, RuntimeError) as error:
+              print("ERROR:", str(error))
               sys.exit(1)
           PY
