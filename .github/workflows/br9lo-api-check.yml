@@ -2,6 +2,9 @@ name: Br9lo API read-only check
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -9,6 +12,7 @@ permissions:
 jobs:
   api-check:
     name: Verify Br9lo Client API access
+    if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[diagnose-login]')"
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
@@ -94,4 +98,64 @@ jobs:
           print("MEMORY MiB:", round(memory / 1048576, 2) if isinstance(memory, (int, float)) else "unavailable")
           print("DISK MiB:", round(disk / 1048576, 2) if isinstance(disk, (int, float)) else "unavailable")
           print("RESULT: Read-only Br9lo API check passed. No server files or power state were changed.")
+          PY
+
+      - name: Read and summarize Br9lo startup/login logs
+        if: "github.event_name == 'push' && contains(github.event.head_commit.message, '[diagnose-login]')"
+        env:
+          SSHPASS: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+          BR9LO_SFTP_HOST: node2.br9lo.com
+          BR9LO_SFTP_PORT: '2022'
+          BR9LO_SFTP_USER: nicloreal.a34c3b6d
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SSHPASS:-}" ]]; then
+            echo "SFTP_DIAGNOSTICS: unavailable (BR9LO_SFTP_PASSWORD is not configured)"
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+          mkdir -p ./diagnostics
+          cat > ./diagnostics/readback.batch <<'SFTP_BATCH'
+          -get server_log.txt ./diagnostics/server_log.txt
+          -get scriptfiles/br9lo-startup-diagnostics.log ./diagnostics/br9lo-startup-diagnostics.log
+          bye
+          SFTP_BATCH
+          sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./diagnostics/readback.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          patterns = {
+              "database_init_ok": "Database dan sistem inti berhasil dimuat.",
+              "sqlite_errors": "[DATABASE][ERROR]",
+              "database_fatal": "[DATABASE][FATAL]",
+              "login_connect": "[RP-LOGIN-DEBUG] Connect playerid=",
+              "login_dialog_timer": "[RP-LOGIN-DEBUG] Timer dialog aktif",
+              "account_lookup": "[RP-LOGIN-DEBUG] Database siap",
+              "dialog_show_failed": "ShowPlayerDialog mengembalikan 0",
+              "dialog_retry": "[RP-LOGIN-WARN] Dialog belum tampil",
+              "dialog_response": "[RP-LOGIN-DEBUG] Dialog response",
+              "login_handler": "[RP-LOGIN-DEBUG] Login handler entered",
+              "password_valid": "[RP-LOGIN-DEBUG] Password valid",
+              "password_rejected": "[RP-LOGIN-DEBUG] Password verification failed",
+              "account_loaded": "[RP-LOGIN-DEBUG] Account data loaded",
+              "spawn_events": "[RP-SPAWN]",
+              "spawn_errors": "[RP-SPAWN][ERROR]",
+          }
+
+          for filename in ("server_log.txt", "br9lo-startup-diagnostics.log"):
+              path = Path("./diagnostics") / filename
+              if not path.exists():
+                  print("LOG:", filename, "unavailable")
+                  continue
+              lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-2000:]
+              print("LOG:", filename, "recent_lines:", len(lines))
+              for label, marker in patterns.items():
+                  hits = [line for line in lines if marker in line]
+                  if hits:
+                      match = re.match(r"^\\[?(\\d{2}:\\d{2}:\\d{2})\\]?", hits[-1])
+                      last_time = match.group(1) if match else "unknown"
+                      print(label + ":", len(hits), "last_seen=" + last_time)
           PY
