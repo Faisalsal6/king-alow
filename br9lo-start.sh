@@ -15,8 +15,8 @@ SERVER_PORT="${SERVER_PORT:-7803}"
 MAX_PLAYERS="${MAX_PLAYERS:-50}"
 MAX_PLAYERS_LIMIT=50
 
-log() { printf '[REPUBLIK-STARTUP] %s\\n' "$*"; }
-fail() { printf '[REPUBLIK-STARTUP][ERROR] %s\\n' "$*" >&2; exit 1; }
+log() { printf '[REPUBLIK-STARTUP] %s\n' "$*"; }
+fail() { printf '[REPUBLIK-STARTUP][ERROR] %s\n' "$*" >&2; exit 1; }
 
 while [[ -f .installing ]]; do
     log "Menunggu proses instalasi Br9lo selesai..."
@@ -51,10 +51,10 @@ grep -Eiq '^[[:space:]]*gamemode0[[:space:]]+republik[[:space:]]+1([[:space:]]|$
 set_config_value() {
     local key="$1"
     local value="$2"
-    if grep -Eiq "^[[:space:]]*${key}[[:space:]]*" "$CONFIG_FILE"; then
-        sed -i -E "s/^[[:space:]]*${key}[[:space:]]*.*/${key} ${value}/I" "$CONFIG_FILE"
+    if grep -Eiq "^[[:space:]]*${key}([[:space:]]|$)" "$CONFIG_FILE"; then
+        sed -i -E "s/^[[:space:]]*${key}([[:space:]]|$).*/${key} ${value}/I" "$CONFIG_FILE"
     else
-        printf '%s %s\\n' "$key" "$value" >> "$CONFIG_FILE"
+        printf '%s %s\n' "$key" "$value" >> "$CONFIG_FILE"
     fi
 }
 
