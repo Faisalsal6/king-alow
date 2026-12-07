@@ -37,6 +37,13 @@ new gAccountName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gAccountSalt[MAX_PLAYERS][65];
 new gAccountHash[MAX_PLAYERS][65];
 new gPlayerIP[MAX_PLAYERS][16];
+new bool:gHasSavedSpawn[MAX_PLAYERS];
+new Float:gSavedSpawnX[MAX_PLAYERS];
+new Float:gSavedSpawnY[MAX_PLAYERS];
+new Float:gSavedSpawnZ[MAX_PLAYERS];
+new Float:gSavedSpawnAngle[MAX_PLAYERS];
+new gSavedSpawnInterior[MAX_PLAYERS];
+new gSavedSpawnWorld[MAX_PLAYERS];
 
 main()
 {
@@ -97,6 +104,18 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(needsTableResult);
+
+    // Additive, backward-compatible storage for each account's last safe spawn.
+    new spawnTableQuery[] = "CREATE TABLE IF NOT EXISTS player_spawn (name TEXT PRIMARY KEY COLLATE NOCASE, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, angle REAL NOT NULL, interior INTEGER NOT NULL DEFAULT 0, world INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:spawnTableResult = db_query(gDatabase, spawnTableQuery);
+    if (spawnTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_spawn.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(spawnTableResult);
 
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
@@ -189,6 +208,13 @@ public OnPlayerConnect(playerid)
     gPlayerBank[playerid] = 0;
     gAccountSalt[playerid][0] = EOS;
     gAccountHash[playerid][0] = EOS;
+    gHasSavedSpawn[playerid] = false;
+    gSavedSpawnX[playerid] = 1481.0;
+    gSavedSpawnY[playerid] = -1771.0;
+    gSavedSpawnZ[playerid] = 18.8;
+    gSavedSpawnAngle[playerid] = 90.0;
+    gSavedSpawnInterior[playerid] = 0;
+    gSavedSpawnWorld[playerid] = 0;
     gPlayerHunger[playerid] = 100;
     gPlayerThirst[playerid] = 100;
     gPlayerStamina[playerid] = 100;
@@ -482,8 +508,18 @@ public OnPlayerSpawn(playerid)
     }
     ResetPlayerMoney(playerid);
     GivePlayerMoney(playerid, gPlayerCash[playerid]);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
+    if (gHasSavedSpawn[playerid])
+    {
+        SetPlayerInterior(playerid, gSavedSpawnInterior[playerid]);
+        SetPlayerVirtualWorld(playerid, gSavedSpawnWorld[playerid]);
+        SetPlayerPos(playerid, gSavedSpawnX[playerid], gSavedSpawnY[playerid], gSavedSpawnZ[playerid]);
+        SetPlayerFacingAngle(playerid, gSavedSpawnAngle[playerid]);
+    }
+    else
+    {
+        SetPlayerInterior(playerid, 0);
+        SetPlayerVirtualWorld(playerid, 0);
+    }
     CreatePlayerHUD(playerid);
     RefreshPlayerHUD(playerid);
     return 1;
@@ -847,6 +883,30 @@ stock SavePlayerAccount(playerid)
     }
     db_free_result(needsSaveResult);
 
+    // Save the last live, non-dead position in the same transaction as account data.
+    new playerState = GetPlayerState(playerid);
+    if (playerState != PLAYER_STATE_NONE && playerState != PLAYER_STATE_WASTED && playerState != PLAYER_STATE_SPECTATING)
+    {
+        new Float:spawnX, Float:spawnY, Float:spawnZ, Float:spawnAngle;
+        GetPlayerPos(playerid, spawnX, spawnY, spawnZ);
+        GetPlayerFacingAngle(playerid, spawnAngle);
+        new spawnInterior = GetPlayerInterior(playerid);
+        new spawnWorld = GetPlayerVirtualWorld(playerid);
+        if (spawnX >= -20000.0 && spawnX <= 20000.0 && spawnY >= -20000.0 && spawnY <= 20000.0 && spawnZ >= -1000.0 && spawnZ <= 10000.0 && spawnAngle >= 0.0 && spawnAngle <= 360.0 && spawnInterior >= 0 && spawnInterior <= 255 && spawnWorld >= 0)
+        {
+            new spawnSaveQuery[384];
+            format(spawnSaveQuery, sizeof(spawnSaveQuery), "INSERT OR REPLACE INTO player_spawn (name, x, y, z, angle, interior, world) VALUES ('%s', %.4f, %.4f, %.4f, %.4f, %d, %d)", gAccountName[playerid], spawnX, spawnY, spawnZ, spawnAngle, spawnInterior, spawnWorld);
+            new DBResult:spawnSaveResult = db_query(gDatabase, spawnSaveQuery);
+            if (spawnSaveResult == DBResult:0)
+            {
+                RollbackDatabaseTransaction();
+                printf("[REPUBLIK] ERROR: gagal menyimpan posisi spawn akun %s.", gAccountName[playerid]);
+                return 0;
+            }
+            db_free_result(spawnSaveResult);
+        }
+    }
+
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
@@ -1000,12 +1060,60 @@ stock ShowLoginDialog(playerid)
 
 stock AuthenticatePlayer(playerid)
 {
+    LoadPlayerSpawn(playerid);
     gAuthenticated[playerid] = true;
     TogglePlayerSpectating(playerid, false);
     SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
     SendClientMessage(playerid, COLOR_GREY, "Ketik /help untuk melihat perintah yang tersedia.");
     SetSpawnInfo(playerid, 0, 60, 1481.0, -1771.0, 18.8, 90.0, 0, 0, 0, 0, 0, 0);
     SpawnPlayer(playerid);
+    return 1;
+}
+
+stock LoadPlayerSpawn(playerid)
+{
+    if (gDatabase == DB:0) return 0;
+    new query[192];
+    format(query, sizeof(query), "SELECT x, y, z, angle, interior, world FROM player_spawn WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0)
+    {
+        printf("[REPUBLIK] ERROR: gagal memuat posisi spawn akun %s; memakai spawn default.", gAccountName[playerid]);
+        return 0;
+    }
+    if (db_num_rows(result) == 0)
+    {
+        db_free_result(result);
+        gHasSavedSpawn[playerid] = false;
+        return 1;
+    }
+
+    new value[32];
+    db_get_field_assoc(result, "x", value, sizeof(value));
+    gSavedSpawnX[playerid] = floatstr(value);
+    db_get_field_assoc(result, "y", value, sizeof(value));
+    gSavedSpawnY[playerid] = floatstr(value);
+    db_get_field_assoc(result, "z", value, sizeof(value));
+    gSavedSpawnZ[playerid] = floatstr(value);
+    db_get_field_assoc(result, "angle", value, sizeof(value));
+    gSavedSpawnAngle[playerid] = floatstr(value);
+    db_get_field_assoc(result, "interior", value, sizeof(value));
+    gSavedSpawnInterior[playerid] = strval(value);
+    db_get_field_assoc(result, "world", value, sizeof(value));
+    gSavedSpawnWorld[playerid] = strval(value);
+    db_free_result(result);
+
+    if (gSavedSpawnX[playerid] < -20000.0 || gSavedSpawnX[playerid] > 20000.0 ||
+        gSavedSpawnY[playerid] < -20000.0 || gSavedSpawnY[playerid] > 20000.0 ||
+        gSavedSpawnZ[playerid] < -1000.0 || gSavedSpawnZ[playerid] > 10000.0 ||
+        gSavedSpawnAngle[playerid] < 0.0 || gSavedSpawnAngle[playerid] > 360.0 ||
+        gSavedSpawnInterior < 0 || gSavedSpawnInterior[playerid] > 255 || gSavedSpawnWorld[playerid] < 0)
+    {
+        printf("[REPUBLIK] WARNING: posisi spawn akun %s tidak valid; memakai spawn default.", gAccountName[playerid]);
+        gHasSavedSpawn[playerid] = false;
+        return 0;
+    }
+    gHasSavedSpawn[playerid] = true;
     return 1;
 }
 
