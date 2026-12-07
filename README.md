@@ -115,6 +115,16 @@ Repository menyediakan workflow `.github/workflows/pawn-build.yml` dan konfigura
 - Jika build berhasil, artifact bernama `republik-roleplay-amx` berisi `gamemodes/republik.amx` tersedia untuk diunduh selama 14 hari.
 - Build CI hanya membuktikan source dapat dikompilasi pada lingkungan tersebut. CI tidak menjalankan server SA-MP secara penuh dan tidak menggantikan pengujian lokal dengan paket server yang benar-benar akan dipakai.
 
+## Update otomatis versi lengkap ke Br9lo
+
+Untuk menerbitkan satu versi fitur yang sudah lengkap, buat GitHub Release bertag semantik seperti `v1.2.3` dan arahkan ke commit pada branch `main`. Menerbitkan release memicu workflow Pawn build secara otomatis.
+
+- Workflow memvalidasi format tag dan memastikan tag menunjuk ke commit terbaru di `main`.
+- Workflow menjalankan regresi login/spawn, compile seluruh gamemode menjadi `gamemodes/republik.amx`, lalu mengunggah hasil build ke `/gamemodes/republik.amx` di Br9lo setelah verifikasi ukuran file.
+- Restart graceful hanya diminta jika query SA-MP mengonfirmasi nama server REPUBLIK ROLEPLAY dan jumlah pemain **0**. Jika pemain masih online, mereka tidak diputus; file AMX sudah diperbarui dan akan dipakai saat server mengalami restart normal berikutnya.
+- Push biasa ke `main` tetap hanya build dan membuat artifact; itu tidak menerbitkan atau memasang versi ke server.
+- Pastikan GitHub Actions secret `BR9LO_API_KEY` tersedia sebelum menerbitkan release.
+
 ## Koneksi pemain Android dan PC
 
 Gamemode ini berjalan di sisi server dan tidak membedakan pemain berdasarkan perangkat. Pemain Android yang memakai client SA-MP kompatibel dapat bergabung ke server yang sama dengan pemain PC; tidak perlu membuat gamemode Android terpisah.

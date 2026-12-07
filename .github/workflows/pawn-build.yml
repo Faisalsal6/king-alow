@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  release:
+    types:
+      - published
   pull_request:
     branches:
       - main
@@ -44,6 +47,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate version tag and require current main
+        if: ${{ github.event_name == 'release' }}
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tags must use vMAJOR.MINOR.PATCH, for example v1.2.3."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          MAIN_SHA="$(git rev-parse FETCH_HEAD)"
+          if [[ "$GITHUB_SHA" != "$MAIN_SHA" ]]; then
+            echo "Release tag must target the current main commit."
+            exit 1
+          fi
 
       - name: Install 32-bit compiler runtime
         run: |
@@ -80,7 +99,7 @@ jobs:
   deploy-br9lo:
     needs: build
     name: Upload verified AMX to Br9lo
-    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))"
+    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))) }}
     runs-on: ubuntu-22.04
     permissions:
       actions: read
@@ -223,7 +242,7 @@ jobs:
   safe-restart-br9lo:
     name: Restart Br9lo only when the server is confirmed empty
     needs: deploy-br9lo
-    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[safe-restart]')"
+    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[safe-restart]')) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     permissions:
