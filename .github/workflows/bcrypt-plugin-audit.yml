@@ -1,0 +1,70 @@
+name: Audit pinned SA-MP bcrypt runtime
+
+on:
+  push:
+    branches:
+      - rebuild-from-zero
+    paths:
+      - .github/workflows/bcrypt-plugin-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-linux-x86:
+    name: Verify pinned bcrypt Linux x86 package
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Download pinned upstream release
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/samp-bcrypt-linux-x86-0.4.2.zip"
+          curl --fail --location --retry 3 --retry-all-errors \
+            --proto '=https' --tlsv1.2 \
+            'https://github.com/Sreyas-Sreelal/samp-bcrypt/releases/download/0.4.2/samp-bcrypt-linux-x86.zip' \
+            --output "$archive"
+          echo 'c966a29bb6fd18f9e07d0e77d7f5281d4fa011ba5b858ad59bdf85cfbac7823f  '"$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/samp-bcrypt"
+          unzip -q "$archive" -d "$RUNNER_TEMP/samp-bcrypt"
+          test -s "$RUNNER_TEMP/samp-bcrypt/plugins/samp_bcrypt.so"
+          test -s "$RUNNER_TEMP/samp-bcrypt/includes/samp_bcrypt.inc"
+
+      - name: Verify ELF architecture and shared libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          plugin="$RUNNER_TEMP/samp-bcrypt/plugins/samp_bcrypt.so"
+          echo '=== file ==='
+          file "$plugin"
+          echo '=== ELF header ==='
+          readelf -h "$plugin"
+          readelf -h "$plugin" | grep -Eq 'Class:[[:space:]]+ELF32'
+          readelf -h "$plugin" | grep -Eq 'Machine:[[:space:]]+Intel 80386'
+          echo '=== required shared libraries ==='
+          ldd_output="$(ldd "$plugin" 2>&1 || true)"
+          printf '%s\n' "$ldd_output"
+          if printf '%s\n' "$ldd_output" | grep -Eiq '=>[[:space:]]*not found|not found$'; then
+            echo 'ERROR: pinned bcrypt plugin has an unresolved shared-library dependency.'
+            exit 1
+          fi
+          if printf '%s\n' "$ldd_output" | grep -Eiq 'not a dynamic executable|wrong ELF class'; then
+            echo 'ERROR: bcrypt plugin could not be inspected as a compatible ELF shared object.'
+            exit 1
+          fi
+          echo '=== dynamic dependencies ==='
+          readelf -d "$plugin" | grep -E 'NEEDED|SONAME' || true
+          echo 'BCRYPT_PACKAGE_AUDIT=PASS (Ubuntu 22.04 CI runner only; Br9lo runtime loading is not proven)'
+          mkdir -p ./bcrypt-audit-artifact/plugins ./bcrypt-audit-artifact/includes
+          cp "$plugin" ./bcrypt-audit-artifact/plugins/
+          cp "$RUNNER_TEMP/samp-bcrypt/includes/samp_bcrypt.inc" ./bcrypt-audit-artifact/includes/
+
+      - name: Publish isolated audit artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: samp-bcrypt-0.4.2-linux-x86-audit
+          path: ./bcrypt-audit-artifact/
+          if-no-files-found: error
+          retention-days: 14
