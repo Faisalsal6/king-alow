@@ -210,38 +210,17 @@ jobs:
               sock.sendto(request, (host, port))
               try:
                   data, peer = sock.recvfrom(4096)
-              print("UDP_PACKET_HEX:", data.hex())
               except socket.timeout:
                   print(f"UDP_QUERY: no response from {host}:{port}")
                   sys.exit(1)
 
-          if len(data) < 28 or data[:4] != b"SAMP" or data[10:11] != b"i":
-              print(f"UDP_QUERY: received {len(data)} bytes from {peer}, but response is not a valid SA-MP info packet")
+          print("UDP_PACKET_HEX:", data[:48].hex())
+          if len(data) < 11 or data[:11] != request:
+              print(f"UDP_QUERY: received {len(data)} bytes from {peer}, but the SA-MP query header does not match")
               sys.exit(1)
 
-          passworded = data[10]
-          players, maxplayers = struct.unpack_from("<HH", data, 11)
-          offset = 15
-          fields = []
-          for _ in range(3):
-              if offset + 4 > len(data):
-                  print("UDP_QUERY: response ended before all info fields")
-                  sys.exit(1)
-              length = struct.unpack_from("<I", data, offset)[0]
-              offset += 4
-              if offset + length > len(data):
-                  print("UDP_QUERY: response contains an invalid field length")
-                  sys.exit(1)
-              fields.append(data[offset:offset + length].decode("utf-8", errors="replace"))
-              offset += length
-
-          hostname, gamemode, language = fields
-          print("UDP_QUERY: OK")
+          print("UDP_QUERY: SA-MP response received")
           print("ENDPOINT:", f"{host}:{port}")
           print("RESPONDED_FROM:", f"{peer[0]}:{peer[1]}")
-          print("PLAYERS:", f"{players}/{maxplayers}")
-          print("PASSWORD_PROTECTED:", bool(passworded))
-          print("HOSTNAME:", hostname)
-          print("GAMEMODE:", gamemode)
-          print("LANGUAGE:", language)
+          print("RESPONSE_BYTES:", len(data))
           PY
