@@ -351,8 +351,10 @@ public OnGameModeInit()
     db_free_result(vehicleTaxResult);
     print("[REPUBLIK][BOOT_STAGE] vehicle-tax-table-ready");
 
+    print("[REPUBLIK][BOOT_STAGE] vehicle-damage-query-start");
     new vehicleDamageQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_damage (name TEXT PRIMARY KEY COLLATE NOCASE, panels INTEGER NOT NULL DEFAULT 0, doors INTEGER NOT NULL DEFAULT 0, lights INTEGER NOT NULL DEFAULT 0, tires INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)";
     new DBResult:vehicleDamageResult = db_query(gDatabase, vehicleDamageQuery);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-damage-query-returned");
     if (vehicleDamageResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_damage.");
@@ -365,7 +367,9 @@ public OnGameModeInit()
 
     // Append-only workshop history; created additively for existing player databases.
     new vehicleServiceHistoryQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_history (service_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE, service_type TEXT NOT NULL CHECK(service_type IN ('repair')), cost INTEGER NOT NULL CHECK(cost >= 0 AND cost <= 2000000000), health_before REAL NOT NULL CHECK(health_before BETWEEN 0 AND 1000), health_after REAL NOT NULL CHECK(health_after BETWEEN 0 AND 1000), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-history-query-start");
     new DBResult:vehicleServiceHistoryResult = db_query(gDatabase, vehicleServiceHistoryQuery);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-history-query-returned");
     if (vehicleServiceHistoryResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_service_history.");
@@ -377,7 +381,9 @@ public OnGameModeInit()
     print("[REPUBLIK][BOOT_STAGE] vehicle-service-history-table-ready");
 
     new vehicleOdometerQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_odometer (name TEXT PRIMARY KEY COLLATE NOCASE, total_meters INTEGER NOT NULL DEFAULT 0 CHECK(total_meters >= 0 AND total_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
+    print("[REPUBLIK][BOOT_STAGE] vehicle-odometer-query-start");
     new DBResult:vehicleOdometerResult = db_query(gDatabase, vehicleOdometerQuery);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-odometer-query-returned");
     if (vehicleOdometerResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_odometer.");
@@ -389,7 +395,9 @@ public OnGameModeInit()
     print("[REPUBLIK][BOOT_STAGE] vehicle-odometer-table-ready");
 
     new vehicleServiceScheduleQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_schedule (name TEXT PRIMARY KEY COLLATE NOCASE, last_service_meters INTEGER NOT NULL DEFAULT 0 CHECK(last_service_meters >= 0 AND last_service_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-schedule-query-start");
     new DBResult:vehicleServiceScheduleResult = db_query(gDatabase, vehicleServiceScheduleQuery);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-schedule-query-returned");
     if (vehicleServiceScheduleResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_service_schedule.");
@@ -400,7 +408,9 @@ public OnGameModeInit()
     db_free_result(vehicleServiceScheduleResult);
     print("[REPUBLIK][BOOT_STAGE] vehicle-service-schedule-table-ready");
 
+    print("[REPUBLIK][BOOT_STAGE] vehicle-state-query-start");
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-state-query-returned");
     if (vehicleStateTableResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_state.");
@@ -439,7 +449,9 @@ public OnGameModeInit()
     new businessSeedQuery[256];
     new DBResult:businessSeedResult;
     format(businessSeedQuery, sizeof(businessSeedQuery), "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0)");
+    print("[REPUBLIK][BOOT_STAGE] business-seed-row-1-start");
     businessSeedResult = db_query(gDatabase, businessSeedQuery);
+    print("[REPUBLIK][BOOT_STAGE] business-seed-row-1-returned");
     if (businessSeedResult == DBResult:0)
     {
         print("[REPUBLIK] ERROR: seed lokasi bisnis ID 1 gagal.");

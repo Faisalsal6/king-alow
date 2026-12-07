@@ -159,3 +159,7 @@ The faction diagnostic also records the SQLite library version and uses `EXPLAIN
 The Br9lo SQLite runtime rejected the four-row multi-values faction seed when parsing `EXPLAIN INSERT OR IGNORE ... VALUES (...),(...)`. The live table itself had the expected three columns, one automatic unique index, no seed rows, and no trigger. To avoid relying on newer multi-row INSERT syntax, the runtime seed now inserts each default faction, business, and stock item in its own idempotent single-row `INSERT OR IGNORE` statement. Registration starter inventory also inserts each item separately within its existing account-registration transaction; failure of either item still rolls the entire account registration back.
 
 This change is additive and preserves any existing row or ownership/balance. No live table is dropped, altered, or cleared.
+
+## Vehicle-table query checkpoints
+
+The live log for the single-row seed revision reached `vehicle-tax-table-ready` but had not yet shown the complete vehicle-table group. The next diagnostic revision adds before/after markers around the vehicle-damage, service-history, odometer, service-schedule, and parked-state queries. It also marks the first single-row business seed query. These markers are observational only and do not modify the database.
