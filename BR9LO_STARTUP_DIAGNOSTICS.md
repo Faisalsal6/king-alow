@@ -16,32 +16,34 @@ container@br9lo~ Server marked as offline...
 
 This confirms the launched process exited with status 1 and Br9lo classified it as a crash. It rules out the daemon's out-of-memory classification for this attempt. It does **not** identify whether the exit came from a missing/incompatible executable or library, plugin loading, invalid/missing configuration, or gamemode startup. The wrapper text ending at `exec ./samp03svr` does not contain the server's own stderr or complete startup log.
 
-## What the supplied wrapper changes
+## What the current repository wrapper changes
 
-Before executing `./samp03svr`, the wrapper:
+The current `br9lo-start.sh` at branch head `02cffb3fed3622a8332d70f47ca6d34d5738e66f` performs these checks and changes before starting `samp03svr`:
 
-- Rewrites `port` to the panel's `SERVER_PORT` (observed value 7803).
-- Rewrites `maxplayers` to `MAX_PLAYERS`, falling back to 32. The owner's console line reported 1000, so the panel environment currently overrides the fallback.
-- Forces `announce 0`, regardless of the repository's `announce 1`.
-- Rewrites or adds several performance/logging settings.
-- Attempts to inject `crashdetect.so` only when `grep -qE "^[[:space:]]*plugins "` matches and the text `crashdetect` is not found anywhere in `server.cfg`. A bare line containing only `plugins` (no trailing space or plugin name) does not match that exact grep expression. The repository baseline currently has a bare `plugins` line.
-- Appends or rewrites `sv_port` to `SERVER_PORT + 1000` (8803 when the game port is 7803).
-- Finally executes `./samp03svr`.
+- Waits while the Br9lo `.installing` marker exists.
+- Requires `samp03svr`, `server.cfg`, and a non-empty `gamemodes/republik.amx`.
+- Validates the allocated `SERVER_PORT` and `MAX_PLAYERS` values; player capacity is capped at 1000.
+- Creates `server.cfg.br9lo-backup` once and preserves that original backup on later starts.
+- Requires exactly one `gamemode0 republik 1` directive.
+- Rewrites `port` and `maxplayers`.
+- Clears `plugins` and `filterscripts` because this clean rebuild has no verified third-party plugin dependency.
+- Removes any `sv_port` line left by an older panel command.
+- Requires writable `scriptfiles/`, makes `samp03svr` executable, and then runs `exec ./samp03svr`.
 
-The supplied wrapper therefore explains the observed `maxplayers: 1000` and `announce 0`. Whether it injects CrashDetect depends on the exact whitespace/content of the actual hosting `plugins` line; do not assume it did without inspecting the resulting configuration and plugin-load log.
+Important: the current wrapper does **not** force `announce 0`, does **not** inject CrashDetect, and does **not** add `sv_port`. Older log interpretation that assumed those actions is stale. These changes apply only if the Br9lo panel actually invokes `bash ./br9lo-start.sh`; the current panel Startup Command has not been verified.
 
 ## Safe diagnostic sequence
 
 1. Back up `server.cfg`, `gamemodes/republik.amx`, and `scriptfiles/republik.db` before changes. Never delete the database to troubleshoot startup.
 2. Inspect the actual hosting `server.cfg` and confirm whether it contains legacy filterscript entries such as `antiddos`, `Weaponholder`, or Anti VPN. The clean rebuild does not depend on them. Remove only confirmed stale entries after making a backup.
-3. In Br9lo File Manager, verify whether `plugins/crashdetect.so` exists (exact spelling and case) and is the Linux SA-MP-compatible build expected by this host. Do not upload an arbitrary binary from an unknown source.
-4. If the file is absent or incompatible, ask Br9lo support whether their startup wrapper requires CrashDetect and whether the host-provided plugin can be disabled. Do not assume a missing plugin is the cause until the console/log confirms a plugin load error.
+3. Verify the Br9lo panel Startup Command is exactly `bash ./br9lo-start.sh` and inspect the actual post-wrapper `server.cfg`. The intended clean configuration has empty `plugins` and `filterscripts` directives.
+4. Do not upload CrashDetect or another third-party plugin as a speculative crash fix. The current clean gamemode is configured to run without third-party plugins; only investigate plugin loading if the actual host config or server log proves a plugin is being loaded.
 5. Confirm that the actual panel allocation is UDP 7803 and that the server process is configured to listen on that exact port. The extra `sv_port 8803` line is not the SA-MP game port and is not used by this gamemode; ask the host before changing provider-managed startup settings.
 6. If the panel exposes `MAX_PLAYERS`, set a conservative supported value such as 50 only if that value is allowed by the hosting plan. A reported value of 1000 is a configuration mismatch to clarify, not proof of a crash.
 7. Copy the complete fresh `server_log.txt` from the failed attempt and the actual `server.cfg` after the wrapper edits it. Redact RCON passwords and secrets before sharing.
 8. Check file/executable availability from the hosting console:
    ```sh
-   ls -l samp03svr gamemodes/republik.amx plugins/crashdetect.so
+   ls -l samp03svr gamemodes/republik.amx br9lo-start.sh
    file samp03svr
    ```
    If `plugins/crashdetect.so` does not exist, `ls` may report that one path missing; this is diagnostic information, not a reason to upload an arbitrary binary.
@@ -58,12 +60,13 @@ The supplied wrapper therefore explains the observed `maxplayers: 1000` and `ann
 
 ## Latest repository deployment and current release gate
 
-GitHub Actions run #451 (Run ID `47820045185`) completed successfully for commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`:
+GitHub Actions run #452 (Run ID `47821249596`) completed successfully for branch head commit `02cffb3fed3622a8332d70f47ca6d34d5738e66f`:
 - 192 Python regression tests passed.
 - Startup wrapper Bash syntax validation passed.
-- Pawn compile completed without diagnostics.
-- SFTP deployment of the compiled `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
+- Pawn compiler 3.10.10 completed with 0 diagnostics.
+- AMX and deployment-package artifacts were created.
+- SFTP deployment job `146636399713` uploaded `gamemodes/republik.amx` and `br9lo-start.sh` successfully.
 
 This confirms that the repository's deployment workflow transferred those files to the SFTP destination. It does **not** confirm that the Br9lo panel uses `bash ./br9lo-start.sh` as its Startup Command. The server owner must verify/set that panel field and restart the server before wrapper markers can be expected. The earlier owner-provided crash report remains the latest host-console evidence available in this repository; no fresh live process state or external UDP connection test is available.
 
-Historical failure runs remain in GitHub Actions. The recent failures traced during this audit were followed by successful builds: #435 → #436, #441 → #442, #447 → #448, and #449/#450 → #451. A green CI run confirms repository tests, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that the live money-ledger migration has run, that SQLite persistence works in SA-MP, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.
+Historical failure runs remain in GitHub Actions. The recent failures traced during this audit were followed by successful builds: #435 → #436, #441 → #442, #447 → #448, #449/#450 → #451, and #451 → #452. A green CI run confirms repository tests, compilation, and file upload only. It does not prove that Br9lo stays online, that the actual gamemode loaded, that the live money-ledger migration has run, that SQLite persistence works in SA-MP, or that public UDP reachability is available. Do not label the server crash-free or production-ready until the host runtime checklist is completed.

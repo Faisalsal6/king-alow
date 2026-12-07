@@ -126,6 +126,32 @@ Tujuan: mempertahankan seluruh akun lama dan menaikkan keamanan hash tanpa reset
 
 ## CI terbaru
 
-Audit terbaru terverifikasi pada GitHub Actions run #451 (ID `47820045185`), commit `e49bcae99a211788b7c9de0c773e5825c0e018d9`: 192 tes regresi lulus, kompilasi Pawn bersih, validasi startup Bash lulus, dan deployment SFTP sukses. Kegagalan antara yang ditelusuri dalam audit ini memiliki tindak lanjut sukses: #435 → #436, #441 → #442, #447 → #448, serta #449/#450 → #451. Kegagalan yang lebih lama juga mencakup fixture tes, simbol Pawn yang belum tersedia, pemeriksaan konfigurasi lama, serta percobaan SFTP yang mendahului pipeline upload saat ini. Riwayat GitHub tetap memperlihatkan status gagal aslinya; yang menjadi acuan kondisi saat ini adalah build sukses terbaru.
+Audit terbaru terverifikasi pada GitHub Actions run #452 (ID `47821249596`), branch head commit `02cffb3fed3622a8332d70f47ca6d34d5738e66f`: 192 tes regresi lulus, kompilasi Pawn 3.10.10 bersih dengan 0 diagnostics, validasi startup Bash lulus, artifact dibuat, dan SFTP deployment sukses. Kegagalan antara yang ditelusuri dalam audit ini memiliki tindak lanjut sukses: #435 → #436, #441 → #442, #447 → #448, #449/#450 → #451, serta #451 → #452. Riwayat GitHub tetap memperlihatkan status gagal aslinya; yang menjadi acuan kondisi repository saat ini adalah build sukses terbaru.
 
 CI membuktikan pemeriksaan repository, kompilasi, tes Python, dan transfer file. CI tidak membuktikan gamemode sudah aktif, server tetap online, data SQLite live telah termigrasi, atau endpoint UDP dapat dicapai dari klien luar.
+
+
+## Evaluasi KDF SA-MP — kandidat diperiksa, belum diintegrasikan
+
+Dokumentasi resmi open.mp menandai `SHA256_PassHash` deprecated dan mengarahkan server ke plugin `samp-bcrypt` untuk hashing password: https://open.mp/docs/scripting/functions/SHA256_PassHash
+
+Kandidat yang diperiksa:
+- Repository: https://github.com/Sreyas-Sreelal/samp-bcrypt
+- Rilis: `0.4.2`, diterbitkan 1 Desember 2026.
+- Lisensi: MIT.
+- Asset Linux target: `samp-bcrypt-linux-x86.zip` (binary Linux 32-bit).
+- SHA-256 asset: `c966a29bb6fd18f9e07d0e77d7f5281d4fa011ba5b858ad59bdf85cfbac7823f`.
+- API menyediakan `bcrypt_hash` dan `bcrypt_verify` asynchronous, callback Pawn, serta pengaturan batas worker thread.
+
+Status kandidat: **belum dipasang dan belum dipakai untuk akun**. Repo saat ini masih sengaja mengosongkan directive `plugins` pada startup. Binary x86 harus cocok dengan executable/ABI Br9lo dan harus dibuktikan dapat dimuat di host sebelum wrapper mengaktifkan plugin. Kegagalan load plugin dapat membuat server gagal startup; jangan mengaktifkannya hanya berdasarkan hasil kompilasi Pawn.
+
+Sebelum integrasi, syarat berikut wajib:
+- [ ] Buktikan arsitektur `samp03svr` dan kompatibilitas binary plugin di host Br9lo.
+- [ ] Uji pemuatan plugin pada server staging dan catat baris sukses dari log.
+- [ ] Uji hash/verify asinkron, queue penuh, callback setelah disconnect, dan player ID yang dipakai ulang.
+- [ ] Tambahkan `password_scheme` secara aditif dengan default `legacy_sha256_v1`; akun lama harus tetap diverifikasi oleh algoritma lama sampai password benar.
+- [ ] Simpan hash bcrypt baru dengan skema `bcrypt_v1`; jangan menyimpan password asli.
+- [ ] Rehash akun lama setelah autentikasi lama berhasil, dalam transaksi yang mempertahankan hash lama jika write gagal.
+- [ ] Jalankan fixture database lama, campuran skema lama/baru, rollback, restart, dan seluruh regression suite.
+
+Rencana ini memilih bcrypt sebagai kandidat yang lebih langsung didukung ekosistem SA-MP/open.mp; belum ada perubahan kode autentikasi atau konfigurasi plugin dalam commit audit ini. Blocker KDF tetap OPEN sampai implementasi, tes staging, dan migrasi kompatibel lolos.

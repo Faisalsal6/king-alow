@@ -11,19 +11,19 @@ Reviewed branch `rebuild-from-zero`, including:
 - `CRASHDETECT_BINARY_AUDIT.md`
 - Latest owner-provided Br9lo startup output (2026-12-07).
 
-Latest documentation commit: `fa8c7dc5b3d5e8d9a4cd2a53afb9aa4fb3e96276`.
-Latest code commit inspected: `1d83ae55b54688bef5155933d1b1401b6c2bd0e0`.
+Latest branch head inspected: `02cffb3fed3622a8332d70f47ca6d34d5738e66f`.
+Latest gameplay-code commit preceding this documentation refresh: `e49bcae99a211788b7c9de0c773e5825c0e018d9`.
 
 ## Findings table
 
 | Priority | Finding | Evidence / impact | Action and status |
 |---|---|---|---|
 | P0 | Br9lo process exits during startup | Latest owner-provided console ends with `Server marked as offline`, `Detected server process in a crashed state`, `Exit code: 1`, and `Out of memory: false` immediately after `exec ./samp03svr`. | OPEN — confirmed process exit, but root cause is not identifiable from wrapper output alone. Need complete fresh `server_log.txt`, actual post-wrapper `server.cfg`, and file/runtime checks. |
-| P0 | Legacy filterscript `antiddos.amx` is missing | Earlier owner-provided log says `Unable to load filterscript 'antiddos.amx'`. | OPEN — inspect actual Br9lo config and remove only stale missing filterscript references after backup. Do not create a dummy AMX. |
-| P1 | Host config differs from repository baseline | Br9lo wrapper forces `announce 0`, substitutes `port` and `maxplayers`, and may inject `crashdetect.so`. Latest observed startup reports port 7803 and maxplayers 1000. | OPEN — confirm panel allocation and environment values. Do not change provider-managed port blindly. |
-| P1 | Uploaded CrashDetect binary is not host-verified | Static audit identifies Linux ELF32 x86 CrashDetect 4.19.4; exact host architecture and C++ dependencies remain unknown. | OPEN — require provider/runtime confirmation and successful plugin-load line. Diagnostic plugin is not a crash fix. |
+| P0 | Legacy filterscript `antiddos.amx` was missing in an earlier direct-start attempt | Earlier owner-provided log says `Unable to load filterscript 'antiddos.amx'`. The current `br9lo-start.sh` clears `filterscripts` before launch. | CONDITIONALLY MITIGATED — resolved only when the Br9lo Startup Command actually runs `bash ./br9lo-start.sh`; the panel setting and resulting host config still need confirmation. Do not create a dummy AMX. |
+| P1 | Host startup configuration is not yet verified | Current `br9lo-start.sh` sets `port` from `SERVER_PORT`, caps `maxplayers` at 1000, clears `plugins` and `filterscripts`, and removes the injected `sv_port` line. | OPEN — confirm the panel invokes this wrapper, confirm the final config and UDP allocation, and capture the server's own startup log. The wrapper no longer injects CrashDetect or forces `announce 0`. |
+| P1 | Third-party plugin compatibility is unverified | The current clean startup wrapper deliberately empties the plugin list, so CrashDetect is not part of the intended clean runtime. | NOT REQUIRED FOR CURRENT CLEAN BOOT — do not add an unverified plugin just for diagnostics. Revisit only if a documented plugin becomes a verified requirement. |
 | P1 | Public UDP reachability not evidenced | Intended endpoint is `45.154.98.154:7803`; no external-network probe result is attached. | OPEN — test from a genuinely different internet connection after process stays online. |
-| P1 | Password salt generation is not cryptographically strong | Source derives salt from GetTickCount(), Pawn PRNG outputs and playerid, then hashes with a fixed secret. These are not a cryptographic random source. | OPEN SECURITY FINDING — requires a reviewed secure-random implementation compatible with the host and a migration plan; do not silently rewrite existing account hashes. |
+| P1 | SQLite salt source is not live-host verified | Current registration requests 32 bytes through SQLite `randomblob(32)` and stores the hex-encoded result. This replaces the older predictable tick/PRNG/player-ID construction. | OPEN RUNTIME VERIFICATION — verify the actual SQLite build on Br9lo; do not describe the current source as still deriving salts from Pawn PRNG. |
 | P1 | Password hashing uses SHA256_PassHash directly | A single fast hash is not a modern password KDF with a configurable work factor. | OPEN SECURITY FINDING — requires compatible KDF/plugin choice and backward-compatible account migration. |
 | P2 | Successful login ignores failure to clear old login throttle row | `ClearLoginAttempts(playerid)` return value was previously ignored before authentication. | RESOLVED IN SOURCE — login now refuses authentication and kicks safely if persistent throttle cleanup fails; in-memory attempts reset only after successful cleanup. Regression assertion added. Not established as the current server-offline cause. |
 | P2 | HUD update work runs from OnPlayerUpdate | HUD refresh is called on client update events while visible. Existing cache avoids redraw unless values change, but call frequency should be profiled with multiple players. | OPEN PERFORMANCE CHECK — measure on Br9lo before redesigning. |
@@ -31,13 +31,13 @@ Latest code commit inspected: `1d83ae55b54688bef5155933d1b1401b6c2bd0e0`.
 
 ## Verified positive checks
 
-Latest GitHub Actions push run for documentation commit `fa8c7dc5b3d5e8d9a4cd2a53afb9aa4fb3e96276`:
+Latest GitHub Actions push run for branch head `02cffb3fed3622a8332d70f47ca6d34d5738e66f`:
 - Workflow: Pawn build
-- Run: #273
-- Run ID: `47743822726`
-- Job: Compile REPUBLIK ROLEPLAY (job ID `146380944665`)
-- Status: completed successfully
-- Steps succeeded: 32-bit compiler runtime install, pinned sampctl install, pinned Pawn dependency resolution, SQLite regression tests, gamemode compile, and AMX artifact upload.
+- Run: #452
+- Run ID: `47821249596`
+- Compile job: `146636030391`; deployment job: `146636399713`
+- Status: both jobs completed successfully
+- 192 Python regression tests passed; Pawn compiler 3.10.10 reported 0 diagnostics; AMX and startup package artifacts were uploaded; SFTP transfer of `gamemodes/republik.amx` and `br9lo-start.sh` completed successfully.
 
 Prior code-build evidence for code commit `1d83ae55b54688bef5155933d1b1401b6c2bd0e0`:
 - Run: #267 (Run ID `47740334782`)
@@ -47,7 +47,7 @@ Prior code-build evidence for code commit `1d83ae55b54688bef5155933d1b1401b6c2bd
 - Artifact: `republik-roleplay-amx` (Artifact ID `16025651121`)
 - Artifact ZIP SHA-256: `9c9febbe578acd174c4ab2277595e8ebcc094f35f5d9f4f6fd24ba1149a5a2de`
 
-These checks establish that the source passed automated tests and compiled. They do **not** establish that Br9lo stays online, plugins load, UDP is reachable, or live gameplay is crash-free. Run #273 was triggered by a documentation-only commit; it is not a new runtime test or a code fix for the reported exit code 1.
+These checks establish that the repository passed automated tests, compiled, and transferred the two runtime files over SFTP. They do **not** establish that the Br9lo panel starts the wrapper, that the SA-MP process stays online, that SQLite migrations ran against the live database, that UDP is reachable, or that gameplay is crash-free.
 
 ## Required next diagnostic evidence
 
@@ -86,3 +86,17 @@ These are CI results for the documentation update at the branch head. They confi
 The latest owner-provided Br9lo output still reports process exit code 1 and `Out of memory: false`. The root cause remains unknown because no fresh complete `server_log.txt`, actual post-wrapper `server.cfg`, executable/library inspection, or host-side process evidence has been supplied since that report.
 
 No source-code change is justified solely by the wrapper's exit-code line. Continue with the diagnostic evidence request in `BR9LO_STARTUP_DIAGNOSTICS.md`. Preserve `scriptfiles/republik.db`; back up before any host-side changes. Do not declare crash-free, production-ready, externally reachable, or deployed until the corresponding runtime checks pass.
+
+
+## Audit refresh — branch head 2026-12-07
+
+The current `br9lo-start.sh` was re-read at branch head `02cffb3fed3622a8332d70f47ca6d34d5738e66f`. It now:
+- backs up the original `server.cfg` once;
+- writes the allocated `SERVER_PORT` and bounded `MAX_PLAYERS`;
+- clears plugin and filterscript directives for the clean rebuild;
+- removes any `sv_port` line injected by an older wrapper;
+- checks the gamemode AMX and writable `scriptfiles/` directory before `exec ./samp03svr`.
+
+Therefore older notes describing automatic CrashDetect injection, forced `announce 0`, or a persistent `sv_port` line are stale for the current wrapper.
+
+The latest verified repository workflow is #452. The latest Br9lo process-state evidence is still the earlier owner-provided exit-code-1 report; no fresh complete `server_log.txt` or post-wrapper host config is present. The live-server crash cause remains unknown.
