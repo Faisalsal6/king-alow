@@ -48,6 +48,7 @@ main()
 #define DIALOG_OWNER_ASSET_VEHICLE 1030
 #define DIALOG_OWNER_ASSET_HOUSE 1031
 #define DIALOG_OWNER_ASSET_BUSINESS 1032
+#define DIALOG_PLAYER_PROFILE 1033
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -55,8 +56,8 @@ main()
 #define COLOR_BLUE 0x3498DBFF
 
 new DB:gDatabase;
-new PlayerText:gPlayerHUD[MAX_PLAYERS];
-new PlayerText:gMoneyRowHUD[MAX_PLAYERS][2];
+new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
+new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
@@ -64,6 +65,7 @@ new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
+new PlayerText:gLoginStatus[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
@@ -468,7 +470,7 @@ stock RP_SendClientMessageToAll(color, const message[])
 
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "REPUBLIK | FINANCIAL");
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 17.0, 18.0, "REPUBLIK | WARGA");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.17, 0.82);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xEAF0F6FF);
@@ -476,11 +478,19 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x101923E8);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 174.0, 67.0);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 210.0, 120.0);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "CASH  $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 53.0, "BANK  $0");
-    for (new row; row < 2; row++)
+    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 25.0, 37.0, "LEVEL 1 | WARGA SIPIL");
+    PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gIdentityHUD[playerid], 0.13, 0.68);
+    PlayerTextDrawColor(playerid, gIdentityHUD[playerid], 0xB9CCD6FF);
+    PlayerTextDrawSetOutline(playerid, gIdentityHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gIdentityHUD[playerid], 0);
+    PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
+    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 25.0, 55.0, "CASH  $0");
+    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 25.0, 72.0, "BANK  $0");
+    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 25.0, 89.0, "JOB  Warga Sipil");
+    for (new row; row < 3; row++)
     {
         PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
         PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][row], 0.17, 0.82);
@@ -490,6 +500,7 @@ stock CreatePlayerHUD(playerid)
     }
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x71E0A0FF);
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x67C8F0FF);
+    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][2], 0x72D6B0FF);
 
     gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
@@ -558,25 +569,47 @@ stock CreatePlayerHUD(playerid)
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new moneyText[2][40], rowText[4][32], Float:health;
+    new moneyText[3][48], rowText[4][32], identityText[64], jobName[24], Float:health;
     GetPlayerHealth(playerid, health);
     new healthPercent = floatround(health);
     if (healthPercent < 0) healthPercent = 0;
     if (healthPercent > 100) healthPercent = 100;
     gLastHealthPercent[playerid] = healthPercent;
+
+    if (gFaction[playerid] == 1) format(jobName, sizeof jobName, "Kepolisian");
+    else if (gFaction[playerid] == 2) format(jobName, sizeof jobName, "EMS");
+    else if (gFaction[playerid] == 3) format(jobName, sizeof jobName, "Mekanik");
+    else
+    {
+        switch (gJob[playerid])
+        {
+            case 1: format(jobName, sizeof jobName, "Kurir");
+            case 2: format(jobName, sizeof jobName, "Supir Bus");
+            case 3: format(jobName, sizeof jobName, "Pekerja Umum");
+            default: format(jobName, sizeof jobName, "Warga Sipil");
+        }
+    }
+    if (gCharacterReady[playerid] && strlen(gCharacterName[playerid]))
+        format(identityText, sizeof identityText, "LVL %d | %s", gLevel[playerid], gCharacterName[playerid]);
+    else
+        format(identityText, sizeof identityText, "LEVEL %d | WARGA BARU", gLevel[playerid]);
+
     format(moneyText[0], sizeof moneyText[], "CASH  $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "BANK  $%d", gBank[playerid]);
+    format(moneyText[2], sizeof moneyText[], "JOB  %s", jobName);
     format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
     format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "DARAH       %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "STAMINA     %d%%", gStamina[playerid]);
-    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][0], moneyText[0]);
-    PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][1], moneyText[1]);
+    PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
+    for (new row; row < 3; row++)
+        PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
     for (new row; row < 4; row++)
         PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
-    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][0]);
-    PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][1]);
+    PlayerTextDrawShow(playerid, gIdentityHUD[playerid]);
+    for (new row; row < 3; row++)
+        PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
@@ -584,7 +617,6 @@ stock UpdatePlayerHUD(playerid)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
     return 1;
 }
-
 stock SyncMoney(playerid)
 {
     ResetPlayerMoney(playerid);
@@ -1212,7 +1244,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 122.0, "INDONESIAN ROLEPLAY  |  YOUR STORY STARTS HERE");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 122.0, "ROLEPLAY INDONESIA  |  CERITAMU DIMULAI DI SINI");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.15, 0.7);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
@@ -1221,7 +1253,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 151.0, "ANDROID & PC  |  ROLEPLAY INDONESIA");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 151.0, "MASUK ATAU BUAT AKUN  |  TAATI ATURAN KOTA");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.12, 0.6);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
@@ -1229,16 +1261,30 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginHint[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginHint[playerid]);
+    gLoginStatus[playerid] = CreatePlayerTextDraw(playerid, 320.0, 171.0, "SERVER ONLINE | WARGA 0/1000");
+    PlayerTextDrawFont(playerid, gLoginStatus[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLoginStatus[playerid], 0.11, 0.58);
+    PlayerTextDrawAlignment(playerid, gLoginStatus[playerid], 2);
+    PlayerTextDrawColor(playerid, gLoginStatus[playerid], 0x72D6B0FF);
+    PlayerTextDrawSetOutline(playerid, gLoginStatus[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLoginStatus[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginStatus[playerid]);
     return 1;
 }
 
 stock ShowLoginBrand(playerid)
 {
+    new onlineCount, statusText[64];
+    for (new i; i < MAX_PLAYERS; i++)
+        if (IsPlayerConnected(i) && gLoggedIn[i]) onlineCount++;
+    format(statusText, sizeof statusText, "SERVER ONLINE  |  WARGA %d/%d", onlineCount, MAX_PLAYERS);
+    PlayerTextDrawSetString(playerid, gLoginStatus[playerid], statusText);
     PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginHint[playerid]);
+    PlayerTextDrawShow(playerid, gLoginStatus[playerid]);
     return 1;
 }
 
@@ -1249,6 +1295,7 @@ stock HideLoginBrand(playerid)
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginHint[playerid]);
+    PlayerTextDrawHide(playerid, gLoginStatus[playerid]);
     return 1;
 }
 
@@ -2638,12 +2685,14 @@ public OnPlayerDisconnect(playerid, reason)
     gToastTimer[playerid] = 0;
     PlayerTextDrawDestroy(playerid, gToastHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
-    for (new moneyRow; moneyRow < 2; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
+    PlayerTextDrawDestroy(playerid, gIdentityHUD[playerid]);
+    for (new moneyRow; moneyRow < 3; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLoginPanel[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginHint[playerid]);
+    PlayerTextDrawDestroy(playerid, gLoginStatus[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
@@ -4302,7 +4351,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/stats", true))
     {
-        new statsText[768], jobName[24], factionName[24], genderName[16];
+        new statsText[1024], jobName[24], factionName[24], genderName[16];
         new licenseName[16], houseName[16], businessName[16], vehicleName[16];
         switch (gJob[playerid])
         {
@@ -4330,20 +4379,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "IDENTITAS KARAKTER\\nNama: %s\\nUsia: %d tahun | Gender: %s\\n\\nPROGRES ROLEPLAY\\nLevel: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\nKEUANGAN\\nUang tunai: $%d\\nSaldo bank: $%d\\n\\nKONDISI KARAKTER\\nKelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\nASET\\nRumah: %s | Bisnis: %s | Kendaraan: %s",
+            "{49D8BA}REPUBLIK ROLEPLAY / PROFIL PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C77C}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C77C}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C77C}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C77C}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
             houseName, businessName, vehicleName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
-            "REPUBLIK ROLEPLAY | STATUS KARAKTER", statsText, "TUTUP", "");
+            "{49D8BA}REPUBLIK | DASHBOARD KARAKTER", statsText, "TUTUP", "");
         return 1;
     }
 
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | COMMAND ===");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /sim /simtest /kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/tutorial /spawn /stats /id ID /lihat ID /sim /simtest /kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/makan ($50), /minum ($25), dan /pay ID JUMLAH (jarak 5m).");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/inv (atau tekan N), /buyitem ID JUMLAH, /useitem ID, /giveitem ID ITEMID.");
@@ -7146,7 +7195,53 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(historyResult);
         return 1;
     }
-    if (!strcmp(cmdtext, "/id", true))
+    if (!strcmp(cmdtext, "/lihat", true) || strfind(cmdtext, "/lihat ", true) == 0)
+    {
+        if (ParseInts(cmdtext, id, amount) < 1 || id == playerid || !IsPlayerConnected(id) ||
+            !gLoggedIn[id] || !gCharacterReady[id])
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /lihat ID (pemain harus online dan karakter aktif)."), 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 1;
+
+        new Float:viewerX, Float:viewerY, Float:viewerZ;
+        GetPlayerPos(playerid, viewerX, viewerY, viewerZ);
+        if (!IsPlayerInRangeOfPoint(id, 5.0, viewerX, viewerY, viewerZ) ||
+            GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
+            GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain harus berada maksimal 5 meter di interior dan world yang sama."), 1;
+
+        new profileText[640], accountName[MAX_PLAYER_NAME + 1], jobName[24], factionName[24];
+        new genderName[16], statusName[24];
+        GetPlayerName(id, accountName, sizeof accountName);
+        switch (gJob[id])
+        {
+            case 1: format(jobName, sizeof jobName, "Kurir");
+            case 2: format(jobName, sizeof jobName, "Supir Bus");
+            case 3: format(jobName, sizeof jobName, "Pekerja Umum");
+            default: format(jobName, sizeof jobName, "Belum ada");
+        }
+        switch (gFaction[id])
+        {
+            case 1: format(factionName, sizeof factionName, "Kepolisian");
+            case 2: format(factionName, sizeof factionName, "EMS");
+            case 3: format(factionName, sizeof factionName, "Mekanik");
+            default: format(factionName, sizeof factionName, "Warga Sipil");
+        }
+        if (gCharacterGender[id] == 0) format(genderName, sizeof genderName, "Pria");
+        else format(genderName, sizeof genderName, "Wanita");
+        if (gOnDuty[id]) format(statusName, sizeof statusName, "Sedang bertugas");
+        else format(statusName, sizeof statusName, "Online");
+
+        format(profileText, sizeof profileText,
+            "{49D8BA}REPUBLIK ROLEPLAY / PROFIL WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}FRAKSI\\n{FFFFFF}%s\\n{49D8BA}STATUS\\n{FFFFFF}%s\\n\\n{8297A5}Hanya informasi publik yang ditampilkan.",
+            gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
+            jobName, factionName, statusName);
+        ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}PROFIL WARGA", profileText, "TUTUP", "");
+        AuditLog(playerid, id, "PLAYER_PROFILE_VIEW", "Melihat profil publik pemain di sekitar.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/id", true) || strfind(cmdtext, "/id ", true) == 0)
     {
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /id ID"), 1;
