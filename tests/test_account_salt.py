@@ -15,8 +15,9 @@ class AccountSaltRegressionTests(unittest.TestCase):
         start = cls.source.index('if (dialogid == DIALOG_REGISTER)')
         end = cls.source.index('if (dialogid == DIALOG_LOGIN)', start)
         cls.registration = cls.source[start:end]
-        login_end = cls.source.index('public OnPlayerDisconnect')
-        cls.login = cls.source[cls.source.index('if (dialogid == DIALOG_LOGIN)'):login_end]
+        login_start = cls.source.index('if (dialogid == DIALOG_LOGIN)')
+        login_end = cls.source.index('stock ShowLoginDialog', login_start)
+        cls.login = cls.source[login_start:login_end]
 
     def test_new_registration_salt_comes_from_sqlite_randomblob(self):
         self.assertIn("randomblob(32)", self.registration)
