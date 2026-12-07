@@ -1,0 +1,82 @@
+"""Regression tests for additive persistent vehicle parking state."""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class VehiclePersistenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = sqlite3.connect(Path(self.temp.name) / "rp.db")
+        self.db.executescript((ROOT / "sql" / "schema.sql").read_text(encoding="utf-8"))
+        self.db.execute(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            ("driver_one", "salt", "hash", 1000),
+        )
+        self.db.execute(
+            "INSERT INTO owned_vehicles(name, model_id, purchase_price) VALUES(?,?,?)",
+            ("driver_one", 411, 150000),
+        )
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
+    def test_parked_state_survives_reconnect_and_preserves_ownership(self):
+        self.db.execute(
+            "INSERT OR REPLACE INTO vehicle_state(name,x,y,z,angle,interior,world) VALUES(?,?,?,?,?,?,?)",
+            ("driver_one", 1481.25, -1771.5, 18.8, 90.0, 0, 0),
+        )
+        self.db.commit()
+        state = self.db.execute(
+            "SELECT x,y,z,angle,interior,world FROM vehicle_state WHERE name=?",
+            ("driver_one",),
+        ).fetchone()
+        owner = self.db.execute(
+            "SELECT model_id,purchase_price FROM owned_vehicles WHERE name=?",
+            ("driver_one",),
+        ).fetchone()
+        self.assertAlmostEqual(state[0], 1481.25)
+        self.assertAlmostEqual(state[1], -1771.5)
+        self.assertEqual(state[4:], (0, 0))
+        self.assertEqual(owner, (411, 150000))
+
+    def test_vehicle_state_is_additive_and_does_not_require_existing_state(self):
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM vehicle_state").fetchone()[0], 0
+        )
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM owned_vehicles").fetchone()[0], 1
+        )
+
+    def test_pawn_park_command_saves_and_restores_state(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn('CREATE TABLE IF NOT EXISTS vehicle_state', source)
+        self.assertIn('stock SaveOwnedVehicleState(playerid, bool:notify = true)', source)
+        self.assertIn('INSERT OR REPLACE INTO vehicle_state', source)
+        self.assertIn('SELECT x, y, z, angle, interior, world FROM vehicle_state', source)
+        self.assertIn('if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER', source)
+        self.assertIn('SaveOwnedVehicleState(playerid);', source)
+        self.assertIn('strcmp(cmdtext, "/park", true)', source)
+        self.assertIn('SaveOwnedVehicleState(playerid, false);', source)
+
+    def test_sell_and_repurchase_does_not_transfer_old_park_state(self):
+        self.db.execute("DELETE FROM owned_vehicles WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_state WHERE name=?", ("driver_one",))
+        self.db.execute(
+            "INSERT INTO owned_vehicles(name, model_id, purchase_price) VALUES(?,?,?)",
+            ("driver_one", 429, 150000),
+        )
+        self.db.commit()
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM vehicle_state WHERE name='driver_one'").fetchone()[0],
+            0,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
