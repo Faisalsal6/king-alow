@@ -158,4 +158,37 @@ jobs:
                       match = re.match(r"^\\[?(\\d{2}:\\d{2}:\\d{2})\\]?", hits[-1])
                       last_time = match.group(1) if match else "unknown"
                       print(label + ":", len(hits), "last_seen=" + last_time)
+
+              flow_markers = [
+                  ("connect", "[RP-LOGIN-DEBUG] Connect playerid="),
+                  ("account_dialog", "[RP-LOGIN-DEBUG] Database siap"),
+                  ("dialog_response", "[RP-LOGIN-DEBUG] Dialog response"),
+                  ("login_handler", "[RP-LOGIN-DEBUG] Login handler entered"),
+                  ("password_valid", "[RP-LOGIN-DEBUG] Password valid"),
+                  ("password_rejected", "[RP-LOGIN-DEBUG] Password verification failed"),
+                  ("account_loaded", "[RP-LOGIN-DEBUG] Account data loaded"),
+                  ("spawn", "[RP-SPAWN]"),
+              ]
+              recent_flow = []
+              for line in lines:
+                  for label, marker in flow_markers:
+                      if marker in line:
+                          match = re.match(r"^\\[?(\\d{2}:\\d{2}:\\d{2})\\]?", line)
+                          recent_flow.append((match.group(1) if match else "time?") + ":" + label)
+                          break
+              if recent_flow:
+                  print("RECENT_LOGIN_SPAWN_FLOW:", " > ".join(recent_flow[-20:]))
+
+              for line in lines:
+                  if "[RP-SPAWN]" in line and "[ERROR]" not in line:
+                      values = re.search(r"attempt=(\\d+) result=(\\d+) confirmed=(\\d+) interior=(-?\\d+) world=(-?\\d+)", line)
+                      if values:
+                          print(
+                              "SPAWN_CHECK:",
+                              "attempt=" + values.group(1),
+                              "result=" + values.group(2),
+                              "confirmed=" + values.group(3),
+                              "interior=" + values.group(4),
+                              "world=" + values.group(5),
+                          )
           PY
