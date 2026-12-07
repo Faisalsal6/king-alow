@@ -1,0 +1,132 @@
+# REPUBLIK ROLEPLAY — Feature Expansion Plan
+
+This plan expands the existing SA-MP 0.3.7 R2 SQLite foundation into a complete Indonesian roleplay gamemode. It is an implementation backlog, not a claim that the listed systems are already implemented.
+
+## Existing baseline (verified in repository source/docs)
+
+- Nickname-based registration/login, SHA-256 password hash + per-account salt (security upgrade remains a release blocker).
+- SQLite accounts, cash, bank, login-attempt throttle, and player needs.
+- Basic cash/bank commands, autosave, disconnect/shutdown persistence.
+- Basic spawn, /help, /stats, HUD for hunger/thirst/health/stamina/cash/bank.
+- CI compiles Pawn and runs SQLite regression tests.
+
+Not yet present in the baseline: inventory, usable items, jobs, vehicles, houses, businesses, factions, organizations, admin tools, chat channels, character selection, player-to-player economy, missions, and full roleplay interaction systems.
+
+## Product scope — target feature set
+
+### A. Character and player experience
+- Character profiles: first/last name, age, gender presentation, origin, biography, playtime, last login, and character slot.
+- Character creation/selection with validation and safe migration from the existing one-account/one-character model.
+- Spawn selection, last position, interior/virtual-world persistence, death/respawn, and hospital recovery.
+- Player stats, skill progression, playtime rewards with anti-AFK safeguards.
+- Roleplay commands: /me, /do, /try, /b, /low, /shout, /pm, /report, /help, /stats.
+- Local chat range, whisper/shout range, command cooldowns, mute and block controls.
+
+### B. Economy, inventory, and items
+- Inventory with item definitions, stack limits, weight/capacity, unique item IDs where required.
+- Give/drop/pickup/use/equip item flows; validate proximity, ownership, capacity, and item state.
+- Consumables: food/drink restore needs; medical items; repair/fuel items only when corresponding systems exist.
+- Cash wallet, bank account, ATM/bank locations, deposits/withdrawals/transfers, transaction history.
+- Player-to-player cash/item transfers with distance checks, confirmation, cooldown, and atomic database transactions.
+- Shops with catalog, stock, prices, purchase receipts, and server-side validation.
+- Economy sinks/sources and admin-configurable limits to reduce inflation/exploits.
+
+### C. Jobs and civilian activities
+- Job center and job selection with cooldowns and job levels.
+- Initial jobs: delivery driver, garbage collector, farmer, mechanic, taxi driver, trucker, fisherman.
+- Missions with server-side checkpoints, route state, payout rules, anti-teleport/anti-farm checks.
+- Job progress and payout audit history.
+- Legal side activities and daily/weekly tasks only after core economy is stable.
+
+### D. Vehicles and transport
+- Persistent owned vehicles with model, owner, plate, color, health, fuel, mileage, position, lock state, and parking state.
+- Vehicle purchase, spawn/despawn, park, lock/unlock, keys, transfer/sale, impound, insurance.
+- Fuel stations and repair mechanics.
+- Server-side ownership and distance checks; prevent duplicate active spawns and invalid model/state writes.
+- Vehicle persistence and recovery after restart; never trust client-side vehicle state.
+
+### E. Properties and businesses
+- Houses: purchase, ownership, keys, lock, storage, interior, rent, sale, taxes/upkeep.
+- Business ownership, employee roles, stock, pricing, cash register, income ledger, open/closed state.
+- Property interaction points and interiors with safe ID allocation and cleanup.
+- Atomic purchase/transfer and ownership audit trail.
+
+### F. Factions and organizations
+- Faction membership, ranks, permissions, invitations, roster, faction chat.
+- Government/police, medical services, mechanic, civilian groups, criminal organizations as configurable roleplay groups.
+- Duty state, uniform/skin, service vehicles, armory/storage, salary, dispatch.
+- Arrest, jail, fines, evidence/warrants only after permission model and audit log exist.
+- Rank-based server-side authorization for every privileged action.
+
+### G. Admin, moderation, and support
+- Permission tiers with least privilege; separate helper/moderator/admin/owner capabilities.
+- /report queue, staff replies, spectate, goto/gethere, freeze, kick, ban/unban, mute.
+- Admin action audit log with actor, target, reason, timestamp, and action metadata.
+- Offline-safe punishments and expiry handling; protect staff commands from spoofed IDs.
+- Server announcements, maintenance mode, player lookup, and basic operational status.
+- No hidden backdoor commands; all staff actions permission-checked and logged.
+
+### H. Roleplay world and quality of life
+- Dynamic doors, labels, 3D text, checkpoints, pickups, map icons with per-entity ownership.
+- ATM, bank, hospital, police station, job center, dealerships, shops, fuel stations.
+- Weather/time controls, configurable safe zones, anti-spam, AFK handling.
+- Tutorials, newcomer guidance, language/help text, settings and HUD toggles.
+- Localization-ready message constants (Indonesian first).
+
+### I. Security, observability, and operations
+- Versioned password scheme migration with verified CSPRNG + password KDF on the actual Br9lo Linux runtime; preserve legacy account verification.
+- Centralized validation for IDs, ranges, distances, ownership, permissions, cooldowns, and state transitions.
+- Prepared/escaped SQL strategy supported by the pinned SA-MP SQLite API; no raw untrusted string interpolation.
+- Database schema version table and additive migrations; backup/restore tool with integrity verification.
+- Structured operational logs that never contain passwords, tokens, or full sensitive credentials.
+- Rate limits for chat, commands, dialogs, interactions, and expensive queries.
+- Runtime metrics and staged load tests; recovery behavior for database busy, disk full, failed commit, and process restart.
+
+## Delivery order and dependency gates
+
+| Phase | Deliverable | Prerequisites | Required tests |
+|---|---|---|---|
+| 0 | Stabilize foundation and security | Existing CI, current schema, host capability inventory | Compile, all SQLite regressions, legacy DB fixtures, Br9lo runtime startup |
+| 1 | Character profile and spawn persistence | Schema versioning, account compatibility | Existing account login, character create/select, reconnect/restart, invalid input |
+| 2 | Roleplay chat and moderation basics | Auth/session state, command dispatcher, permission model | Chat range, spam limits, command auth, mute/report audit |
+| 3 | Inventory and item framework | Transaction helpers, item catalog, capacity rules | Ownership, stack, give/drop/use, rollback, duplicate/race attempts |
+| 4 | Shops and complete economy | Inventory + transaction layer | Purchase atomicity, stock limits, transfer abuse, ledger reconciliation |
+| 5 | Jobs and missions | Checkpoint/state manager, economy ledger | Abandon/reconnect, payout validation, cooldown, teleport abuse |
+| 6 | Vehicles | Entity registry, persistent IDs, ownership model | Duplicate spawn, park/restart, transfer, destroyed/invalid state |
+| 7 | Houses and businesses | Entity registry, ownership and economy transactions | Buy/sell/keys/storage/stock, restart persistence, concurrent purchase |
+| 8 | Factions and emergency services | Permission framework, audit log, dispatch | Rank authorization, duty transitions, jail/arrest, staff abuse checks |
+| 9 | Admin panel and live operations | Audit log, secure permissions, moderation workflow | Unauthorized command denial, offline target, expiry, audit completeness |
+| 10 | Release hardening | All previous phases | Android/PC, external UDP, soak/load, backup restore, crash/restart, no fatal logs |
+
+## Engineering rules
+
+1. Implement one phase at a time. Do not land all systems in one giant untestable Pawn change.
+2. Keep the current SQLite database and legacy account data. Schema changes must be additive or use a tested migration with a verified backup.
+3. Use a single server-side source of truth for player identity, money, inventory, permissions, and entity ownership.
+4. Every money/item/property/vehicle transfer must be atomic and must roll back in-memory state if persistence fails.
+5. Validate authentication, permission, ownership, range, cooldown, and state before any mutation.
+6. Every timer, player slot, dynamic entity, and dialog must have explicit lifecycle cleanup.
+7. Every feature phase must add regression tests, pass Pawn compile, and include a manual Android + PC runtime checklist.
+8. Do not add third-party plugins until host binary, architecture, version, dependencies, and load behavior are verified on Br9lo.
+9. Keep backward compatibility for existing accounts and player data. Never reset the production database to make a new feature work.
+10. Mark a feature complete only after source, automated tests, compile, and runtime evidence all exist.
+
+## Immediate next implementation milestone
+
+Start with **Phase 0 + Phase 1 design**:
+- Inventory the actual Br9lo server build, available native functions, and plugin-free capabilities.
+- Introduce a schema-versioning strategy and legacy database fixtures.
+- Design character profile fields as an additive table keyed to the existing account name.
+- Keep one character slot initially so the existing account model remains compatible; add multi-character only after the single-character migration is proven.
+- Implement profile creation/selection and last-known spawn persistence only after tests can exercise the migration and rollback.
+
+## Completion reporting
+
+Use these states for each feature:
+- **PLANNED** — specified, no implementation.
+- **IN PROGRESS** — code exists, incomplete tests.
+- **CI PASS** — automated tests and compile pass.
+- **RUNTIME PASS** — tested on Br9lo with recorded logs and client evidence.
+- **RELEASED** — all dependency gates and release checks pass.
+
+A successful compile alone never means a feature is runtime-ready or crash-free.
