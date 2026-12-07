@@ -23,6 +23,7 @@ class JobsAndVehiclesTests(unittest.TestCase):
             "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
             ("driver_one", "salt", "hash", 500000),
         )
+        self.db.commit()
 
     def tearDown(self):
         self.db.close()
