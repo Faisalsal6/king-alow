@@ -1107,7 +1107,7 @@ stock LoadPlayerSpawn(playerid)
         gSavedSpawnY[playerid] < -20000.0 || gSavedSpawnY[playerid] > 20000.0 ||
         gSavedSpawnZ[playerid] < -1000.0 || gSavedSpawnZ[playerid] > 10000.0 ||
         gSavedSpawnAngle[playerid] < 0.0 || gSavedSpawnAngle[playerid] > 360.0 ||
-        gSavedSpawnInterior < 0 || gSavedSpawnInterior[playerid] > 255 || gSavedSpawnWorld[playerid] < 0)
+        gSavedSpawnInterior[playerid] < 0 || gSavedSpawnInterior[playerid] > 255 || gSavedSpawnWorld[playerid] < 0)
     {
         printf("[REPUBLIK] WARNING: posisi spawn akun %s tidak valid; memakai spawn default.", gAccountName[playerid]);
         gHasSavedSpawn[playerid] = false;
