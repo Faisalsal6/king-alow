@@ -599,6 +599,7 @@ class InventoryTransferCommandTests(unittest.TestCase):
         db = sqlite3.connect(":memory:")
         db.execute("CREATE TABLE player_inventory(name TEXT, item_id INTEGER, quantity INTEGER CHECK(quantity BETWEEN 0 AND 100), PRIMARY KEY(name,item_id))")
         db.executemany("INSERT INTO player_inventory VALUES(?,?,?)", [("sender", 1, 8), ("receiver", 1, 95)])
+        db.commit()
         db.execute("BEGIN IMMEDIATE")
         db.execute("UPDATE player_inventory SET quantity=quantity-5 WHERE name=? AND item_id=? AND quantity>=?", ("sender", 1, 5))
         with self.assertRaises(sqlite3.IntegrityError):
