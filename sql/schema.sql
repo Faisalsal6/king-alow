@@ -37,6 +37,14 @@ CREATE TABLE IF NOT EXISTS player_jobs (
     last_work_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS player_job_progress (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    xp INTEGER NOT NULL DEFAULT 0 CHECK(xp >= 0 AND xp <= 1000000000),
+    level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
+    completed_jobs INTEGER NOT NULL DEFAULT 0 CHECK(completed_jobs >= 0),
+    total_earned INTEGER NOT NULL DEFAULT 0 CHECK(total_earned >= 0 AND total_earned <= 2000000000)
+);
+
 CREATE TABLE IF NOT EXISTS owned_vehicles (
     name TEXT PRIMARY KEY COLLATE NOCASE,
     model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611),

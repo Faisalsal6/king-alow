@@ -194,6 +194,18 @@ public OnGameModeInit()
     }
     db_free_result(jobsTableResult);
 
+    // Additive job progression: never alter or replace existing player_jobs rows.
+    new jobProgressQuery[] = "CREATE TABLE IF NOT EXISTS player_job_progress (name TEXT PRIMARY KEY COLLATE NOCASE, xp INTEGER NOT NULL DEFAULT 0 CHECK(xp >= 0 AND xp <= 1000000000), level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20), completed_jobs INTEGER NOT NULL DEFAULT 0 CHECK(completed_jobs >= 0), total_earned INTEGER NOT NULL DEFAULT 0 CHECK(total_earned >= 0 AND total_earned <= 2000000000))";
+    new DBResult:jobProgressResult = db_query(gDatabase, jobProgressQuery);
+    if (jobProgressResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel player_job_progress.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(jobProgressResult);
+
     new vehiclesTableQuery[] = "CREATE TABLE IF NOT EXISTS owned_vehicles (name TEXT PRIMARY KEY COLLATE NOCASE, model_id INTEGER NOT NULL CHECK(model_id >= 400 AND model_id <= 611), purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:vehiclesTableResult = db_query(gDatabase, vehiclesTableQuery);
     if (vehiclesTableResult == DBResult:0)
@@ -877,7 +889,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
         SendClientMessage(playerid, COLOR_WHITE, "/giveitem [playerid] [itemid] [jumlah] - berikan item ke pemain dekat");
         SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
-        SendClientMessage(playerid, COLOR_WHITE, "/work - mulai misi checkpoint untuk memperoleh upah");
+        SendClientMessage(playerid, COLOR_WHITE, "/work - misi checkpoint, upah, dan XP pekerjaan");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
@@ -2409,6 +2421,10 @@ stock LoadPlayerJob(playerid)
     new DBResult:insertResult = RunDatabaseQuery(query);
     if (insertResult == DBResult:0) return 0;
     db_free_result(insertResult);
+    format(query, sizeof(query), "INSERT OR IGNORE INTO player_job_progress(name) VALUES('%s')", gAccountName[playerid]);
+    new DBResult:progressInsertResult = RunDatabaseQuery(query);
+    if (progressInsertResult == DBResult:0) return 0;
+    db_free_result(progressInsertResult);
     format(query, sizeof(query), "SELECT job_id FROM player_jobs WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:readResult = RunDatabaseQuery(query);
     if (readResult == DBResult:0 || db_num_rows(readResult) != 1)
@@ -2436,7 +2452,21 @@ stock ShowPlayerJob(playerid)
     }
     format(message, sizeof(message), "Pekerjaan saat ini: %s", jobName);
     SendClientMessage(playerid, COLOR_GREEN, message);
-    SendClientMessage(playerid, COLOR_GREY, "Pilihan: 1 Kurir ($250), 2 Petani ($300), 3 Mekanik ($350) per misi selesai.");
+    new progressQuery[192], value[24];
+    format(progressQuery, sizeof(progressQuery), "SELECT level, xp, completed_jobs, total_earned FROM player_job_progress WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:progressResult = RunDatabaseQuery(progressQuery);
+    if (progressResult != DBResult:0 && db_num_rows(progressResult) == 1)
+    {
+        new level, xp, completed, earned;
+        db_get_field_assoc(progressResult, "level", value, sizeof(value)); level = strval(value);
+        db_get_field_assoc(progressResult, "xp", value, sizeof(value)); xp = strval(value);
+        db_get_field_assoc(progressResult, "completed_jobs", value, sizeof(value)); completed = strval(value);
+        db_get_field_assoc(progressResult, "total_earned", value, sizeof(value)); earned = strval(value);
+        format(message, sizeof(message), "Level %d | XP %d/%d | Misi %d | Total upah $%d", level, xp, level * 100, completed, earned);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+    }
+    if (progressResult != DBResult:0) db_free_result(progressResult);
+    SendClientMessage(playerid, COLOR_GREY, "Upah dasar: Kurir $250, Petani $300, Mekanik $350. Bonus level +2%% per level (maks. level 20).");
     SendClientMessage(playerid, COLOR_GREY, "Pilih satu kali dengan /job [1-3], lalu ikuti checkpoint setelah /work.");
     return 1;
 }
@@ -2545,9 +2575,9 @@ stock CompletePlayerWork(playerid)
         SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki pekerjaan. Pilih dahulu dengan /job [1-3].");
         return 0;
     }
-    new reward = 250;
-    if (gPlayerJob[playerid] == 2) reward = 300;
-    else if (gPlayerJob[playerid] == 3) reward = 350;
+    new baseReward = 250;
+    if (gPlayerJob[playerid] == 2) baseReward = 300;
+    else if (gPlayerJob[playerid] == 3) baseReward = 350;
 
     new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
     if (beginResult == DBResult:0)
@@ -2586,6 +2616,37 @@ stock CompletePlayerWork(playerid)
         return 0;
     }
 
+    format(query, sizeof(query), "SELECT level, xp, completed_jobs, total_earned FROM player_job_progress WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:progressReadResult = RunDatabaseQuery(query);
+    if (progressReadResult == DBResult:0 || db_num_rows(progressReadResult) != 1)
+    {
+        if (progressReadResult != DBResult:0) db_free_result(progressReadResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Progres pekerjaan tidak ditemukan. Pembayaran dibatalkan.");
+        return 0;
+    }
+    new level, xp, completed, totalEarned;
+    db_get_field_assoc(progressReadResult, "level", value, sizeof(value)); level = strval(value);
+    db_get_field_assoc(progressReadResult, "xp", value, sizeof(value)); xp = strval(value);
+    db_get_field_assoc(progressReadResult, "completed_jobs", value, sizeof(value)); completed = strval(value);
+    db_get_field_assoc(progressReadResult, "total_earned", value, sizeof(value)); totalEarned = strval(value);
+    db_free_result(progressReadResult);
+    if (level < 1 || level > 20 || xp < 0 || completed < 0 || totalEarned < 0 || totalEarned > 2000000000 - baseReward)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data progres pekerjaan tidak valid. Pembayaran dibatalkan.");
+        return 0;
+    }
+    new reward = baseReward + (baseReward * (level - 1) * 2 / 100);
+    new newXP = xp + 25, newLevel = level;
+    while (newLevel < 20 && newXP >= newLevel * 100)
+    {
+        newXP -= newLevel * 100;
+        newLevel++;
+    }
+    if (newLevel >= 20 && newXP > 1999) newXP = 1999;
+    if (reward > 2000000000 - totalEarned) reward = 2000000000 - totalEarned;
+
     format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:cashResult = RunDatabaseQuery(query);
     if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
@@ -2623,6 +2684,15 @@ stock CompletePlayerWork(playerid)
         return 0;
     }
     db_free_result(timeUpdateResult);
+    format(query, sizeof(query), "UPDATE player_job_progress SET xp=%d, level=%d, completed_jobs=completed_jobs+1, total_earned=total_earned+%d WHERE name='%s' AND level=%d AND xp=%d AND completed_jobs=%d", newXP, newLevel, reward, gAccountName[playerid], level, xp, completed);
+    new DBResult:progressUpdateResult = RunDatabaseQuery(query);
+    if (progressUpdateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Penyimpanan XP gagal. Upah dibatalkan.");
+        return 0;
+    }
+    db_free_result(progressUpdateResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], reward, "job_payout"))
     {
         RollbackDatabaseTransaction();
@@ -2639,7 +2709,7 @@ stock CompletePlayerWork(playerid)
     db_free_result(commitResult);
     SetPlayerCash(playerid, currentCash + reward);
     new message[96];
-    format(message, sizeof(message), "Tugas selesai! Kamu menerima upah $%d. Ambil tugas lagi setelah 60 detik.", reward);
+    format(message, sizeof(message), "Misi selesai! Upah $%d | XP +25 | Level %d%s. Berikutnya 60 detik.", reward, newLevel, (newLevel > level) ? " (NAIK LEVEL)" : "");
     SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }

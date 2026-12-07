@@ -758,3 +758,49 @@ class InventoryTransferCommandTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='sender'").fetchone()[0], 6)
         self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='receiver'").fetchone()[0], 100)
         db.close()
+
+
+class PlayerJobProgressionTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_progression_schema_defaults_and_constraints(self):
+        self.db.execute("INSERT INTO player_job_progress(name) VALUES('worker')")
+        self.assertEqual(self.db.execute("SELECT xp, level, completed_jobs, total_earned FROM player_job_progress WHERE name='worker'").fetchone(), (0, 1, 0, 0))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE player_job_progress SET level=21 WHERE name='worker'")
+
+    def test_job_payout_updates_cash_xp_level_and_audit_atomically(self):
+        self.db.execute("INSERT INTO accounts(name,salt,passhash,cash) VALUES('worker','s','h',500)")
+        self.db.execute("INSERT INTO player_jobs(name,job_id,last_work_at) VALUES('worker',1,NULL)")
+        self.db.execute("INSERT INTO player_job_progress(name,xp,level) VALUES('worker',90,1)")
+        self.db.execute("INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES('SYSTEM','worker',255,'job_payout')")
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash+255 WHERE name='worker'")
+        self.db.execute("UPDATE player_job_progress SET xp=15,level=2,completed_jobs=completed_jobs+1,total_earned=total_earned+255 WHERE name='worker'")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='worker'").fetchone()[0],755)
+        self.assertEqual(self.db.execute("SELECT xp,level,completed_jobs,total_earned FROM player_job_progress WHERE name='worker'").fetchone(),(15,2,1,255))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM money_transactions WHERE receiver_name='worker' AND transaction_type='job_payout'").fetchone()[0],1)
+
+    def test_progression_payout_rollback_preserves_all_values(self):
+        self.db.execute("INSERT INTO accounts(name,salt,passhash,cash) VALUES('worker','s','h',500)")
+        self.db.execute("INSERT INTO player_job_progress(name,xp,level) VALUES('worker',90,1)")
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=755 WHERE name='worker'")
+        self.db.execute("UPDATE player_job_progress SET xp=15,level=2 WHERE name='worker'")
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='worker'").fetchone()[0],500)
+        self.assertEqual(self.db.execute("SELECT xp,level FROM player_job_progress WHERE name='worker'").fetchone(),(90,1))
+
+    def test_pawn_source_keeps_job_progress_in_atomic_payout(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS player_job_progress", source)
+        self.assertIn("UPDATE player_job_progress SET xp=%d, level=%d", source)
+        self.assertIn("XP +25", source)
+        self.assertIn("BEGIN IMMEDIATE", source)

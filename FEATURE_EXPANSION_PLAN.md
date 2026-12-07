@@ -192,3 +192,11 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - Atomic purchase updates player cash, inventory, store stock, business revenue, and sales ledger.
 - Existing inventory stack cap and business cash ceiling are enforced; stock seed is idempotent and does not replenish sold stock on restart.
 - Next: job levels and payout progression, then factions/permissions, moderation, vehicle fuel/damage/tax, password KDF migration, and load/stability tests.
+
+
+## Implemented in the job progression stage
+- Additive `player_job_progress` table, independent of existing job assignments/cooldowns.
+- 25 XP per completed mission, levels 1–20, increasing XP threshold (100 × current level).
+- 2% wage bonus per level above level 1.
+- XP, level, completion count, lifetime earnings, wage and audit record are updated inside the existing payout transaction.
+- `/job` displays progress. Existing accounts receive a default progress row on job load.

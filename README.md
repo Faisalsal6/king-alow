@@ -121,3 +121,7 @@ Pembaruan ini tidak memerlukan migrasi offline khusus dan tidak mengubah tabel a
 - Item: Roti ($50), Air Mineral ($30), Medkit ($250); jumlah pembelian 1–100 dan kapasitas stack inventaris tetap maksimal 100.
 - Pembelian memotong saldo, menambah inventaris, mengurangi stok, menambah kas bisnis, dan menulis ledger `sale` dalam satu transaksi SQLite.
 - Stok awal dimasukkan dengan `INSERT OR IGNORE`; restart tidak mengisi ulang stok yang telah terjual.
+
+
+### Job progression (added)
+Job assignments and cooldowns remain in `player_jobs`. Additive `player_job_progress` stores XP, level (1–20), completed jobs, and lifetime job earnings. A completed, audited payout grants 25 XP; each level requires progressively 100 × current level XP, and job pay gains 2% per level above level 1. Existing player/job records are preserved.
