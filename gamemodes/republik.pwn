@@ -89,6 +89,26 @@ public OnGameModeInit()
         return 0;
     }
 
+    new schemaVersionQuery[] = "PRAGMA user_version";
+    new DBResult:schemaVersionResult = db_query(gDatabase, schemaVersionQuery);
+    if (schemaVersionResult == DBResult:0 || db_num_rows(schemaVersionResult) == 0)
+    {
+        print("[REPUBLIK] ERROR: gagal membaca versi skema database.");
+        if (schemaVersionResult != DBResult:0) db_free_result(schemaVersionResult);
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    new currentSchemaVersion = db_get_field_int(schemaVersionResult, 0);
+    db_free_result(schemaVersionResult);
+    if (currentSchemaVersion > 1)
+    {
+        printf("[REPUBLIK] ERROR: versi database %d lebih baru dari gamemode ini (maksimum 1).", currentSchemaVersion);
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+
     new createTableQuery[] = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500 CHECK(cash >= 0 AND cash <= 2000000000), created_at TEXT DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:tableResult = db_query(gDatabase, createTableQuery);
     if (tableResult == DBResult:0)
@@ -225,27 +245,6 @@ public OnGameModeInit()
     }
     db_free_result(loginAttemptsTableResult);
 
-    // Schema version 1 marks the current additive SQLite baseline.
-    // Existing databases are preserved; unknown newer schemas fail closed.
-    new schemaVersionQuery[] = "PRAGMA user_version";
-    new DBResult:schemaVersionResult = db_query(gDatabase, schemaVersionQuery);
-    if (schemaVersionResult == DBResult:0 || db_num_rows(schemaVersionResult) == 0)
-    {
-        print("[REPUBLIK] ERROR: gagal membaca versi skema database.");
-        if (schemaVersionResult != DBResult:0) db_free_result(schemaVersionResult);
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
-    }
-    new currentSchemaVersion = db_get_field_int(schemaVersionResult, 0);
-    db_free_result(schemaVersionResult);
-    if (currentSchemaVersion > 1)
-    {
-        printf("[REPUBLIK] ERROR: versi database %d lebih baru dari gamemode ini (maksimum 1).", currentSchemaVersion);
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
-    }
     if (currentSchemaVersion < 1)
     {
         new setSchemaVersionQuery[] = "PRAGMA user_version = 1";
@@ -260,6 +259,7 @@ public OnGameModeInit()
         db_free_result(setSchemaVersionResult);
         print("[REPUBLIK] Database schema baseline ditetapkan ke versi 1.");
     }
+
 
     // Refuse to start with a corrupted SQLite file.
     new integrityQuery[] = "PRAGMA integrity_check";
