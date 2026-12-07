@@ -287,6 +287,8 @@ public OnGameModeExit()
             if (IsPlayerConnected(playerid) && gAuthenticated[playerid])
             {
                 SavePlayerAccount(playerid);
+                if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid) == gOwnedVehicle[playerid])
+                    SaveOwnedVehicleState(playerid, false);
             }
         }
         db_close(gDatabase);
