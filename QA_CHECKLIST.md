@@ -71,8 +71,8 @@ Do not call the server production-ready until every applicable checkbox is compl
 - [ ] Confirm the public IP/port is reachable from both Android and PC clients.
 - [ ] Confirm the RCON password is unique, strong, never committed to Git, and changed immediately if it was ever exposed.
 - [ ] Confirm the server process has only the permissions it needs and `scriptfiles/republik.db` is not publicly downloadable.
-- [ ] Test repeated wrong-password attempts across disconnect/reconnect cycles. The current counter resets on reconnect, so do not treat the existing five-attempt limit as a complete public brute-force defense.
-- [ ] Before unrestricted public launch, implement and test a reconnect-resistant login cooldown/rate limit that does not create an easy account-lockout denial of service.
+- [ ] Test repeated wrong-password attempts across disconnect/reconnect cycles. The SQLite throttle is keyed by account name + client IP and should persist across reconnects; verify five failures within the five-minute window trigger a 60-second cooldown, and verify a successful login clears the record.
+- [ ] Before unrestricted public launch, verify the implemented reconnect-resistant login cooldown on Br9lo, including shared-NAT behavior, expiry after 60 seconds, successful-login reset, and database-error fail-closed behavior. Assess account-lockout denial-of-service risk before increasing the cooldown.
 - [ ] Test a full restart with multiple players online and confirm the host restarts cleanly without database corruption.
 - [ ] Monitor server logs, CPU, memory, disk space, and SQLite errors during a staged player-load test.
 
