@@ -114,18 +114,26 @@ jobs:
       - name: Upload runtime files through SFTP
         env:
           SSHPASS: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+          DEPLOY_BACKUP_SUFFIX: ${{ github.run_id }}
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y openssh-client sshpass
           chmod 600 ./deploy/gamemodes/republik.amx ./deploy/br9lo-start.sh
-          cat > ./deploy/sftp.batch <<'SFTP_BATCH'
-          put ./deploy/gamemodes/republik.amx gamemodes/.republik.amx.uploading
-          rename gamemodes/.republik.amx.uploading gamemodes/republik.amx
-          put ./deploy/br9lo-start.sh .br9lo-start.sh.uploading
-          rename .br9lo-start.sh.uploading br9lo-start.sh
+
+          # Upload both new files first. Existing live files remain untouched until both transfers finish.
+          cat > ./deploy/sftp.batch <<SFTP_BATCH
+          put ./deploy/gamemodes/republik.amx gamemodes/.republik.amx.uploading-$DEPLOY_BACKUP_SUFFIX
+          put ./deploy/br9lo-start.sh .br9lo-start.sh.uploading-$DEPLOY_BACKUP_SUFFIX
+          -rename gamemodes/republik.amx gamemodes/.republik.amx.backup-$DEPLOY_BACKUP_SUFFIX
+          -rename br9lo-start.sh .br9lo-start.sh.backup-$DEPLOY_BACKUP_SUFFIX
+          rename gamemodes/.republik.amx.uploading-$DEPLOY_BACKUP_SUFFIX gamemodes/republik.amx
+          rename .br9lo-start.sh.uploading-$DEPLOY_BACKUP_SUFFIX br9lo-start.sh
           ls -l gamemodes/republik.amx
           ls -l br9lo-start.sh
+          -rm gamemodes/.republik.amx.backup-$DEPLOY_BACKUP_SUFFIX
+          -rm .br9lo-start.sh.backup-$DEPLOY_BACKUP_SUFFIX
           bye
           SFTP_BATCH
+
           sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./deploy/sftp.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
