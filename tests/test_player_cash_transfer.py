@@ -1,0 +1,70 @@
+"""Regression tests for proximity player-to-player cash transfer."""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PlayerCashTransferTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = sqlite3.connect(Path(self.temp.name) / "rp.db")
+        self.db.executescript((ROOT / "sql" / "schema.sql").read_text(encoding="utf-8"))
+        self.db.executemany(
+            "INSERT INTO accounts(name, salt, passhash, cash) VALUES(?,?,?,?)",
+            [
+                ("sender_one", "salt", "hash", 1000),
+                ("receiver_one", "salt", "hash", 200),
+            ],
+        )
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+        self.temp.cleanup()
+
+    def test_transfer_debits_and_credits_atomically(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=cash-300 WHERE name=? AND cash>=300",
+            ("sender_one",),
+        )
+        self.db.execute(
+            "UPDATE accounts SET cash=cash+300 WHERE name=? AND cash<=2000000000-300",
+            ("receiver_one",),
+        )
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 700)
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 500)
+
+    def test_failed_receiver_credit_rolls_back_sender_debit(self):
+        self.db.execute(
+            "UPDATE accounts SET cash=2000000000 WHERE name='receiver_one'"
+        )
+        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute(
+            "UPDATE accounts SET cash=cash-300 WHERE name='sender_one' AND cash>=300"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE accounts SET cash=cash+300 WHERE name='receiver_one'"
+            )
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='sender_one'").fetchone()[0], 1000)
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='receiver_one'").fetchone()[0], 2000000000)
+
+    def test_pawn_command_has_proximity_and_transaction_guards(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn('"/pay [playerid] [jumlah]"', source)
+        self.assertIn("stock ParsePayArguments", source)
+        self.assertIn("stock TransferPlayerCash", source)
+        self.assertIn("IsPlayerInRangeOfPoint(targetPlayer, 5.0", source)
+        self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', source)
+        self.assertIn('RunDatabaseQuery("COMMIT")', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
