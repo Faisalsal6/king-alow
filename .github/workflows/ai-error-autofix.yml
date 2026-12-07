@@ -1,0 +1,75 @@
+name: REPUBLIK AI error monitor and safe repair
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Pawn build"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: republik-ai-error-monitor
+  cancel-in-progress: false
+
+jobs:
+  diagnose-and-repair:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install SFTP helper
+        if: ${{ github.event_name != 'workflow_run' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+
+      - name: Detect new runtime or build errors
+        id: detect
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.2-astra' }}
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_SFTP_PASSWORD: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+          BR9LO_SFTP_HOST: node2.br9lo.com
+          BR9LO_SFTP_PORT: "2022"
+          BR9LO_SFTP_USER: nicloreal.a34c3b6d
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ai_error_autofix.py detect
+
+      - name: Install pinned Pawn compiler
+        if: ${{ steps.detect.outputs.mode == 'fix' || steps.detect.outputs.mode == 'pending-upload' }}
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y g++-multilib libc6:i386 libstdc++6:i386
+          curl --fail --location --retry 3 \
+            "https://github.com/Southclaws/sampctl/releases/download/1.16.0/sampctl_1.16.0_linux_amd64.deb" \
+            --output /tmp/sampctl.deb
+          echo "4d761d81786304f219e511f5eb9f1dd8563ade96b5e2999b34de13cf54747d64  /tmp/sampctl.deb" | sha256sum --check -
+          sudo dpkg -i /tmp/sampctl.deb
+          sampctl version
+          sampctl ensure
+
+      - name: Apply bounded AI repair and deploy after checks
+        if: ${{ steps.detect.outputs.mode == 'fix' || steps.detect.outputs.mode == 'pending-upload' || steps.detect.outputs.mode == 'pending-restart' }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6.2-astra' }}
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+          BR9LO_GAME_HOST: 45.154.98.154
+          BR9LO_GAME_PORT: "7803"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ai_error_autofix.py run
