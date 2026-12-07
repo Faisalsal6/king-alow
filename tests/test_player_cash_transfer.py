@@ -152,6 +152,8 @@ class PlayerCashTransferTests(unittest.TestCase):
         helper = source[source.index("stock ProcessPlayerBankTransaction"):source.index("stock RecordMoneyTransaction")]
         self.assertIn('RunDatabaseQuery("BEGIN IMMEDIATE")', helper)
         self.assertIn("SELECT name FROM accounts", helper)
+        self.assertIn("if (verifyAccountResult == DBResult:0)", helper)
+        self.assertIn("if (db_num_rows(verifyAccountResult) != 1)", helper)
         self.assertIn("INSERT OR IGNORE INTO bank_accounts", helper)
         self.assertIn("UPDATE accounts SET cash=", helper)
         self.assertIn("UPDATE bank_accounts SET balance=", helper)
