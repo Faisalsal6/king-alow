@@ -132,18 +132,62 @@ jobs:
           ls -l gamemodes/republik.amx
           ls -l br9lo-start.sh
           -get scriptfiles/br9lo-startup-diagnostics.log ./deploy/br9lo-startup-diagnostics.log
+          -get server_log.txt ./deploy/server_log.txt
+          -get server.cfg ./deploy/server.cfg
           -rm gamemodes/.republik.amx.backup-$DEPLOY_BACKUP_SUFFIX
           -rm .br9lo-start.sh.backup-$DEPLOY_BACKUP_SUFFIX
           bye
           SFTP_BATCH
 
           sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./deploy/sftp.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+          if [[ -s ./deploy/server.cfg ]]; then
+            echo "SERVER_CONFIG_SAFE_READBACK_BEGIN"
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          allowed = {"hostname", "gamemode0", "filterscripts", "plugins", "announce", "query", "language", "maxplayers", "port", "rcon", "maxnpc"}
+          for raw in Path("./deploy/server.cfg").read_text(encoding="utf-8", errors="replace").splitlines():
+              stripped = raw.strip()
+              if not stripped or stripped.startswith("#"):
+                  continue
+              key = stripped.split(None, 1)[0].lower()
+              if key in allowed:
+                  print(stripped)
+          PY
+            echo "SERVER_CONFIG_SAFE_READBACK_END"
+          else
+            echo "No server.cfg available through SFTP."
+          fi
+
           if [[ -s ./deploy/br9lo-startup-diagnostics.log ]]; then
             echo "STARTUP_DIAGNOSTICS_READBACK_BEGIN"
-            cat ./deploy/br9lo-startup-diagnostics.log
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("./deploy/br9lo-startup-diagnostics.log").read_text(encoding="utf-8", errors="replace")
+          text = re.sub(r"(?i)\\b(rcon_password|password|token|secret|api[_ -]?key)\\b(\\s*[:=]\\s*|\\s+)\\S+", r"\\1\\2[REDACTED]", text)
+          text = re.sub(r"\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "[IP-REDACTED]", text)
+          print("\\n".join(text.splitlines()[-200:]))
+          PY
             echo "STARTUP_DIAGNOSTICS_READBACK_END"
           else
-            echo "No startup diagnostics file exists yet. Start Br9lo from the panel, then dispatch this workflow again to collect it."
+            echo "No startup diagnostics file exists yet."
+          fi
+
+          if [[ -s ./deploy/server_log.txt ]]; then
+            echo "SERVER_LOG_TAIL_BEGIN"
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("./deploy/server_log.txt").read_text(encoding="utf-8", errors="replace")
+          text = re.sub(r"(?i)\\b(rcon_password|password|token|secret|api[_ -]?key)\\b(\\s*[:=]\\s*|\\s+)\\S+", r"\\1\\2[REDACTED]", text)
+          text = re.sub(r"\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b", "[IP-REDACTED]", text)
+          print("\\n".join(text.splitlines()[-250:]))
+          PY
+            echo "SERVER_LOG_TAIL_END"
+          else
+            echo "server_log.txt not found through SFTP."
           fi
 
  
