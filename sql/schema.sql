@@ -95,8 +95,18 @@ CREATE TABLE IF NOT EXISTS business_transactions (
     transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
     business_id INTEGER NOT NULL,
     actor_name TEXT NOT NULL COLLATE NOCASE,
-    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase', 'deposit', 'withdraw', 'sale')),
+    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase', 'deposit', 'withdraw')),
     amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS business_sales (
+    sale_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL,
+    buyer_name TEXT NOT NULL COLLATE NOCASE,
+    item_id INTEGER NOT NULL CHECK(item_id BETWEEN 1 AND 3),
+    quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),
+    total_amount INTEGER NOT NULL CHECK(total_amount > 0 AND total_amount <= 2000000000),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

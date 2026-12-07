@@ -600,7 +600,7 @@ class PlayerBusinessShopTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT quantity FROM player_inventory WHERE name='buyer' AND item_id=1").fetchone()[0], 3)
         self.assertEqual(self.db.execute("SELECT quantity FROM business_stock WHERE business_id=1 AND item_id=1").fetchone()[0], 97)
         self.assertEqual(self.db.execute("SELECT balance FROM businesses WHERE business_id=1").fetchone()[0], 150)
-        self.assertEqual(self.db.execute("SELECT transaction_type,amount FROM business_transactions").fetchone(), ("sale",150))
+        self.assertEqual(self.db.execute("SELECT item_id,quantity,total_amount FROM business_sales").fetchone(), (1,3,150))
 
     def test_failed_sale_rolls_back_when_stock_or_cash_is_insufficient(self):
         before = self.db.execute("SELECT cash FROM accounts WHERE name='buyer'").fetchone()[0]
@@ -611,6 +611,13 @@ class PlayerBusinessShopTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE business_stock SET quantity=-1 WHERE business_id=1 AND item_id=1")
 
+    def test_schema_keeps_legacy_business_transaction_constraint_compatible(self):
+        types = {row[1] for row in self.db.execute("PRAGMA table_info(business_transactions)")}
+        self.assertIn("transaction_type", types)
+        allowed = self.db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='business_transactions'").fetchone()[0]
+        self.assertIn("'purchase','deposit','withdraw'", allowed)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM business_sales").fetchone()[0], 0)
+
     def test_pawn_shop_requires_location_and_runs_atomic_purchase(self):
         source = SOURCE.read_text(encoding="utf-8")
         command = source[source.index("public OnPlayerCommandText"):source.index("public UpdatePlayerHUDs")]
@@ -620,7 +627,7 @@ class PlayerBusinessShopTests(unittest.TestCase):
         for guard in ("!gAuthenticated[playerid]", "IsPlayerInRangeOfPoint(playerid, 5.0",
                       "GetPlayerInterior(playerid) != 0", "GetPlayerVirtualWorld(playerid) != 0",
                       "BEGIN IMMEDIATE", "player_inventory", "business_stock",
-                      "business_transactions", "COMMIT", "RollbackDatabaseTransaction()"):
+                      "business_sales", "COMMIT", "RollbackDatabaseTransaction()"):
             self.assertIn(guard, buy)
 
 

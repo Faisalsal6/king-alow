@@ -259,6 +259,16 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(businessLedgerResult);
+    new businessSalesQuery[] = "CREATE TABLE IF NOT EXISTS business_sales (sale_id INTEGER PRIMARY KEY AUTOINCREMENT, business_id INTEGER NOT NULL, buyer_name TEXT NOT NULL COLLATE NOCASE, item_id INTEGER NOT NULL CHECK(item_id BETWEEN 1 AND 3), quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100), total_amount INTEGER NOT NULL CHECK(total_amount > 0 AND total_amount <= 2000000000), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:businessSalesResult = db_query(gDatabase, businessSalesQuery);
+    if (businessSalesResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel business_sales.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(businessSalesResult);
     new businessStockQuery[] = "CREATE TABLE IF NOT EXISTS business_stock (business_id INTEGER NOT NULL, item_id INTEGER NOT NULL CHECK(item_id BETWEEN 1 AND 3), quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0 AND quantity <= 10000), PRIMARY KEY(business_id, item_id))";
     new DBResult:businessStockResult = db_query(gDatabase, businessStockQuery);
     if (businessStockResult == DBResult:0)
@@ -1653,6 +1663,34 @@ stock SendPrivateMessage(senderid, targetid, const message[])
     SendClientMessage(senderid, COLOR_GREEN, senderLine);
     gLastPrivateMessageFrom[targetid] = senderid;
     gLastPrivateMessageAt[senderid] = GetTickCount();
+    return 1;
+}
+
+stock ParseTwoIntegerArguments(const commandText[], const prefix[], &first, &second)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    if (commandText[prefixLength] != ' ') return 0;
+    new values[2], count = 0, index = prefixLength + 1;
+    while (commandText[index] != EOS)
+    {
+        while (commandText[index] == ' ') index++;
+        if (commandText[index] == EOS) break;
+        if (count >= 2 || commandText[index] < '0' || commandText[index] > '9') return 0;
+        while (commandText[index] >= '0' && commandText[index] <= '9')
+        {
+            new digit = commandText[index] - '0';
+            if (values[count] > 200000000 || (values[count] == 200000000 && digit > 0)) return 0;
+            values[count] = values[count] * 10 + digit;
+            index++;
+        }
+        if (commandText[index] != EOS && commandText[index] != ' ') return 0;
+        count++;
+    }
+    if (count != 2) return 0;
+    first = values[0];
+    second = values[1];
     return 1;
 }
 
@@ -3201,7 +3239,7 @@ stock BuyBusinessItem(playerid, itemId, quantity)
         return 0;
     }
     db_free_result(revenueUpdate);
-    format(query, sizeof(query), "INSERT INTO business_transactions(business_id,actor_name,transaction_type,amount) VALUES(%d,'%s','sale',%d)", businessId, gAccountName[playerid], total);
+    format(query, sizeof(query), "INSERT INTO business_sales(business_id,buyer_name,item_id,quantity,total_amount) VALUES(%d,'%s',%d,%d,%d)", businessId, gAccountName[playerid], itemId, quantity, total);
     new DBResult:auditResult = RunDatabaseQuery(query);
     if (auditResult == DBResult:0)
     {
