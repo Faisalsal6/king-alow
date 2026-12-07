@@ -259,6 +259,26 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(businessLedgerResult);
+    new businessStockQuery[] = "CREATE TABLE IF NOT EXISTS business_stock (business_id INTEGER NOT NULL, item_id INTEGER NOT NULL CHECK(item_id BETWEEN 1 AND 3), quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0 AND quantity <= 10000), PRIMARY KEY(business_id, item_id))";
+    new DBResult:businessStockResult = db_query(gDatabase, businessStockQuery);
+    if (businessStockResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel business_stock.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(businessStockResult);
+    new stockSeedQuery[] = "INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (1,1,100),(1,2,100),(1,3,20),(2,1,50),(2,2,150),(2,3,10),(3,1,150),(3,2,100),(3,3,30)";
+    new DBResult:stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal menyiapkan stok awal bisnis.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(stockSeedResult);
 
     // Append-only audit trail for player-to-player cash transfers.
     new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -856,6 +876,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/business - daftar bisnis | /buybiz [ID] - beli di lokasi bisnis");
         SendClientMessage(playerid, COLOR_WHITE, "/bizdeposit [jumlah] | /bizwithdraw [jumlah] - kelola kas bisnis");
+        SendClientMessage(playerid, COLOR_WHITE, "/shop [ID bisnis] - lihat katalog | /buyitem [ID item] [jumlah] - belanja di toko");
         SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/enterhouse | /exithouse - masuk/keluar rumah");
@@ -1091,6 +1112,31 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/sellvehicle", true) == 0)
     {
         SellOwnedVehicle(playerid);
+        return 1;
+    }
+    new shopIdText[16];
+    if (GetCommandArgument(cmdtext, "/shop", shopIdText, sizeof(shopIdText)))
+    {
+        if (!IsPositiveInteger(shopIdText) || strval(shopIdText) > 3)
+            SendClientMessage(playerid, COLOR_RED, "Format: /shop [ID bisnis 1-3].");
+        else
+            ShowBusinessShop(playerid, strval(shopIdText));
+        return 1;
+    }
+    if (strcmp(cmdtext, "/shop", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /shop [ID bisnis 1-3]. Lihat /business.");
+        return 1;
+    }
+    new buyItemId, buyQuantity;
+    if (ParseTwoIntegerArguments(cmdtext, "/buyitem", buyItemId, buyQuantity))
+    {
+        BuyBusinessItem(playerid, buyItemId, buyQuantity);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/buyitem", true) == 0 || strfind(cmdtext, "/buyitem ", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /buyitem [ID item] [jumlah].");
         return 1;
     }
     if (strcmp(cmdtext, "/business", true) == 0)
@@ -2974,6 +3020,209 @@ stock SellOwnedVehicle(playerid)
     gOwnedVehicleLocked[playerid] = false;
     SetPlayerCash(playerid, cash + refund);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual dengan pengembalian 50% harga beli.");
+    return 1;
+}
+
+stock GetBusinessItemPrice(itemId)
+{
+    switch (itemId)
+    {
+        case 1: return 50;
+        case 2: return 30;
+        case 3: return 250;
+    }
+    return 0;
+}
+
+stock GetBusinessItemName(itemId, itemName[], size)
+{
+    switch (itemId)
+    {
+        case 1: format(itemName, size, "Roti");
+        case 2: format(itemName, size, "Air Mineral");
+        case 3: format(itemName, size, "Medkit");
+        default: format(itemName, size, "Tidak dikenal");
+    }
+    return 1;
+}
+
+stock ShowBusinessShop(playerid, businessId)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid] || businessId < 1 || businessId > 3) return 0;
+    new query[192];
+    format(query, sizeof(query), "SELECT business_name FROM businesses WHERE business_id=%d LIMIT 1", businessId);
+    new DBResult:businessResult = RunDatabaseQuery(query);
+    if (businessResult == DBResult:0 || db_num_rows(businessResult) != 1)
+    {
+        if (businessResult != DBResult:0) db_free_result(businessResult);
+        SendClientMessage(playerid, COLOR_RED, "Toko tidak ditemukan.");
+        return 0;
+    }
+    new businessName[48];
+    db_get_field_assoc(businessResult, "business_name", businessName, sizeof(businessName));
+    db_free_result(businessResult);
+    format(query, sizeof(query), "SELECT item_id, quantity FROM business_stock WHERE business_id=%d ORDER BY item_id", businessId);
+    new DBResult:stockResult = RunDatabaseQuery(query);
+    if (stockResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Stok toko gagal dimuat.");
+        return 0;
+    }
+    new line[112], itemText[12], quantityText[16], itemName[24];
+    format(line, sizeof(line), "===== TOKO: %s (ID %d) =====", businessName, businessId);
+    SendClientMessage(playerid, COLOR_GREEN, line);
+    do
+    {
+        db_get_field_assoc(stockResult, "item_id", itemText, sizeof(itemText));
+        db_get_field_assoc(stockResult, "quantity", quantityText, sizeof(quantityText));
+        new itemId = strval(itemText);
+        GetBusinessItemName(itemId, itemName, sizeof(itemName));
+        format(line, sizeof(line), "ID %d %s | $%d | Stok: %s", itemId, itemName, GetBusinessItemPrice(itemId), quantityText);
+        SendClientMessage(playerid, COLOR_WHITE, line);
+    }
+    while (db_next_row(stockResult));
+    db_free_result(stockResult);
+    SendClientMessage(playerid, COLOR_GREY, "Dekati lokasi bisnis, lalu /buyitem [ID item] [jumlah].");
+    return 1;
+}
+
+stock BuyBusinessItem(playerid, itemId, quantity)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid] || itemId < 1 || itemId > 3 || quantity < 1 || quantity > 100) return 0;
+    new businessId = 0;
+    if (IsPlayerInRangeOfPoint(playerid, 5.0, 1833.0, -1842.0, 13.0)) businessId = 1;
+    else if (IsPlayerInRangeOfPoint(playerid, 5.0, 1940.0, -1772.0, 13.0)) businessId = 2;
+    else if (IsPlayerInRangeOfPoint(playerid, 5.0, 1199.0, -918.0, 43.0)) businessId = 3;
+    if (businessId == 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari salah satu toko di dunia utama.");
+        return 0;
+    }
+    new price = GetBusinessItemPrice(itemId);
+    new total = price * quantity;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sibuk. Coba kembali.");
+        return 0;
+    }
+    db_free_result(beginResult);
+    new query[320], value[24];
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo akun gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", value, sizeof(value));
+    new cash = strval(value);
+    db_free_result(cashResult);
+    if (cash < total)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup.");
+        return 0;
+    }
+    format(query, sizeof(query), "SELECT quantity FROM player_inventory WHERE name='%s' AND item_id=%d LIMIT 1", gAccountName[playerid], itemId);
+    new DBResult:inventoryResult = RunDatabaseQuery(query);
+    new currentQuantity = 0;
+    if (inventoryResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Inventaris gagal diperiksa.");
+        return 0;
+    }
+    if (db_num_rows(inventoryResult) > 0)
+    {
+        db_get_field_assoc(inventoryResult, "quantity", value, sizeof(value));
+        currentQuantity = strval(value);
+    }
+    db_free_result(inventoryResult);
+    if (currentQuantity > 100 - quantity)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kapasitas item maksimal 100. Kosongkan inventaris dahulu.");
+        return 0;
+    }
+    format(query, sizeof(query), "SELECT quantity FROM business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", businessId, itemId);
+    new DBResult:stockResult = RunDatabaseQuery(query);
+    if (stockResult == DBResult:0 || db_num_rows(stockResult) != 1)
+    {
+        if (stockResult != DBResult:0) db_free_result(stockResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data stok toko tidak tersedia.");
+        return 0;
+    }
+    db_get_field_assoc(stockResult, "quantity", value, sizeof(value));
+    new stockQuantity = strval(value);
+    db_free_result(stockResult);
+    if (stockQuantity < quantity)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Stok barang tidak mencukupi.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash - total, gAccountName[playerid], cash);
+    new DBResult:cashUpdate = RunDatabaseQuery(query);
+    if (cashUpdate == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal.");
+        return 0;
+    }
+    db_free_result(cashUpdate);
+    format(query, sizeof(query), "INSERT INTO player_inventory(name,item_id,quantity) VALUES('%s',%d,%d) ON CONFLICT(name,item_id) DO UPDATE SET quantity=quantity+excluded.quantity", gAccountName[playerid], itemId, quantity);
+    new DBResult:inventoryUpdate = RunDatabaseQuery(query);
+    if (inventoryUpdate == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Penambahan inventaris gagal.");
+        return 0;
+    }
+    db_free_result(inventoryUpdate);
+    format(query, sizeof(query), "UPDATE business_stock SET quantity=quantity-%d WHERE business_id=%d AND item_id=%d AND quantity >= %d", quantity, businessId, itemId, quantity);
+    new DBResult:stockUpdate = RunDatabaseQuery(query);
+    if (stockUpdate == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pengurangan stok gagal.");
+        return 0;
+    }
+    db_free_result(stockUpdate);
+    format(query, sizeof(query), "UPDATE businesses SET balance=balance+%d WHERE business_id=%d AND balance <= 2000000000-%d", total, businessId, total);
+    new DBResult:revenueUpdate = RunDatabaseQuery(query);
+    if (revenueUpdate == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kas bisnis mencapai batas; transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(revenueUpdate);
+    format(query, sizeof(query), "INSERT INTO business_transactions(business_id,actor_name,transaction_type,amount) VALUES(%d,'%s','sale',%d)", businessId, gAccountName[playerid], total);
+    new DBResult:auditResult = RunDatabaseQuery(query);
+    if (auditResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Audit pembelian gagal; transaksi dibatalkan.");
+        return 0;
+    }
+    db_free_result(auditResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, cash - total);
+    new itemName[24], message[112];
+    GetBusinessItemName(itemId, itemName, sizeof(itemName));
+    format(message, sizeof(message), "Membeli %d %s seharga $%d. Stok toko berkurang.", quantity, itemName, total);
+    SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }
 

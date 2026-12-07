@@ -184,3 +184,11 @@ A successful compile alone never means a feature is runtime-ready or crash-free.
 - Purchase and cash movement use SQLite `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK` with a separate append-only business transaction ledger.
 - Schema changes are additive; `INSERT OR IGNORE` does not overwrite existing owner or balance fields.
 - Customer sales, stock, employee payroll, business upgrades, and business resale remain future work.
+
+
+## Implemented follow-up — business shops and sales (CI pending)
+- Added persistent per-business item stock for bread, water, and medkits.
+- Added `/shop [ID]` and `/buyitem [item ID] [quantity]` with location/interior/world checks.
+- Atomic purchase updates player cash, inventory, store stock, business revenue, and sales ledger.
+- Existing inventory stack cap and business cash ceiling are enforced; stock seed is idempotent and does not replenish sold stock on restart.
+- Next: job levels and payout progression, then factions/permissions, moderation, vehicle fuel/damage/tax, password KDF migration, and load/stability tests.

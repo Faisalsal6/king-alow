@@ -113,3 +113,11 @@ Pembaruan ini tidak memerlukan migrasi offline khusus dan tidak mengubah tabel a
 - `/bizdeposit [jumlah]` dan `/bizwithdraw [jumlah]` memindahkan uang tunai dan kas bisnis dalam transaksi SQLite atomik.
 - Tabel `businesses` dan `business_transactions` dibuat secara additive; lokasi awal dimasukkan dengan `INSERT OR IGNORE` sehingga pemilik/kas yang sudah tersimpan tidak ditimpa saat restart.
 - Batas saldo tunai/kas bisnis adalah $2.000.000.000. Sistem pemasukan pelanggan, stok, pekerja, dan penjualan bisnis belum termasuk milestone ini.
+
+
+### Toko bisnis, stok, dan penjualan pemain
+- `/shop [ID bisnis]` menampilkan katalog dan stok untuk tiga lokasi bisnis.
+- `/buyitem [ID item] [jumlah]` hanya berfungsi ketika pemain berada maksimal 5 meter dari lokasi toko di interior/virtual world utama.
+- Item: Roti ($50), Air Mineral ($30), Medkit ($250); jumlah pembelian 1–100 dan kapasitas stack inventaris tetap maksimal 100.
+- Pembelian memotong saldo, menambah inventaris, mengurangi stok, menambah kas bisnis, dan menulis ledger `sale` dalam satu transaksi SQLite.
+- Stok awal dimasukkan dengan `INSERT OR IGNORE`; restart tidak mengisi ulang stok yang telah terjual.

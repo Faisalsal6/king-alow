@@ -81,11 +81,21 @@ INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x,
     (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0),
     (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0);
 
+CREATE TABLE IF NOT EXISTS business_stock (
+    business_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL CHECK(item_id BETWEEN 1 AND 3),
+    quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0 AND quantity <= 10000),
+    PRIMARY KEY(business_id, item_id)
+);
+
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES
+    (1,1,100),(1,2,100),(1,3,20),(2,1,50),(2,2,150),(2,3,10),(3,1,150),(3,2,100),(3,3,30);
+
 CREATE TABLE IF NOT EXISTS business_transactions (
     transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
     business_id INTEGER NOT NULL,
     actor_name TEXT NOT NULL COLLATE NOCASE,
-    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase', 'deposit', 'withdraw')),
+    transaction_type TEXT NOT NULL CHECK(transaction_type IN ('purchase', 'deposit', 'withdraw', 'sale')),
     amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

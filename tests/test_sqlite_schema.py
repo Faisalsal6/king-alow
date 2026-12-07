@@ -572,6 +572,58 @@ class OwnedVehicleLifecycleCommandTests(unittest.TestCase):
         self.assertIn("gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;", despawn)
 
 
+class PlayerBusinessShopTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.db.execute("INSERT INTO accounts(name,salt,passhash,cash) VALUES('buyer','s','h',10000)")
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_shop_seed_is_idempotent_and_does_not_restore_sold_stock(self):
+        self.db.execute("UPDATE business_stock SET quantity=7 WHERE business_id=1 AND item_id=1")
+        self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.assertEqual(self.db.execute("SELECT quantity FROM business_stock WHERE business_id=1 AND item_id=1").fetchone()[0], 7)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM business_stock").fetchone()[0], 9)
+
+    def test_purchase_updates_cash_inventory_stock_revenue_and_ledger_atomically(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash-150 WHERE name='buyer' AND cash>=150")
+        self.db.execute("INSERT INTO player_inventory(name,item_id,quantity) VALUES('buyer',1,3) ON CONFLICT(name,item_id) DO UPDATE SET quantity=quantity+excluded.quantity")
+        self.db.execute("UPDATE business_stock SET quantity=quantity-3 WHERE business_id=1 AND item_id=1 AND quantity>=3")
+        self.db.execute("UPDATE businesses SET balance=balance+150 WHERE business_id=1 AND balance<=2000000000-150")
+        self.db.execute("INSERT INTO business_transactions(business_id,actor_name,transaction_type,amount) VALUES(1,'buyer','sale',150)")
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='buyer'").fetchone()[0], 9850)
+        self.assertEqual(self.db.execute("SELECT quantity FROM player_inventory WHERE name='buyer' AND item_id=1").fetchone()[0], 3)
+        self.assertEqual(self.db.execute("SELECT quantity FROM business_stock WHERE business_id=1 AND item_id=1").fetchone()[0], 97)
+        self.assertEqual(self.db.execute("SELECT balance FROM businesses WHERE business_id=1").fetchone()[0], 150)
+        self.assertEqual(self.db.execute("SELECT transaction_type,amount FROM business_transactions").fetchone(), ("sale",150))
+
+    def test_failed_sale_rolls_back_when_stock_or_cash_is_insufficient(self):
+        before = self.db.execute("SELECT cash FROM accounts WHERE name='buyer'").fetchone()[0]
+        self.db.execute("BEGIN IMMEDIATE")
+        self.db.execute("UPDATE accounts SET cash=cash-999999 WHERE name='buyer' AND cash>=999999")
+        self.db.rollback()
+        self.assertEqual(self.db.execute("SELECT cash FROM accounts WHERE name='buyer'").fetchone()[0], before)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE business_stock SET quantity=-1 WHERE business_id=1 AND item_id=1")
+
+    def test_pawn_shop_requires_location_and_runs_atomic_purchase(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command = source[source.index("public OnPlayerCommandText"):source.index("public UpdatePlayerHUDs")]
+        self.assertIn('"/shop"', command)
+        self.assertIn('"/buyitem"', command)
+        buy = source[source.index("stock BuyBusinessItem"):source.index("stock ShowBusinessListings")]
+        for guard in ("!gAuthenticated[playerid]", "IsPlayerInRangeOfPoint(playerid, 5.0",
+                      "GetPlayerInterior(playerid) != 0", "GetPlayerVirtualWorld(playerid) != 0",
+                      "BEGIN IMMEDIATE", "player_inventory", "business_stock",
+                      "business_transactions", "COMMIT", "RollbackDatabaseTransaction()"):
+            self.assertIn(guard, buy)
+
+
 class PlayerBusinessTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
