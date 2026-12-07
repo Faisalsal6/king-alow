@@ -2588,7 +2588,7 @@ stock ShowPlayerFaction(playerid)
         SendClientMessage(playerid, COLOR_GREY, "Kamu belum tergabung dalam organisasi.");
         return 1;
     }
-    new query[160], name[64], value[16], message[112];
+    new query[160], name[64], message[112];
     format(query, sizeof(query), "SELECT faction_name FROM factions WHERE faction_id=%d LIMIT 1", gPlayerFaction[playerid]);
     new DBResult:result = RunDatabaseQuery(query);
     if (result == DBResult:0 || db_num_rows(result) != 1)
