@@ -153,3 +153,9 @@ Use the next fresh Br9lo startup log to identify the last completed stage. Do no
 The follow-up diagnostics now emit ordered boot markers immediately after the faction fallback and after each subsequent schema group, including vehicles, houses, businesses, moderation, reports, the money ledger, schema versioning, integrity, and timer setup. This distinguishes a query failure from a silent callback/runtime interruption.
 
 The faction diagnostic also records the SQLite library version and uses `EXPLAIN INSERT OR IGNORE` against the exact seed SQL. `EXPLAIN` parses the statement without inserting rows. It therefore helps verify whether the SQL syntax is accepted while leaving live data untouched.
+
+## Legacy SQLite single-row seed compatibility
+
+The Br9lo SQLite runtime rejected the four-row multi-values faction seed when parsing `EXPLAIN INSERT OR IGNORE ... VALUES (...),(...)`. The live table itself had the expected three columns, one automatic unique index, no seed rows, and no trigger. To avoid relying on newer multi-row INSERT syntax, the runtime seed now inserts each default faction, business, and stock item in its own idempotent single-row `INSERT OR IGNORE` statement. Registration starter inventory also inserts each item separately within its existing account-registration transaction; failure of either item still rolls the entire account registration back.
+
+This change is additive and preserves any existing row or ownership/balance. No live table is dropped, altered, or cleared.

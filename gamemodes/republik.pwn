@@ -239,15 +239,54 @@ public OnGameModeInit()
 
     if (gFactionsAvailable)
     {
-        new factionSeedQuery[] = "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')";
-        new DBResult:factionSeedResult = db_query(gDatabase, factionSeedQuery);
+        new factionSeedQuery[192];
+        new DBResult:factionSeedResult;
+        format(factionSeedQuery, sizeof(factionSeedQuery), "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law')");
+        factionSeedResult = db_query(gDatabase, factionSeedQuery);
         if (factionSeedResult == DBResult:0)
         {
-            print("[REPUBLIK] PERINGATAN: seed factions gagal; login akun tetap diaktifkan tanpa sistem fraksi.");
+            print("[REPUBLIK] PERINGATAN: seed faction ID 1 gagal; login akun tetap diaktifkan tanpa sistem fraksi.");
             LogFactionTableSchema();
             gFactionsAvailable = false;
         }
         else db_free_result(factionSeedResult);
+
+        if (gFactionsAvailable)
+        {
+            format(factionSeedQuery, sizeof(factionSeedQuery), "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(2,'San Andreas Medical Department','medical')");
+            factionSeedResult = db_query(gDatabase, factionSeedQuery);
+            if (factionSeedResult == DBResult:0)
+            {
+                print("[REPUBLIK] PERINGATAN: seed faction ID 2 gagal; sistem fraksi dinonaktifkan sementara.");
+                LogFactionTableSchema();
+                gFactionsAvailable = false;
+            }
+            else db_free_result(factionSeedResult);
+        }
+        if (gFactionsAvailable)
+        {
+            format(factionSeedQuery, sizeof(factionSeedQuery), "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(3,'Pemerintah Los Santos','government')");
+            factionSeedResult = db_query(gDatabase, factionSeedQuery);
+            if (factionSeedResult == DBResult:0)
+            {
+                print("[REPUBLIK] PERINGATAN: seed faction ID 3 gagal; sistem fraksi dinonaktifkan sementara.");
+                LogFactionTableSchema();
+                gFactionsAvailable = false;
+            }
+            else db_free_result(factionSeedResult);
+        }
+        if (gFactionsAvailable)
+        {
+            format(factionSeedQuery, sizeof(factionSeedQuery), "INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(4,'Bengkel Resmi Los Santos','service')");
+            factionSeedResult = db_query(gDatabase, factionSeedQuery);
+            if (factionSeedResult == DBResult:0)
+            {
+                print("[REPUBLIK] PERINGATAN: seed faction ID 4 gagal; sistem fraksi dinonaktifkan sementara.");
+                LogFactionTableSchema();
+                gFactionsAvailable = false;
+            }
+            else db_free_result(factionSeedResult);
+        }
     }
 
     new factionMembersQuery[] = "CREATE TABLE IF NOT EXISTS faction_members (name TEXT PRIMARY KEY COLLATE NOCASE, faction_id INTEGER NOT NULL CHECK(faction_id BETWEEN 1 AND 4), faction_rank INTEGER NOT NULL DEFAULT 1 CHECK(faction_rank BETWEEN 1 AND 10), joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -298,6 +337,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleMaintenanceResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-maintenance-table-ready");
 
     new vehicleTaxQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_tax (name TEXT PRIMARY KEY COLLATE NOCASE, paid_until INTEGER NOT NULL DEFAULT 0 CHECK(paid_until >= 0), updated_at INTEGER NOT NULL DEFAULT 0)";
     new DBResult:vehicleTaxResult = db_query(gDatabase, vehicleTaxQuery);
@@ -309,6 +349,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleTaxResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-tax-table-ready");
 
     new vehicleDamageQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_damage (name TEXT PRIMARY KEY COLLATE NOCASE, panels INTEGER NOT NULL DEFAULT 0, doors INTEGER NOT NULL DEFAULT 0, lights INTEGER NOT NULL DEFAULT 0, tires INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)";
     new DBResult:vehicleDamageResult = db_query(gDatabase, vehicleDamageQuery);
@@ -320,6 +361,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleDamageResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-damage-table-ready");
 
     // Append-only workshop history; created additively for existing player databases.
     new vehicleServiceHistoryQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_history (service_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE, service_type TEXT NOT NULL CHECK(service_type IN ('repair')), cost INTEGER NOT NULL CHECK(cost >= 0 AND cost <= 2000000000), health_before REAL NOT NULL CHECK(health_before BETWEEN 0 AND 1000), health_after REAL NOT NULL CHECK(health_after BETWEEN 0 AND 1000), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -332,6 +374,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleServiceHistoryResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-history-table-ready");
 
     new vehicleOdometerQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_odometer (name TEXT PRIMARY KEY COLLATE NOCASE, total_meters INTEGER NOT NULL DEFAULT 0 CHECK(total_meters >= 0 AND total_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
     new DBResult:vehicleOdometerResult = db_query(gDatabase, vehicleOdometerQuery);
@@ -343,6 +386,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleOdometerResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-odometer-table-ready");
 
     new vehicleServiceScheduleQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_schedule (name TEXT PRIMARY KEY COLLATE NOCASE, last_service_meters INTEGER NOT NULL DEFAULT 0 CHECK(last_service_meters >= 0 AND last_service_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
     new DBResult:vehicleServiceScheduleResult = db_query(gDatabase, vehicleServiceScheduleQuery);
@@ -354,6 +398,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleServiceScheduleResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-service-schedule-table-ready");
 
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
@@ -364,6 +409,7 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleStateTableResult);
+    print("[REPUBLIK][BOOT_STAGE] vehicle-state-table-ready");
     print("[REPUBLIK][BOOT_STAGE] vehicle-runtime-tables-ready");
 
     new housesTableQuery[] = "CREATE TABLE IF NOT EXISTS houses (house_id INTEGER PRIMARY KEY CHECK(house_id = 1), owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE, purchase_price INTEGER NOT NULL CHECK(purchase_price >= 0 AND purchase_price <= 2000000000), purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -390,11 +436,33 @@ public OnGameModeInit()
     }
     db_free_result(businessesTableResult);
     print("[REPUBLIK][BOOT_STAGE] businesses-table-ready");
-    new businessSeedQuery[] = "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0), (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0), (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0)";
-    new DBResult:businessSeedResult = db_query(gDatabase, businessSeedQuery);
+    new businessSeedQuery[256];
+    new DBResult:businessSeedResult;
+    format(businessSeedQuery, sizeof(businessSeedQuery), "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0)");
+    businessSeedResult = db_query(gDatabase, businessSeedQuery);
     if (businessSeedResult == DBResult:0)
     {
-        print("[REPUBLIK] ERROR: gagal menyiapkan lokasi bisnis.");
+        print("[REPUBLIK] ERROR: seed lokasi bisnis ID 1 gagal.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(businessSeedResult);
+    format(businessSeedQuery, sizeof(businessSeedQuery), "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0)");
+    businessSeedResult = db_query(gDatabase, businessSeedQuery);
+    if (businessSeedResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: seed lokasi bisnis ID 2 gagal.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(businessSeedResult);
+    format(businessSeedQuery, sizeof(businessSeedQuery), "INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0)");
+    businessSeedResult = db_query(gDatabase, businessSeedQuery);
+    if (businessSeedResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: seed lokasi bisnis ID 3 gagal.");
         db_close(gDatabase);
         gDatabase = DB:0;
         return 0;
@@ -431,15 +499,43 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(businessStockResult);
-    new stockSeedQuery[] = "INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (1,1,100),(1,2,100),(1,3,20),(2,1,50),(2,2,150),(2,3,10),(3,1,150),(3,2,100),(3,3,30)";
-    new DBResult:stockSeedResult = db_query(gDatabase, stockSeedQuery);
-    if (stockSeedResult == DBResult:0)
-    {
-        print("[REPUBLIK] ERROR: gagal menyiapkan stok awal bisnis.");
-        db_close(gDatabase);
-        gDatabase = DB:0;
-        return 0;
-    }
+    new stockSeedQuery[192];
+    new DBResult:stockSeedResult;
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (1,1,100)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 1/1 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (1,2,100)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 1/2 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (1,3,20)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 1/3 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (2,1,50)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 2/1 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (2,2,150)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 2/2 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (2,3,10)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 2/3 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (3,1,150)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 3/1 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (3,2,100)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 3/2 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(stockSeedResult);
+    format(stockSeedQuery, sizeof(stockSeedQuery), "INSERT OR IGNORE INTO business_stock (business_id,item_id,quantity) VALUES (3,3,30)");
+    stockSeedResult = db_query(gDatabase, stockSeedQuery);
+    if (stockSeedResult == DBResult:0) { print("[REPUBLIK] ERROR: seed stok bisnis 3/3 gagal."); db_close(gDatabase); gDatabase = DB:0; return 0; }
     db_free_result(stockSeedResult);
     print("[REPUBLIK][BOOT_STAGE] business-stock-ready");
 
@@ -912,9 +1008,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         db_free_result(newNeedsResult);
         // Starter supplies are granted once, only during new-account registration.
-        new starterItemsQuery[256];
-        format(starterItemsQuery, sizeof(starterItemsQuery), "INSERT INTO player_inventory (name, item_id, quantity) VALUES ('%s', 1, 2), ('%s', 2, 2)", gAccountName[playerid], gAccountName[playerid]);
+        new starterItemsQuery[192];
+        format(starterItemsQuery, sizeof(starterItemsQuery), "INSERT INTO player_inventory (name, item_id, quantity) VALUES ('%s', 1, 2)", gAccountName[playerid]);
         new DBResult:starterItemsResult = db_query(gDatabase, starterItemsQuery);
+        if (starterItemsResult == DBResult:0)
+        {
+            RollbackDatabaseTransaction();
+            SendClientMessage(playerid, COLOR_RED, "Paket awal inventaris gagal dibuat. Registrasi dibatalkan.");
+            Kick(playerid);
+            return 1;
+        }
+        db_free_result(starterItemsResult);
+        format(starterItemsQuery, sizeof(starterItemsQuery), "INSERT INTO player_inventory (name, item_id, quantity) VALUES ('%s', 2, 2)", gAccountName[playerid]);
+        starterItemsResult = db_query(gDatabase, starterItemsQuery);
         if (starterItemsResult == DBResult:0)
         {
             RollbackDatabaseTransaction();
@@ -2795,13 +2901,13 @@ stock LogFactionTableSchema()
     }
 
     new DBResult:explainResult = RunDatabaseQuery(
-        "EXPLAIN INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law'),(2,'San Andreas Medical Department','medical'),(3,'Pemerintah Los Santos','government'),(4,'Bengkel Resmi Los Santos','service')"
+        "EXPLAIN INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES(1,'San Andreas Police Department','law')"
     );
     if (explainResult == DBResult:0)
-        print("[REPUBLIK][DB_SCHEMA] faction seed EXPLAIN failed; SQL parser rejected the insert statement.");
+        print("[REPUBLIK][DB_SCHEMA] single-row faction seed EXPLAIN failed; SQL parser rejected this insert statement.");
     else
     {
-        print("[REPUBLIK][DB_SCHEMA] faction seed EXPLAIN parsed successfully (no rows were written).");
+        print("[REPUBLIK][DB_SCHEMA] single-row faction seed EXPLAIN passed (no rows were written).");
         db_free_result(explainResult);
     }
 

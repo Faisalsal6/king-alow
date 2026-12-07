@@ -76,11 +76,10 @@ CREATE TABLE IF NOT EXISTS factions (
     faction_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
     faction_type TEXT NOT NULL
 );
-INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES
-    (1,'San Andreas Police Department','law'),
-    (2,'San Andreas Medical Department','medical'),
-    (3,'Pemerintah Los Santos','government'),
-    (4,'Bengkel Resmi Los Santos','service');
+INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES (1,'San Andreas Police Department','law');
+INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES (2,'San Andreas Medical Department','medical');
+INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES (3,'Pemerintah Los Santos','government');
+INSERT OR IGNORE INTO factions(faction_id,faction_name,faction_type) VALUES (4,'Bengkel Resmi Los Santos','service');
 
 CREATE TABLE IF NOT EXISTS faction_members (
     name TEXT PRIMARY KEY COLLATE NOCASE,
@@ -139,10 +138,9 @@ CREATE TABLE IF NOT EXISTS businesses (
     z REAL NOT NULL
 );
 
-INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES
-    (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0),
-    (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0),
-    (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0);
+INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (1, 'Toko 24/7 Idlewood', 250000, 1833.0, -1842.0, 13.0);
+INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (2, 'SPBU Idlewood', 350000, 1940.0, -1772.0, 13.0);
+INSERT OR IGNORE INTO businesses (business_id, business_name, purchase_price, x, y, z) VALUES (3, 'Burger Shot', 300000, 1199.0, -918.0, 43.0);
 
 CREATE TABLE IF NOT EXISTS business_stock (
     business_id INTEGER NOT NULL,
@@ -151,8 +149,15 @@ CREATE TABLE IF NOT EXISTS business_stock (
     PRIMARY KEY(business_id, item_id)
 );
 
-INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES
-    (1,1,100),(1,2,100),(1,3,20),(2,1,50),(2,2,150),(2,3,10),(3,1,150),(3,2,100),(3,3,30);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (1,1,100);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (1,2,100);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (1,3,20);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (2,1,50);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (2,2,150);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (2,3,10);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (3,1,150);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (3,2,100);
+INSERT OR IGNORE INTO business_stock (business_id, item_id, quantity) VALUES (3,3,30);
 
 CREATE TABLE IF NOT EXISTS business_transactions (
     transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,

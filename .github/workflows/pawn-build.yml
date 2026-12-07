@@ -167,7 +167,7 @@ jobs:
           from pathlib import Path
           text = Path("./deploy/br9lo-startup-diagnostics.log").read_text(encoding="utf-8", errors="replace")
           text = re.sub(r"(?i)\b(rcon_password|password|token|secret|api[_ -]?key)\b(\s*[:=]\s*|\s+)\S+", r"\1\2[REDACTED]", text)
-          text = re.sub(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
+          text = re.sub(r"(?<!sqlite_version=)\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
           print("\n".join(text.splitlines()[-200:]))
           PY
             echo "STARTUP_DIAGNOSTICS_READBACK_END"
@@ -182,7 +182,7 @@ jobs:
           from pathlib import Path
           text = Path("./deploy/server_log.txt").read_text(encoding="utf-8", errors="replace")
           text = re.sub(r"(?i)\b(rcon_password|password|token|secret|api[_ -]?key)\b(\s*[:=]\s*|\s+)\S+", r"\1\2[REDACTED]", text)
-          text = re.sub(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
+          text = re.sub(r"(?<!sqlite_version=)\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
           print("\n".join(text.splitlines()[-250:]))
           PY
             echo "SERVER_LOG_TAIL_END"
@@ -417,7 +417,7 @@ jobs:
               print("=== " + filename + " ===")
               text = path.read_text(encoding="utf-8", errors="replace")
               text = re.sub(r"(?i)\b(rcon_password|password|token|secret|api[_ -]?key)\b(\s*[:=]\s*|\s+)\S+", r"\1\2[REDACTED]", text)
-              text = re.sub(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
+              text = re.sub(r"(?<!sqlite_version=)\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", "[IP-REDACTED]", text)
               selected = []
               for line in text.splitlines()[-300:]:
                   if any(term in line for term in (

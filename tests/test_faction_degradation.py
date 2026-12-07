@@ -54,10 +54,46 @@ class FactionStartupDegradationTests(unittest.TestCase):
         self.assertIn("type='trigger'", helper)
         self.assertIn("SELECT faction_id, faction_name, faction_type FROM factions", helper)
 
+
+    def test_runtime_seed_statements_are_single_row_and_idempotent(self):
+        start = self.source.index("// Factions are optional for account login.")
+        end = self.source.index("new factionMembersQuery[]", start)
+        faction_seed = self.source[start:end]
+        self.assertNotIn("VALUES(1,'San Andreas Police Department','law'),(", faction_seed)
+        self.assertIn("VALUES(1,'San Andreas Police Department','law')", faction_seed)
+        self.assertIn("VALUES(2,'San Andreas Medical Department','medical')", faction_seed)
+        self.assertIn("VALUES(3,'Pemerintah Los Santos','government')", faction_seed)
+        self.assertIn("VALUES(4,'Bengkel Resmi Los Santos','service')", faction_seed)
+        business_start = self.source.index("new businessSeedQuery[")
+        business_end = self.source.index("new businessLedgerQuery[]", business_start)
+        business_seed = self.source[business_start:business_end]
+        self.assertNotIn("), (", business_seed)
+        stock_start = self.source.index("new stockSeedQuery[")
+        stock_end = self.source.index("// Append-only audit trail", stock_start)
+        stock_seed = self.source[stock_start:stock_end]
+        self.assertNotIn("),(", stock_seed)
+        self.assertIn("VALUES (1,1,100)", stock_seed)
+        self.assertIn("VALUES (3,3,30)", stock_seed)
+
+    def test_registration_starter_items_are_inserted_separately_inside_transaction(self):
+        start = self.source.index("// Starter supplies are granted once")
+        end = self.source.index("gPlayerHunger[playerid] = 100;", start)
+        section = self.source[start:end]
+        self.assertEqual(section.count("db_query(gDatabase, starterItemsQuery)"), 2)
+        self.assertNotIn("), ('%s'", section)
+        self.assertIn("RollbackDatabaseTransaction();", section)
+
     def test_startup_checkpoints_identify_late_initialization_failures(self):
         markers = [
             "[REPUBLIK][BOOT_STAGE] faction-subsystem-complete",
             "[REPUBLIK][BOOT_STAGE] owned-vehicles-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-maintenance-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-tax-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-damage-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-service-history-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-odometer-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-service-schedule-table-ready",
+            "[REPUBLIK][BOOT_STAGE] vehicle-state-table-ready",
             "[REPUBLIK][BOOT_STAGE] vehicle-runtime-tables-ready",
             "[REPUBLIK][BOOT_STAGE] house-table-ready",
             "[REPUBLIK][BOOT_STAGE] businesses-table-ready",
