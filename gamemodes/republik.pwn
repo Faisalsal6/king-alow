@@ -2489,7 +2489,14 @@ stock ProcessPlayerBankTransaction(playerid, amount, bool:deposit)
     gPlayerCash[playerid] = newCash;
     gPlayerBank[playerid] = newBank;
     RefreshPlayerHUD(playerid);
-    SendClientMessage(playerid, COLOR_GREEN, deposit ? "Deposit berhasil." : "Penarikan berhasil.");
+    if (deposit)
+    {
+        SendClientMessage(playerid, COLOR_GREEN, "Deposit berhasil.");
+    }
+    else
+    {
+        SendClientMessage(playerid, COLOR_GREEN, "Penarikan berhasil.");
+    }
     return 1;
 }
 
