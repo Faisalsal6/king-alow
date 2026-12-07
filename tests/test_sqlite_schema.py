@@ -779,6 +779,7 @@ class PlayerJobProgressionTests(unittest.TestCase):
         self.db.execute("INSERT INTO player_jobs(name,job_id,last_work_at) VALUES('worker',1,NULL)")
         self.db.execute("INSERT INTO player_job_progress(name,xp,level) VALUES('worker',90,1)")
         self.db.execute("INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES('SYSTEM','worker',255,'job_payout')")
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         self.db.execute("UPDATE accounts SET cash=cash+255 WHERE name='worker'")
         self.db.execute("UPDATE player_job_progress SET xp=15,level=2,completed_jobs=completed_jobs+1,total_earned=total_earned+255 WHERE name='worker'")
