@@ -108,6 +108,15 @@ class VehiclePersistenceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE vehicle_tax SET paid_until=-1 WHERE name='driver_one'")
 
+    def test_garage_displays_fuel_condition_damage_and_tax(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        garage = source[source.index("stock ShowVehicleGarage"):source.index("stock SpawnOwnedVehicle")]
+        self.assertIn("SELECT fuel,health FROM vehicle_maintenance", garage)
+        self.assertIn("SELECT paid_until FROM vehicle_tax", garage)
+        self.assertIn("SELECT panels,doors,lights,tires FROM vehicle_damage", garage)
+        self.assertIn("Kondisi mesin:", garage)
+        self.assertIn("Masa pajak tersisa:", garage)
+
     def test_vehicle_garage_commands_and_status_are_wired(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn("stock ShowVehicleGarage(playerid)", source)

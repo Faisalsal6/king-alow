@@ -3843,7 +3843,7 @@ stock ToggleOwnedVehicleEngine(playerid)
 stock ShowVehicleGarage(playerid)
 {
     if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
-    new query[192], modelText[24], priceText[24];
+    new query[256], modelText[24], priceText[24];
     format(query, sizeof(query), "SELECT model_id,purchase_price FROM owned_vehicles WHERE name='%s' LIMIT 1", gAccountName[playerid]);
     new DBResult:result = RunDatabaseQuery(query);
     if (result == DBResult:0)
@@ -3861,13 +3861,66 @@ stock ShowVehicleGarage(playerid)
     db_get_field_assoc(result, "purchase_price", priceText, sizeof(priceText));
     new modelId = strval(modelText), purchasePrice = strval(priceText);
     db_free_result(result);
+
+    new fuelText[24], healthText[24], paidText[24];
+    format(query, sizeof(query), "SELECT fuel,health FROM vehicle_maintenance WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:maintenanceResult = RunDatabaseQuery(query);
+    if (maintenanceResult == DBResult:0 || db_num_rows(maintenanceResult) != 1)
+    {
+        if (maintenanceResult != DBResult:0) db_free_result(maintenanceResult);
+        SendClientMessage(playerid, COLOR_RED, "Data kondisi kendaraan tidak dapat dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(maintenanceResult, "fuel", fuelText, sizeof(fuelText));
+    db_get_field_assoc(maintenanceResult, "health", healthText, sizeof(healthText));
+    new fuel = strval(fuelText);
+    new Float:health = floatstr(healthText);
+    db_free_result(maintenanceResult);
+
+    format(query, sizeof(query), "SELECT paid_until FROM vehicle_tax WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:taxResult = RunDatabaseQuery(query);
+    if (taxResult == DBResult:0 || db_num_rows(taxResult) != 1)
+    {
+        if (taxResult != DBResult:0) db_free_result(taxResult);
+        SendClientMessage(playerid, COLOR_RED, "Data pajak kendaraan tidak dapat dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(taxResult, "paid_until", paidText, sizeof(paidText));
+    new paidUntil = strval(paidText);
+    db_free_result(taxResult);
+
+    new panels, doors, lights, tires;
+    format(query, sizeof(query), "SELECT panels,doors,lights,tires FROM vehicle_damage WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:damageResult = RunDatabaseQuery(query);
+    if (damageResult == DBResult:0 || db_num_rows(damageResult) != 1)
+    {
+        if (damageResult != DBResult:0) db_free_result(damageResult);
+        SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan tidak dapat dibaca.");
+        return 0;
+    }
+    new field[24];
+    db_get_field_assoc(damageResult, "panels", field, sizeof(field)); panels = strval(field);
+    db_get_field_assoc(damageResult, "doors", field, sizeof(field)); doors = strval(field);
+    db_get_field_assoc(damageResult, "lights", field, sizeof(field)); lights = strval(field);
+    db_get_field_assoc(damageResult, "tires", field, sizeof(field)); tires = strval(field);
+    db_free_result(damageResult);
+
     new line[144];
-    format(line, sizeof(line), "GARASI PRIBADI | Model kendaraan: %d | Harga pembelian: $%d", modelId, purchasePrice);
+    format(line, sizeof(line), "GARASI | Model: %d | Harga beli: $%d", modelId, purchasePrice);
     SendClientMessage(playerid, COLOR_GREEN, line);
-    format(line, sizeof(line), "Status: %s | Bahan bakar: %d/100 liter", (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) ? ("Tersimpan di garasi") : ("Sedang dikeluarkan"), gOwnedVehicleFuel[playerid]);
+    format(line, sizeof(line), "Status: %s | BBM: %d/100 liter", (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) ? ("Tersimpan") : ("Dikeluarkan"), fuel);
     SendClientMessage(playerid, COLOR_WHITE, line);
+    format(line, sizeof(line), "Kondisi mesin: %.1f/1000 | Pajak: %s", health, (paidUntil > gettime()) ? ("Aktif") : ("Kedaluwarsa"));
+    SendClientMessage(playerid, COLOR_WHITE, line);
+    format(line, sizeof(line), "Kerusakan - Panel:%d Pintu:%d Lampu:%d Ban:%d", panels, doors, lights, tires);
+    SendClientMessage(playerid, COLOR_WHITE, line);
+    if (paidUntil > gettime())
+    {
+        format(line, sizeof(line), "Masa pajak tersisa: %d hari.", (paidUntil - gettime()) / 86400);
+        SendClientMessage(playerid, COLOR_WHITE, line);
+    }
+    else SendClientMessage(playerid, COLOR_RED, "Pajak kedaluwarsa. Perpanjang dengan /payvehicletax.");
     SendClientMessage(playerid, COLOR_WHITE, "Perintah: /takevehicle untuk mengeluarkan | /storevehicle untuk menyimpan");
-    SendClientMessage(playerid, COLOR_WHITE, "Kondisi, kerusakan, bahan bakar, dan lokasi tersimpan otomatis saat kendaraan disimpan.");
     return 1;
 }
 
