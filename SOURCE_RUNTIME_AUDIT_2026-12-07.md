@@ -62,3 +62,27 @@ These checks establish that the source passed automated tests and compiled. They
 6. Once the process remains online, run persistence, reconnect, gameplay, external UDP and staged load tests from `QA_CHECKLIST.md`.
 
 No production database was changed. No Br9lo files were deployed or modified by this audit. The precise cause of exit code 1 remains undetermined until the requested host evidence is inspected. No claim of crash-free or production-ready status is made.
+
+
+## Addendum — CI verification refresh (2026-12-07)
+
+This addendum supersedes the older workflow-run references above for the current branch head.
+
+Branch: `rebuild-from-zero`  
+Branch head inspected: `32717cca80284fe533c3ce2c3a3ae8ad9bf25022`  
+Latest startup-diagnostics document commit: `32717cca80284fe533c3ce2c3a3ae8ad9bf25022`
+
+| Trigger | Workflow run | Job | Result |
+|---|---:|---:|---|
+| push | #277 / `47745008805` | `146384700235` | success |
+| pull_request | #278 / `47745015474` | `146384723251` | success |
+
+For both runs, all listed steps completed successfully: checkout, 32-bit compiler runtime installation, pinned sampctl installation, pinned Pawn dependency resolution, SQLite regression tests, gamemode compilation, and AMX artifact upload.
+
+These are CI results for the documentation update at the branch head. They confirm the configured pipeline still passes; they are not evidence of a new Pawn source change, a successful Br9lo deployment, or a live SA-MP process remaining online.
+
+## Release gate remains blocked
+
+The latest owner-provided Br9lo output still reports process exit code 1 and `Out of memory: false`. The root cause remains unknown because no fresh complete `server_log.txt`, actual post-wrapper `server.cfg`, executable/library inspection, or host-side process evidence has been supplied since that report.
+
+No source-code change is justified solely by the wrapper's exit-code line. Continue with the diagnostic evidence request in `BR9LO_STARTUP_DIAGNOSTICS.md`. Preserve `scriptfiles/republik.db`; back up before any host-side changes. Do not declare crash-free, production-ready, externally reachable, or deployed until the corresponding runtime checks pass.
