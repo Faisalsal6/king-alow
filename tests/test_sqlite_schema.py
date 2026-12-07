@@ -570,3 +570,47 @@ class OwnedVehicleLifecycleCommandTests(unittest.TestCase):
         self.assertLess(save, destroy)
         self.assertIn("return 0;", despawn[save:destroy])
         self.assertIn("gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;", despawn)
+
+
+class InventoryTransferCommandTests(unittest.TestCase):
+    def test_giveitem_command_and_transfer_guards_are_present(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        command = source[source.index('if (ParseThreeIntegerArguments(cmdtext, "/giveitem"'):source.index('if (strcmp(cmdtext, "/stats"')]
+        self.assertIn("TransferInventoryItem(playerid, transferTarget, transferItem, transferAmount)", command)
+        transfer = source[source.index("stock TransferInventoryItem"):source.index("stock ParseMoneyCommand")]
+        for guard in (
+            "!gAuthenticated[playerid]", "!gAuthenticated[targetid]", "targetid == playerid",
+            "IsValidAccountName(gAccountName[playerid])", "IsValidAccountName(gAccountName[targetid])",
+            "GetPlayerInterior(playerid) != GetPlayerInterior(targetid)",
+            "GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid)",
+            "IsPlayerInRangeOfPoint(playerid, 3.0", "GetTickCount() - gLastItemTransferAt[playerid] < 3000",
+            "BEGIN IMMEDIATE", "RollbackDatabaseTransaction()", "COMMIT",
+        ):
+            self.assertIn(guard, transfer)
+
+    def test_giveitem_parser_rejects_extra_or_malformed_arguments(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        parser = source[source.index("stock ParseThreeIntegerArguments"):source.index("stock TransferInventoryItem")]
+        self.assertIn("if (count >= 3", parser)
+        self.assertIn("commandText[index] < '0' || commandText[index] > '9'", parser)
+        self.assertIn("if (count != 3) return 0;", parser)
+
+    def test_inventory_transfer_transaction_preserves_total_and_rolls_back_overflow(self):
+        db = sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE player_inventory(name TEXT, item_id INTEGER, quantity INTEGER CHECK(quantity BETWEEN 0 AND 100), PRIMARY KEY(name,item_id))")
+        db.executemany("INSERT INTO player_inventory VALUES(?,?,?)", [("sender", 1, 8), ("receiver", 1, 95)])
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE player_inventory SET quantity=quantity-5 WHERE name=? AND item_id=? AND quantity>=?", ("sender", 1, 5))
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("UPDATE player_inventory SET quantity=quantity+5 WHERE name=? AND item_id=?", ("receiver", 1))
+        db.rollback()
+        self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='sender'").fetchone()[0], 8)
+        self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='receiver'").fetchone()[0], 95)
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE player_inventory SET quantity=quantity-5 WHERE name=? AND item_id=? AND quantity>=?", ("sender", 1, 5))
+        db.execute("UPDATE player_inventory SET quantity=quantity+5 WHERE name=? AND item_id=?", ("receiver", 1))
+        db.commit()
+        self.assertEqual(db.execute("SELECT SUM(quantity) FROM player_inventory WHERE item_id=1").fetchone()[0], 103)
+        self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='sender'").fetchone()[0], 3)
+        self.assertEqual(db.execute("SELECT quantity FROM player_inventory WHERE name='receiver'").fetchone()[0], 100)
+        db.close()

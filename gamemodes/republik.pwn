@@ -56,6 +56,7 @@ new Float:gWorkMissionZ[MAX_PLAYERS];
 new gOwnedVehicle[MAX_PLAYERS];
 new bool:gOwnedVehicleLocked[MAX_PLAYERS];
 new gLastReportAt[MAX_PLAYERS];
+new gLastItemTransferAt[MAX_PLAYERS];
 new bool:gInsideHouse[MAX_PLAYERS];
 new Float:gHouseExitX[MAX_PLAYERS];
 new Float:gHouseExitY[MAX_PLAYERS];
@@ -385,6 +386,7 @@ public OnPlayerConnect(playerid)
     gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     gOwnedVehicleLocked[playerid] = false;
     gLastReportAt[playerid] = 0;
+    gLastItemTransferAt[playerid] = 0;
     // Door parameters are per-client: inherit locks from vehicles already in the world.
     for (new ownerid = 0; ownerid < MAX_PLAYERS; ownerid++)
     {
@@ -803,6 +805,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
+        SendClientMessage(playerid, COLOR_WHITE, "/giveitem [playerid] [itemid] [jumlah] - berikan item ke pemain dekat");
         SendClientMessage(playerid, COLOR_WHITE, "/job - lihat pekerjaan | /job [1-3] - pilih pekerjaan");
         SendClientMessage(playerid, COLOR_WHITE, "/work - mulai misi checkpoint untuk memperoleh upah");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
@@ -1056,6 +1059,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return 1;
         }
         UsePlayerInventoryItem(playerid, itemId);
+        return 1;
+    }
+    new transferTarget, transferItem, transferAmount;
+    if (ParseThreeIntegerArguments(cmdtext, "/giveitem", transferTarget, transferItem, transferAmount))
+    {
+        if (transferTarget < 0 || transferTarget >= MAX_PLAYERS ||
+            transferItem < 1 || transferItem > 3 || transferAmount < 1 || transferAmount > 100)
+        {
+            SendClientMessage(playerid, COLOR_RED, "Format: /giveitem [playerid] [itemid 1-3] [jumlah 1-100].");
+            return 1;
+        }
+        TransferInventoryItem(playerid, transferTarget, transferItem, transferAmount);
+        return 1;
+    }
+    if (strncmp(cmdtext, "/giveitem", 9, true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /giveitem [playerid] [itemid 1-3] [jumlah 1-100].");
         return 1;
     }
     if (strcmp(cmdtext, "/stats", true) == 0)
@@ -1426,6 +1446,159 @@ stock SetPlayerCash(playerid, amount)
     ResetPlayerMoney(playerid);
     if (amount > 0) GivePlayerMoney(playerid, amount);
     RefreshPlayerHUD(playerid);
+    return 1;
+}
+
+stock ParseThreeIntegerArguments(const commandText[], const prefix[], &first, &second, &third)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    if (commandText[prefixLength] != ' ') return 0;
+    new values[3], count = 0, index = prefixLength + 1;
+    while (commandText[index] != EOS)
+    {
+        while (commandText[index] == ' ') index++;
+        if (commandText[index] == EOS) break;
+        if (count >= 3 || commandText[index] < '0' || commandText[index] > '9') return 0;
+        while (commandText[index] >= '0' && commandText[index] <= '9')
+        {
+            new digit = commandText[index] - '0';
+            if (values[count] > 200000000 || (values[count] == 200000000 && digit > 0)) return 0;
+            values[count] = values[count] * 10 + digit;
+            index++;
+        }
+        if (commandText[index] != EOS && commandText[index] != ' ') return 0;
+        count++;
+    }
+    if (count != 3) return 0;
+    first = values[0];
+    second = values[1];
+    third = values[2];
+    return 1;
+}
+
+stock TransferInventoryItem(playerid, targetid, itemId, amount)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid] ||
+        targetid < 0 || targetid >= MAX_PLAYERS || targetid == playerid ||
+        !IsPlayerConnected(targetid) || !gAuthenticated[targetid] ||
+        !IsValidAccountName(gAccountName[playerid]) || !IsValidAccountName(gAccountName[targetid]) ||
+        itemId < 1 || itemId > 3 || amount < 1 || amount > 100)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pemain tujuan atau data item tidak valid.");
+        return 0;
+    }
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetid) ||
+        GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kalian harus berada di interior dan dunia yang sama.");
+        return 0;
+    }
+    new Float:targetX, Float:targetY, Float:targetZ;
+    GetPlayerPos(targetid, targetX, targetY, targetZ);
+    if (!IsPlayerInRangeOfPoint(playerid, 3.0, targetX, targetY, targetZ))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pemain tujuan harus berada maksimal 3 meter.");
+        return 0;
+    }
+    if (gLastItemTransferAt[playerid] != 0 &&
+        GetTickCount() - gLastItemTransferAt[playerid] < 3000)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Tunggu 3 detik sebelum transfer item berikutnya.");
+        return 0;
+    }
+
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(beginResult);
+    new query[320], value[16], senderQuantity, targetQuantity = 0;
+    format(query, sizeof(query), "SELECT quantity FROM player_inventory WHERE name='%s' AND item_id=%d LIMIT 1", gAccountName[playerid], itemId);
+    new DBResult:senderResult = RunDatabaseQuery(query);
+    if (senderResult == DBResult:0 || db_num_rows(senderResult) != 1)
+    {
+        if (senderResult != DBResult:0) db_free_result(senderResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kamu tidak memiliki item tersebut.");
+        return 0;
+    }
+    db_get_field_assoc(senderResult, "quantity", value, sizeof(value));
+    senderQuantity = strval(value);
+    db_free_result(senderResult);
+    if (senderQuantity < amount)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Jumlah item milikmu tidak mencukupi.");
+        return 0;
+    }
+
+    format(query, sizeof(query), "SELECT quantity FROM player_inventory WHERE name='%s' AND item_id=%d LIMIT 1", gAccountName[targetid], itemId);
+    new DBResult:targetResult = RunDatabaseQuery(query);
+    if (targetResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Inventaris penerima gagal dibaca.");
+        return 0;
+    }
+    new bool:targetHasRow = (db_num_rows(targetResult) == 1);
+    if (targetHasRow)
+    {
+        db_get_field_assoc(targetResult, "quantity", value, sizeof(value));
+        targetQuantity = strval(value);
+    }
+    db_free_result(targetResult);
+    if (targetQuantity < 0 || targetQuantity > 100 - amount)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Kapasitas tumpukan item penerima maksimal 100.");
+        return 0;
+    }
+
+    format(query, sizeof(query), "UPDATE player_inventory SET quantity=quantity-%d WHERE name='%s' AND item_id=%d AND quantity >= %d", amount, gAccountName[playerid], itemId, amount);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Item gagal dikurangi. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    if (targetHasRow)
+        format(query, sizeof(query), "UPDATE player_inventory SET quantity=quantity+%d WHERE name='%s' AND item_id=%d AND quantity <= %d", amount, gAccountName[targetid], itemId, 100 - amount);
+    else
+        format(query, sizeof(query), "INSERT INTO player_inventory (name, item_id, quantity) VALUES ('%s', %d, %d)", gAccountName[targetid], itemId, amount);
+    new DBResult:creditResult = RunDatabaseQuery(query);
+    if (creditResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Item gagal diberikan. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(creditResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi item gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    gLastItemTransferAt[playerid] = GetTickCount();
+    new itemName[24], message[128];
+    switch (itemId)
+    {
+        case 1: format(itemName, sizeof(itemName), "Roti");
+        case 2: format(itemName, sizeof(itemName), "Air Mineral");
+        case 3: format(itemName, sizeof(itemName), "Medkit");
+    }
+    format(message, sizeof(message), "Kamu memberikan %d %s kepada %s.", amount, itemName, gAccountName[targetid]);
+    SendClientMessage(playerid, COLOR_GREEN, message);
+    format(message, sizeof(message), "%s memberikan %d %s kepadamu.", gAccountName[playerid], amount, itemName);
+    SendClientMessage(targetid, COLOR_GREEN, message);
     return 1;
 }
 
