@@ -253,6 +253,11 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn('"vehicle_repair"', repair)
         self.assertIn('strcmp(cmdtext, "/repairvehicle", true)', source)
         self.assertIn("SetVehicleHealth(gOwnedVehicle[playerid], 1000.0)", repair)
+        self.assertIn("GetVehicleDamageStatus(gOwnedVehicle[playerid], panels, doors, lights, tires)", repair)
+        self.assertIn("panels == 0 && doors == 0 && lights == 0 && tires == 0", repair)
+        self.assertIn("damageSurcharge", repair)
+        self.assertIn("UPDATE vehicle_damage SET panels=0,doors=0,lights=0,tires=0", repair)
+        self.assertIn("UpdateVehicleDamageStatus(gOwnedVehicle[playerid], 0, 0, 0, 0)", repair)
 
     def test_pawn_vehicle_tax_commands_and_engine_guard(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")

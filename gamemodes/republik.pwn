@@ -3644,14 +3644,21 @@ stock RepairOwnedVehicle(playerid)
     }
     new Float:health;
     GetVehicleHealth(gOwnedVehicle[playerid], health);
-    if (health >= 999.0)
+    new panels, doors, lights, tires;
+    GetVehicleDamageStatus(gOwnedVehicle[playerid], panels, doors, lights, tires);
+    if (health >= 999.0 && panels == 0 && doors == 0 && lights == 0 && tires == 0)
     {
-        SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu tidak membutuhkan perbaikan.");
+        SendClientMessage(playerid, COLOR_GREEN, "Mesin dan bodi kendaraanmu tidak membutuhkan perbaikan.");
         return 0;
     }
     new missingHealth = floatround(1000.0 - health, floatround_ceil);
     if (missingHealth < 0) missingHealth = 0;
-    new cost = missingHealth * 5;
+    new damageSurcharge = 0;
+    if (panels != 0) damageSurcharge += 200;
+    if (doors != 0) damageSurcharge += 200;
+    if (lights != 0) damageSurcharge += 100;
+    if (tires != 0) damageSurcharge += 500;
+    new cost = missingHealth * 5 + damageSurcharge;
     if (cost < 100) cost = 100;
     new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
     if (beginResult == DBResult:0) return 0;
@@ -3693,6 +3700,15 @@ stock RepairOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(repairResult);
+    format(query, sizeof(query), "UPDATE vehicle_damage SET panels=0,doors=0,lights=0,tires=0,updated_at=%d WHERE name='%s'", gettime(), gAccountName[playerid]);
+    new DBResult:bodyRepairResult = RunDatabaseQuery(query);
+    if (bodyRepairResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Perbaikan bodi gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(bodyRepairResult);
     new healthBefore = floatround(health);
     format(query, sizeof(query), "INSERT INTO vehicle_service_history (name,service_type,cost,health_before,health_after) VALUES ('%s','repair',%d,%d,1000)", gAccountName[playerid], cost, healthBefore);
     new DBResult:historyInsertResult = RunDatabaseQuery(query);
@@ -3728,7 +3744,8 @@ stock RepairOwnedVehicle(playerid)
     db_free_result(commitResult);
     SetPlayerCash(playerid, cash - cost);
     SetVehicleHealth(gOwnedVehicle[playerid], 1000.0);
-    SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil diperbaiki hingga 100%. Pembayaran tercatat.");
+    UpdateVehicleDamageStatus(gOwnedVehicle[playerid], 0, 0, 0, 0);
+    SendClientMessage(playerid, COLOR_GREEN, "Mesin dan bodi kendaraan berhasil diperbaiki. Pembayaran tercatat.");
     return 1;
 }
 
