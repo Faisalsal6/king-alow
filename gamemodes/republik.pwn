@@ -170,7 +170,7 @@ stock IsOwner(playerid)
     new ownerName[MAX_PLAYER_NAME + 1];
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gAdminLevel[playerid] < 5) return 0;
     GetPlayerName(playerid, ownerName, sizeof ownerName);
-    return !strcmp(ownerName, "Faisal288", true);
+    return !strcmp(ownerName, "Azamzuki", true);
 }
 
 stock ShowOwnerSecurityDashboard(playerid)
@@ -227,7 +227,7 @@ stock ShowOwnerSecurityDashboard(playerid)
 
 stock ShowOwnerPanel(playerid)
 {
-    if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Faisal288."), 0;
+    if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Azamzuki."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "REPUBLIK ROLEPLAY | OWNER PANEL",
         "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
@@ -836,7 +836,8 @@ stock LoadAdminLevel(playerid)
 
     // OWNER tetap ditentukan oleh akun SA-MP yang sudah lolos autentikasi.
     // Level 5 tidak disimpan sebagai hak sementara di tabel admin_levels.
-    if (!strcmp(name, "Faisal288", true)) gAdminLevel[playerid] = 5;
+    if (!strcmp(name, "Faisal288", true)) gAdminLevel[playerid] = 0;
+    else if (!strcmp(name, "Azamzuki", true)) gAdminLevel[playerid] = 5;
     return 1;
 }
 
@@ -3069,7 +3070,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         new targetName[MAX_PLAYER_NAME + 1];
         GetPlayerName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
         {
             RP_SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
@@ -3098,7 +3099,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             !IsPlayerConnected(target) || !gLoggedIn[target] || cash < 0 || cash > 100000000)
             return RP_SendClientMessage(playerid, COLOR_RED, "ID atau jumlah tidak valid (0-100.000.000)."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         gCash[target] = cash; SyncMoney(target); SaveAccount(target);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
@@ -3115,7 +3116,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         gOwnerAssetTarget[playerid] = target;
         format(title, sizeof title, "ASET PEMAIN | ID %d", target);
@@ -3130,7 +3131,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Aset tidak diubah."), 1;
@@ -3319,7 +3320,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak ditambahkan."), 1;
@@ -3401,7 +3402,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Rumah tidak ditambahkan."), 1;
@@ -3509,7 +3510,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah tidak tersedia."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Bisnis tidak ditambahkan."), 1;
@@ -3622,7 +3623,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return ShowOwnerPanel(playerid), 1;
         }
         GetPlayerName(target, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
         {
             RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER utama dilindungi dari tindakan ini.");
             return ShowOwnerPanel(playerid), 1;
@@ -3707,7 +3708,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return ShowOwnerPanel(playerid), 1;
         }
         SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
         {
             RP_SendClientMessage(playerid, COLOR_RED, "Level akun OWNER utama tidak dapat diubah dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
@@ -4199,8 +4200,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
         SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
+        if (!strcmp(targetName, "Azamzuki", true))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Azamzuki dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
@@ -7352,10 +7353,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
         SafeName(id, targetName, sizeof targetName);
-        if (!strcmp(targetName, "Faisal288", true))
+        if (!strcmp(targetName, "Azamzuki", true))
         {
-            AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Faisal288.");
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Faisal288 dilindungi dan level adminnya tidak dapat diubah."), 1;
+            AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Azamzuki.");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Azamzuki dilindungi dan level adminnya tidak dapat diubah."), 1;
         }
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
@@ -7465,7 +7466,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
             GetPlayerName(id, targetName, sizeof targetName);
-            if (!strcmp(targetName, "Faisal288", true) && gAdminLevel[playerid] < 5)
+            if (!strcmp(targetName, "Azamzuki", true) && gAdminLevel[playerid] < 5)
                 return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
             AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
             Kick(id); return 1;
