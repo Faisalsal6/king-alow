@@ -82,7 +82,13 @@ class RepublikDatabaseTests(unittest.TestCase):
         self.assertIn("if (!RecordFailedLogin(playerid))", login)
         self.assertIn("Keamanan login sedang bermasalah", login)
         self.assertLess(login.index("if (!RecordFailedLogin(playerid))"), login.index("gLoginAttempts[playerid]++"))
-        self.assertIn("ClearLoginAttempts(playerid);", login)
+        self.assertIn("if (!ClearLoginAttempts(playerid))", login)
+        self.assertIn("Status keamanan login gagal diperbarui", login)
+        self.assertIn("gLoginAttempts[playerid] = 0;", login)
+        self.assertLess(
+            login.index("if (!ClearLoginAttempts(playerid))"),
+            login.index("AuthenticatePlayer(playerid);"),
+        )
         self.assertIn("datetime(window_started, '+5 minutes')", source)
         self.assertIn("datetime('now','+60 seconds')", source)
         self.assertIn("new queryBuffer[512];", source)
