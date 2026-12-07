@@ -95,6 +95,28 @@ class VehiclePersistenceTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE vehicle_maintenance SET health=1001 WHERE name='driver_one'")
 
+    def test_vehicle_tax_table_and_expiry_extension(self):
+        self.db.execute(
+            "INSERT INTO vehicle_tax(name,paid_until,updated_at) VALUES(?,?,?)",
+            ("driver_one", 2000000000, 100),
+        )
+        self.db.commit()
+        paid_until = self.db.execute(
+            "SELECT paid_until FROM vehicle_tax WHERE name=?", ("driver_one",)
+        ).fetchone()[0]
+        self.assertEqual(paid_until, 2000000000)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_tax SET paid_until=-1 WHERE name='driver_one'")
+
+    def test_pawn_vehicle_tax_commands_and_engine_guard(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS vehicle_tax", source)
+        self.assertIn("stock PayOwnedVehicleTax(playerid)", source)
+        self.assertIn('strcmp(cmdtext, "/vehicletax", true)', source)
+        self.assertIn('strcmp(cmdtext, "/payvehicletax", true)', source)
+        self.assertIn("!IsOwnedVehicleTaxCurrent(playerid)", source)
+        self.assertIn('"vehicle_tax"', source)
+
     def test_pawn_fuel_commands_and_persistence_are_wired(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn("stock RefuelOwnedVehicle(playerid, litres)", source)

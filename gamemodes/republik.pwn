@@ -276,6 +276,17 @@ public OnGameModeInit()
     }
     db_free_result(vehicleMaintenanceResult);
 
+    new vehicleTaxQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_tax (name TEXT PRIMARY KEY COLLATE NOCASE, paid_until INTEGER NOT NULL DEFAULT 0 CHECK(paid_until >= 0), updated_at INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleTaxResult = db_query(gDatabase, vehicleTaxQuery);
+    if (vehicleTaxResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_tax.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleTaxResult);
+
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
     {
@@ -1530,6 +1541,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/refuel", true) == 0)
     {
         SendClientMessage(playerid, COLOR_RED, "Format: /refuel [liter 1-100].");
+        return 1;
+    }
+    if (strcmp(cmdtext, "/vehicletax", true) == 0)
+    {
+        ShowOwnedVehicleTax(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/payvehicletax", true) == 0)
+    {
+        PayOwnedVehicleTax(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/park", true) == 0)
@@ -3342,6 +3363,15 @@ stock BuyPlayerVehicle(playerid, modelId)
         return 0;
     }
     db_free_result(insertResult);
+    format(query, sizeof(query), "INSERT INTO vehicle_tax(name,paid_until,updated_at) VALUES('%s',%d,%d)", gAccountName[playerid], gettime() + 2592000, gettime());
+    new DBResult:taxInsertResult = RunDatabaseQuery(query);
+    if (taxInsertResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Masa pajak awal gagal dibuat. Pembelian dibatalkan.");
+        return 0;
+    }
+    db_free_result(taxInsertResult);
     if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", 150000, "vehicle_purchase"))
     {
         RollbackDatabaseTransaction();
@@ -3441,6 +3471,122 @@ stock SetOwnedVehicleLock(playerid, bool:locked)
     return 1;
 }
 
+stock IsOwnedVehicleTaxCurrent(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
+    new query[192], paidText[24];
+    format(query, sizeof(query), "SELECT paid_until FROM vehicle_tax WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0 || db_num_rows(result) != 1)
+    {
+        if (result != DBResult:0) db_free_result(result);
+        return 0;
+    }
+    db_get_field_assoc(result, "paid_until", paidText, sizeof(paidText));
+    new paidUntil = strval(paidText);
+    db_free_result(result);
+    return paidUntil > gettime();
+}
+
+stock ShowOwnedVehicleTax(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
+    new query[192], paidText[24];
+    format(query, sizeof(query), "SELECT paid_until FROM vehicle_tax WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0 || db_num_rows(result) != 1)
+    {
+        if (result != DBResult:0) db_free_result(result);
+        SendClientMessage(playerid, COLOR_RED, "Data pajak kendaraan tidak ditemukan. Hubungi admin.");
+        return 0;
+    }
+    db_get_field_assoc(result, "paid_until", paidText, sizeof(paidText));
+    new paidUntil = strval(paidText);
+    db_free_result(result);
+    new message[128];
+    if (paidUntil <= gettime())
+        format(message, sizeof(message), "Pajak kendaraan: KEDALUWARSA. Biaya perpanjangan 30 hari: $5000. (/payvehicletax)");
+    else
+        format(message, sizeof(message), "Pajak kendaraan aktif %d hari lagi. Perpanjangan 30 hari: $5000.", (paidUntil - gettime()) / 86400);
+    SendClientMessage(playerid, COLOR_WHITE, message);
+    return 1;
+}
+
+stock PayOwnedVehicleTax(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
+    new query[256], paidText[24], cashText[24];
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0) return 0;
+    db_free_result(beginResult);
+    format(query, sizeof(query), "SELECT paid_until FROM vehicle_tax WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:taxResult = RunDatabaseQuery(query);
+    if (taxResult == DBResult:0 || db_num_rows(taxResult) != 1)
+    {
+        if (taxResult != DBResult:0) db_free_result(taxResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data pajak kendaraan tidak ditemukan.");
+        return 0;
+    }
+    db_get_field_assoc(taxResult, "paid_until", paidText, sizeof(paidText));
+    new paidUntil = strval(paidText);
+    db_free_result(taxResult);
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:cashResult = RunDatabaseQuery(query);
+    if (cashResult == DBResult:0 || db_num_rows(cashResult) != 1)
+    {
+        if (cashResult != DBResult:0) db_free_result(cashResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(cashResult, "cash", cashText, sizeof(cashText));
+    new cash = strval(cashText);
+    db_free_result(cashResult);
+    if (cash < 5000)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Uang tidak cukup. Pajak 30 hari seharga $5000.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", cash - 5000, gAccountName[playerid], cash);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pembayaran pajak gagal.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    new baseTime = (paidUntil > gettime()) ? paidUntil : gettime();
+    format(query, sizeof(query), "UPDATE vehicle_tax SET paid_until=%d,updated_at=%d WHERE name='%s'", baseTime + 2592000, gettime(), gAccountName[playerid]);
+    new DBResult:updateResult = RunDatabaseQuery(query);
+    if (updateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Perpanjangan pajak gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(updateResult);
+    if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", 5000, "vehicle_tax"))
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Catatan audit pajak gagal. Pembayaran dibatalkan.");
+        return 0;
+    }
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi pajak gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, cash - 5000);
+    SendClientMessage(playerid, COLOR_GREEN, "Pajak kendaraan berhasil diperpanjang selama 30 hari.");
+    return 1;
+}
+
 stock RefuelOwnedVehicle(playerid, litres)
 {
     if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
@@ -3537,6 +3683,11 @@ stock ToggleOwnedVehicleEngine(playerid)
 
     new engine, lights, alarm, doors, bonnet, boot, objective;
     GetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
+    if (engine != 1 && !IsOwnedVehicleTaxCurrent(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pajak kendaraan kedaluwarsa. Gunakan /payvehicletax untuk memperpanjang.");
+        return 0;
+    }
     if (engine != 1 && gOwnedVehicleFuel[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_RED, "Bensin habis. Isi BBM di SPBU terlebih dahulu.");
@@ -3791,6 +3942,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(maintenanceDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_tax WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:taxDeleteResult = RunDatabaseQuery(query);
+    if (taxDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data pajak kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(taxDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();
