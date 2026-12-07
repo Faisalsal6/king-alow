@@ -44,6 +44,17 @@ CREATE TABLE IF NOT EXISTS owned_vehicles (
     purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Additive saved parking state; existing owned vehicle records remain valid.
+CREATE TABLE IF NOT EXISTS vehicle_state (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    z REAL NOT NULL,
+    angle REAL NOT NULL,
+    interior INTEGER NOT NULL DEFAULT 0,
+    world INTEGER NOT NULL DEFAULT 0
+);
+
 -- Append-only audit trail for player-to-player cash transfers.
 CREATE TABLE IF NOT EXISTS money_transactions (
     transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
