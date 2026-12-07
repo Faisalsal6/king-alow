@@ -1,0 +1,1 @@
+Temporary request for read-only Br9lo server status and login log inspection. No server mutation requested.
