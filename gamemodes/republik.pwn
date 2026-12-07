@@ -369,6 +369,24 @@ public OnGameModeInit()
     }
     db_free_result(loginAttemptsTableResult);
 
+    // Staff roles, persistent punishments, and append-only moderation audit.
+    new staffRolesQuery[] = "CREATE TABLE IF NOT EXISTS staff_roles (name TEXT PRIMARY KEY COLLATE NOCASE, level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 3), assigned_by TEXT NOT NULL, assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:staffRolesResult = db_query(gDatabase, staffRolesQuery);
+    if (staffRolesResult == DBResult:0) { print("[REPUBLIK] ERROR: gagal membuat tabel staff_roles."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(staffRolesResult);
+    new punishmentsQuery[] = "CREATE TABLE IF NOT EXISTS player_punishments (punishment_id INTEGER PRIMARY KEY AUTOINCREMENT, target_name TEXT NOT NULL COLLATE NOCASE, punishment_type TEXT NOT NULL CHECK(punishment_type IN ('mute','ban')), reason TEXT NOT NULL, actor_name TEXT NOT NULL COLLATE NOCASE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)))";
+    new DBResult:punishmentsResult = db_query(gDatabase, punishmentsQuery);
+    if (punishmentsResult == DBResult:0) { print("[REPUBLIK] ERROR: gagal membuat tabel player_punishments."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(punishmentsResult);
+    new punishmentIndexQuery[] = "CREATE INDEX IF NOT EXISTS idx_punishments_target_type ON player_punishments(target_name, punishment_type, active, expires_at)";
+    new DBResult:punishmentIndexResult = db_query(gDatabase, punishmentIndexQuery);
+    if (punishmentIndexResult == DBResult:0) { print("[REPUBLIK] ERROR: gagal membuat index player_punishments."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(punishmentIndexResult);
+    new adminAuditQuery[] = "CREATE TABLE IF NOT EXISTS admin_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, actor_name TEXT NOT NULL COLLATE NOCASE, target_name TEXT NOT NULL COLLATE NOCASE, action TEXT NOT NULL, reason TEXT NOT NULL, duration_seconds INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)";
+    new DBResult:adminAuditResult = db_query(gDatabase, adminAuditQuery);
+    if (adminAuditResult == DBResult:0) { print("[REPUBLIK] ERROR: gagal membuat tabel admin_audit."); db_close(gDatabase); gDatabase = DB:0; return 0; }
+    db_free_result(adminAuditResult);
+
     new reportsTableQuery[] = "CREATE TABLE IF NOT EXISTS player_reports (report_id INTEGER PRIMARY KEY AUTOINCREMENT, player_name TEXT NOT NULL COLLATE NOCASE, message TEXT NOT NULL CHECK(length(message) BETWEEN 3 AND 120), status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, closed_by TEXT)";
     new DBResult:reportsTableResult = db_query(gDatabase, reportsTableQuery);
     if (reportsTableResult == DBResult:0)
@@ -540,6 +558,14 @@ public OnPlayerConnect(playerid)
     if (!IsValidAccountName(gAccountName[playerid]))
     {
         SendClientMessage(playerid, COLOR_RED, "Nama akun hanya boleh memakai huruf, angka, dan underscore.");
+        Kick(playerid);
+        return 1;
+    }
+
+    new banStatus = IsAccountBanned(gAccountName[playerid]);
+    if (banStatus != 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, banStatus < 0 ? "Status ban gagal diperiksa. Hubungi admin." : "Akun ini sedang diblokir dari server.");
         Kick(playerid);
         return 1;
     }
@@ -909,9 +935,250 @@ public OnPlayerUpdate(playerid)
     return 1;
 }
 
+stock GetStaffLevel(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gAuthenticated[playerid]) return 0;
+    if (IsPlayerAdmin(playerid)) return 4;
+    if (gDatabase == DB:0) return 0;
+    new query[192], levelText[8];
+    format(query, sizeof(query), "SELECT level FROM staff_roles WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    if (db_num_rows(result) != 1) { db_free_result(result); return 0; }
+    db_get_field_assoc(result, "level", levelText, sizeof(levelText));
+    new level = strval(levelText);
+    db_free_result(result);
+    return level;
+}
+
+stock IsAccountBanned(const accountName[])
+{
+    if (gDatabase == DB:0) return 0;
+    new query[256], expiryText[24];
+    format(query, sizeof(query), "SELECT expires_at FROM player_punishments WHERE target_name='%s' AND punishment_type='ban' AND active=1 ORDER BY punishment_id DESC LIMIT 1", accountName);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return -1;
+    if (db_num_rows(result) == 0) { db_free_result(result); return 0; }
+    db_get_field_assoc(result, "expires_at", expiryText, sizeof(expiryText));
+    new expiry = strval(expiryText);
+    db_free_result(result);
+    if (expiry != 0 && expiry <= gettime())
+    {
+        format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='ban' AND active=1 AND expires_at>0 AND expires_at<=%d", accountName, gettime());
+        new DBResult:expireResult = RunDatabaseQuery(query);
+        if (expireResult != DBResult:0) db_free_result(expireResult);
+        return 0;
+    }
+    return 1;
+}
+
+stock IsAccountMuted(const accountName[])
+{
+    if (gDatabase == DB:0) return 0;
+    new query[256], expiryText[24];
+    format(query, sizeof(query), "SELECT expires_at FROM player_punishments WHERE target_name='%s' AND punishment_type='mute' AND active=1 ORDER BY punishment_id DESC LIMIT 1", accountName);
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    if (db_num_rows(result) == 0) { db_free_result(result); return 0; }
+    db_get_field_assoc(result, "expires_at", expiryText, sizeof(expiryText));
+    new expiry = strval(expiryText);
+    db_free_result(result);
+    if (expiry != 0 && expiry <= gettime())
+    {
+        format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='mute' AND active=1 AND expires_at>0 AND expires_at<=%d", accountName, gettime());
+        new DBResult:expireResult = RunDatabaseQuery(query);
+        if (expireResult != DBResult:0) db_free_result(expireResult);
+        return 0;
+    }
+    return 1;
+}
+
+stock RecordAdminAudit(actor, target[], action[], reason[], duration)
+{
+    if (gDatabase == DB:0) return 0;
+    new query[640];
+    format(query, sizeof(query), "INSERT INTO admin_audit(actor_name,target_name,action,reason,duration_seconds,created_at) VALUES('%s','%s','%s','%s',%d,%d)",
+        actor, target, action, reason, duration, gettime());
+    new DBResult:result = RunDatabaseQuery(query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    return 1;
+}
+
+stock ParseModerationArguments(const commandText[], const prefix[], &targetid, &duration, reason[], reasonSize)
+{
+    new prefixLength = strlen(prefix);
+    for (new i = 0; i < prefixLength; i++)
+        if (tolower(commandText[i]) != tolower(prefix[i])) return 0;
+    if (commandText[prefixLength] != ' ') return 0;
+    new index = prefixLength + 1, start = index;
+    while (commandText[index] >= '0' && commandText[index] <= '9') index++;
+    if (index == start || index - start >= 12) return 0;
+    new targetText[12];
+    strmid(targetText, commandText, start, index, sizeof(targetText));
+    while (commandText[index] == ' ') index++;
+    start = index;
+    while (commandText[index] >= '0' && commandText[index] <= '9') index++;
+    if (index == start || index - start >= 12) return 0;
+    new durationText[12];
+    strmid(durationText, commandText, start, index, sizeof(durationText));
+    while (commandText[index] == ' ') index++;
+    if (commandText[index] == EOS) return 0;
+    targetid = strval(targetText);
+    duration = strval(durationText);
+    new rawReason[128];
+    strmid(rawReason, commandText, index, strlen(commandText), sizeof(rawReason));
+    return EscapeReportText(rawReason, reason, reasonSize) && strlen(reason) >= 3 && strlen(reason) <= 120;
+}
+
+stock ProcessAdminCommands(playerid, const cmdtext[])
+{
+    new level = GetStaffLevel(playerid);
+    if (strcmp(cmdtext, "/adminlevel", true) == 0)
+    {
+        new message[80];
+        format(message, sizeof(message), "Level staff kamu: %d (0 pemain, 1 helper, 2 moderator, 3 admin, 4 owner/RCON).", level);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    new targetid, duration, reason[128], query[512], targetName[MAX_PLAYER_NAME + 1];
+    if (ParseTwoIntegerArguments(cmdtext, "/setadmin", targetid, duration))
+    {
+        if (!IsPlayerAdmin(playerid)) { SendClientMessage(playerid, COLOR_RED, "Hanya RCON yang dapat mengatur level staff."); return 1; }
+        if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || duration < 0 || duration > 3)
+        { SendClientMessage(playerid, COLOR_RED, "Format: /setadmin [playerid] [level 0-3]. Target harus sudah login."); return 1; }
+        if (targetid == playerid) { SendClientMessage(playerid, COLOR_RED, "Level RCON tidak dapat diubah melalui perintah ini."); return 1; }
+        if (duration == 0) format(query, sizeof(query), "DELETE FROM staff_roles WHERE name='%s'", gAccountName[targetid]);
+        else format(query, sizeof(query), "INSERT OR REPLACE INTO staff_roles(name,level,assigned_by) VALUES('%s',%d,'%s')", gAccountName[targetid], duration, gAccountName[playerid]);
+        new DBResult:roleResult = RunDatabaseQuery(query);
+        if (roleResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Perubahan level staff gagal disimpan."); return 1; }
+        db_free_result(roleResult);
+        format(reason, sizeof(reason), "level=%d", duration);
+        if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "setadmin", reason, 0))
+        { SendClientMessage(playerid, COLOR_RED, "Audit gagal dicatat; periksa database."); return 1; }
+        GetPlayerName(targetid, targetName, sizeof(targetName));
+        SendClientMessage(playerid, COLOR_GREEN, "Level staff berhasil diperbarui.");
+        SendClientMessage(targetid, COLOR_GREEN, "Level staff akunmu telah diperbarui.");
+        return 1;
+    }
+    if (strfind(cmdtext, "/setadmin", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /setadmin [playerid] [level 0-3]."); return 1; }
+    if (ParseModerationArguments(cmdtext, "/mute", targetid, duration, reason, sizeof(reason)))
+    {
+        if (level < 2) { SendClientMessage(playerid, COLOR_RED, "Perintah ini memerlukan level moderator (2)."); return 1; }
+        if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || targetid == playerid || duration < 1 || duration > 10080)
+        { SendClientMessage(playerid, COLOR_RED, "Format: /mute [playerid] [menit 1-10080] [alasan]."); return 1; }
+        if (GetStaffLevel(targetid) >= level) { SendClientMessage(playerid, COLOR_RED, "Tidak dapat memberi hukuman kepada staff setingkat/lebih tinggi."); return 1; }
+        format(query, sizeof(query), "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES('%s','mute','%s','%s',%d,%d)",
+            gAccountName[targetid], reason, gAccountName[playerid], gettime(), gettime() + duration * 60);
+        new DBResult:muteResult = RunDatabaseQuery(query);
+        if (muteResult == DBResult:0 || !RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "mute", reason, duration * 60))
+        { if (muteResult != DBResult:0) db_free_result(muteResult); SendClientMessage(playerid, COLOR_RED, "Mute gagal disimpan atau audit gagal."); return 1; }
+        db_free_result(muteResult);
+        SendClientMessage(targetid, COLOR_RED, "Kamu dibisukan oleh staff untuk sementara waktu.");
+        SendClientMessage(playerid, COLOR_GREEN, "Mute berhasil diterapkan.");
+        return 1;
+    }
+    if (strfind(cmdtext, "/mute", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /mute [playerid] [menit] [alasan]."); return 1; }
+    if (ParseTwoIntegerArguments(cmdtext, "/unmute", targetid, duration))
+    {
+        if (level < 2) { SendClientMessage(playerid, COLOR_RED, "Perintah ini memerlukan level moderator (2)."); return 1; }
+        if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid])
+        { SendClientMessage(playerid, COLOR_RED, "Target tidak valid."); return 1; }
+        format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='mute' AND active=1", gAccountName[targetid]);
+        new DBResult:unmuteResult = RunDatabaseQuery(query);
+        if (unmuteResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Unmute gagal."); return 1; }
+        db_free_result(unmuteResult);
+        RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "unmute", "manual", 0);
+        SendClientMessage(targetid, COLOR_GREEN, "Mute akunmu telah dicabut.");
+        SendClientMessage(playerid, COLOR_GREEN, "Mute berhasil dicabut.");
+        return 1;
+    }
+    if (strfind(cmdtext, "/unmute", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /unmute [playerid] 0."); return 1; }
+    if (ParseModerationArguments(cmdtext, "/ban", targetid, duration, reason, sizeof(reason)))
+    {
+        if (level < 3) { SendClientMessage(playerid, COLOR_RED, "Perintah ini memerlukan level admin (3)."); return 1; }
+        if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || targetid == playerid || duration < 1 || duration > 8760)
+        { SendClientMessage(playerid, COLOR_RED, "Format: /ban [playerid] [jam 1-8760] [alasan]."); return 1; }
+        if (GetStaffLevel(targetid) >= level) { SendClientMessage(playerid, COLOR_RED, "Tidak dapat memblokir staff setingkat/lebih tinggi."); return 1; }
+        format(query, sizeof(query), "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES('%s','ban','%s','%s',%d,%d)",
+            gAccountName[targetid], reason, gAccountName[playerid], gettime(), gettime() + duration * 3600);
+        new DBResult:banResult = RunDatabaseQuery(query);
+        if (banResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Ban gagal disimpan."); return 1; }
+        db_free_result(banResult);
+        if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "ban", reason, duration * 3600))
+        { SendClientMessage(playerid, COLOR_RED, "Audit ban gagal dicatat."); return 1; }
+        SendClientMessage(targetid, COLOR_RED, "Akunmu diblokir sementara oleh staff.");
+        SendClientMessage(playerid, COLOR_GREEN, "Ban tersimpan. Pemain akan dikeluarkan.");
+        Kick(targetid);
+        return 1;
+    }
+    if (strfind(cmdtext, "/ban", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /ban [playerid] [jam] [alasan]."); return 1; }
+    if (GetCommandArgument(cmdtext, "/unban", targetName, sizeof(targetName)))
+    {
+        if (level < 4) { SendClientMessage(playerid, COLOR_RED, "Unban memerlukan RCON/owner."); return 1; }
+        if (!IsValidAccountName(targetName)) { SendClientMessage(playerid, COLOR_RED, "Format: /unban [nama akun]."); return 1; }
+        format(query, sizeof(query), "UPDATE player_punishments SET active=0 WHERE target_name='%s' AND punishment_type='ban' AND active=1", targetName);
+        new DBResult:unbanResult = RunDatabaseQuery(query);
+        if (unbanResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Unban gagal."); return 1; }
+        db_free_result(unbanResult);
+        RecordAdminAudit(gAccountName[playerid], targetName, "unban", "manual", 0);
+        SendClientMessage(playerid, COLOR_GREEN, "Ban akun berhasil dicabut.");
+        return 1;
+    }
+    if (strfind(cmdtext, "/unban", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /unban [nama akun]."); return 1; }
+    if (ParseModerationArguments(cmdtext, "/kick", targetid, duration, reason, sizeof(reason)))
+    {
+        if (level < 2) { SendClientMessage(playerid, COLOR_RED, "Kick memerlukan level moderator (2)."); return 1; }
+        if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gAuthenticated[targetid] || targetid == playerid)
+        { SendClientMessage(playerid, COLOR_RED, "Format: /kick [playerid] [angka 0] [alasan]."); return 1; }
+        if (GetStaffLevel(targetid) >= level) { SendClientMessage(playerid, COLOR_RED, "Tidak dapat kick staff setingkat/lebih tinggi."); return 1; }
+        if (!RecordAdminAudit(gAccountName[playerid], gAccountName[targetid], "kick", reason, 0))
+        { SendClientMessage(playerid, COLOR_RED, "Audit kick gagal; pemain tidak dikeluarkan."); return 1; }
+        SendClientMessage(targetid, COLOR_RED, "Kamu dikeluarkan dari server oleh staff.");
+        Kick(targetid);
+        SendClientMessage(playerid, COLOR_GREEN, "Pemain berhasil dikeluarkan.");
+        return 1;
+    }
+    if (strfind(cmdtext, "/kick", true) == 0)
+    { SendClientMessage(playerid, COLOR_RED, "Format: /kick [playerid] [0] [alasan]."); return 1; }
+    if (strcmp(cmdtext, "/adminhistory", true) == 0)
+    {
+        if (level < 3) { SendClientMessage(playerid, COLOR_RED, "Riwayat admin memerlukan level 3."); return 1; }
+        new DBResult:historyResult = RunDatabaseQuery("SELECT actor_name,target_name,action,reason FROM admin_audit ORDER BY audit_id DESC LIMIT 5");
+        if (historyResult == DBResult:0) { SendClientMessage(playerid, COLOR_RED, "Audit tidak dapat dibaca."); return 1; }
+        SendClientMessage(playerid, COLOR_GREEN, "===== 5 TINDAKAN ADMIN TERBARU =====");
+        if (db_num_rows(historyResult) == 0) SendClientMessage(playerid, COLOR_GREY, "Belum ada tindakan admin.");
+        else
+        {
+            new actor[25], target[25], action[16], auditReason[64], line[144];
+            do {
+                db_get_field_assoc(historyResult, "actor_name", actor, sizeof(actor));
+                db_get_field_assoc(historyResult, "target_name", target, sizeof(target));
+                db_get_field_assoc(historyResult, "action", action, sizeof(action));
+                db_get_field_assoc(historyResult, "reason", auditReason, sizeof(auditReason));
+                format(line, sizeof(line), "%s: %s %s (%s)", actor, action, target, auditReason);
+                SendClientMessage(playerid, COLOR_WHITE, line);
+            } while (db_next_row(historyResult));
+        }
+        db_free_result(historyResult);
+        return 1;
+    }
+    return 0;
+}
+
 public OnPlayerText(playerid, text[])
 {
     if (!gAuthenticated[playerid]) return 0;
+    if (IsAccountMuted(gAccountName[playerid]))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu sedang mute dan tidak dapat menggunakan chat publik.");
+        return 0;
+    }
     if (strlen(text) == 0) return 0;
     new message[144];
     format(message, sizeof(message), "%s berkata: %s", gAccountName[playerid], text);
@@ -922,6 +1189,7 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!gAuthenticated[playerid]) return 0;
+    if (ProcessAdminCommands(playerid, cmdtext)) return 1;
 
     if (strcmp(cmdtext, "/help", true) == 0)
     {
@@ -952,6 +1220,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/enterhouse | /exithouse - masuk/keluar rumah");
         SendClientMessage(playerid, COLOR_WHITE, "/me /do /try /b /low /shout - chat roleplay lokal");
         SendClientMessage(playerid, COLOR_WHITE, "/report [pesan] - kirim laporan ke admin");
+        SendClientMessage(playerid, COLOR_WHITE, "/adminlevel - lihat level staff | /setadmin [id] [0-3] - RCON");
+        SendClientMessage(playerid, COLOR_WHITE, "/mute [id] [menit] [alasan] | /unmute [id] 0");
+        SendClientMessage(playerid, COLOR_WHITE, "/kick [id] [0] [alasan] | /ban [id] [jam] [alasan] | /unban [nama]");
+        SendClientMessage(playerid, COLOR_WHITE, "/adminhistory - audit tindakan staff");
         return 1;
     }
     new privateMessage[128], privateTarget;

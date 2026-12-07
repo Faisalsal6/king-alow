@@ -850,3 +850,57 @@ class FactionSystemTests(unittest.TestCase):
         self.assertIn('if (!IsPlayerAdmin(playerid))', command)
         self.assertIn('LoadPlayerFaction(playerid)', source)
         self.assertIn('INSERT INTO faction_audit', source)
+
+
+class AdminModerationTests(RepublikDatabaseTests):
+    def test_staff_roles_enforce_level_range_and_persist(self):
+        self.db.execute(
+            "INSERT INTO staff_roles(name,level,assigned_by) VALUES(?,?,?)",
+            ("helper_one", 1, "rcon_owner"),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT level FROM staff_roles WHERE name=?", ("helper_one",)).fetchone()[0],
+            1,
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO staff_roles(name,level,assigned_by) VALUES(?,?,?)",
+                ("bad_level", 4, "rcon_owner"),
+            )
+
+    def test_mute_and_ban_records_are_persistent_and_expire(self):
+        now = 1900000000
+        self.db.execute(
+            "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES(?,?,?,?,?,?)",
+            ("muted_player", "mute", "spam", "moderator", now, now + 600),
+        )
+        self.db.execute(
+            "INSERT INTO player_punishments(target_name,punishment_type,reason,actor_name,created_at,expires_at) VALUES(?,?,?,?,?,?)",
+            ("banned_player", "ban", "cheat", "admin", now, now + 3600),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM player_punishments WHERE active=1").fetchone()[0],
+            2,
+        )
+        self.db.execute("UPDATE player_punishments SET active=0 WHERE expires_at<=?", (now + 3601,))
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM player_punishments WHERE active=1").fetchone()[0],
+            0,
+        )
+
+    def test_admin_audit_is_append_only_by_feature_contract(self):
+        self.db.execute(
+            "INSERT INTO admin_audit(actor_name,target_name,action,reason,duration_seconds,created_at) VALUES(?,?,?,?,?,?)",
+            ("admin_one", "player_one", "mute", "spam", 600, 1900000000),
+        )
+        row = self.db.execute("SELECT actor_name,target_name,action FROM admin_audit").fetchone()
+        self.assertEqual(row, ("admin_one", "player_one", "mute"))
+
+    def test_pawn_source_has_permission_guards_and_persistent_punishments(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        for token in (
+            "stock GetStaffLevel", "stock IsAccountBanned", "stock IsAccountMuted",
+            "ProcessAdminCommands", '"/mute"', '"/ban"', '"/kick"',
+            '"/setadmin"', '"/unban"', "admin_audit", "GetStaffLevel(targetid) >= level",
+        ):
+            self.assertIn(token, source)
