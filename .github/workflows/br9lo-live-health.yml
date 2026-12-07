@@ -1,0 +1,101 @@
+name: Br9lo live health check (read-only)
+
+on:
+  push:
+    branches:
+      - rebuild-from-zero
+    paths:
+      - .github/workflows/br9lo-live-health.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-live-server:
+    name: Inspect Br9lo server state without changing power state
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Read server details and live resources
+        env:
+          BR9LO_API_KEY: ${{ secrets.BR9LO_API_KEY }}
+          BR9LO_PANEL_URL: https://panel.br9lo.com
+          BR9LO_SERVER_ID: a34c3b6d
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get('BR9LO_API_KEY', '').strip()
+          if not token:
+              print('ERROR: GitHub Secret BR9LO_API_KEY is missing or empty.')
+              sys.exit(1)
+          if any(ord(ch) < 32 or ord(ch) == 127 for ch in token):
+              print('ERROR: BR9LO_API_KEY contains an embedded control character.')
+              sys.exit(1)
+
+          base = os.environ['BR9LO_PANEL_URL'].rstrip('/')
+          server_id = os.environ['BR9LO_SERVER_ID']
+          headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json'}
+
+          def get_json(path):
+              request = urllib.request.Request(base + path, headers=headers, method='GET')
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      if response.status != 200:
+                          raise RuntimeError('unexpected HTTP status ' + str(response.status))
+                      return json.loads(response.read().decode('utf-8'))
+              except urllib.error.HTTPError as error:
+                  hints = {
+                      401: 'API key invalid, revoked, or wrong key type.',
+                      403: 'API key lacks permission for this server or endpoint.',
+                      404: 'Panel route or server identifier was not found.',
+                      502: 'Panel/Wings upstream error; check Br9lo provider status.',
+                  }
+                  print('ERROR: Br9lo API returned HTTP', error.code)
+                  print('Hint:', hints.get(error.code, 'Check panel/API availability.'))
+                  sys.exit(1)
+              except urllib.error.URLError as error:
+                  print('ERROR: Could not reach Br9lo panel API:', str(error.reason))
+                  sys.exit(1)
+              except (json.JSONDecodeError, UnicodeDecodeError):
+                  print('ERROR: API response was not valid JSON.')
+                  sys.exit(1)
+
+          details = get_json('/api/client/servers/' + server_id)
+          attrs = details.get('attributes', {})
+          if attrs.get('identifier') != server_id:
+              print('ERROR: API response did not match requested server identifier.')
+              sys.exit(1)
+          print('AUTHENTICATION: OK')
+          print('SERVER:', attrs.get('name', '(unavailable)'))
+          print('IDENTIFIER:', attrs.get('identifier', '(unavailable)'))
+          print('SUSPENDED:', attrs.get('is_suspended', 'unknown'))
+          print('INSTALLING:', attrs.get('is_installing', 'unknown'))
+          print('LIMITS:', json.dumps(attrs.get('limits', {}), sort_keys=True))
+          for allocation in details.get('relationships', {}).get('allocations', {}).get('data', []):
+              values = allocation.get('attributes', {})
+              print('ALLOCATION:', json.dumps({
+                  'ip': values.get('ip'),
+                  'ip_alias': values.get('ip_alias'),
+                  'port': values.get('port'),
+                  'is_default': values.get('is_default'),
+              }, sort_keys=True))
+
+          stats = get_json('/api/client/servers/' + server_id + '/resources')
+          state = stats.get('attributes', {})
+          resources = state.get('resources', {})
+          print('LIVE_STATE:', state.get('current_state', 'unknown'))
+          print('CPU_PERCENT:', resources.get('cpu_absolute', 'unavailable'))
+          for key in ('memory_bytes', 'disk_bytes', 'network_rx_bytes', 'network_tx_bytes')
+              :
+              value = resources.get(key)
+              print(key.upper() + ':', round(value / 1048576, 2) if key in ('memory_bytes', 'disk_bytes') and isinstance(value, (int, float)) else value if value is not None else 'unavailable')
+          print('RESULT: Read-only live check completed. No files, database, or power state were changed.')
+          PY
