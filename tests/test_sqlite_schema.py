@@ -47,26 +47,27 @@ class RepublikDatabaseTests(unittest.TestCase):
     def test_source_money_audit_types_match_runtime_and_reference_constraints(self):
         source = SOURCE.read_text(encoding="utf-8")
         schema = SCHEMA.read_text(encoding="utf-8")
+        marker = "transaction_type text not null check(transaction_type in ("
 
         def allowed_types(sql_source):
-            match = re.search(
-                r"transaction_type\\s+TEXT\\s+NOT NULL\\s+CHECK\\s*\\(\\s*transaction_type\\s+IN\\s*\\((.*?)\\)\\s*\\)",
-                sql_source,
-                flags=re.IGNORECASE | re.DOTALL,
-            )
-            self.assertIsNotNone(match, "money transaction type constraint is missing")
-            return set(re.findall(r"'([a-z_]+)'", match.group(1)))
+            start_at = sql_source.lower().find(marker)
+            self.assertGreaterEqual(start_at, 0, "money transaction type constraint is missing")
+            values_start = start_at + len(marker)
+            values_end = sql_source.find("))", values_start)
+            self.assertGreater(values_end, values_start, "money transaction CHECK clause is incomplete")
+            return set(re.findall(r"'([a-z_]+)'", sql_source[values_start:values_end]))
 
         runtime_allowed = allowed_types(source)
         schema_allowed = allowed_types(schema)
         self.assertGreater(len(runtime_allowed), 0)
         self.assertEqual(runtime_allowed, schema_allowed)
 
-        used_types = set(re.findall(
-            r'RecordMoneyTransaction\\([^)]*?,\\s*"([a-z_]+)"\\s*\\)',
-            source,
-            flags=re.DOTALL,
-        ))
+        used_types = set()
+        for call in source.split("RecordMoneyTransaction(")[1:]:
+            arguments = call.split(")", 1)[0]
+            literals = re.findall(r'"([a-z_]+)"', arguments)
+            if literals:
+                used_types.add(literals[-1])
         used_types.add("player_transfer")  # Recorded through a direct insert.
         self.assertGreater(len(used_types), 0)
         self.assertTrue(used_types.issubset(runtime_allowed),
