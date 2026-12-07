@@ -49,6 +49,9 @@ jobs:
       - name: Resolve pinned Pawn dependencies
         run: sampctl ensure
 
+      - name: Validate Br9lo startup script syntax
+        run: bash -n br9lo-start.sh
+
       - name: Run SQLite regression tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
