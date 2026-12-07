@@ -993,7 +993,7 @@ stock IsAccountMuted(const accountName[])
     return 1;
 }
 
-stock RecordAdminAudit(actor, target[], action[], reason[], duration)
+stock RecordAdminAudit(const actor[], const target[], const action[], const reason[], duration)
 {
     if (gDatabase == DB:0) return 0;
     new query[640];
