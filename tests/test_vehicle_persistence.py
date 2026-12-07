@@ -120,7 +120,7 @@ class VehiclePersistenceTests(unittest.TestCase):
     def test_sale_cleanup_removes_all_vehicle_state(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         sale = source[source.index("stock SellOwnedVehicle"):source.index("stock GetBusinessItemPrice")]
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer"):
             self.assertIn(f"DELETE FROM {table} WHERE name='%s'", sale)
         self.db.execute("INSERT INTO vehicle_state(name,x,y,z,angle) VALUES('driver_one',1,2,3,4)")
         self.db.execute("INSERT INTO vehicle_maintenance(name,fuel,health) VALUES('driver_one',50,700)")
@@ -131,8 +131,9 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.db.execute("DELETE FROM vehicle_tax WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_damage WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_service_history WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_odometer WHERE name=?", ("driver_one",))
         self.db.commit()
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer"):
             self.assertEqual(self.db.execute(f"SELECT COUNT(*) FROM {table} WHERE name=?", ("driver_one",)).fetchone()[0], 0)
 
     def test_vehicle_garage_commands_and_status_are_wired(self):
@@ -143,6 +144,7 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn('strcmp(cmdtext, "/storevehicle", true)', source)
         self.assertIn("SELECT model_id,purchase_price FROM owned_vehicles", source)
         self.assertIn("Status: %s | BBM: %d/100 liter", source)
+        self.assertIn("Odometer: %d.%d km", source)
 
     def test_vehicle_damage_state_persists_and_defaults(self):
         self.db.execute("INSERT INTO vehicle_damage(name) VALUES(?)", ("driver_one",))
@@ -162,6 +164,30 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("public OnVehicleDamageStatusUpdate(vehicleid, playerid)", source)
         self.assertIn("GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires)", source)
         self.assertIn("UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires)", source)
+
+    def test_vehicle_odometer_persists_monotonic_distance(self):
+        self.db.execute("INSERT INTO vehicle_odometer(name,total_meters,updated_at) VALUES(?,?,?)", ("driver_one", 1200, 10))
+        self.db.execute("UPDATE vehicle_odometer SET total_meters=total_meters+?,updated_at=? WHERE name=?", (350, 20, "driver_one"))
+        self.db.commit()
+        self.assertEqual(
+            self.db.execute("SELECT total_meters,updated_at FROM vehicle_odometer WHERE name=?", ("driver_one",)).fetchone(),
+            (1550, 20),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE vehicle_odometer SET total_meters=-1 WHERE name=?", ("driver_one",))
+
+    def test_pawn_odometer_is_rate_limited_persisted_and_displayed(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        update = source[source.index("public OnPlayerUpdate"):source.index("stock GetStaffLevel")]
+        self.assertIn("floatsqroot(dx * dx + dy * dy + dz * dz)", update)
+        self.assertIn("now - gVehicleOdoLastTick[playerid] >= 5", update)
+        self.assertIn("distance <= 350.0", update)
+        self.assertIn("now - gVehicleOdoLastSaveTick[playerid] >= 60", update)
+        flush = source[source.index("stock FlushVehicleOdometer"):source.index("stock ShowVehicleGarage")]
+        self.assertIn("UPDATE vehicle_odometer SET total_meters=total_meters+%d", flush)
+        self.assertIn("INSERT OR IGNORE INTO vehicle_odometer", source)
+        self.assertIn("Odometer:", source)
+        self.assertIn("DELETE FROM vehicle_odometer", source)
 
     def test_vehicle_service_history_records_and_orders_repair_events(self):
         self.db.execute(

@@ -29,6 +29,7 @@ new gHUDLastBank[MAX_PLAYERS];
 forward AutoSaveAccounts();
 forward UpdatePlayerHUDs();
 forward DBResult:RunDatabaseQuery(const query[]);
+forward FlushVehicleOdometer(playerid);
 new bool:gAuthenticated[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
@@ -59,6 +60,12 @@ new gOwnedVehicle[MAX_PLAYERS];
 new bool:gOwnedVehicleLocked[MAX_PLAYERS];
 new gOwnedVehicleFuel[MAX_PLAYERS];
 new gVehicleFuelTick[MAX_PLAYERS];
+new Float:gVehicleOdoPendingMeters[MAX_PLAYERS];
+new Float:gVehicleOdoLastX[MAX_PLAYERS];
+new Float:gVehicleOdoLastY[MAX_PLAYERS];
+new Float:gVehicleOdoLastZ[MAX_PLAYERS];
+new gVehicleOdoLastTick[MAX_PLAYERS];
+new gVehicleOdoLastSaveTick[MAX_PLAYERS];
 new gLastReportAt[MAX_PLAYERS];
 new gLastItemTransferAt[MAX_PLAYERS];
 new gLastPrivateMessageFrom[MAX_PLAYERS];
@@ -309,6 +316,17 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(vehicleServiceHistoryResult);
+
+    new vehicleOdometerQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_odometer (name TEXT PRIMARY KEY COLLATE NOCASE, total_meters INTEGER NOT NULL DEFAULT 0 CHECK(total_meters >= 0 AND total_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleOdometerResult = db_query(gDatabase, vehicleOdometerQuery);
+    if (vehicleOdometerResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_odometer.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleOdometerResult);
 
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
@@ -574,6 +592,12 @@ public OnPlayerConnect(playerid)
     gOwnedVehicleLocked[playerid] = false;
     gOwnedVehicleFuel[playerid] = 100;
     gVehicleFuelTick[playerid] = gettime();
+    gVehicleOdoPendingMeters[playerid] = 0.0;
+    gVehicleOdoLastX[playerid] = 0.0;
+    gVehicleOdoLastY[playerid] = 0.0;
+    gVehicleOdoLastZ[playerid] = 0.0;
+    gVehicleOdoLastTick[playerid] = 0;
+    gVehicleOdoLastSaveTick[playerid] = gettime();
     gLastReportAt[playerid] = 0;
     gLastItemTransferAt[playerid] = 0;
     gLastPrivateMessageFrom[playerid] = INVALID_PLAYER_ID;
@@ -730,6 +754,7 @@ public OnPlayerDisconnect(playerid, reason)
     #pragma unused reason
     if (gAuthenticated[playerid])
     {
+        FlushVehicleOdometer(playerid);
         SavePlayerAccount(playerid);
         if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid) == gOwnedVehicle[playerid])
             SaveOwnedVehicleState(playerid, false);
@@ -997,9 +1022,43 @@ public OnPlayerUpdate(playerid)
     {
         new engine, lights, alarm, doors, bonnet, boot, objective;
         GetVehicleParamsEx(gOwnedVehicle[playerid], engine, lights, alarm, doors, bonnet, boot, objective);
-        if (engine == 1 && gettime() - gVehicleFuelTick[playerid] >= 60)
+        new now = gettime();
+        if (engine == 1)
         {
-            gVehicleFuelTick[playerid] = gettime();
+            if (gVehicleOdoLastTick[playerid] == 0)
+            {
+                GetVehiclePos(gOwnedVehicle[playerid], gVehicleOdoLastX[playerid], gVehicleOdoLastY[playerid], gVehicleOdoLastZ[playerid]);
+                gVehicleOdoLastTick[playerid] = now;
+            }
+            else if (now - gVehicleOdoLastTick[playerid] >= 5)
+            {
+                new Float:x, Float:y, Float:z;
+                GetVehiclePos(gOwnedVehicle[playerid], x, y, z);
+                new Float:dx = x - gVehicleOdoLastX[playerid];
+                new Float:dy = y - gVehicleOdoLastY[playerid];
+                new Float:dz = z - gVehicleOdoLastZ[playerid];
+                new Float:distance = floatsqroot(dx * dx + dy * dy + dz * dz);
+                // Ignore implausible position jumps instead of counting teleports as mileage.
+                if (distance <= 350.0) gVehicleOdoPendingMeters[playerid] += distance;
+                gVehicleOdoLastX[playerid] = x;
+                gVehicleOdoLastY[playerid] = y;
+                gVehicleOdoLastZ[playerid] = z;
+                gVehicleOdoLastTick[playerid] = now;
+            }
+            if (now - gVehicleOdoLastSaveTick[playerid] >= 60 &&
+                gVehicleOdoPendingMeters[playerid] >= 1.0)
+            {
+                FlushVehicleOdometer(playerid);
+                gVehicleOdoLastSaveTick[playerid] = now;
+            }
+        }
+        else
+        {
+            gVehicleOdoLastTick[playerid] = 0;
+        }
+        if (engine == 1 && now - gVehicleFuelTick[playerid] >= 60)
+        {
+            gVehicleFuelTick[playerid] = now;
             if (gOwnedVehicleFuel[playerid] > 0) gOwnedVehicleFuel[playerid]--;
             if (gOwnedVehicleFuel[playerid] <= 0)
             {
@@ -1008,10 +1067,21 @@ public OnPlayerUpdate(playerid)
                 SendClientMessage(playerid, COLOR_RED, "Bensin habis. Mesin kendaraan otomatis mati.");
             }
             new fuelSave[192];
-            format(fuelSave, sizeof(fuelSave), "UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], gettime(), gAccountName[playerid]);
+            format(fuelSave, sizeof(fuelSave), "UPDATE vehicle_maintenance SET fuel=%d,updated_at=%d WHERE name='%s'", gOwnedVehicleFuel[playerid], now, gAccountName[playerid]);
             new DBResult:fuelSaveResult = RunDatabaseQuery(fuelSave);
             if (fuelSaveResult != DBResult:0) db_free_result(fuelSaveResult);
         }
+    }
+    else if (gAuthenticated[playerid] && gVehicleOdoLastTick[playerid] != 0)
+    {
+        gVehicleOdoLastTick[playerid] = 0;
+    }
+    if (gAuthenticated[playerid] && gOwnedVehicle[playerid] != INVALID_VEHICLE_ID &&
+        gVehicleOdoPendingMeters[playerid] >= 1.0 &&
+        gettime() - gVehicleOdoLastSaveTick[playerid] >= 60)
+    {
+        FlushVehicleOdometer(playerid);
+        gVehicleOdoLastSaveTick[playerid] = gettime();
     }
     if (gAuthenticated[playerid] && gHUDVisible[playerid])
     {
@@ -3457,6 +3527,11 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
         if (notify) SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan milikmu untuk memarkirkannya.");
         return 0;
     }
+    if (!FlushVehicleOdometer(playerid))
+    {
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Odometer kendaraan gagal disimpan; kendaraan tetap berada di dunia.");
+        return 0;
+    }
     new Float:x, Float:y, Float:z, Float:angle;
     GetVehiclePos(gOwnedVehicle[playerid], x, y, z);
     GetVehicleZAngle(gOwnedVehicle[playerid], angle);
@@ -3908,6 +3983,33 @@ stock ToggleOwnedVehicleEngine(playerid)
     return 1;
 }
 
+stock EnsureVehicleOdometerRecord(playerid)
+{
+    if (gDatabase == DB:0 || !gAuthenticated[playerid]) return 0;
+    new query[192];
+    format(query, sizeof(query), "INSERT OR IGNORE INTO vehicle_odometer(name,total_meters,updated_at) VALUES('%s',0,%d)", gAccountName[playerid], gettime());
+    new DBResult:seedResult = RunDatabaseQuery(query);
+    if (seedResult == DBResult:0) return 0;
+    db_free_result(seedResult);
+    return 1;
+}
+
+stock FlushVehicleOdometer(playerid)
+{
+    if (!gAuthenticated[playerid] || gDatabase == DB:0 || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
+    new meters = floatround(gVehicleOdoPendingMeters[playerid]);
+    if (meters <= 0) return 1;
+    new query[256];
+    format(query, sizeof(query), "UPDATE vehicle_odometer SET total_meters=total_meters+%d,updated_at=%d WHERE name='%s' AND total_meters<=2000000000-%d", meters, gettime(), gAccountName[playerid], meters);
+    new DBResult:saveResult = RunDatabaseQuery(query);
+    if (saveResult == DBResult:0) return 0;
+    db_free_result(saveResult);
+    gVehicleOdoPendingMeters[playerid] -= float(meters);
+    if (gVehicleOdoPendingMeters[playerid] < 0.0) gVehicleOdoPendingMeters[playerid] = 0.0;
+    gVehicleOdoLastSaveTick[playerid] = gettime();
+    return 1;
+}
+
 stock ShowVehicleGarage(playerid)
 {
     if (!gAuthenticated[playerid] || gDatabase == DB:0) return 0;
@@ -3929,6 +4031,24 @@ stock ShowVehicleGarage(playerid)
     db_get_field_assoc(result, "purchase_price", priceText, sizeof(priceText));
     new modelId = strval(modelText), purchasePrice = strval(priceText);
     db_free_result(result);
+    if (!EnsureVehicleOdometerRecord(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data odometer kendaraan gagal disiapkan.");
+        return 0;
+    }
+    FlushVehicleOdometer(playerid);
+    new odoText[24];
+    format(query, sizeof(query), "SELECT total_meters FROM vehicle_odometer WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:odoResult = RunDatabaseQuery(query);
+    if (odoResult == DBResult:0 || db_num_rows(odoResult) != 1)
+    {
+        if (odoResult != DBResult:0) db_free_result(odoResult);
+        SendClientMessage(playerid, COLOR_RED, "Data jarak tempuh kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(odoResult, "total_meters", odoText, sizeof(odoText));
+    new odometerMeters = strval(odoText);
+    db_free_result(odoResult);
 
     new fuelText[24], healthText[24], paidText[24];
     format(query, sizeof(query), "SELECT fuel,health FROM vehicle_maintenance WHERE name='%s' LIMIT 1", gAccountName[playerid]);
@@ -3981,6 +4101,8 @@ stock ShowVehicleGarage(playerid)
     format(line, sizeof(line), "Kondisi mesin: %.1f/1000 | Pajak: %s", health, (paidUntil > gettime()) ? ("Aktif") : ("Kedaluwarsa"));
     SendClientMessage(playerid, COLOR_WHITE, line);
     format(line, sizeof(line), "Kerusakan - Panel:%d Pintu:%d Lampu:%d Ban:%d", panels, doors, lights, tires);
+    SendClientMessage(playerid, COLOR_WHITE, line);
+    format(line, sizeof(line), "Odometer: %d.%d km", odometerMeters / 1000, (odometerMeters % 1000) / 100);
     SendClientMessage(playerid, COLOR_WHITE, line);
     if (paidUntil > gettime())
     {
@@ -4072,6 +4194,11 @@ stock SpawnOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(legacyTaxResult);
+    if (!EnsureVehicleOdometerRecord(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data odometer kendaraan gagal disiapkan.");
+        return 0;
+    }
     new maintenanceSeed[256];
     format(maintenanceSeed, sizeof(maintenanceSeed), "INSERT OR IGNORE INTO vehicle_maintenance(name,fuel,health,updated_at) VALUES('%s',100,1000,%d)", gAccountName[playerid], gettime());
     new DBResult:maintenanceSeedResult = RunDatabaseQuery(maintenanceSeed);
@@ -4122,6 +4249,9 @@ stock SpawnOwnedVehicle(playerid)
     SetVehicleVirtualWorld(gOwnedVehicle[playerid], world);
     SetVehicleHealth(gOwnedVehicle[playerid], savedHealth);
     UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires);
+    gVehicleOdoPendingMeters[playerid] = 0.0;
+    gVehicleOdoLastTick[playerid] = 0;
+    gVehicleOdoLastSaveTick[playerid] = gettime();
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di lokasi parkir terakhir.");
     return 1;
 }
@@ -4159,6 +4289,26 @@ stock ShowOwnedVehicleInfo(playerid)
     SendClientMessage(playerid, COLOR_WHITE, info);
     new fuelInfo[64];
     format(fuelInfo, sizeof(fuelInfo), "Bahan bakar: %d/100 liter.", gOwnedVehicleFuel[playerid]);
+    SendClientMessage(playerid, COLOR_WHITE, fuelInfo);
+    if (!EnsureVehicleOdometerRecord(playerid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Data odometer kendaraan gagal dibaca.");
+        return 0;
+    }
+    FlushVehicleOdometer(playerid);
+    new odoQuery[192], odoText[24];
+    format(odoQuery, sizeof(odoQuery), "SELECT total_meters FROM vehicle_odometer WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:odoResult = RunDatabaseQuery(odoQuery);
+    if (odoResult == DBResult:0 || db_num_rows(odoResult) != 1)
+    {
+        if (odoResult != DBResult:0) db_free_result(odoResult);
+        SendClientMessage(playerid, COLOR_RED, "Data jarak tempuh kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(odoResult, "total_meters", odoText, sizeof(odoText));
+    new odometerMeters = strval(odoText);
+    db_free_result(odoResult);
+    format(fuelInfo, sizeof(fuelInfo), "Odometer: %d.%d km.", odometerMeters / 1000, (odometerMeters % 1000) / 100);
     SendClientMessage(playerid, COLOR_WHITE, fuelInfo);
     return 1;
 }
@@ -4294,6 +4444,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(serviceHistoryDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_odometer WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:odometerDeleteResult = RunDatabaseQuery(query);
+    if (odometerDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data odometer kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(odometerDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();
@@ -4314,6 +4473,8 @@ stock SellOwnedVehicle(playerid)
         gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
     }
     gOwnedVehicleLocked[playerid] = false;
+    gVehicleOdoPendingMeters[playerid] = 0.0;
+    gVehicleOdoLastTick[playerid] = 0;
     SetPlayerCash(playerid, cash + refund);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dijual dengan pengembalian 50% harga beli.");
     return 1;

@@ -181,6 +181,12 @@ CREATE TABLE IF NOT EXISTS vehicle_service_history (
 CREATE INDEX IF NOT EXISTS idx_vehicle_service_owner
     ON vehicle_service_history(name, service_id DESC);
 
+CREATE TABLE IF NOT EXISTS vehicle_odometer (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    total_meters INTEGER NOT NULL DEFAULT 0 CHECK(total_meters >= 0 AND total_meters <= 2000000000),
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS houses (
     house_id INTEGER PRIMARY KEY CHECK(house_id = 1),
     owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
