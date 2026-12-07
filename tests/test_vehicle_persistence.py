@@ -120,7 +120,7 @@ class VehiclePersistenceTests(unittest.TestCase):
     def test_sale_cleanup_removes_all_vehicle_state(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         sale = source[source.index("stock SellOwnedVehicle"):source.index("stock GetBusinessItemPrice")]
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer", "vehicle_service_schedule"):
             self.assertIn(f"DELETE FROM {table} WHERE name='%s'", sale)
         self.db.execute("INSERT INTO vehicle_state(name,x,y,z,angle) VALUES('driver_one',1,2,3,4)")
         self.db.execute("INSERT INTO vehicle_maintenance(name,fuel,health) VALUES('driver_one',50,700)")
@@ -132,8 +132,9 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.db.execute("DELETE FROM vehicle_damage WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_service_history WHERE name=?", ("driver_one",))
         self.db.execute("DELETE FROM vehicle_odometer WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_service_schedule WHERE name=?", ("driver_one",))
         self.db.commit()
-        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer"):
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage", "vehicle_service_history", "vehicle_odometer", "vehicle_service_schedule"):
             self.assertEqual(self.db.execute(f"SELECT COUNT(*) FROM {table} WHERE name=?", ("driver_one",)).fetchone()[0], 0)
 
     def test_vehicle_garage_commands_and_status_are_wired(self):
@@ -164,6 +165,31 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("public OnVehicleDamageStatusUpdate(vehicleid, playerid)", source)
         self.assertIn("GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires)", source)
         self.assertIn("UpdateVehicleDamageStatus(gOwnedVehicle[playerid], savedPanels, savedDoors, savedLights, savedTires)", source)
+
+    def test_vehicle_service_schedule_is_due_every_5000_km_and_resets_after_service(self):
+        self.db.execute("INSERT INTO vehicle_odometer(name,total_meters) VALUES(?,?)", ("driver_one", 6100000))
+        self.db.execute("INSERT INTO vehicle_service_schedule(name,last_service_meters) VALUES(?,?)", ("driver_one", 1000000))
+        self.db.commit()
+        total, last = self.db.execute(
+            "SELECT o.total_meters,s.last_service_meters FROM vehicle_odometer o JOIN vehicle_service_schedule s ON s.name=o.name WHERE o.name=?",
+            ("driver_one",),
+        ).fetchone()
+        self.assertEqual(total - last, 5100000)
+        self.db.execute("UPDATE vehicle_service_schedule SET last_service_meters=(SELECT total_meters FROM vehicle_odometer WHERE name=?) WHERE name=?", ("driver_one", "driver_one"))
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT last_service_meters FROM vehicle_service_schedule WHERE name=?", ("driver_one",)).fetchone()[0], 6100000)
+
+    def test_pawn_scheduled_service_updates_inside_repair_transaction(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        repair = source[source.index("stock RepairOwnedVehicle"):source.index("stock ShowVehicleServiceHistory")]
+        self.assertIn("UPDATE vehicle_service_schedule SET last_service_meters=COALESCE", repair)
+        self.assertLess(repair.index("UPDATE vehicle_service_schedule"), repair.index('RunDatabaseQuery("COMMIT")'))
+        self.assertIn("CREATE TABLE IF NOT EXISTS vehicle_service_schedule", source)
+        self.assertIn("5000000", source)
+        garage = source[source.index("stock ShowVehicleGarage"):source.index("stock SpawnOwnedVehicle")]
+        self.assertIn("Servis berkala TERLAMBAT", garage)
+        info = source[source.index("stock ShowOwnedVehicleInfo"):source.index("stock DespawnOwnedVehicle")]
+        self.assertIn("servis berkala kendaraan sudah jatuh tempo", info)
 
     def test_vehicle_odometer_persists_monotonic_distance(self):
         self.db.execute("INSERT INTO vehicle_odometer(name,total_meters,updated_at) VALUES(?,?,?)", ("driver_one", 1200, 10))

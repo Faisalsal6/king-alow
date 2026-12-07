@@ -187,6 +187,12 @@ CREATE TABLE IF NOT EXISTS vehicle_odometer (
     updated_at INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS vehicle_service_schedule (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    last_service_meters INTEGER NOT NULL DEFAULT 0 CHECK(last_service_meters >= 0 AND last_service_meters <= 2000000000),
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS houses (
     house_id INTEGER PRIMARY KEY CHECK(house_id = 1),
     owner_name TEXT NOT NULL UNIQUE COLLATE NOCASE,

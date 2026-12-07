@@ -328,6 +328,17 @@ public OnGameModeInit()
     }
     db_free_result(vehicleOdometerResult);
 
+    new vehicleServiceScheduleQuery[] = "CREATE TABLE IF NOT EXISTS vehicle_service_schedule (name TEXT PRIMARY KEY COLLATE NOCASE, last_service_meters INTEGER NOT NULL DEFAULT 0 CHECK(last_service_meters >= 0 AND last_service_meters <= 2000000000), updated_at INTEGER NOT NULL DEFAULT 0)";
+    new DBResult:vehicleServiceScheduleResult = db_query(gDatabase, vehicleServiceScheduleQuery);
+    if (vehicleServiceScheduleResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel vehicle_service_schedule.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(vehicleServiceScheduleResult);
+
     new DBResult:vehicleStateTableResult = db_query(gDatabase, vehicleStateTableQuery);
     if (vehicleStateTableResult == DBResult:0)
     {
@@ -3692,6 +3703,15 @@ stock RepairOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(historyInsertResult);
+    format(query, sizeof(query), "UPDATE vehicle_service_schedule SET last_service_meters=COALESCE((SELECT total_meters FROM vehicle_odometer WHERE name='%s'),0),updated_at=%d WHERE name='%s'", gAccountName[playerid], gettime(), gAccountName[playerid]);
+    new DBResult:scheduleUpdateResult = RunDatabaseQuery(query);
+    if (scheduleUpdateResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Jadwal servis gagal diperbarui. Pembayaran dibatalkan.");
+        return 0;
+    }
+    db_free_result(scheduleUpdateResult);
     if (!RecordMoneyTransaction(gAccountName[playerid], "SYSTEM", cost, "vehicle_repair"))
     {
         RollbackDatabaseTransaction();
@@ -3991,6 +4011,10 @@ stock EnsureVehicleOdometerRecord(playerid)
     new DBResult:seedResult = RunDatabaseQuery(query);
     if (seedResult == DBResult:0) return 0;
     db_free_result(seedResult);
+    format(query, sizeof(query), "INSERT OR IGNORE INTO vehicle_service_schedule(name,last_service_meters,updated_at) VALUES('%s',0,%d)", gAccountName[playerid], gettime());
+    new DBResult:scheduleSeedResult = RunDatabaseQuery(query);
+    if (scheduleSeedResult == DBResult:0) return 0;
+    db_free_result(scheduleSeedResult);
     return 1;
 }
 
@@ -4049,6 +4073,20 @@ stock ShowVehicleGarage(playerid)
     db_get_field_assoc(odoResult, "total_meters", odoText, sizeof(odoText));
     new odometerMeters = strval(odoText);
     db_free_result(odoResult);
+    new lastServiceText[24];
+    format(query, sizeof(query), "SELECT last_service_meters FROM vehicle_service_schedule WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:scheduleResult = RunDatabaseQuery(query);
+    if (scheduleResult == DBResult:0 || db_num_rows(scheduleResult) != 1)
+    {
+        if (scheduleResult != DBResult:0) db_free_result(scheduleResult);
+        SendClientMessage(playerid, COLOR_RED, "Jadwal servis kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(scheduleResult, "last_service_meters", lastServiceText, sizeof(lastServiceText));
+    new lastServiceMeters = strval(lastServiceText);
+    db_free_result(scheduleResult);
+    new metersSinceService = odometerMeters - lastServiceMeters;
+    if (metersSinceService < 0) metersSinceService = 0;
 
     new fuelText[24], healthText[24], paidText[24];
     format(query, sizeof(query), "SELECT fuel,health FROM vehicle_maintenance WHERE name='%s' LIMIT 1", gAccountName[playerid]);
@@ -4104,6 +4142,17 @@ stock ShowVehicleGarage(playerid)
     SendClientMessage(playerid, COLOR_WHITE, line);
     format(line, sizeof(line), "Odometer: %d.%d km", odometerMeters / 1000, (odometerMeters % 1000) / 100);
     SendClientMessage(playerid, COLOR_WHITE, line);
+    if (metersSinceService >= 5000000)
+    {
+        format(line, sizeof(line), "Servis berkala TERLAMBAT: %d km melewati interval 5.000 km.", metersSinceService / 1000 - 5000);
+        SendClientMessage(playerid, COLOR_RED, line);
+    }
+    else
+    {
+        new serviceRemaining = 5000000 - metersSinceService;
+        format(line, sizeof(line), "Servis berkala berikutnya dalam %d.%d km.", serviceRemaining / 1000, (serviceRemaining % 1000) / 100);
+        SendClientMessage(playerid, COLOR_WHITE, line);
+    }
     if (paidUntil > gettime())
     {
         format(line, sizeof(line), "Masa pajak tersisa: %d hari.", (paidUntil - gettime()) / 86400);
@@ -4310,6 +4359,27 @@ stock ShowOwnedVehicleInfo(playerid)
     db_free_result(odoResult);
     format(fuelInfo, sizeof(fuelInfo), "Odometer: %d.%d km.", odometerMeters / 1000, (odometerMeters % 1000) / 100);
     SendClientMessage(playerid, COLOR_WHITE, fuelInfo);
+    new scheduleQuery[192], lastServiceText[24];
+    format(scheduleQuery, sizeof(scheduleQuery), "SELECT last_service_meters FROM vehicle_service_schedule WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:scheduleResult = RunDatabaseQuery(scheduleQuery);
+    if (scheduleResult == DBResult:0 || db_num_rows(scheduleResult) != 1)
+    {
+        if (scheduleResult != DBResult:0) db_free_result(scheduleResult);
+        SendClientMessage(playerid, COLOR_RED, "Jadwal servis kendaraan gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(scheduleResult, "last_service_meters", lastServiceText, sizeof(lastServiceText));
+    new metersSinceService = odometerMeters - strval(lastServiceText);
+    db_free_result(scheduleResult);
+    if (metersSinceService < 0) metersSinceService = 0;
+    if (metersSinceService >= 5000000)
+        SendClientMessage(playerid, COLOR_RED, "Peringatan: servis berkala kendaraan sudah jatuh tempo (interval 5.000 km).");
+    else
+    {
+        new remaining = 5000000 - metersSinceService;
+        format(fuelInfo, sizeof(fuelInfo), "Servis berkala dalam %d.%d km.", remaining / 1000, (remaining % 1000) / 100);
+        SendClientMessage(playerid, COLOR_WHITE, fuelInfo);
+    }
     return 1;
 }
 
@@ -4453,6 +4523,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(odometerDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_service_schedule WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:scheduleDeleteResult = RunDatabaseQuery(query);
+    if (scheduleDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Jadwal servis kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(scheduleDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();
