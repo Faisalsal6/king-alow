@@ -576,6 +576,7 @@ class PlayerBusinessShopTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
         self.db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self.db.execute("CREATE TABLE IF NOT EXISTS player_inventory (name TEXT NOT NULL COLLATE NOCASE, item_id INTEGER NOT NULL CHECK(item_id >= 1 AND item_id <= 3), quantity INTEGER NOT NULL CHECK(quantity >= 0 AND quantity <= 100), PRIMARY KEY(name,item_id))")
         self.db.execute("INSERT INTO accounts(name,salt,passhash,cash) VALUES('buyer','s','h',10000)")
         self.db.commit()
 
