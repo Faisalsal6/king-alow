@@ -10,7 +10,7 @@ Reviewed branch `rebuild-from-zero`, including:
 - `QA_CHECKLIST.md`
 - `CRASHDETECT_BINARY_AUDIT.md`
 
-Latest inspected commit: `a827083cd685c4471ac2c1f0e541ea2c6f88f4b8`.
+Latest inspected source commit: `1d83ae55b54688bef5155933d1b1401b6c2bd0e0`.
 
 ## Findings table
 
@@ -23,22 +23,23 @@ Latest inspected commit: `a827083cd685c4471ac2c1f0e541ea2c6f88f4b8`.
 | P1 | Public UDP reachability not evidenced | Intended endpoint is `45.154.98.154:7803`; no external-network probe result is attached. | OPEN — test from a genuinely different internet connection. |
 | P1 | Password salt generation is not cryptographically strong | Source derives salt from GetTickCount(), Pawn PRNG outputs and playerid, then hashes with a fixed secret. These are not a cryptographic random source. | OPEN SECURITY FINDING — requires a reviewed secure-random implementation compatible with the host and a migration plan; do not silently rewrite existing account hashes. |
 | P1 | Password hashing uses SHA256_PassHash directly | A single fast hash is not a modern password KDF with a configurable work factor. | OPEN SECURITY FINDING — requires compatible KDF/plugin choice and backward-compatible account migration. |
-| P2 | Successful login ignores failure to clear old login throttle row | `ClearLoginAttempts(playerid)` return value is not checked before authentication. A stale counter may affect a later reconnect if the delete fails. | OPEN — improve fail-safe handling with a regression test in a separate code change. Not established as the current server-offline cause. |
+| P2 | Successful login ignores failure to clear old login throttle row | `ClearLoginAttempts(playerid)` return value was previously ignored before authentication. | RESOLVED IN SOURCE — login now refuses authentication and kicks safely if persistent throttle cleanup fails; in-memory attempts reset only after successful cleanup. Regression assertion added. Not established as the current server-offline cause. |
 | P2 | HUD update work runs from OnPlayerUpdate | HUD refresh is called on client update events while visible. Existing cache avoids redraw unless values change, but call frequency should be profiled with multiple players. | OPEN PERFORMANCE CHECK — measure on Br9lo before redesigning. |
 | P2 | Runtime persistence and gameplay remain incompletely evidenced | CI tests SQLite logic and source invariants, but not a live SA-MP process or production DB. | OPEN — follow QA_CHECKLIST.md with disposable/test data and backup production DB first. |
 
 ## Verified positive checks
 
-The latest GitHub Actions push run for the inspected commit completed successfully:
+The latest GitHub Actions push run for the inspected source commit completed successfully:
 - Workflow: Pawn build
-- Run: #261
-- Run ID: 47739486813
-- Job: Compile REPUBLIK ROLEPLAY
+- Run: #267
+- Run ID: 47740334782
+- Job: Compile REPUBLIK ROLEPLAY (job ID `146369822465`)
 - Python SQLite/regression tests: 40 passed, 0 failed
 - Pawn compiler: 3.10.10
 - Compiler diagnostics: 0
 - Artifact: `republik-roleplay-amx`
-- Artifact ID: 16024274563
+- Artifact ID: 16025651121
+- Artifact ZIP SHA-256: `9c9febbe578acd174c4ab2277595e8ebcc094f35f5d9f4f6fd24ba1149a5a2de`
 
 These checks establish that the source passed the automated test suite and compiled. They do **not** establish that Br9lo stays online, that plugins load, that UDP is reachable, or that live gameplay is crash-free.
 
