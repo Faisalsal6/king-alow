@@ -21,7 +21,9 @@ Gamemode roleplay Indonesia untuk SA-MP 0.3.7 R2, ditulis dengan Pawn dan memaka
 - HUD memakai PlayerTextDraw per pemain; bar diperbarui saat nilai berubah, kebutuhan diproses oleh timer 500 ms, dan TextDraw dibersihkan saat disconnect.
 - Hunger, thirst, dan stamina disimpan pada tabel SQLite `player_needs`; data dimuat saat pemain tersambung, akun lama mendapat nilai awal 100/100/100, dan penyimpanan kebutuhan berada dalam transaksi yang sama dengan cash/bank.
 
-- Laporan bantuan pemain: `/report [pesan]`; admin yang login RCON dapat melihat lima laporan terbuka terbaru dengan `/reports` dan menutupnya dengan `/reportclose [ID]`. Laporan tersimpan di SQLite dan dibatasi satu laporan per pemain setiap 60 detik.\n\n## Belum dibuat
+- Laporan bantuan pemain: `/report [pesan]`; admin yang login RCON dapat melihat lima laporan terbuka terbaru dengan `/reports` dan menutupnya dengan `/reportclose [ID]`. Laporan tersimpan di SQLite dan dibatasi satu laporan per pemain setiap 60 detik.\n\n- Transfer item antar pemain: `/giveitem [playerid] [itemid] [jumlah]` untuk roti, air mineral, dan medkit. Penerima harus online, terautentikasi, berada dalam jarak 3 meter serta interior/dunia yang sama; transaksi SQLite atomik, batas stack 100, cooldown 3 detik.
+
+## Belum dibuat
 - Multi-character dan profil karakter lengkap.
 - Efek gameplay kebutuhan (misalnya konsekuensi lapar/haus), inventory, pekerjaan, ekonomi lanjutan, dan rekening bank bersama antar karakter.
 - Kendaraan pribadi, rumah, bisnis, fraksi, dispatch.
