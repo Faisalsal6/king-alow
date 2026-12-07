@@ -118,15 +118,15 @@ public OnGameModeInit()
     }
     new currentSchemaVersion = db_get_field_int(schemaVersionResult, 0);
     db_free_result(schemaVersionResult);
-    if (currentSchemaVersion > 1)
+    if (currentSchemaVersion > 2)
     {
-        printf("[REPUBLIK] ERROR: versi database %d lebih baru dari gamemode ini (maksimum 1).", currentSchemaVersion);
+        printf("[REPUBLIK] ERROR: versi database %d lebih baru dari gamemode ini (maksimum 2).", currentSchemaVersion);
         db_close(gDatabase);
         gDatabase = DB:0;
         return 0;
     }
 
-    new createTableQuery[] = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 500 CHECK(cash >= 0 AND cash <= 2000000000), created_at TEXT DEFAULT CURRENT_TIMESTAMP)";
+    new createTableQuery[] = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY COLLATE NOCASE, salt TEXT NOT NULL, passhash TEXT NOT NULL, password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1', cash INTEGER NOT NULL DEFAULT 500 CHECK(cash >= 0 AND cash <= 2000000000), created_at TEXT DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:tableResult = db_query(gDatabase, createTableQuery);
     if (tableResult == DBResult:0)
     {
@@ -136,6 +136,13 @@ public OnGameModeInit()
         return 0;
     }
     db_free_result(tableResult);
+    if (!EnsurePasswordSchemeColumn())
+    {
+        print("[REPUBLIK] ERROR: migrasi password_scheme gagal; akun lama tidak boleh diproses dengan skema tidak jelas.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
     new bankTableQuery[] = "CREATE TABLE IF NOT EXISTS bank_accounts (name TEXT PRIMARY KEY COLLATE NOCASE, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 2000000000))";
     new DBResult:bankTableResult = db_query(gDatabase, bankTableQuery);
     if (bankTableResult == DBResult:0)
@@ -491,9 +498,9 @@ public OnGameModeInit()
     }
     db_free_result(reportsIndexResult);
 
-    if (currentSchemaVersion < 1)
+    if (currentSchemaVersion < 2)
     {
-        new setSchemaVersionQuery[] = "PRAGMA user_version = 1";
+        new setSchemaVersionQuery[] = "PRAGMA user_version = 2";
         new DBResult:setSchemaVersionResult = db_query(gDatabase, setSchemaVersionQuery);
         if (setSchemaVersionResult == DBResult:0)
         {
@@ -503,7 +510,7 @@ public OnGameModeInit()
             return 0;
         }
         db_free_result(setSchemaVersionResult);
-        print("[REPUBLIK] Database schema baseline ditetapkan ke versi 1.");
+        print("[REPUBLIK] Database schema berhasil diperbarui ke versi 2 (password scheme).");
     }
 
 
@@ -2751,6 +2758,52 @@ stock EnsureMoneyTransactionsSchema()
     }
     db_free_result(commitResult);
     print("[REPUBLIK] Ledger transaksi uang berhasil dimigrasikan secara aman.");
+    return 1;
+}
+
+stock EnsurePasswordSchemeColumn()
+{
+    if (gDatabase == DB:0) return 0;
+
+    // Older accounts remain on the exact legacy SHA256_PassHash verifier.
+    // This additive column only labels their current scheme; it never rewrites
+    // an existing salt or password hash.
+    new DBResult:columnsResult = RunDatabaseQuery("PRAGMA table_info(accounts)");
+    if (columnsResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: kolom accounts tidak dapat diperiksa untuk migrasi password.");
+        return 0;
+    }
+
+    new bool:hasPasswordScheme = false;
+    new columnName[64];
+    if (db_num_rows(columnsResult) > 0)
+    {
+        do
+        {
+            db_get_field_assoc(columnsResult, "name", columnName, sizeof(columnName));
+            if (strcmp(columnName, "password_scheme", true) == 0)
+            {
+                hasPasswordScheme = true;
+                break;
+            }
+        }
+        while (db_next_row(columnsResult));
+    }
+    db_free_result(columnsResult);
+
+    if (hasPasswordScheme) return 1;
+
+    new DBResult:alterResult = RunDatabaseQuery(
+        "ALTER TABLE accounts ADD COLUMN password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1'"
+    );
+    if (alterResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: penambahan accounts.password_scheme gagal; migrasi dibatalkan.");
+        return 0;
+    }
+    db_free_result(alterResult);
+    print("[REPUBLIK] Kolom password_scheme ditambahkan; semua akun lama tetap legacy_sha256_v1.");
     return 1;
 }
 

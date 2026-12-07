@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     name TEXT PRIMARY KEY COLLATE NOCASE,
     salt TEXT NOT NULL,
     passhash TEXT NOT NULL,
+    password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1',
     cash INTEGER NOT NULL DEFAULT 500 CHECK(cash >= 0 AND cash <= 2000000000),
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );

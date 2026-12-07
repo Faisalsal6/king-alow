@@ -237,7 +237,7 @@ class RepublikDatabaseTests(unittest.TestCase):
         bank_columns = {
             row[1] for row in self.db.execute("PRAGMA table_info(bank_accounts)")
         }
-        self.assertTrue({"name", "salt", "passhash", "cash"}.issubset(account_columns))
+        self.assertTrue({"name", "salt", "passhash", "password_scheme", "cash"}.issubset(account_columns))
         self.assertTrue({"name", "balance"}.issubset(bank_columns))
 
     def test_login_attempts_schema_persists_account_and_ip_scoped_cooldown(self):
