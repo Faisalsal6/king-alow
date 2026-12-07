@@ -31,7 +31,13 @@ forward AutoSaveAccounts();
 forward UpdatePlayerHUDs();
 forward DBResult:RunDatabaseQuery(const query[]);
 forward FlushVehicleOdometer(playerid);
+forward SpawnAuthenticatedPlayer(playerid);
 new bool:gAuthenticated[MAX_PLAYERS];
+new bool:gLegacyPasswordColumn;
+new gSpawnTimer[MAX_PLAYERS];
+new gSpawnAttempts[MAX_PLAYERS];
+new bool:gSpawnPending[MAX_PLAYERS];
+new bool:gAuthenticatedSpawned[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gPlayerCash[MAX_PLAYERS];
 new gPlayerBank[MAX_PLAYERS];
@@ -719,6 +725,11 @@ public OnPlayerConnect(playerid)
     GetPlayerName(playerid, gAccountName[playerid], MAX_PLAYER_NAME + 1);
     GetPlayerIp(playerid, gPlayerIP[playerid], sizeof(gPlayerIP[]));
     gAuthenticated[playerid] = false;
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = 0;
+    gSpawnAttempts[playerid] = 0;
+    gSpawnPending[playerid] = false;
+    gAuthenticatedSpawned[playerid] = false;
     gLoginAttempts[playerid] = 0;
     gPlayerCash[playerid] = 500;
     gPlayerBank[playerid] = 0;
@@ -905,6 +916,10 @@ public OnPlayerConnect(playerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = 0;
+    gSpawnPending[playerid] = false;
+    gAuthenticatedSpawned[playerid] = false;
     if (gAuthenticated[playerid])
     {
         FlushVehicleOdometer(playerid);
@@ -969,9 +984,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         SHA256_PassHash(inputtext, gAccountSalt[playerid], gAccountHash[playerid], 65);
 
         new query[320];
-        format(query, sizeof(query),
-            "INSERT INTO accounts (name, salt, passhash, cash) VALUES ('%s','%s','%s',500)",
-            gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
+        if (gLegacyPasswordColumn)
+        {
+            // The previous REPUBLIK schema requires accounts.password NOT NULL.
+            // Keep that legacy column populated while the new verifier uses salt/passhash.
+            format(query, sizeof(query),
+                "INSERT INTO accounts (name, salt, passhash, password, cash) VALUES ('%s','%s','%s','%s',500)",
+                gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid], gAccountHash[playerid]);
+        }
+        else
+        {
+            format(query, sizeof(query),
+                "INSERT INTO accounts (name, salt, passhash, cash) VALUES ('%s','%s','%s',500)",
+                gAccountName[playerid], gAccountSalt[playerid], gAccountHash[playerid]);
+        }
 
         // Create the account and its bank row atomically. This prevents a
         // half-registered account if either SQLite insert or commit fails.
@@ -1117,6 +1143,10 @@ public OnPlayerSpawn(playerid)
         TogglePlayerSpectating(playerid, true);
         return 1;
     }
+    gAuthenticatedSpawned[playerid] = true;
+    gSpawnPending[playerid] = false;
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = 0;
     ResetPlayerMoney(playerid);
     GivePlayerMoney(playerid, gPlayerCash[playerid]);
     if (gHasSavedSpawn[playerid])
@@ -1651,6 +1681,19 @@ public OnPlayerText(playerid, text[])
 public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (!gAuthenticated[playerid]) return 0;
+    if (strcmp(cmdtext, "/spawn", true) == 0)
+    {
+        if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+        gSpawnTimer[playerid] = 0;
+        gSpawnPending[playerid] = true;
+        gAuthenticatedSpawned[playerid] = false;
+        gSpawnAttempts[playerid] = 0;
+        TogglePlayerSpectating(playerid, false);
+        if (!ScheduleAuthenticatedSpawn(playerid, 250))
+            SpawnAuthenticatedPlayer(playerid);
+        SendClientMessage(playerid, COLOR_GREEN, "Permintaan spawn kota dikirim.");
+        return 1;
+    }
     if (ProcessAdminCommands(playerid, cmdtext)) return 1;
 
     if (strcmp(cmdtext, "/help", true) == 0)
@@ -3028,9 +3071,9 @@ stock EnsurePasswordSchemeColumn()
 {
     if (gDatabase == DB:0) return 0;
 
-    // Older accounts remain on the exact legacy SHA256_PassHash verifier.
-    // This additive column only labels their current scheme; it never rewrites
-    // an existing salt or password hash.
+    // Support the older main-branch accounts table without dropping or rebuilding it.
+    // That table stores SHA256_PassHash(password, account_name) in accounts.password.
+    // Copy it to salt/passhash only when the new columns are absent or still blank.
     new DBResult:columnsResult = RunDatabaseQuery("PRAGMA table_info(accounts)");
     if (columnsResult == DBResult:0)
     {
@@ -3038,6 +3081,10 @@ stock EnsurePasswordSchemeColumn()
         return 0;
     }
 
+    new bool:hasName = false;
+    new bool:hasSalt = false;
+    new bool:hasPasshash = false;
+    new bool:hasLegacyPassword = false;
     new bool:hasPasswordScheme = false;
     new columnName[64];
     if (db_num_rows(columnsResult) > 0)
@@ -3045,28 +3092,106 @@ stock EnsurePasswordSchemeColumn()
         do
         {
             db_get_field_assoc(columnsResult, "name", columnName, sizeof(columnName));
-            if (strcmp(columnName, "password_scheme", true) == 0)
-            {
-                hasPasswordScheme = true;
-                break;
-            }
+            if (strcmp(columnName, "name", true) == 0) hasName = true;
+            else if (strcmp(columnName, "salt", true) == 0) hasSalt = true;
+            else if (strcmp(columnName, "passhash", true) == 0) hasPasshash = true;
+            else if (strcmp(columnName, "password", true) == 0) hasLegacyPassword = true;
+            else if (strcmp(columnName, "password_scheme", true) == 0) hasPasswordScheme = true;
         }
         while (db_next_row(columnsResult));
     }
     db_free_result(columnsResult);
 
-    if (hasPasswordScheme) return 1;
-
-    new DBResult:alterResult = RunDatabaseQuery(
-        "ALTER TABLE accounts ADD COLUMN password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1'"
-    );
-    if (alterResult == DBResult:0)
+    if (!hasName)
     {
-        print("[REPUBLIK] ERROR: penambahan accounts.password_scheme gagal; migrasi dibatalkan.");
+        print("[REPUBLIK] ERROR: accounts.name tidak ditemukan; skema akun tidak dikenali.");
         return 0;
     }
-    db_free_result(alterResult);
-    print("[REPUBLIK] Kolom password_scheme ditambahkan; semua akun lama tetap legacy_sha256_v1.");
+
+    gLegacyPasswordColumn = hasLegacyPassword;
+
+    if (!hasSalt)
+    {
+        if (!hasLegacyPassword)
+        {
+            print("[REPUBLIK] ERROR: accounts.salt tidak ada dan tidak ada kolom password lama untuk pemulihan.");
+            return 0;
+        }
+        new DBResult:addSaltResult = RunDatabaseQuery(
+            "ALTER TABLE accounts ADD COLUMN salt TEXT NOT NULL DEFAULT ''"
+        );
+        if (addSaltResult == DBResult:0)
+        {
+            print("[REPUBLIK] ERROR: penambahan accounts.salt gagal.");
+            return 0;
+        }
+        db_free_result(addSaltResult);
+        hasSalt = true;
+    }
+
+    if (!hasPasshash)
+    {
+        if (!hasLegacyPassword)
+        {
+            print("[REPUBLIK] ERROR: accounts.passhash tidak ada dan tidak ada kolom password lama untuk pemulihan.");
+            return 0;
+        }
+        new DBResult:addHashResult = RunDatabaseQuery(
+            "ALTER TABLE accounts ADD COLUMN passhash TEXT NOT NULL DEFAULT ''"
+        );
+        if (addHashResult == DBResult:0)
+        {
+            print("[REPUBLIK] ERROR: penambahan accounts.passhash gagal.");
+            return 0;
+        }
+        db_free_result(addHashResult);
+        hasPasshash = true;
+    }
+
+    if (!hasPasswordScheme)
+    {
+        new DBResult:alterResult = RunDatabaseQuery(
+            "ALTER TABLE accounts ADD COLUMN password_scheme TEXT NOT NULL DEFAULT 'legacy_sha256_v1'"
+        );
+        if (alterResult == DBResult:0)
+        {
+            print("[REPUBLIK] ERROR: penambahan accounts.password_scheme gagal; migrasi dibatalkan.");
+            return 0;
+        }
+        db_free_result(alterResult);
+    }
+
+    if (hasLegacyPassword)
+    {
+        new DBResult:copyLegacyHashes = RunDatabaseQuery(
+            "UPDATE accounts SET salt=CASE WHEN salt IS NULL OR salt='' THEN name ELSE salt END, passhash=CASE WHEN passhash IS NULL OR passhash='' THEN password ELSE passhash END WHERE salt IS NULL OR salt='' OR passhash IS NULL OR passhash=''"
+        );
+        if (copyLegacyHashes == DBResult:0)
+        {
+            print("[REPUBLIK] ERROR: hash akun lama tidak dapat disalin ke format autentikasi baru.");
+            return 0;
+        }
+        db_free_result(copyLegacyHashes);
+        print("[REPUBLIK] Kompatibilitas akun lama aktif: password lama dipertahankan dan hash disalin tanpa mengubah password.");
+    }
+
+    new DBResult:invalidAccounts = RunDatabaseQuery(
+        "SELECT COUNT(*) FROM accounts WHERE salt IS NULL OR salt='' OR passhash IS NULL OR passhash=''"
+    );
+    if (invalidAccounts == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: validasi hash akun gagal.");
+        return 0;
+    }
+    new invalidCount = db_get_field_int(invalidAccounts, 0);
+    db_free_result(invalidAccounts);
+    if (invalidCount > 0)
+    {
+        printf("[REPUBLIK] ERROR: %d akun masih tidak memiliki salt/passhash yang valid; login dikunci demi keamanan.", invalidCount);
+        return 0;
+    }
+
+    print("[REPUBLIK] Skema autentikasi akun siap; hash lama tidak dihapus.");
     return 1;
 }
 
@@ -3118,12 +3243,75 @@ stock AuthenticatePlayer(playerid)
         return 0;
     }
     gAuthenticated[playerid] = true;
+    gSpawnPending[playerid] = true;
+    gAuthenticatedSpawned[playerid] = false;
+    gSpawnAttempts[playerid] = 0;
     TogglePlayerSpectating(playerid, false);
     SendClientMessage(playerid, COLOR_GREEN, "Berhasil masuk ke REPUBLIK ROLEPLAY!");
-    SendClientMessage(playerid, COLOR_GREY, "Ketik /help untuk melihat perintah yang tersedia.");
-    SetSpawnInfo(playerid, 0, 60, 1481.0, -1771.0, 18.8, 90.0, 0, 0, 0, 0, 0, 0);
-    SpawnPlayer(playerid);
+    SendClientMessage(playerid, COLOR_GREY, "Menyiapkan karakter dan lokasi spawn kota...");
+    printf("[REPUBLIK][LOGIN] Akun %s terautentikasi; menunggu transisi spectate sebelum spawn.", gAccountName[playerid]);
+    if (!ScheduleAuthenticatedSpawn(playerid, 1200))
+        SpawnAuthenticatedPlayer(playerid);
     return 1;
+}
+
+stock ScheduleAuthenticatedSpawn(playerid, delay)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) ||
+        !gAuthenticated[playerid] || !gSpawnPending[playerid]) return 0;
+    if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
+    gSpawnTimer[playerid] = SetTimerEx("SpawnAuthenticatedPlayer", delay, false, "i", playerid);
+    return (gSpawnTimer[playerid] != 0);
+}
+
+public SpawnAuthenticatedPlayer(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gSpawnTimer[playerid] = 0;
+    if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid] || !gSpawnPending[playerid]) return 0;
+    if (gAuthenticatedSpawned[playerid])
+    {
+        gSpawnPending[playerid] = false;
+        return 1;
+    }
+    if (gSpawnAttempts[playerid] >= 5)
+    {
+        gSpawnPending[playerid] = false;
+        printf("[REPUBLIK][SPAWN][ERROR] Spawn akun %s belum terkonfirmasi setelah 5 percobaan.", gAccountName[playerid]);
+        SendClientMessage(playerid, COLOR_RED, "Spawn kota belum terkonfirmasi. Ketik /spawn untuk mencoba kembali atau hubungi admin.");
+        return 0;
+    }
+
+    gSpawnAttempts[playerid]++;
+    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
+        TogglePlayerSpectating(playerid, false);
+
+    new Float:spawnX = 1481.0;
+    new Float:spawnY = -1771.0;
+    new Float:spawnZ = 18.8;
+    new Float:spawnAngle = 90.0;
+    if (gHasSavedSpawn[playerid])
+    {
+        spawnX = gSavedSpawnX[playerid];
+        spawnY = gSavedSpawnY[playerid];
+        spawnZ = gSavedSpawnZ[playerid];
+        spawnAngle = gSavedSpawnAngle[playerid];
+    }
+    SetSpawnInfo(playerid, 0, 60, spawnX, spawnY, spawnZ, spawnAngle, 0, 0, 0, 0, 0, 0);
+    new spawnResult = SpawnPlayer(playerid);
+    printf("[REPUBLIK][SPAWN] player=%s attempt=%d result=%d state=%d saved=%d",
+        gAccountName[playerid], gSpawnAttempts[playerid], spawnResult,
+        GetPlayerState(playerid), gHasSavedSpawn[playerid]);
+
+    // OnPlayerSpawn clears the pending flag. If the client/server transition
+    // is delayed or SpawnPlayer is rejected, retry without duplicating a live spawn.
+    if (!gAuthenticatedSpawned[playerid] && !ScheduleAuthenticatedSpawn(playerid, 1500))
+    {
+        gSpawnPending[playerid] = false;
+        SendClientMessage(playerid, COLOR_RED, "Timer spawn gagal dibuat. Ketik /spawn untuk mencoba kembali.");
+        return 0;
+    }
+    return spawnResult;
 }
 
 stock LoadPlayerSpawn(playerid)
