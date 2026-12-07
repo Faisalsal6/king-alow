@@ -10,6 +10,9 @@ on:
       - main
       - rebuild-from-zero
   workflow_dispatch:
+  # Run the same regression suite and Pawn compile daily, even without a push.
+  schedule:
+    - cron: '0 18 * * *'
 
 permissions:
   contents: read
@@ -18,6 +21,7 @@ jobs:
   build:
     name: Compile REPUBLIK ROLEPLAY
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
 
     # Authenticate sampctl's GitHub API requests to avoid anonymous API rate limits.
     env:
