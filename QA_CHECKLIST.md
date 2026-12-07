@@ -201,3 +201,23 @@ Branch safety note: `main` and `rebuild-from-zero` have diverged. Do not merge a
 Evidence: https://github.com/Faisalsal6/king-alow/actions/runs/47771151361
 
 This is automated source/build evidence only. It does not confirm deployment to Br9lo or prove live crash-free operation. The older run #302 record above is historical and superseded by this run #303 record.
+
+
+## Latest automated build evidence — run #305 (2026-12-07)
+
+This run validates the documentation-only QA checklist correction in commit `c1f660e6a90634f7559b4235edca7c872bead861`.
+
+- [x] GitHub Actions run #305 completed successfully: https://github.com/Faisalsal6/king-alow/actions/runs/47774789020
+- [x] 32-bit compiler runtime setup passed.
+- [x] Pinned sampctl installation and dependency resolution passed.
+- [x] Br9lo startup Bash syntax validation passed.
+- [x] SQLite regression-test workflow step passed.
+- [x] Pawn gamemode compilation passed.
+- [x] AMX artifact uploaded: `republik-roleplay-amx` (artifact ID `16040345102`; SHA-256 `d0f32b6d51afd3259a075be38f39215039da463af7321fcb052927cc13b92896`).
+- [x] Br9lo deployment package uploaded: `republik-roleplay-br9lo-package` (artifact ID `16038923591`; SHA-256 `9f5624f7395b1204c71010fc2723842da0eba50d7293c468432ed0d7be7eb678`).
+- [ ] Download, install, and verify these exact artifacts on Br9lo; the artifact upload does not deploy them to the host.
+- [ ] Confirm Br9lo Startup Command is `bash ./br9lo-start.sh`, allocated UDP port matches the runtime port, and a fresh log reports SQLite ready and gamemode loaded.
+- [ ] Complete live account, reconnect, persistence, database-failure, Android/PC, external UDP, and staged load/crash tests.
+- [ ] Resolve the password salt entropy/password KDF release blocker using a reviewed compatible cryptographic implementation and versioned account migration. Do not silently invalidate existing accounts.
+
+Evidence is limited to the steps reported by GitHub Actions. It is not a live-host runtime or crash-free certification. The #305 code change only corrected QA documentation; it did not modify Pawn gameplay or server binaries.
