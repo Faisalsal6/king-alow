@@ -3260,7 +3260,9 @@ stock ScheduleAuthenticatedSpawn(playerid, delay)
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) ||
         !gAuthenticated[playerid] || !gSpawnPending[playerid]) return 0;
     if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
-    gSpawnTimer[playerid] = SetTimerEx("SpawnAuthenticatedPlayer", delay, false, "i", playerid);
+    new spawnCallback[32];
+    format(spawnCallback, sizeof(spawnCallback), "SpawnAuthenticatedPlayer");
+    gSpawnTimer[playerid] = SetTimerEx(spawnCallback, delay, false, "i", playerid);
     return (gSpawnTimer[playerid] != 0);
 }
 
