@@ -186,6 +186,18 @@ public OnGameModeInit()
     }
     db_free_result(housesTableResult);
 
+    // Append-only audit trail for player-to-player cash transfers.
+    new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type = 'player_transfer'), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new DBResult:moneyTransactionsTableResult = db_query(gDatabase, moneyTransactionsTableQuery);
+    if (moneyTransactionsTableResult == DBResult:0)
+    {
+        print("[REPUBLIK] ERROR: gagal membuat tabel money_transactions.");
+        db_close(gDatabase);
+        gDatabase = DB:0;
+        return 0;
+    }
+    db_free_result(moneyTransactionsTableResult);
+
     new loginAttemptsTableQuery[] = "CREATE TABLE IF NOT EXISTS login_attempts (name TEXT NOT NULL COLLATE NOCASE, ip TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0 AND attempts < 5), window_started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, locked_until TEXT, PRIMARY KEY(name, ip))";
     new DBResult:loginAttemptsTableResult = db_query(gDatabase, loginAttemptsTableQuery);
     if (loginAttemptsTableResult == DBResult:0)
@@ -2344,6 +2356,19 @@ stock TransferPlayerCash(playerid, targetPlayer, amount)
         return 0;
     }
     db_free_result(creditResult);
+
+    // Keep an immutable audit record in the same transaction as both balance changes.
+    format(query, sizeof(query), "INSERT INTO money_transactions (sender_name, receiver_name, amount, transaction_type) VALUES ('%s','%s',%d,'player_transfer')",
+        gAccountName[playerid], gAccountName[targetPlayer], amount);
+    new DBResult:auditResult = RunDatabaseQuery(query);
+    if (auditResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pencatatan transaksi gagal. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(auditResult);
+
     new DBResult:commitResult = RunDatabaseQuery("COMMIT");
     if (commitResult == DBResult:0)
     {
