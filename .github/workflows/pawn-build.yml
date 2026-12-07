@@ -137,3 +137,46 @@ jobs:
           SFTP_BATCH
 
           sshpass -e sftp -P "$BR9LO_SFTP_PORT" -oBatchMode=no -oStrictHostKeyChecking=accept-new -b ./deploy/sftp.batch "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST"
+
+ 
+      - name: Optional read-only Br9lo diagnostics over SSH
+        env:
+          SSHPASS: ${{ secrets.BR9LO_SFTP_PASSWORD }}
+        run: |
+          set +e
+          echo "Attempting optional read-only SSH diagnostics. This does not restart or modify the server."
+          timeout 12s sshpass -e ssh \
+            -p "$BR9LO_SFTP_PORT" \
+            -o BatchMode=no \
+            -o PubkeyAuthentication=no \
+            -o PreferredAuthentications=password \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=5 \
+            "$BR9LO_SFTP_USER@$BR9LO_SFTP_HOST" \
+            'set +e
+             for candidate in "$PWD" "$HOME" /home/container; do
+               if [ -f "$candidate/samp03svr" ] && [ -f "$candidate/server.cfg" ]; then
+                 cd "$candidate"
+                 break
+               fi
+             done
+             echo "BR9LO_READONLY_SSH=available"
+             printf "Working directory: "; pwd
+             printf "Kernel architecture: "; uname -m
+             if command -v file >/dev/null 2>&1 && [ -f samp03svr ]; then file samp03svr; fi
+             if command -v ldd >/dev/null 2>&1 && [ -f samp03svr ]; then ldd samp03svr; fi
+             if command -v pgrep >/dev/null 2>&1; then
+               pgrep -x samp03svr || echo "SA-MP process: not running"
+             fi
+             if [ -s scriptfiles/br9lo-startup-diagnostics.log ]; then
+               echo "STARTUP_DIAGNOSTICS_BEGIN"
+               cat scriptfiles/br9lo-startup-diagnostics.log
+               echo "STARTUP_DIAGNOSTICS_END"
+             else
+               echo "STARTUP_DIAGNOSTICS=not-yet-generated"
+             fi'
+          SSH_STATUS=$?
+          if [ "$SSH_STATUS" -ne 0 ]; then
+            echo "Optional SSH shell access is unavailable (exit=$SSH_STATUS). SFTP deployment remains successful; host must be inspected from the Br9lo panel."
+          fi
+          exit 0
