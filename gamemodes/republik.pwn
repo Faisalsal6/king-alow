@@ -774,6 +774,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/work - mulai misi checkpoint untuk memperoleh upah");
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
+        SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myhouse - lihat status kepemilikan rumah");
@@ -914,6 +915,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/myvehicle", true) == 0)
     {
         SpawnOwnedVehicle(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/lockvehicle", true) == 0)
+    {
+        SetOwnedVehicleLock(playerid, true);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/unlockvehicle", true) == 0)
+    {
+        SetOwnedVehicleLock(playerid, false);
         return 1;
     }
     if (strcmp(cmdtext, "/park", true) == 0)
@@ -2134,6 +2145,48 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
     }
     db_free_result(result);
     if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi parkir kendaraan berhasil disimpan.");
+    return 1;
+}
+
+stock SetOwnedVehicleLock(playerid, bool:locked)
+{
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID ||
+        !IsValidVehicle(gOwnedVehicle[playerid]))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dikeluarkan.");
+        return 0;
+    }
+
+    new vehicleid = gOwnedVehicle[playerid];
+    if (GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vehicleid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di dunia kendaraanmu.");
+        return 0;
+    }
+
+    if (GetPlayerVehicleID(playerid) != vehicleid)
+    {
+        new Float:x, Float:y, Float:z;
+        GetVehiclePos(vehicleid, x, y, z);
+        if (!IsPlayerInRangeOfPoint(playerid, 5.0, x, y, z))
+        {
+            SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraanmu.");
+            return 0;
+        }
+    }
+
+    // Vehicle parameters are per-player in SA-MP. Apply the lock to every
+    // connected client so another player cannot enter while the owner is away.
+    for (new targetid = 0; targetid < MAX_PLAYERS; targetid++)
+    {
+        if (!IsPlayerConnected(targetid)) continue;
+        SetVehicleParamsForPlayer(vehicleid, targetid, 0, locked ? 1 : 0);
+    }
+
+    if (locked)
+        SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dikunci.");
+    else
+        SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadimu berhasil dibuka.");
     return 1;
 }
 

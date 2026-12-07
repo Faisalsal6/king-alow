@@ -144,3 +144,12 @@ Use these states for each feature:
 - **RELEASED** — all dependency gates and release checks pass.
 
 A successful compile alone never means a feature is runtime-ready or crash-free.
+
+
+## Implemented follow-up — personal vehicle access control
+
+- Added `/lockvehicle` and `/unlockvehicle` for the owner's currently spawned personal vehicle.
+- The command rejects unauthenticated players, missing/invalid owned vehicle handles, players outside the vehicle's virtual world, and players farther than 5 metres when on foot.
+- SA-MP vehicle door parameters are per-player, so the server applies the selected state to every connected client rather than only the owner.
+- Vehicle lock state is intentionally session/world state: a vehicle destroyed on disconnect is recreated unlocked on the next spawn. Persistent lock preferences are not claimed.
+- Automated regression coverage checks ownership binding, range/world guards, all-client application, command registration, and help text.
