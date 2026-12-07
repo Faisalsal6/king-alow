@@ -46,21 +46,21 @@ class Br9loStartupWrapperTests(unittest.TestCase):
 
     def test_sanitizes_legacy_config_preserves_backup_and_executes_server(self):
         original = (
-            "hostname REPUBLIK ROLEPLAY\\n"
-            "gamemode0 republik 1\\n"
-            "port 9999\\n"
-            "port-extra keep-this\\n"
-            "maxplayers 1000\\n"
-            "plugins crashdetect.so\\n"
-            "filterscripts antiddos\\n"
-            "sv_port 8803\\n"
+            "hostname REPUBLIK ROLEPLAY\n"
+            "gamemode0 republik 1\n"
+            "port 9999\n"
+            "port-extra keep-this\n"
+            "maxplayers 1000\n"
+            "plugins crashdetect.so\n"
+            "filterscripts antiddos\n"
+            "sv_port 8803\n"
         )
         temp, root, marker = self.make_server_root(original)
         with temp:
             result = self.run_wrapper(root)
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertTrue(marker.exists(), "server executable was not reached")
-            self.assertIn("[REPUBLIK-STARTUP] Validasi startup selesai.\\n", result.stdout)
+            self.assertIn("[REPUBLIK-STARTUP] Validasi startup selesai.\n", result.stdout)
             self.assertIn("FAKE_SERVER_EXECUTED", result.stdout)
 
             lines = (root / "server.cfg").read_text(encoding="utf-8").splitlines()
@@ -76,7 +76,7 @@ class Br9loStartupWrapperTests(unittest.TestCase):
 
             # A later boot must not replace the original backup.
             (root / "server.cfg").write_text(
-                (root / "server.cfg").read_text(encoding="utf-8") + "custom_setting keep\\n",
+                (root / "server.cfg").read_text(encoding="utf-8") + "custom_setting keep\n",
                 encoding="utf-8",
             )
             second = self.run_wrapper(root)
@@ -84,7 +84,7 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             self.assertEqual(backup.read_text(encoding="utf-8"), original)
 
     def test_invalid_port_fails_before_backup_or_server_execution(self):
-        original = "gamemode0 republik 1\\nport 7803\\n"
+        original = "gamemode0 republik 1\nport 7803\n"
         temp, root, marker = self.make_server_root(original)
         with temp:
             result = self.run_wrapper(root, SERVER_PORT="70000")
