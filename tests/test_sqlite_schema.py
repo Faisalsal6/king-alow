@@ -631,11 +631,11 @@ class PlayerBusinessTests(unittest.TestCase):
         purchase = source[source.index("stock BuyPlayerBusiness"):source.index("stock TransferBusinessFunds")]
         for guard in ("!gAuthenticated[playerid]", "IsPlayerInRangeOfPoint(playerid, 5.0",
                       "GetPlayerInterior(playerid) != 0", "GetPlayerVirtualWorld(playerid) != 0",
-                      "BEGIN IMMEDIATE", "owner_name IS NULL", "business_transactions", "COMMIT", "ROLLBACK"):
+                      "BEGIN IMMEDIATE", "owner_name IS NULL", "business_transactions", "COMMIT", "RollbackDatabaseTransaction()"):
             self.assertIn(guard, purchase)
         funds = source[source.index("stock TransferBusinessFunds"):source.index("stock BuyPlayerHouse")]
         for guard in ("!gAuthenticated[playerid]", "businessBalance > 2000000000 - amount",
-                      "businessBalance < amount", "business_transactions", "COMMIT", "ROLLBACK"):
+                      "businessBalance < amount", "business_transactions", "COMMIT", "RollbackDatabaseTransaction()"):
             self.assertIn(guard, funds)
 
 
