@@ -4208,6 +4208,15 @@ stock SellOwnedVehicle(playerid)
         return 0;
     }
     db_free_result(taxDeleteResult);
+    format(query, sizeof(query), "DELETE FROM vehicle_damage WHERE name='%s'", gAccountName[playerid]);
+    new DBResult:damageDeleteResult = RunDatabaseQuery(query);
+    if (damageDeleteResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Data kerusakan kendaraan gagal dibersihkan. Penjualan dibatalkan.");
+        return 0;
+    }
+    db_free_result(damageDeleteResult);
     if (!RecordMoneyTransaction("SYSTEM", gAccountName[playerid], refund, "vehicle_sale"))
     {
         RollbackDatabaseTransaction();

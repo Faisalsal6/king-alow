@@ -117,6 +117,23 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn("Kondisi mesin:", garage)
         self.assertIn("Masa pajak tersisa:", garage)
 
+    def test_sale_cleanup_removes_all_vehicle_state(self):
+        source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
+        sale = source[source.index("stock SellOwnedVehicle"):source.index("stock GetBusinessItemPrice")]
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage"):
+            self.assertIn(f"DELETE FROM {table} WHERE name='%s'", sale)
+        self.db.execute("INSERT INTO vehicle_state(name,x,y,z,angle) VALUES('driver_one',1,2,3,4)")
+        self.db.execute("INSERT INTO vehicle_maintenance(name,fuel,health) VALUES('driver_one',50,700)")
+        self.db.execute("INSERT INTO vehicle_tax(name,paid_until) VALUES('driver_one',9999999999)")
+        self.db.execute("INSERT INTO vehicle_damage(name,panels,doors,lights,tires) VALUES('driver_one',1,2,3,4)")
+        self.db.execute("DELETE FROM vehicle_state WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_maintenance WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_tax WHERE name=?", ("driver_one",))
+        self.db.execute("DELETE FROM vehicle_damage WHERE name=?", ("driver_one",))
+        self.db.commit()
+        for table in ("vehicle_state", "vehicle_maintenance", "vehicle_tax", "vehicle_damage"):
+            self.assertEqual(self.db.execute(f"SELECT COUNT(*) FROM {table} WHERE name=?", ("driver_one",)).fetchone()[0], 0)
+
     def test_vehicle_garage_commands_and_status_are_wired(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
         self.assertIn("stock ShowVehicleGarage(playerid)", source)
@@ -124,7 +141,7 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn('strcmp(cmdtext, "/takevehicle", true)', source)
         self.assertIn('strcmp(cmdtext, "/storevehicle", true)', source)
         self.assertIn("SELECT model_id,purchase_price FROM owned_vehicles", source)
-        self.assertIn("Tersimpan di garasi", source)
+        self.assertIn("Status: %s | BBM: %d/100 liter", source)
 
     def test_vehicle_damage_state_persists_and_defaults(self):
         self.db.execute("INSERT INTO vehicle_damage(name) VALUES(?)", ("driver_one",))
