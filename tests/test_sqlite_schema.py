@@ -50,7 +50,11 @@ class RepublikDatabaseTests(unittest.TestCase):
         marker = "transaction_type text not null check(transaction_type in ("
 
         def allowed_types(sql_source):
-            start_at = sql_source.lower().find(marker)
+            lowered = sql_source.lower()
+            table_marker = "create table if not exists money_transactions"
+            table_at = lowered.find(table_marker)
+            self.assertGreaterEqual(table_at, 0, "money_transactions table declaration is missing")
+            start_at = lowered.find(marker, table_at)
             self.assertGreaterEqual(start_at, 0, "money transaction type constraint is missing")
             values_start = start_at + len(marker)
             values_end = sql_source.find("))", values_start)
