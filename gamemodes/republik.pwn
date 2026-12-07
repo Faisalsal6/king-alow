@@ -187,7 +187,7 @@ public OnGameModeInit()
     db_free_result(housesTableResult);
 
     // Append-only audit trail for player-to-player cash transfers.
-    new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type = 'player_transfer'), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+    new moneyTransactionsTableQuery[] = "CREATE TABLE IF NOT EXISTS money_transactions (transaction_id INTEGER PRIMARY KEY AUTOINCREMENT, sender_name TEXT NOT NULL COLLATE NOCASE, receiver_name TEXT NOT NULL COLLATE NOCASE, amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 2000000000), transaction_type TEXT NOT NULL CHECK(transaction_type IN ('player_transfer','job_payout','vehicle_purchase','vehicle_sale','house_purchase','bank_deposit','bank_withdraw')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     new DBResult:moneyTransactionsTableResult = db_query(gDatabase, moneyTransactionsTableQuery);
     if (moneyTransactionsTableResult == DBResult:0)
     {
