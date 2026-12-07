@@ -87,6 +87,7 @@ class RepublikDatabaseTests(unittest.TestCase):
                 "INSERT INTO money_transactions(sender_name,receiver_name,amount,transaction_type) VALUES(?,?,?,?)",
                 ("SYSTEM", "driver_one", 250, "vehicle_purchase"),
             )
+            legacy.commit()
             legacy.execute("BEGIN IMMEDIATE")
             legacy.execute("""
                 CREATE TABLE money_transactions_migration (
