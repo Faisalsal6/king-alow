@@ -460,7 +460,7 @@ public OnPlayerDisconnect(playerid, reason)
     {
         SavePlayerAccount(playerid);
         if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER && GetPlayerVehicleID(playerid) == gOwnedVehicle[playerid])
-            SaveOwnedVehicleState(playerid);
+            SaveOwnedVehicleState(playerid, false);
     }
     CancelPlayerWorkMission(playerid);
     if (gOwnedVehicle[playerid] != INVALID_VEHICLE_ID)
@@ -2038,12 +2038,12 @@ stock BuyPlayerVehicle(playerid, modelId)
     return 1;
 }
 
-stock SaveOwnedVehicleState(playerid)
+stock SaveOwnedVehicleState(playerid, bool:notify = true)
 {
     if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID) return 0;
     if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER || GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
     {
-        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan milikmu untuk memarkirkannya.");
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan milikmu untuk memarkirkannya.");
         return 0;
     }
     new Float:x, Float:y, Float:z, Float:angle;
@@ -2056,11 +2056,11 @@ stock SaveOwnedVehicleState(playerid)
     new DBResult:result = RunDatabaseQuery(query);
     if (result == DBResult:0)
     {
-        SendClientMessage(playerid, COLOR_RED, "Lokasi parkir gagal disimpan.");
+        if (notify) SendClientMessage(playerid, COLOR_RED, "Lokasi parkir gagal disimpan.");
         return 0;
     }
     db_free_result(result);
-    SendClientMessage(playerid, COLOR_GREEN, "Lokasi parkir kendaraan berhasil disimpan.");
+    if (notify) SendClientMessage(playerid, COLOR_GREEN, "Lokasi parkir kendaraan berhasil disimpan.");
     return 1;
 }
 
@@ -2096,6 +2096,7 @@ stock SpawnOwnedVehicle(playerid)
         return 0;
     }
     new Float:x, Float:y, Float:z, Float:angle;
+    new bool:hasSavedState = false;
     new interior = GetPlayerInterior(playerid);
     new world = GetPlayerVirtualWorld(playerid);
     new stateQuery[192];
@@ -2115,6 +2116,7 @@ stock SpawnOwnedVehicle(playerid)
         db_get_field_assoc(stateResult, "angle", value, sizeof(value)); angle = floatstr(value);
         db_get_field_assoc(stateResult, "interior", value, sizeof(value)); interior = strval(value);
         db_get_field_assoc(stateResult, "world", value, sizeof(value)); world = strval(value);
+        hasSavedState = true;
     }
     else
     {
@@ -2123,7 +2125,8 @@ stock SpawnOwnedVehicle(playerid)
         x += 4.0;
     }
     db_free_result(stateResult);
-    gOwnedVehicle[playerid] = CreateVehicle(modelId, x, y, z + 0.3, angle, random(126), random(126), 600);
+    if (!hasSavedState) z += 0.3;
+    gOwnedVehicle[playerid] = CreateVehicle(modelId, x, y, z, angle, random(126), random(126), 600);
     if (gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
     {
         SendClientMessage(playerid, COLOR_RED, "Slot kendaraan server penuh atau kendaraan gagal dibuat.");
