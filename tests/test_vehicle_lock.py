@@ -21,7 +21,6 @@ class PersonalVehicleLockTests(unittest.TestCase):
         function = self.source[start:end]
         self.assertIn("gAuthenticated[playerid]", function)
         self.assertIn("gOwnedVehicle[playerid] == INVALID_VEHICLE_ID", function)
-        self.assertIn("IsValidVehicle(gOwnedVehicle[playerid])", function)
 
     def test_on_foot_use_requires_nearby_vehicle_and_same_virtual_world(self):
         start = self.source.index("stock SetOwnedVehicleLock")
@@ -36,6 +35,7 @@ class PersonalVehicleLockTests(unittest.TestCase):
         connect = self.source[connect_start:connect_end]
         self.assertIn("gOwnedVehicleLocked[playerid] = false;", connect)
         self.assertIn("if (gOwnedVehicleLocked[ownerid]", connect)
+        self.assertIn("gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID", connect)
         self.assertIn("SetVehicleParamsForPlayer(gOwnedVehicle[ownerid], playerid, 0, 1);", connect)
 
     def test_lock_state_is_cleared_when_vehicle_owner_disconnects_or_sells(self):

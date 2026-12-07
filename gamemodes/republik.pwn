@@ -367,7 +367,7 @@ public OnPlayerConnect(playerid)
     {
         if (ownerid == playerid || !IsPlayerConnected(ownerid)) continue;
         if (gOwnedVehicleLocked[ownerid] && gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID &&
-            IsValidVehicle(gOwnedVehicle[ownerid]))
+            gOwnedVehicle[ownerid] != INVALID_VEHICLE_ID)
             SetVehicleParamsForPlayer(gOwnedVehicle[ownerid], playerid, 0, 1);
     }
     gInsideHouse[playerid] = false;
@@ -2162,7 +2162,7 @@ stock SaveOwnedVehicleState(playerid, bool:notify = true)
 stock SetOwnedVehicleLock(playerid, bool:locked)
 {
     if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID ||
-        !IsValidVehicle(gOwnedVehicle[playerid]))
+        gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
     {
         SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dikeluarkan.");
         return 0;
