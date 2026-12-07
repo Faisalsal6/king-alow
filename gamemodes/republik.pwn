@@ -808,6 +808,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_WHITE, "/buyvehicle [model] - beli kendaraan ($150.000)");
         SendClientMessage(playerid, COLOR_WHITE, "/myvehicle - keluarkan kendaraan di lokasi parkir terakhir | /park - simpan lokasi");
         SendClientMessage(playerid, COLOR_WHITE, "/lockvehicle | /unlockvehicle - kunci/buka kendaraan pribadi dalam jarak dekat");
+        SendClientMessage(playerid, COLOR_WHITE, "/vehinfo - lihat kondisi kendaraan | /despawnvehicle - simpan dan keluarkan kendaraan dari dunia");
         SendClientMessage(playerid, COLOR_WHITE, "/engine - hidupkan/matikan mesin kendaraan pribadi saat mengemudi");
         SendClientMessage(playerid, COLOR_WHITE, "/sellvehicle - jual kendaraan dengan harga 50%");
         SendClientMessage(playerid, COLOR_WHITE, "/buyhouse - beli rumah di lokasi balai kota ($50.000)");
@@ -1003,6 +1004,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strcmp(cmdtext, "/park", true) == 0)
     {
         SaveOwnedVehicleState(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/vehinfo", true) == 0)
+    {
+        ShowOwnedVehicleInfo(playerid);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/despawnvehicle", true) == 0)
+    {
+        DespawnOwnedVehicle(playerid);
         return 1;
     }
     if (strcmp(cmdtext, "/sellvehicle", true) == 0)
@@ -2475,6 +2486,65 @@ stock SpawnOwnedVehicle(playerid)
     LinkVehicleToInterior(gOwnedVehicle[playerid], interior);
     SetVehicleVirtualWorld(gOwnedVehicle[playerid], world);
     SendClientMessage(playerid, COLOR_GREEN, "Kendaraanmu berhasil dikeluarkan di lokasi parkir terakhir.");
+    return 1;
+}
+
+stock ShowOwnedVehicleInfo(playerid)
+{
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dikeluarkan.");
+        return 0;
+    }
+    new vehicleid = gOwnedVehicle[playerid];
+    if (GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vehicleid))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada di dunia kendaraanmu.");
+        return 0;
+    }
+    new Float:x, Float:y, Float:z, Float:health;
+    GetVehiclePos(vehicleid, x, y, z);
+    if (GetPlayerVehicleID(playerid) != vehicleid && !IsPlayerInRangeOfPoint(playerid, 5.0, x, y, z))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraanmu.");
+        return 0;
+    }
+    GetVehicleHealth(vehicleid, health);
+    new engine, lights, alarm, doors, bonnet, boot, objective;
+    GetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, boot, objective);
+    new info[144];
+    format(info, sizeof(info), "Kendaraan | Model: %d | Health: %f", GetVehicleModel(vehicleid), health);
+    SendClientMessage(playerid, COLOR_WHITE, info);
+    format(info, sizeof(info), "Mesin: %s | Kunci: %s | Posisi: %.1f, %.1f, %.1f",
+        (engine == 1) ? ("Hidup") : ("Mati"),
+        gOwnedVehicleLocked[playerid] ? ("Terkunci") : ("Terbuka"),
+        x, y, z);
+    SendClientMessage(playerid, COLOR_WHITE, info);
+    return 1;
+}
+
+stock DespawnOwnedVehicle(playerid)
+{
+    if (!gAuthenticated[playerid] || gOwnedVehicle[playerid] == INVALID_VEHICLE_ID)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dikeluarkan.");
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER ||
+        GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi kendaraan pribadimu untuk menyimpannya.");
+        return 0;
+    }
+    if (!SaveOwnedVehicleState(playerid, false))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Lokasi kendaraan gagal disimpan; kendaraan tetap berada di dunia.");
+        return 0;
+    }
+    DestroyVehicle(gOwnedVehicle[playerid]);
+    gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;
+    gOwnedVehicleLocked[playerid] = false;
+    SendClientMessage(playerid, COLOR_GREEN, "Kendaraan disimpan dan dikeluarkan dari dunia. Gunakan /myvehicle untuk mengeluarkannya lagi.");
     return 1;
 }
 

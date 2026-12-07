@@ -543,3 +543,30 @@ class PlayerReportTests(unittest.TestCase):
         self.assertGreaterEqual(command.count("if (!IsPlayerAdmin(playerid))"), 2)
         self.assertIn("stock ShowOpenPlayerReports", source)
         self.assertIn("stock ClosePlayerReport", source)
+
+
+class OwnedVehicleLifecycleCommandTests(unittest.TestCase):
+    def test_vehicle_info_command_is_registered_and_checks_owner_proximity(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        commands = source[source.index("public OnPlayerCommandText"):source.index("stock ParseMoneyCommand")]
+        self.assertIn('strcmp(cmdtext, "/vehinfo", true)', commands)
+        info = source[source.index("stock ShowOwnedVehicleInfo"):source.index("stock DespawnOwnedVehicle")]
+        self.assertIn("gAuthenticated[playerid]", info)
+        self.assertIn("gOwnedVehicle[playerid]", info)
+        self.assertIn("GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vehicleid)", info)
+        self.assertIn("IsPlayerInRangeOfPoint(playerid, 5.0", info)
+        self.assertIn("GetVehicleHealth(vehicleid, health)", info)
+        self.assertIn("GetVehicleParamsEx(vehicleid", info)
+
+    def test_vehicle_despawn_saves_before_destroy_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        commands = source[source.index("public OnPlayerCommandText"):source.index("stock ParseMoneyCommand")]
+        self.assertIn('strcmp(cmdtext, "/despawnvehicle", true)', commands)
+        despawn = source[source.index("stock DespawnOwnedVehicle"):source.index("stock SellOwnedVehicle")]
+        self.assertIn("GetPlayerState(playerid) != PLAYER_STATE_DRIVER", despawn)
+        self.assertIn("GetPlayerVehicleID(playerid) != gOwnedVehicle[playerid]", despawn)
+        save = despawn.index("if (!SaveOwnedVehicleState(playerid, false))")
+        destroy = despawn.index("DestroyVehicle(gOwnedVehicle[playerid])")
+        self.assertLess(save, destroy)
+        self.assertIn("return 0;", despawn[save:destroy])
+        self.assertIn("gOwnedVehicle[playerid] = INVALID_VEHICLE_ID;", despawn)
