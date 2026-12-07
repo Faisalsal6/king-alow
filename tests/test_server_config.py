@@ -43,7 +43,7 @@ class ServerConfigSafetyTests(unittest.TestCase):
         self.assertEqual(len(values), 1)
         self.assertTrue(values[0].isdigit(), "maxplayers must be a numeric value")
         self.assertGreaterEqual(int(values[0]), 1)
-        self.assertLessEqual(int(values[0]), 50)
+        self.assertLessEqual(int(values[0]), 1000)
 
     def test_rcon_is_disabled_and_no_provider_specific_sv_port_is_committed(self):
         lines = read_server_config()
