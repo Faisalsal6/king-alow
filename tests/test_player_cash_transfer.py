@@ -98,7 +98,7 @@ class PlayerCashTransferTests(unittest.TestCase):
                 self.assertLess(body.index("RecordMoneyTransaction("), body.index('RunDatabaseQuery("COMMIT")'))
         helper = source[source.index("stock RecordMoneyTransaction"):source.index("stock IsValidAccountName")]
         self.assertIn("INSERT INTO money_transactions", helper)
-        self.assertIn("amount <= 2000000000", helper)
+        self.assertIn("amount > 2000000000", helper)
 
     def test_pawn_command_has_proximity_and_transaction_guards(self):
         source = (ROOT / "gamemodes" / "republik.pwn").read_text(encoding="utf-8")
