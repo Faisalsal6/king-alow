@@ -37,10 +37,16 @@ class PawnLifecycleRegressionTests(unittest.TestCase):
 
     def test_disconnect_saves_before_destroying_hud_and_revoking_auth(self):
         disconnect = self.section("public OnPlayerDisconnect", "public OnDialogResponse")
-        save = disconnect.index("if (gAuthenticated[playerid]) SavePlayerAccount(playerid);")
+        auth_guard = disconnect.index("if (gAuthenticated[playerid])")
+        save = disconnect.index("SavePlayerAccount(playerid);")
+        vehicle_state_save = disconnect.index("SaveOwnedVehicleState(playerid, false);")
+        destroy_vehicle = disconnect.index("DestroyVehicle(gOwnedVehicle[playerid]);")
         destroy = disconnect.index("DestroyPlayerHUD(playerid);")
         revoke = disconnect.index("gAuthenticated[playerid] = false;")
-        self.assertLess(save, destroy)
+        self.assertLess(auth_guard, save)
+        self.assertLess(save, vehicle_state_save)
+        self.assertLess(vehicle_state_save, destroy_vehicle)
+        self.assertLess(destroy_vehicle, destroy)
         self.assertLess(destroy, revoke)
 
     def test_spawn_is_auth_gated_before_money_or_hud_mutation(self):
