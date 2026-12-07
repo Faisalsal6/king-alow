@@ -192,3 +192,55 @@ jobs:
                               "world=" + values.group(5),
                           )
           PY
+
+
+      - name: Probe public SA-MP UDP query
+        if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[diagnose-login]')"
+        run: |
+          python3 - <<'PY'
+          import socket
+          import struct
+          import sys
+
+          host = "45.154.98.154"
+          port = 7803
+          request = b"SAMP" + socket.inet_aton(host) + struct.pack("<H", port) + b"i"
+          with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+              sock.settimeout(6)
+              sock.sendto(request, (host, port))
+              try:
+                  data, peer = sock.recvfrom(4096)
+              except socket.timeout:
+                  print(f"UDP_QUERY: no response from {host}:{port}")
+                  sys.exit(1)
+
+          if len(data) < 19 or data[:4] != b"SAMP":
+              print(f"UDP_QUERY: received {len(data)} bytes from {peer}, but response is not a valid SA-MP info packet")
+              sys.exit(1)
+
+          passworded = data[10]
+          players, maxplayers = struct.unpack_from("<HH", data, 11)
+          offset = 15
+          fields = []
+          for _ in range(3):
+              if offset + 4 > len(data):
+                  print("UDP_QUERY: response ended before all info fields")
+                  sys.exit(1)
+              length = struct.unpack_from("<I", data, offset)[0]
+              offset += 4
+              if offset + length > len(data):
+                  print("UDP_QUERY: response contains an invalid field length")
+                  sys.exit(1)
+              fields.append(data[offset:offset + length].decode("utf-8", errors="replace"))
+              offset += length
+
+          hostname, gamemode, language = fields
+          print("UDP_QUERY: OK")
+          print("ENDPOINT:", f"{host}:{port}")
+          print("RESPONDED_FROM:", f"{peer[0]}:{peer[1]}")
+          print("PLAYERS:", f"{players}/{maxplayers}")
+          print("PASSWORD_PROTECTED:", bool(passworded))
+          print("HOSTNAME:", hostname)
+          print("GAMEMODE:", gamemode)
+          print("LANGUAGE:", language)
+          PY
