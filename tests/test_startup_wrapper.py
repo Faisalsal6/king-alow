@@ -30,7 +30,7 @@ class Br9loStartupWrapperTests(unittest.TestCase):
         fake_bin.mkdir()
         fake_ldd = fake_bin / "ldd"
         fake_ldd.write_text(
-            "#!/usr/bin/env bash\\nprintf 'fake samp03svr: all shared libraries resolved\\n'\\n",
+            "#!/usr/bin/env bash\nprintf 'fake samp03svr: all shared libraries resolved\\n'\n",
             encoding="utf-8",
         )
         fake_ldd.chmod(0o755)
@@ -106,14 +106,13 @@ class Br9loStartupWrapperTests(unittest.TestCase):
             self.assertFalse((root / "server.cfg.br9lo-backup").exists())
             self.assertEqual((root / "server.cfg").read_text(encoding="utf-8"), original)
 
-
     def test_missing_shared_library_fails_before_server_execution_and_is_logged(self):
-        original = "gamemode0 republik 1\\nport 7803\\n"
+        original = "gamemode0 republik 1\nport 7803\n"
         temp, root, marker = self.make_server_root(original)
         with temp:
             fake_ldd = root / "fake-bin" / "ldd"
             fake_ldd.write_text(
-                "#!/usr/bin/env bash\\nprintf 'libmissing-samp.so => not found\\n'\\n",
+                "#!/usr/bin/env bash\nprintf 'libmissing-samp.so => not found\\n'\n",
                 encoding="utf-8",
             )
             fake_ldd.chmod(0o755)

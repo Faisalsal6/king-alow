@@ -91,16 +91,8 @@ DIAGNOSTIC_LOG="$SCRIPTFILES_DIR/br9lo-startup-diagnostics.log"
 if command -v ldd >/dev/null 2>&1; then
     LDD_OUTPUT="$(ldd "$SERVER_FILE" 2>&1 || true)"
     printf '%s\n' "$LDD_OUTPUT" | tee -a "$DIAGNOSTIC_LOG"
-    if grep -Eiq '=>[[:space:]]*not found|not found
-log "Port game: $SERVER_PORT (pastikan sama dengan alokasi UDP Br9lo)"
-log "Batas pemain: $MAX_PLAYERS"
-log "Gamemode: $GAMEMODE_FILE"
-log "Plugins dan filterscripts: kosong (build bersih)"
-log "Database lama tidak dihapus atau ditimpa."
-log "Menjalankan SA-MP server..."
-exec "$SERVER_FILE"
- <<< "$LDD_OUTPUT"; then
-        MISSING_LIBRARIES="$(grep -Ei 'not found' <<< "$LDD_OUTPUT" | tr '\n' ';')"
+    if printf '%s\n' "$LDD_OUTPUT" | grep -Eiq '=>[[:space:]]*not found|not found$'; then
+        MISSING_LIBRARIES="$(printf '%s\n' "$LDD_OUTPUT" | grep -Ei 'not found' | tr '\n' ';' || true)"
         fail "Shared library samp03svr tidak ditemukan: $MISSING_LIBRARIES. Periksa $DIAGNOSTIC_LOG."
     fi
 else
