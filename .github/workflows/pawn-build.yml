@@ -119,14 +119,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y openssh-client sshpass
           chmod 600 ./deploy/gamemodes/republik.amx ./deploy/br9lo-start.sh
-          printf '%s\\n' \\
-            'put ./deploy/gamemodes/republik.amx gamemodes/.republik.amx.uploading' \\
-            'rename gamemodes/.republik.amx.uploading gamemodes/republik.amx' \\
-            'put ./deploy/br9lo-start.sh .br9lo-start.sh.uploading' \\
-            'rename .br9lo-start.sh.uploading br9lo-start.sh' \\
-            'ls -l gamemodes/republik.amx' \\
-            'ls -l br9lo-start.sh' \\
-            'bye' > ./deploy/sftp.batch
+          cat > ./deploy/sftp.batch <<'SFTP_BATCH'
+          put ./deploy/gamemodes/republik.amx gamemodes/.republik.amx.uploading
+          rename gamemodes/.republik.amx.uploading gamemodes/republik.amx
+          put ./deploy/br9lo-start.sh .br9lo-start.sh.uploading
+          rename .br9lo-start.sh.uploading br9lo-start.sh
+          ls -l gamemodes/republik.amx
+          ls -l br9lo-start.sh
+          bye
+          SFTP_BATCH
           sshpass -e sftp \\
             -P "$BR9LO_SFTP_PORT" \\
             -oBatchMode=no \\
