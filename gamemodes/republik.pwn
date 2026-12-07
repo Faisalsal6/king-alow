@@ -650,6 +650,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_GREEN, "REPUBLIK ROLEPLAY | Perintah dasar:");
         SendClientMessage(playerid, COLOR_WHITE, "/stats - status akun | /balance - saldo");
         SendClientMessage(playerid, COLOR_WHITE, "/deposit [jumlah] | /withdraw [jumlah]");
+        SendClientMessage(playerid, COLOR_WHITE, "/pay [playerid] [jumlah] - transfer uang dekat pemain");
         SendClientMessage(playerid, COLOR_WHITE, "/profile | /setage [18-80] | /setgender [male/female]");
         SendClientMessage(playerid, COLOR_WHITE, "/setorigin [1-6] - ubah asal karakter");
         SendClientMessage(playerid, COLOR_WHITE, "/inventory | /useitem [1-3] - inventaris & gunakan item");
@@ -853,6 +854,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new message[96];
         format(message, sizeof(message), "Cash: $%d | Bank: $%d", GetPlayerMoney(playerid), gPlayerBank[playerid]);
         SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    new targetPlayer, transferAmount;
+    if (ParsePayArguments(cmdtext, targetPlayer, transferAmount))
+    {
+        TransferPlayerCash(playerid, targetPlayer, transferAmount);
+        return 1;
+    }
+    if (strcmp(cmdtext, "/pay", true) == 0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Format: /pay [playerid] [jumlah]");
         return 1;
     }
     new amount;
@@ -2226,6 +2238,127 @@ stock ExitPlayerHouse(playerid)
     SetPlayerFacingAngle(playerid, gHouseExitAngle[playerid]);
     gInsideHouse[playerid] = false;
     SendClientMessage(playerid, COLOR_GREEN, "Kamu keluar dari rumah.");
+    return 1;
+}
+
+stock ParsePayArguments(const commandText[], &targetPlayer, &amount)
+{
+    if (strfind(commandText, "/pay ", true) != 0) return 0;
+    new length = strlen(commandText), index = 5, start = index;
+    while (index < length && commandText[index] != ' ') index++;
+    if (index == start || index >= length) return 0;
+    new targetText[12];
+    strmid(targetText, commandText, start, index, sizeof(targetText));
+    for (new i = 0; targetText[i] != EOS; i++)
+        if (targetText[i] < '0' || targetText[i] > '9') return 0;
+    targetPlayer = strval(targetText);
+    while (index < length && commandText[index] == ' ') index++;
+    if (index >= length) return 0;
+    new amountText[16];
+    strmid(amountText, commandText, index, length, sizeof(amountText));
+    for (new j = 0; amountText[j] != EOS; j++)
+        if (amountText[j] < '0' || amountText[j] > '9') return 0;
+    amount = strval(amountText);
+    return (amount > 0 && amount <= 2000000000);
+}
+
+stock TransferPlayerCash(playerid, targetPlayer, amount)
+{
+    if (!gAuthenticated[playerid] || targetPlayer < 0 || targetPlayer >= MAX_PLAYERS
+        || !IsPlayerConnected(targetPlayer) || !gAuthenticated[targetPlayer])
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pemain tujuan tidak valid atau belum login.");
+        return 0;
+    }
+    if (targetPlayer == playerid)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat mengirim uang ke diri sendiri.");
+        return 0;
+    }
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetPlayer)
+        || GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetPlayer)
+        || !IsPlayerInRangeOfPoint(targetPlayer, 5.0, x, y, z))
+    {
+        SendClientMessage(playerid, COLOR_RED, "Pemain tujuan harus berada dalam jarak 5 meter dan dunia yang sama.");
+        return 0;
+    }
+    if (gDatabase == DB:0) return 0;
+    new DBResult:beginResult = RunDatabaseQuery("BEGIN IMMEDIATE");
+    if (beginResult == DBResult:0)
+    {
+        SendClientMessage(playerid, COLOR_RED, "Database sibuk. Coba kembali.");
+        return 0;
+    }
+    db_free_result(beginResult);
+
+    new query[320], value[24];
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[playerid]);
+    new DBResult:senderResult = RunDatabaseQuery(query);
+    if (senderResult == DBResult:0 || db_num_rows(senderResult) != 1)
+    {
+        if (senderResult != DBResult:0) db_free_result(senderResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo pengirim gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(senderResult, "cash", value, sizeof(value));
+    new senderCash = strval(value);
+    db_free_result(senderResult);
+
+    format(query, sizeof(query), "SELECT cash FROM accounts WHERE name='%s' LIMIT 1", gAccountName[targetPlayer]);
+    new DBResult:receiverResult = RunDatabaseQuery(query);
+    if (receiverResult == DBResult:0 || db_num_rows(receiverResult) != 1)
+    {
+        if (receiverResult != DBResult:0) db_free_result(receiverResult);
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo penerima gagal dibaca.");
+        return 0;
+    }
+    db_get_field_assoc(receiverResult, "cash", value, sizeof(value));
+    new receiverCash = strval(value);
+    db_free_result(receiverResult);
+
+    if (amount > senderCash || receiverCash < 0 || receiverCash > 2000000000 - amount)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Saldo tidak cukup atau saldo penerima mencapai batas maksimum.");
+        return 0;
+    }
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", senderCash - amount, gAccountName[playerid], senderCash);
+    new DBResult:debitResult = RunDatabaseQuery(query);
+    if (debitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Pengurangan saldo gagal. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(debitResult);
+    format(query, sizeof(query), "UPDATE accounts SET cash=%d WHERE name='%s' AND cash=%d", receiverCash + amount, gAccountName[targetPlayer], receiverCash);
+    new DBResult:creditResult = RunDatabaseQuery(query);
+    if (creditResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Penambahan saldo gagal. Transfer dibatalkan.");
+        return 0;
+    }
+    db_free_result(creditResult);
+    new DBResult:commitResult = RunDatabaseQuery("COMMIT");
+    if (commitResult == DBResult:0)
+    {
+        RollbackDatabaseTransaction();
+        SendClientMessage(playerid, COLOR_RED, "Transaksi transfer gagal diselesaikan.");
+        return 0;
+    }
+    db_free_result(commitResult);
+    SetPlayerCash(playerid, senderCash - amount);
+    SetPlayerCash(targetPlayer, receiverCash + amount);
+    new message[112];
+    format(message, sizeof(message), "Kamu menerima transfer $%d dari %s.", amount, gAccountName[playerid]);
+    SendClientMessage(targetPlayer, COLOR_GREEN, message);
+    format(message, sizeof(message), "Transfer $%d berhasil dikirim kepada %s.", amount, gAccountName[targetPlayer]);
+    SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }
 
