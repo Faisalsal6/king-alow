@@ -63,6 +63,9 @@ class VehiclePersistenceTests(unittest.TestCase):
         self.assertIn('SaveOwnedVehicleState(playerid);', source)
         self.assertIn('strcmp(cmdtext, "/park", true)', source)
         self.assertIn('SaveOwnedVehicleState(playerid, false);', source)
+        sale = source[source.index("stock SellOwnedVehicle"):source.index("stock BuyPlayerHouse")]
+        self.assertIn("DELETE FROM vehicle_state", sale)
+        self.assertLess(sale.index("DELETE FROM vehicle_state"), sale.index('RunDatabaseQuery("COMMIT")'))
 
     def test_sell_and_repurchase_does_not_transfer_old_park_state(self):
         self.db.execute("DELETE FROM owned_vehicles WHERE name=?", ("driver_one",))
