@@ -598,7 +598,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KEBUTUHAN");
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 472.0, 345.0, "{49D8BA}STATUS {E8C477}| KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.88);
     PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
@@ -608,10 +608,10 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, 433.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 478.0, 363.0, "KELAPARAN   100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 478.0, 380.0, "HIDRASI     100%");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 478.0, 397.0, "KESEHATAN   100%");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 478.0, 414.0, "ENERGI      100%");
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 472.0, 363.0, "LAPAR       100%");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 472.0, 380.0, "MINUM       100%");
+    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 472.0, 397.0, "DARAH       100%");
+    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 472.0, 414.0, "ENERGI      100%");
     for (new row; row < 4; row++)
     {
         PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
@@ -644,17 +644,17 @@ stock CreatePlayerHUD(playerid)
 
     // Bantuan cepat dinaikkan sedikit dan diperbesar agar tidak terlalu menempel
     // pada tepi bawah layar, terutama pada tampilan Android.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 438.0,
-        "{49D8BA}/MENU  {FFFFFF}FITUR   {E8C477}/STATS  {FFFFFF}STATUS   {49D8BA}/HELP  {FFFFFF}BANTUAN");
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 432.0,
+        "{49D8BA}/MENU {FFFFFF}FITUR  {E8C477}/STATS {FFFFFF}STATUS  {49D8BA}/HELP {FFFFFF}BANTUAN");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.17, 0.82);
+    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.145, 0.72);
     PlayerTextDrawAlignment(playerid, gQuickHelpHUD[playerid], 2);
     PlayerTextDrawColor(playerid, gQuickHelpHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 560.0, 22.0);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     return 1;
 }
