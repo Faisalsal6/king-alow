@@ -8579,7 +8579,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(statusName, sizeof statusName, "Online");
 
         format(profileText, sizeof profileText,
-            "{49D8BA}REPUBLIK ROLEPLAY / IDENTITAS WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN SAAT INI\\n{FFFFFF}%s\\n{49D8BA}ORGANISASI\\n{FFFFFF}%s\\n{49D8BA}STATUS WARGA\\n{FFFFFF}%s\\n\\n{8297A5}Informasi yang ditampilkan bersifat publik.",
+            "{49D8BA}IDENTITAS WARGA\\n{FFFFFF}Nama karakter : %s\\n{A4B7C1}Nama akun     : @%s\\n{E9C879}ID warga      : %d  {FFFFFF}|  Level: %d\\n{A4B7C1}Usia          : %d tahun  |  Gender: %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}ORGANISASI\\n{FFFFFF}%s\\n{49D8BA}STATUS ONLINE\\n{FFFFFF}%s\\n\\n{8297A5}Informasi ini merupakan profil publik warga.",
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
@@ -8594,7 +8594,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new identity[180], genderName[12];
         if (gCharacterGender[id] == 0) format(genderName, sizeof genderName, "Pria");
         else format(genderName, sizeof genderName, "Wanita");
-        format(identity, sizeof identity, "IDENTITAS: %s | Umur: %d | %s | Fraksi: %d", gCharacterName[id], gCharacterAge[id], genderName, gFaction[id]);
+        format(identity, sizeof identity, "{49D8BA}[IDENTITAS WARGA] {FFFFFF}%s | Usia: %d tahun | Gender: %s | Organisasi ID: %d", gCharacterName[id], gCharacterAge[id], genderName, gFaction[id]);
         RP_SendClientMessage(playerid, COLOR_YELLOW, identity);
         AuditLog(playerid, id, "IDENTITY_CHECK", "Identitas karakter diperiksa.");
         return 1;
