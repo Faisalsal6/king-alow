@@ -6928,7 +6928,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Transaksi dibatalkan."), 1;
         }
-        if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis hilang saat verifikasi. Tidak ada pengembalian saldo."), 1;
+        }
+        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName))
         {
