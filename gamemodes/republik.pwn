@@ -586,8 +586,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    // Panel gelap dibuat cukup lebar untuk menutup HUD bawaan GTA di pojok kanan atas.
-    // Teks informasi kota ditampilkan di atas area penutup tersebut.
+    // Panel informasi kota di kanan atas. HUD bawaan GTA tetap dikendalikan klien SA-MP.
     gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 438.0, 14.0,
         "{49D8BA}REPUBLIK ROLEPLAY~n~{E8C477}PUSAT KOTA  |  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
     PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
@@ -1547,7 +1546,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "WELCOME TO THE CITY  |  LOGIN TO CONTINUE");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "SELAMAT DATANG DI KOTA  |  MASUK UNTUK MELANJUTKAN");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
@@ -1555,7 +1554,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginHint[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginHint[playerid]);
-    gLoginStatus[playerid] = CreatePlayerTextDraw(playerid, 320.0, 184.0, "SERVER STATUS  |  CITIZENS 0/1000");
+    gLoginStatus[playerid] = CreatePlayerTextDraw(playerid, 320.0, 184.0, "STATUS SERVER  |  WARGA 0/1000");
     PlayerTextDrawFont(playerid, gLoginStatus[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginStatus[playerid], 0.14, 0.68);
     PlayerTextDrawAlignment(playerid, gLoginStatus[playerid], 2);
@@ -3175,10 +3174,6 @@ public OnPlayerDeath(playerid, killerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_WEAPON, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_AMMO, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_HEALTH, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_MONEY, false);
     if (gSpawnPending[playerid])
     {
         gSpawnConfirmed[playerid] = true;
