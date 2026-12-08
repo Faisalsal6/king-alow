@@ -6151,16 +6151,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new status = db_get_field_assoc_int(callRow, "status");
         db_free_result(callRow);
         if (!status)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket tersebut sudah ditutup."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS TIKET] {FFFFFF}Laporan ini sudah berstatus selesai dan tidak dapat ditutup kembali."), 1;
         new actorName[MAX_PLAYER_NAME + 1];
         SafeName(playerid, actorName, sizeof actorName);
         if (strcmp(actorName, callerName, true) && strcmp(actorName, responderName, true) && gAdminLevel[playerid] < 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya pelapor, petugas penanggung jawab, atau admin level 3+ yang dapat menutup tiket."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI TIKET] {FFFFFF}Penutupan hanya dapat dilakukan pelapor, petugas penanggung jawab, atau admin level 3+."), 1;
         new closeQuery[256];
         format(closeQuery, sizeof closeQuery, "UPDATE rp_emergency_calls SET status=0,closed_at=datetime('now','localtime'),updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", ticket);
         new DBResult:closeResult = db_query(gDatabase, closeQuery);
         if (closeResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menutup tiket. Silakan coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENUTUPAN TIKET] {FFFFFF}Database gagal menyimpan perubahan. Laporan belum ditutup."), 1;
         db_free_result(closeResult);
         new caller = INVALID_PLAYER_ID, responder = INVALID_PLAYER_ID;
         for (new candidate = 0; candidate < MAX_PLAYERS; candidate++)
@@ -6177,14 +6177,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
             gEmergencyCallDescription[caller][0] = '\0';
             gEmergencyTicket[caller] = 0;
-            RP_SendClientMessage(caller, COLOR_GREEN, "Laporan daruratmu telah ditutup.");
+            RP_SendClientMessage(caller, COLOR_GREEN, "{49D8BA}[LAPORAN SELESAI] {FFFFFF}Laporan daruratmu telah berhasil ditutup.");
         }
         if (responder != INVALID_PLAYER_ID)
         {
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             if (responder != playerid)
-                RP_SendClientMessage(responder, COLOR_YELLOW, "Tiket laporan darurat yang kamu tangani telah ditutup.");
+                RP_SendClientMessage(responder, COLOR_YELLOW, "{E8C477}[TUGAS SELESAI] {FFFFFF}Tiket darurat yang kamu tangani telah ditutup.");
         }
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAPORAN DITUTUP] {FFFFFF}Tiket berhasil diselesaikan dan status laporan diperbarui.");
         AuditLog(playerid, caller, "EMERGENCY_CLOSED", "Tiket laporan darurat ditutup.");
@@ -6204,14 +6204,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (activeTicket > 0)
                 format(activeTicketMessage, sizeof activeTicketMessage, "Kamu masih memiliki laporan aktif #%d. Gunakan /callstatus dan tunggu laporan ditutup.", activeTicket);
             else
-                format(activeTicketMessage, sizeof activeTicketMessage, "Kamu masih memiliki laporan darurat aktif. Tunggu laporan ditutup terlebih dahulu.");
+                format(activeTicketMessage, sizeof activeTicketMessage, "{E8C477}[LAPORAN AKTIF] {FFFFFF}Kamu masih memiliki laporan darurat. Selesaikan laporan tersebut sebelum mengirim yang baru.");
             return RP_SendClientMessage(playerid, COLOR_RED, activeTicketMessage), 1;
         }
         new currentTime = gettime();
         if (gEmergencyCallTime[playerid] > 0 && currentTime - gEmergencyCallTime[playerid] < 60)
         {
             new remaining = 60 - (currentTime - gEmergencyCallTime[playerid]), cooldownText[96];
-            format(cooldownText, sizeof cooldownText, "Tunggu %d detik sebelum mengirim laporan darurat berikutnya.", remaining);
+            format(cooldownText, sizeof cooldownText, "{E8C477}[BATAS PENGIRIMAN] {FFFFFF}Tunggu %d detik sebelum mengirim laporan darurat berikutnya.", remaining);
             return RP_SendClientMessage(playerid, COLOR_RED, cooldownText), 1;
         }
         new callerName[MAX_PLAYER_NAME + 1], dispatchMessage[220], ticketAudit[256], callType[8];
@@ -6261,7 +6261,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(ticketAudit, sizeof ticketAudit, "[TIKET #%d] %s", gEmergencyTicket[playerid], dispatchMessage);
         AuditLog(playerid, -1, "EMERGENCY_DISPATCH", ticketAudit);
         new ticketMessage[96];
-        format(ticketMessage, sizeof ticketMessage, "Laporan berhasil disimpan. Nomor tiket kamu: #%d", gEmergencyTicket[playerid]);
+        format(ticketMessage, sizeof ticketMessage, "{49D8BA}[LAPORAN TERKIRIM] {FFFFFF}Laporan tersimpan. Nomor tiket kamu: #%d", gEmergencyTicket[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, ticketMessage);
         return 1;
     }
@@ -6326,7 +6326,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (!db_next_row(appRows)) break;
         }
         db_free_result(appRows);
-        if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
+        if (!count) format(appList, sizeof appList, "{B8C9DC}Belum ada permohonan organisasi yang menunggu peninjauan.");
         else strcat(appList, "\nFORMAT: NO. | NAMA WARGA | ORGANISASI | STATUS\nTinjau status online sebelum memakai /approvefaction ID atau /rejectfaction ID.");
         ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ORGANISASI", appList, "TUTUP", "");
         return 1;
