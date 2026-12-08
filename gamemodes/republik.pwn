@@ -3233,7 +3233,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             case 2: OnPlayerCommandText(playerid, "/kerja");
             case 3: OnPlayerCommandText(playerid, "/garage");
             case 4: OnPlayerCommandText(playerid, "/bank");
-            case 5: OnPlayerCommandText(playerid, "/factionstatus");
+            case 5: OnPlayerCommandText(playerid, "/faction");
             case 6: OnPlayerCommandText(playerid, "/tutorial");
             case 7: OnPlayerCommandText(playerid, "/help");
             default: return 1;
@@ -5775,18 +5775,25 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/faction", true))
     {
-        new factionName[16], dutyName[12];
-        if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "Polisi");
+        new factionName[16], dutyName[20], factionText[420];
+        if (gFaction[playerid] == 1) format(factionName, sizeof factionName, "Kepolisian");
         else if (gFaction[playerid] == 2) format(factionName, sizeof factionName, "EMS");
         else if (gFaction[playerid] == 3) format(factionName, sizeof factionName, "Mekanik");
-        else format(factionName, sizeof factionName, "Warga");
-        if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
-        else format(dutyName, sizeof dutyName, "OFF DUTY");
+        else format(factionName, sizeof factionName, "Warga Sipil");
+        if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "SEDANG BERTUGAS");
+        else format(dutyName, sizeof dutyName, "TIDAK BERTUGAS");
+
         if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
-            format(msg, sizeof msg, "{49D8BA}[PROFIL ORGANISASI] {FFFFFF}%s | Pangkat %d/5 | %s", factionName, gFactionRank[playerid], dutyName);
+            format(factionText, sizeof factionText,
+                "{49D8BA}STATUS KEANGGOTAAN\n{FFFFFF}Organisasi: {E8C477}%s\n{FFFFFF}Pangkat: {E8C477}%d / 5\n{FFFFFF}Status: {72E0B0}%s\n\n{49D8BA}LAYANAN ANGGOTA\n{FFFFFF}/factionmembers - Daftar anggota online\n/f PESAN - Radio organisasi\n\n{B8C9DC}Gunakan radio hanya untuk komunikasi tugas organisasi.",
+                factionName, gFactionRank[playerid], dutyName);
         else
-            format(msg, sizeof msg, "{49D8BA}[PROFIL WARGA] {FFFFFF}%s | %s", factionName, dutyName);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+            format(factionText, sizeof factionText,
+                "{49D8BA}STATUS WARGA\n{FFFFFF}Keanggotaan: {E8C477}%s\n\n{49D8BA}PILIHAN ORGANISASI\n{FFFFFF}/applypolice - Ajukan ke Kepolisian\n/applyems - Ajukan ke EMS\n/applymechanic - Ajukan ke Mekanik\n\n{49D8BA}STATUS PENGAJUAN\n{FFFFFF}/factionstatus - Periksa permohonan\n/cancelfactionapp - Batalkan permohonan\n\n{B8C9DC}Penerimaan anggota mengikuti peninjauan petugas.",
+                factionName);
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT ORGANISASI", factionText, "SELESAI", "");
+        return 1;
     }
     if (!strcmp(cmdtext, "/factionmembers", true))
     {
