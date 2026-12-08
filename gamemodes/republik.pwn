@@ -3192,12 +3192,15 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
+            new bool:ticketReleased = false;
             if (gDatabase != DB:0)
-            {
-                if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[playerid]))
-                    printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat pelapor disconnect.", gEmergencyTicket[playerid]);
-            }
-            RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
+                ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[playerid]);
+            if (!ticketReleased)
+                printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat pelapor disconnect.", gEmergencyTicket[playerid]);
+            if (ticketReleased)
+                RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
+            else
+                RP_SendClientMessage(responder, COLOR_RED, "Pelapor terputus, tetapi pelepasan tiket belum tersimpan. Hubungi admin untuk sinkronisasi.");
         }
         gEmergencyCallActive[playerid] = false;
         for (new caller = 0; caller < MAX_PLAYERS; caller++)
@@ -3218,13 +3221,18 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(playerid, 50);
             gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
+            new bool:ticketReleased = false;
             if (gDatabase != DB:0)
-            {
-                if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
-                    printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas disconnect.", gEmergencyTicket[caller]);
-            }
+                ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]);
+            if (!ticketReleased)
+                printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas disconnect.", gEmergencyTicket[caller]);
             if (IsPlayerConnected(caller))
-                RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
+            {
+                if (ticketReleased)
+                    RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas terputus. Laporanmu kembali tersedia bagi petugas lain.");
+                else
+                    RP_SendClientMessage(caller, COLOR_RED, "Petugas terputus, tetapi status laporan belum tersinkron. Admin akan diberi tahu.");
+            }
         }
     }
     if (gDatabase != DB:0 && gLoggedIn[playerid])
@@ -5852,6 +5860,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[STATUS DINAS] {FFFFFF}Kamu sekarang ON DUTY. Tugas organisasi telah aktif.");
         else
         {
+            new bool:allTicketsReleased = true;
             for (new caller = 0; caller < MAX_PLAYERS; caller++)
             {
                 if (gEmergencyCallActive[caller] && gEmergencyAssignedTo[caller] == playerid)
@@ -5860,9 +5869,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
                     if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
+                    {
+                        allTicketsReleased = false;
                         printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas mengakhiri duty.", gEmergencyTicket[caller]);
+                    }
                     if (IsPlayerConnected(caller))
-                        RP_SendClientMessage(caller, COLOR_YELLOW, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty. Laporan daruratmu kini tersedia bagi petugas lain.");
+                    {
+                        if (allTicketsReleased)
+                            RP_SendClientMessage(caller, COLOR_YELLOW, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty. Laporan daruratmu tersedia bagi petugas lain.");
+                        else
+                            RP_SendClientMessage(caller, COLOR_RED, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty, tetapi status laporan masih disinkronkan. Hubungi admin bila belum berubah.");
+                    }
                 }
             }
             if (gDatabase != DB:0)
@@ -5870,9 +5887,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new offDutyResponder[MAX_PLAYER_NAME + 1];
                 SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
                 if (!ReleaseEmergencyTicketsForResponder(offDutyResponder))
+                {
+                    allTicketsReleased = false;
                     printf("[RP-DISPATCH] Gagal melepas penugasan tersisa untuk petugas %s saat OFF DUTY.", offDutyResponder);
+                }
             }
-            RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[STATUS DINAS] {FFFFFF}Kamu sekarang OFF DUTY. Penugasan laporan darurat telah dilepas.");
+            if (allTicketsReleased)
+                RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[STATUS DINAS] {FFFFFF}Kamu sekarang OFF DUTY. Penugasan laporan darurat telah dilepas.");
+            else
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS DINAS] {FFFFFF}Kamu sekarang OFF DUTY, tetapi sebagian tiket belum tersinkron. Periksa log dan lakukan pemulihan.");
         }
         return 1;
     }
