@@ -823,7 +823,11 @@ stock LoadInventory(playerid)
         if (gInventory[playerid][itemid] > remaining) gInventory[playerid][itemid] = remaining;
         remaining -= gInventory[playerid][itemid];
         // Rapikan data lama agar kapasitas tetap konsisten setelah login.
-        SaveInventoryItem(playerid, itemid);
+        if (!SaveInventoryItem(playerid, itemid))
+        {
+            printf("[RP-INVENTORY] Gagal menyimpan normalisasi item %d untuk playerid=%d.", itemid, playerid);
+            return 0;
+        }
     }
     return 1;
 }
@@ -888,7 +892,11 @@ stock LoadVehicleTrunk(playerid)
         if (gVehicleTrunk[playerid][itemid] > remaining) gVehicleTrunk[playerid][itemid] = remaining;
         remaining -= gVehicleTrunk[playerid][itemid];
         // Bersihkan data lama yang melebihi kapasitas total bagasi.
-        SaveVehicleTrunkItem(playerid, itemid);
+        if (!SaveVehicleTrunkItem(playerid, itemid))
+        {
+            printf("[RP-VEHICLE-TRUNK] Gagal menyimpan normalisasi item %d untuk playerid=%d.", itemid, playerid);
+            return 0;
+        }
     }
     return 1;
 }
