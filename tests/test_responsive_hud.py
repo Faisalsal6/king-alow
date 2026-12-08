@@ -42,6 +42,20 @@ class ResponsiveHUDTests(unittest.TestCase):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         self.assertIn("gHUDLayout[playerid] = 0;", connect)
 
+    def test_toast_content_and_color_survive_layout_recreation(self):
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        send = self.section("stock RP_SendClientMessage(playerid", "stock RP_SendClientMessageToAll")
+        connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
+        self.assertIn("PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);", update)
+        self.assertIn("PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);", update)
+        self.assertIn("gToastColor[playerid] = color;", send)
+        self.assertIn("gToastColor[playerid] = COLOR_WHITE;", connect)
+
+    def test_toast_panel_has_a_real_multiline_safe_area(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
+        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, (gHUDLayout[playerid] ? 220.0 : 250.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, (gHUDLayout[playerid] ? 108.0 : 126.0))", hud)
+
     def test_legacy_samp_does_not_call_unsupported_position_native(self):
         self.assertNotIn("PlayerTextDrawSetPos(", self.source)
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
