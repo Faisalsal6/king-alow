@@ -546,7 +546,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x050B17FA);
+    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, 126.0);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, 39.0, "{E8C477}IDENTITAS WARGA  {B8C9DC}|  LEVEL 1");
@@ -556,7 +556,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetOutline(playerid, gIdentityHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gIdentityHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gIdentityHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gIdentityHUD[playerid], 0x0D2236F7);
+    PlayerTextDrawBoxColor(playerid, gIdentityHUD[playerid], 0x103047F7);
     PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], 226.0, 57.0);
     PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
     gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 23.0, 61.0, "{72E0B0}DOMPET  {FFFFFF}$0");
@@ -569,7 +569,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][row], 1);
         PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][row], 0);
         PlayerTextDrawUseBox(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gMoneyRowHUD[playerid][row], 0x10243AF2);
+        PlayerTextDrawBoxColor(playerid, gMoneyRowHUD[playerid][row], 0x0B1C2EF5);
         PlayerTextDrawTextSize(playerid, gMoneyRowHUD[playerid][row], 226.0, 76.0 + (row * 19.0));
         PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
     }
@@ -577,9 +577,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x70C8F0FF);
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][2], 0x75D9C4FF);
 
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "REPUBLIK ROLEPLAY");
+    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 10.0, "{49D8BA}REPUBLIK {E8C477}ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.30, 1.25);
+    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.28, 1.20);
     PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xE8C477FF);
     PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
@@ -602,7 +602,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x050B17FA);
+    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, 433.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 478.0, 363.0, "LAPAR       100%");
@@ -616,7 +616,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][row], 1);
         PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][row], 0);
         PlayerTextDrawUseBox(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x0D2236F7);
+        PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x103047F5);
         PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     }
     PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 632.0, 379.0);
@@ -635,7 +635,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x0B1729F2);
+    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF5);
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
     return 1;
