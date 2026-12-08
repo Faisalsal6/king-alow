@@ -5542,11 +5542,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return SetCityGPSPoint(playerid, -2153.0, -2549.0, 31.0, "Angel Pine Medical Center");
         if (!strcmp(cmdtext[5], "hospitalelquebrados", true))
             return SetCityGPSPoint(playerid, -1466.0, 2639.0, 56.0, "El Quebrados Medical Center (titik area)");
-        // Kantor polisi utama; elevasi SF/LV masih perlu verifikasi dalam game.
+        // Kantor polisi utama; SF memakai posisi model gedung copshop_sfe, LV titik bangunan.
         if (!strcmp(cmdtext[5], "policels", true))
             return SetCityGPSPoint(playerid, 1577.0, -1670.0, 13.5, "Los Santos Police Headquarters");
         if (!strcmp(cmdtext[5], "policesf", true))
-            return SetCityGPSPoint(playerid, -1597.0, 697.0, 20.0, "San Fierro Police Headquarters (elevasi perkiraan)");
+            return SetCityGPSPoint(playerid, -1636.3, 682.77, 27.45, "San Fierro Police Headquarters (titik bangunan)");
         if (!strcmp(cmdtext[5], "policelv", true))
             return SetCityGPSPoint(playerid, 2286.8997, 2424.5122, 10.8203, "Las Venturas Police Headquarters (titik bangunan)");
         // Posisi pemadam berbasis lokasi stasiun; titik LS/LV masih level area.
