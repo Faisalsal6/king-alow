@@ -2627,6 +2627,14 @@ public AutoSavePlayers()
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    new disconnectStats[512], Float:disconnectPacketLoss;
+    GetPlayerNetworkStats(playerid, disconnectStats, sizeof disconnectStats);
+    disconnectPacketLoss = NetStats_PacketLossPercent(playerid);
+    printf(
+        "[RP-NETWORK] Disconnect playerid=%d reason=%d connected_ms=%d packet_loss=%.2f recv=%d sent=%d stats=%s",
+        playerid, reason, NetStats_GetConnectedTime(playerid), disconnectPacketLoss,
+        NetStats_MessagesReceived(playerid), NetStats_MessagesSent(playerid), disconnectStats
+    );
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
     if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
     gSpawnTimer[playerid] = 0;
@@ -2634,7 +2642,6 @@ public OnPlayerDisconnect(playerid, reason)
     gSpawnConfirmed[playerid] = false;
     if (gAccountDialogTimer[playerid]) KillTimer(gAccountDialogTimer[playerid]);
     gAccountDialogTimer[playerid] = 0;
-    #pragma unused reason
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gJailTimer[playerid] = 0;
     if (gLicenseTestStage[playerid] > 0)
