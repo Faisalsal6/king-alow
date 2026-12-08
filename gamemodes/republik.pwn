@@ -5553,7 +5553,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext[5], "firels", true))
             return SetCityGPSPoint(playerid, 1700.0, -1666.0, 19.2, "Los Santos Fire Station (titik area)");
         if (!strcmp(cmdtext[5], "firesf", true))
-            return SetCityGPSPoint(playerid, -2001.0, 78.0, 20.0, "San Fierro Fire Station (elevasi perkiraan)");
+            return SetCityGPSPoint(playerid, -2037.54, 79.93, 34.11, "San Fierro Fire Station (titik bangunan)");
         if (!strcmp(cmdtext[5], "firelv", true))
             return SetCityGPSPoint(playerid, 1755.43, 2107.43, 12.95, "Las Venturas Fire Station (titik bangunan)");
         if (!strcmp(cmdtext[5], "fireairport", true))
