@@ -2113,13 +2113,13 @@ public NeedsTick()
         }
 
         if (oldHunger > 20 && gHunger[playerid] <= 20)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: lapar mulai rendah. Gunakan /makan.");
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[KEBUTUHAN KARAKTER] {FFFFFF}Rasa lapar mulai menurun. Gunakan /makan untuk memulihkan energi.");
         if (oldThirst > 20 && gThirst[playerid] <= 20)
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "Peringatan: haus mulai rendah. Gunakan /minum.");
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[KEBUTUHAN KARAKTER] {FFFFFF}Rasa haus mulai meningkat. Gunakan /minum untuk mengisi kembali cairan.");
         if (oldHunger > 0 && gHunger[playerid] == 0)
-            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat lapar! Segera gunakan /makan.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERINGATAN KESEHATAN] {FFFFFF}Kondisi sangat lapar! Segera cari makanan melalui /makan.");
         if (oldThirst > 0 && gThirst[playerid] == 0)
-            RP_SendClientMessage(playerid, COLOR_RED, "Kondisi sangat haus! Segera gunakan /minum.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERINGATAN KESEHATAN] {FFFFFF}Kondisi sangat haus! Segera gunakan /minum.");
 
         if (gHunger[playerid] == 0 || gThirst[playerid] == 0)
         {
@@ -2133,7 +2133,7 @@ public NeedsTick()
                 else SetPlayerHealth(playerid, 0.0);
                 UpdatePlayerHUD(playerid);
                 AuditLog(-1, playerid, "CRITICAL_NEEDS_DAMAGE", "Darah berkurang 2 kerana lapar atau haus mencapai 0.");
-                RP_SendClientMessage(playerid, COLOR_RED, "Peringatan: tubuh melemah! Darah berkurang kerana lapar/haus.");
+                RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KONDISI KRITIS] {FFFFFF}Tubuh melemah akibat lapar atau haus. Segera pulihkan kebutuhan karaktermu.");
             }
         }
         else gCriticalNeedsClock[playerid] = 0;
@@ -2221,15 +2221,15 @@ stock StartDrivingTest(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES IDENTITAS] {FFFFFF}Login dan selesaikan pembuatan karakter sebelum menggunakan layanan ini."), 0;
     if (gDrivingLicense[playerid])
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu sudah memiliki SIM kendaraan kelas C."), 0;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN SIM] {FFFFFF}Kamu sudah memiliki SIM kendaraan kelas C.");
     if (gLicenseTestStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan."), 0;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[UJIAN SIM] {FFFFFF}Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan.");
     if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Ujian SIM hanya dapat dimulai di dunia utama dan bukan saat ditahan."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN SIM] {FFFFFF}Ujian hanya tersedia di dunia utama dan tidak dapat dimulai saat ditahan.");
     if (IsPlayerInAnyVehicle(playerid) || gJobStage[playerid] > 0)
         return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan dan selesaikan rute pekerjaan sebelum ujian SIM."), 0;
     if (gCash[playerid] < 750)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian SIM adalah $750 tunai."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BIAYA UJIAN SIM] {FFFFFF}Siapkan uang tunai sebesar $750 untuk mengikuti ujian.");
 
     new Float:x, Float:y, Float:z, Float:a, Float:health;
     GetPlayerHealth(playerid, health);
@@ -2295,7 +2295,7 @@ stock StartDrivingTest(playerid)
     gLicenseTestStage[playerid] = 1;
     PutPlayerInVehicle(playerid, gLicenseVehicle[playerid], 0);
     SetDrivingTestCheckpoint(playerid);
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Ujian SIM dimulai! Ikuti 4 checkpoint menggunakan mobil ujian. Jangan keluar dari kendaraan.");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[UJIAN SIM DIMULAI] {FFFFFF}Ikuti 4 checkpoint menggunakan mobil ujian. Jangan keluar dari kendaraan.");
     AuditLog(playerid, playerid, "DRIVING_TEST_STARTED", "Pemain membayar $750 dan memulai ujian SIM mobil.");
     return 1;
 }
@@ -2337,9 +2337,9 @@ stock StartJobRoute(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
     if (gJob[playerid] < 1 || gJob[playerid] > 3)
-        return RP_SendClientMessage(playerid, COLOR_RED, "PUSAT KARIER | Pilih pekerjaan terlebih dahulu melalui /kerja."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Pilih pekerjaan terlebih dahulu melalui /kerja.");
     if (gJobStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja masih aktif. Selesaikan checkpoint atau gunakan /batalkerja."), 0;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS SHIFT] {FFFFFF}Rute kerja masih aktif. Selesaikan checkpoint atau gunakan /batalkerja.");
 
     if (gJob[playerid] == 2)
     {
@@ -2355,11 +2355,11 @@ stock StartJobRoute(playerid)
     gJobStage[playerid] = 1;
     SetJobCheckpoint(playerid);
     if (gJob[playerid] == 1)
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift KURIR dimulai. Antar 4 paket melalui checkpoint yang ditandai.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[SHIFT KURIR DIMULAI] {FFFFFF}Antarkan 4 paket melalui checkpoint yang telah ditandai.");
     else if (gJob[playerid] == 2)
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift SUPIR BUS dimulai. Tetap gunakan bus dinas dan kunjungi 4 halte.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[SHIFT SUPIR BUS DIMULAI] {FFFFFF}Gunakan bus dinas dan kunjungi 4 halte yang ditandai.");
     else
-        RP_SendClientMessage(playerid, COLOR_GREEN, "SHIFT DIMULAI | Pekerja Umum. Selesaikan 4 titik tugas untuk menuntaskan pekerjaan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[SHIFT DIMULAI] {FFFFFF}Pekerja Umum: selesaikan 4 titik tugas untuk menuntaskan pekerjaan.");
     AuditLog(playerid, -1, "JOB_ROUTE_START", "Pemain memulai rute pekerjaan.");
     return 1;
 }
@@ -2367,7 +2367,7 @@ stock StartJobRoute(playerid)
 stock CancelJobRoute(playerid)
 {
     if (gJobStage[playerid] == 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS SHIFT | Tidak ada rute pekerjaan yang sedang berjalan."), 0;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS SHIFT] {FFFFFF}Tidak ada rute pekerjaan yang sedang berjalan.");
     DisablePlayerCheckpoint(playerid);
     gJobStage[playerid] = 0;
     if (gJobVehicle[playerid])
@@ -2377,7 +2377,7 @@ stock CancelJobRoute(playerid)
         gJobVehicle[playerid] = 0;
     }
     AuditLog(playerid, -1, "JOB_ROUTE_CANCEL", "Pemain membatalkan rute pekerjaan.");
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "SHIFT DIHENTIKAN | Rute pekerjaan dibatalkan. Bonus penyelesaian tidak diberikan.");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[SHIFT DIHENTIKAN] {FFFFFF}Rute pekerjaan dibatalkan. Bonus penyelesaian tidak diberikan.");
     return 1;
 }
 
@@ -4402,9 +4402,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
         if (listitem < 0 || listitem > 2) return 1;
         if (gJobStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan atau batalkan shift aktif dengan /batalkerja sebelum mengganti pekerjaan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Selesaikan atau batalkan shift aktif dengan /batalkerja sebelum mengganti pekerjaan."), 1;
         if (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Pemilihan pekerjaan tidak tersedia saat ditahan atau mengikuti ujian SIM."), 1;
 
         new oldJob = gJob[playerid];
         new DBResult:jobTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
@@ -4428,9 +4428,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi perubahan pekerjaan gagal. Data lama dipulihkan."), 1;
         }
         db_free_result(jobTransaction);
-        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Kurir. Selesaikan checkpoint untuk menerima upah.");
-        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Supir Bus. Kendaraan dinas tersedia saat shift dimulai.");
-        else RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Pekerja Umum. Selesaikan checkpoint untuk menerima upah.");
+        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KARIER DIPILIH] {FFFFFF}Kurir. Selesaikan checkpoint untuk menerima upah.");
+        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KARIER DIPILIH] {FFFFFF}Supir Bus. Kendaraan dinas tersedia saat shift dimulai.");
+        else RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KARIER DIPILIH] {FFFFFF}Pekerja Umum. Selesaikan checkpoint untuk menerima upah.");
         StartJobRoute(playerid);
         return 1;
     }
