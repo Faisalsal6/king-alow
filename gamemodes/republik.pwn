@@ -5386,8 +5386,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (!strcmp(cmdtext[5], "on", true)) gHUDVisible[playerid] = true;
             else if (!strcmp(cmdtext[5], "off", true)) gHUDVisible[playerid] = false;
+            else if (!strcmp(cmdtext[5], "status", true))
+            {
+                if (gHUDVisible[playerid])
+                    return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}Status: HUD kustom REPUBLIK sedang AKTIF."), 1;
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Status: HUD kustom REPUBLIK sedang NONAKTIF."), 1;
+            }
             else
-                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud on, atau /hud off."), 1;
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud on, /hud off, atau /hud status."), 1;
         }
         else gHUDVisible[playerid] = !gHUDVisible[playerid];
 
@@ -5409,7 +5415,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk fitur warga, /hud on/off untuk mengatur HUD, /notifikasi untuk riwayat 5 pemberitahuan. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk fitur warga, /hud on/off/status untuk mengatur dan memeriksa HUD, /notifikasi untuk riwayat 5 pemberitahuan. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
