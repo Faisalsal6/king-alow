@@ -665,17 +665,17 @@ stock UpdatePlayerHUD(playerid)
         }
     }
     if (gCharacterReady[playerid] && strlen(gCharacterName[playerid]))
-        format(identityText, sizeof identityText, "LVL %d | %s", gLevel[playerid], gCharacterName[playerid]);
+        format(identityText, sizeof identityText, "{E8C477}LEVEL %d {B8C9DC}| {FFFFFF}%s", gLevel[playerid], gCharacterName[playerid]);
     else
-        format(identityText, sizeof identityText, "LEVEL %d | WARGA BARU", gLevel[playerid]);
+        format(identityText, sizeof identityText, "{E8C477}LEVEL %d {B8C9DC}| {FFFFFF}WARGA BARU", gLevel[playerid]);
 
-    format(moneyText[0], sizeof moneyText[], "DOMPET  $%d", gCash[playerid]);
-    format(moneyText[1], sizeof moneyText[], "BANK  $%d", gBank[playerid]);
-    format(moneyText[2], sizeof moneyText[], "PEKERJAAN  %s", jobName);
-    format(rowText[0], sizeof rowText[], "LAPAR       %d%%", gHunger[playerid]);
-    format(rowText[1], sizeof rowText[], "HAUS        %d%%", gThirst[playerid]);
-    format(rowText[2], sizeof rowText[], "KESEHATAN   %d%%", healthPercent);
-    format(rowText[3], sizeof rowText[], "ENERGI      %d%%", gStamina[playerid]);
+    format(moneyText[0], sizeof moneyText[], "{72E0B0}DOMPET {FFFFFF} $%d", gCash[playerid]);
+    format(moneyText[1], sizeof moneyText[], "{70C8F0}BANK {FFFFFF} $%d", gBank[playerid]);
+    format(moneyText[2], sizeof moneyText[], "{75D9C4}PROFESI {FFFFFF} %s", jobName);
+    format(rowText[0], sizeof rowText[], "{F5A623}LAPAR {FFFFFF} %d%%", gHunger[playerid]);
+    format(rowText[1], sizeof rowText[], "{35BDEB}HAUS {FFFFFF} %d%%", gThirst[playerid]);
+    format(rowText[2], sizeof rowText[], "{F05A5A}KESEHATAN {FFFFFF} %d%%", healthPercent);
+    format(rowText[3], sizeof rowText[], "{B8E35A}ENERGI {FFFFFF} %d%%", gStamina[playerid]);
     PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
     for (new row; row < 3; row++)
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
