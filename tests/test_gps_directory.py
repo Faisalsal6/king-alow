@@ -75,6 +75,22 @@ class GPSDirectoryTests(unittest.TestCase):
         required |= {f"posmerahsf{i}" for i in range(1, 6)}
         self.assertTrue(required.issubset(aliases), sorted(required - aliases))
 
+    def test_direct_city_map_icons_are_inside_san_andreas_bounds(self):
+        points = re.findall(
+            r'SetPlayerMapIcon\(playerid,\s*51,\s*(-?\d+(?:\.\d+)?),\s*'
+            r'(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)',
+            self.source,
+        )
+        self.assertGreaterEqual(len(points), 2)
+        for x, y, z in points:
+            with self.subTest(point=(x, y, z)):
+                self.assertGreaterEqual(float(x), -3000.0)
+                self.assertLessEqual(float(x), 3000.0)
+                self.assertGreaterEqual(float(y), -3000.0)
+                self.assertLessEqual(float(y), 3000.0)
+                self.assertGreaterEqual(float(z), -1000.0)
+                self.assertLessEqual(float(z), 2000.0)
+
     def test_literal_city_gps_coordinates_stay_inside_san_andreas_bounds(self):
         points = re.findall(
             r'SetCityGPSPoint\(playerid,\s*(-?\d+(?:\.\d+)?),\s*'
