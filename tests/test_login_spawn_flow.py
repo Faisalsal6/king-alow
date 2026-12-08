@@ -48,6 +48,12 @@ class LoginSpawnRecoveryTests(unittest.TestCase):
         self.assertIn("gSpawnConfirmed[playerid] = true", spawn)
         self.assertIn("gSpawnPending[playerid] = false", spawn)
 
+    def test_spawn_logs_capture_callback_and_player_states(self):
+        spawn = self.section("public DelayedCharacterSpawn(playerid)", "stock SpawnAtAirport(playerid)")
+        callback = self.section("public OnPlayerSpawn(playerid)", "public OnDialogResponse")
+        self.assertIn("state_before=%d state_after=%d", spawn)
+        self.assertIn("[RP-SPAWN][CALLBACK]", callback)
+
     def test_timer_state_is_reset_on_connect_and_disconnect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerSpawn(playerid)")
