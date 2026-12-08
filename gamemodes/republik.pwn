@@ -5278,7 +5278,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood - Distrik Los Santos\n/gps doherty / chinatown / strip - Distrik kota lain\n/gps angelpine / bayside / fortcarson - Kota pedesaan\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood - Distrik Los Santos\n/gps doherty / chinatown / strip - Distrik kota lain\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
             "MENGERTI", "");
         return 1;
     }
@@ -5302,9 +5302,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext[5], "losantos", true))
             return SetCityGPSPoint(playerid, 1520.0, -1830.0, 20.0, "Los Santos (pusat wilayah)");
         if (!strcmp(cmdtext[5], "sanfierro", true))
-            return SetCityGPSPoint(playerid, -1900.0, 500.0, 20.0, "San Fierro (pusat wilayah)");
+            return SetCityGPSPoint(playerid, -2105.0, 270.0, 20.0, "San Fierro (pusat wilayah)");
         if (!strcmp(cmdtext[5], "lasventuras", true))
-            return SetCityGPSPoint(playerid, 1900.0, 1700.0, 20.0, "Las Venturas (pusat wilayah)");
+            return SetCityGPSPoint(playerid, 1933.0, 1795.0, 20.0, "Las Venturas (pusat wilayah)");
         if (!strcmp(cmdtext[5], "redcounty", true))
             return SetCityGPSPoint(playerid, 890.0, -85.0, 20.0, "Red County");
         if (!strcmp(cmdtext[5], "flintcounty", true))
@@ -5316,25 +5316,59 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext[5], "tierrarobada", true))
             return SetCityGPSPoint(playerid, -1735.0, 2325.0, 20.0, "Tierra Robada");
         if (!strcmp(cmdtext[5], "downtownls", true))
-            return SetCityGPSPoint(playerid, 1588.0, -1290.0, 20.0, "Downtown Los Santos");
+            return SetCityGPSPoint(playerid, 1594.3, -1360.8, 20.0, "Downtown Los Santos");
         if (!strcmp(cmdtext[5], "idlewood", true))
-            return SetCityGPSPoint(playerid, 1882.0, -1672.0, 20.0, "Idlewood");
+            return SetCityGPSPoint(playerid, 2017.5, -1651.2, 20.0, "Idlewood");
         if (!strcmp(cmdtext[5], "eastbeach", true))
-            return SetCityGPSPoint(playerid, 2795.0, -1590.0, 20.0, "East Beach");
+            return SetCityGPSPoint(playerid, 2796.0, -1486.4, 20.0, "East Beach");
         if (!strcmp(cmdtext[5], "vinewood", true))
             return SetCityGPSPoint(playerid, 1250.0, -900.0, 20.0, "Vinewood");
         if (!strcmp(cmdtext[5], "doherty", true))
-            return SetCityGPSPoint(playerid, -2032.0, -30.0, 20.0, "Doherty");
+            return SetCityGPSPoint(playerid, -2032.4, -29.4, 20.0, "Doherty");
         if (!strcmp(cmdtext[5], "chinatown", true))
-            return SetCityGPSPoint(playerid, -2176.0, 660.0, 20.0, "Chinatown");
+            return SetCityGPSPoint(playerid, -2176.3, 661.2, 20.0, "Chinatown");
         if (!strcmp(cmdtext[5], "strip", true))
             return SetCityGPSPoint(playerid, 2100.0, 1950.0, 20.0, "The Strip");
         if (!strcmp(cmdtext[5], "angelpine", true))
-            return SetCityGPSPoint(playerid, -2100.0, -2300.0, 20.0, "Angel Pine");
+            return SetCityGPSPoint(playerid, -2144.5, -2398.1, 20.0, "Angel Pine");
         if (!strcmp(cmdtext[5], "bayside", true))
-            return SetCityGPSPoint(playerid, -2550.0, 2450.0, 20.0, "Bayside");
+            return SetCityGPSPoint(playerid, -2547.1, 2448.9, 20.0, "Bayside");
         if (!strcmp(cmdtext[5], "fortcarson", true))
-            return SetCityGPSPoint(playerid, -125.0, 1023.0, 20.0, "Fort Carson");
+            return SetCityGPSPoint(playerid, -126.2, 1023.4, 20.0, "Fort Carson");
+        if (!strcmp(cmdtext[5], "gantonarea", true))
+            return SetCityGPSPoint(playerid, 2427.7, -1740.7, 20.0, "Ganton");
+        if (!strcmp(cmdtext[5], "glenpark", true))
+            return SetCityGPSPoint(playerid, 1934.7, -1211.5, 20.0, "Glen Park");
+        if (!strcmp(cmdtext[5], "lascolinas", true))
+            return SetCityGPSPoint(playerid, 2476.8, -1037.7, 20.0, "Las Colinas");
+        if (!strcmp(cmdtext[5], "elcorona", true))
+            return SetCityGPSPoint(playerid, 1831.6, -2010.7, 20.0, "El Corona");
+        if (!strcmp(cmdtext[5], "littlemexico", true))
+            return SetCityGPSPoint(playerid, 1757.3, -1709.9, 20.0, "Little Mexico");
+        if (!strcmp(cmdtext[5], "commerce", true))
+            return SetCityGPSPoint(playerid, 1568.3, -1613.6, 20.0, "Commerce");
+        if (!strcmp(cmdtext[5], "market", true))
+            return SetCityGPSPoint(playerid, 1079.1, -1354.2, 20.0, "Market");
+        if (!strcmp(cmdtext[5], "mulholland", true))
+            return SetCityGPSPoint(playerid, 1177.7, -622.8, 20.0, "Mulholland");
+        if (!strcmp(cmdtext[5], "financial", true))
+            return SetCityGPSPoint(playerid, -1786.5, 960.3, 20.0, "Financial District");
+        if (!strcmp(cmdtext[5], "garcia", true))
+            return SetCityGPSPoint(playerid, -2292.1, 21.4, 20.0, "Garcia");
+        if (!strcmp(cmdtext[5], "esplanade", true))
+            return SetCityGPSPoint(playerid, -2028.0, 1433.0, 20.0, "Esplanade North");
+        if (!strcmp(cmdtext[5], "blackfield", true))
+            return SetCityGPSPoint(playerid, 1080.8, 1464.7, 20.0, "Blackfield");
+        if (!strcmp(cmdtext[5], "caligula", true))
+            return SetCityGPSPoint(playerid, 2262.3, 1663.2, 20.0, "Caligula's Palace");
+        if (!strcmp(cmdtext[5], "comealot", true))
+            return SetCityGPSPoint(playerid, 2355.2, 1073.2, 20.0, "Come-A-Lot");
+        if (!strcmp(cmdtext[5], "montgomery", true))
+            return SetCityGPSPoint(playerid, 1351.0, 306.4, 20.0, "Montgomery");
+        if (!strcmp(cmdtext[5], "dillimore", true))
+            return SetCityGPSPoint(playerid, 720.9, -539.8, 20.0, "Dillimore");
+        if (!strcmp(cmdtext[5], "blueberry", true))
+            return SetCityGPSPoint(playerid, 184.6, -126.0, 20.0, "Blueberry");
         if (!strcmp(cmdtext[5], "bandara", true))
         {
             SetPlayerMapIcon(playerid, 51, 1685.0, -2240.0, 13.5, 0, 0x49D8BAFF);
@@ -5377,7 +5411,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps losantos/sanfierro/lasventuras | /gps redcounty/flintcounty/whetstone/bonecounty/tierrarobada | /gps downtownls/idlewood/eastbeach/vinewood/doherty/chinatown/strip/angelpine/bayside/fortcarson | /gps ganton | /gps bandara | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps losantos/sanfierro/lasventuras | /gps redcounty/flintcounty/whetstone/bonecounty/tierrarobada | /gps downtownls/idlewood/eastbeach/vinewood/doherty/chinatown/strip/gantonarea/glenpark/lascolinas/elcorona/littlemexico/commerce/market/mulholland/financial/garcia/esplanade/blackfield/caligula/comealot/montgomery/dillimore/blueberry/angelpine/bayside/fortcarson | /gps ganton | /gps bandara | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
