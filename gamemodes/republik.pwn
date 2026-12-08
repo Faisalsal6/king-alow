@@ -787,7 +787,6 @@ stock ApplyPlayerHUDLayout(playerid)
         PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][3], 434.0, 396.0);
         PlayerTextDrawSetPos(playerid, gToastHUD[playerid], 15.0, 175.0);
         PlayerTextDrawSetPos(playerid, gQuickHelpHUD[playerid], 320.0, 419.0);
-        PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     }
     else
     {
@@ -805,8 +804,7 @@ stock ApplyPlayerHUDLayout(playerid)
         PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][1], 434.0, 87.0);
         PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][2], 434.0, 104.0);
         PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][3], 434.0, 121.0);
-        PlayerTextDrawSetPos(playerid, gToastHUD[playerid], 15.0, 125.0);
-        PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+        PlayerTextDrawSetPos(playerid, gToastHUD[playerid], 15.0, 145.0);
     }
     return 1;
 }
@@ -2942,6 +2940,7 @@ public OnPlayerConnect(playerid)
     gInsideHouse[playerid] = false;
     gInsideHouseId[playerid] = 0;
     gPendingPassword[playerid][0] = '\0';
+    gHUDLayout[playerid] = 0;
     CreatePlayerHUD(playerid);
     CreateLoginBrand(playerid);
     gCharacterReady[playerid] = false;
