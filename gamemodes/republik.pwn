@@ -921,6 +921,14 @@ stock SaveAccount(playerid)
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
+    new DBResult:accountVerify = db_query(gDatabase, "SELECT changes() AS affected");
+    if (accountVerify == DBResult:0 || !db_num_rows(accountVerify) ||
+        db_get_field_assoc_int(accountVerify, "affected") != 1)
+    {
+        if (accountVerify != DBResult:0) db_free_result(accountVerify);
+        return 0;
+    }
+    db_free_result(accountVerify);
     UpdatePlayerHUD(playerid);
     format(query, sizeof query, "UPDATE rp_profiles SET faction=%d,jail=%d WHERE name='%s'",
         gFaction[playerid], gJailMinutes[playerid], name);
