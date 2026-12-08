@@ -645,7 +645,7 @@ stock CreatePlayerHUD(playerid)
 
     // Bantuan cepat di bagian bawah layar, tetap ringkas untuk layar Android.
     gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 446.0,
-        "{49D8BA}/GPS  {FFFFFF}LOKASI   {E8C477}/STATS  {FFFFFF}STATUS   {49D8BA}/HELP  {FFFFFF}BANTUAN");
+        "{49D8BA}/MENU  {FFFFFF}FITUR   {E8C477}/STATS  {FFFFFF}STATUS   {49D8BA}/HELP  {FFFFFF}BANTUAN");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.16, 0.78);
     PlayerTextDrawAlignment(playerid, gQuickHelpHUD[playerid], 2);
@@ -5047,7 +5047,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/help", true))
     {
         RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN & PANDUAN");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[AKUN & KARAKTER] {FFFFFF}/tutorial /spawn /stats /id ID /lihat ID /sim /simtest");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[AKUN & KARAKTER] {FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest");
         RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KARIER & BANK] {FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
         RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KEBUTUHAN] {FFFFFF}/makan ($50) /minum ($25) /pay ID JUMLAH (jarak 5m).");
