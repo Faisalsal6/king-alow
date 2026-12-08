@@ -5,8 +5,8 @@ Source utama: `gamemodes/republik.pwn`
 
 ## Ringkasan cakupan yang terukur dari source
 
-- **208 alias unik** pada direktori `/gps` (termasuk `off` dan alias aset/pekerjaan dinamis).
-- **198 titik koordinat literal** yang memakai helper `SetCityGPSPoint`.
+- **211 alias unik** pada direktori `/gps` (termasuk `off` dan alias aset/pekerjaan dinamis).
+- **201 titik koordinat literal** yang memakai helper `SetCityGPSPoint`.
 - **2 titik peta langsung tambahan** (Ganton dan Bandara Los Santos).
 - **40 halte bus**: `/gps halte1` sampai `/gps halte40`.
 - **8 rumah sakit/medis**.
@@ -91,3 +91,8 @@ Daftar nama dan keberadaan bank: [Businesses in GTA San Andreas](https://thegta.
 ## Bukti build
 
 Build Pawn terakhir yang telah diperiksa pada saat audit sebelumnya: 0 compiler diagnostics, tes login/spawn/GPS berhasil, artifact `republik-roleplay-amx` terunggah. Setiap perubahan berikutnya tetap harus melewati workflow build baru sebelum dipakai di server.
+
+
+## Katalog perintah lengkap
+
+Semua 211 alias unik yang ditemukan langsung dari source, termasuk koordinat statis dan alias dinamis, dicantumkan pada [Katalog Perintah GPS](gps-command-catalog.md).
