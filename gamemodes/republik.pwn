@@ -3572,7 +3572,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gFaction[id] = faction;
         gOnDuty[id] = false;
         if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan fraksi gagal disimpan; data dipulihkan."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN FRAKSI] {FFFFFF}Perubahan gagal disimpan. Data keanggotaan telah dipulihkan."), ShowOwnerPanel(playerid), 1;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
         RP_SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
         new factionDetail[64];
@@ -3600,7 +3600,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new bool:oldOnDuty = gOnDuty[target];
         gCash[target] = cash;
         if (!CommitAdminAccountChange(target, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan uang gagal disimpan; data dipulihkan."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN KEUANGAN] {FFFFFF}Perubahan uang gagal disimpan. Data pemain telah dipulihkan."), ShowOwnerPanel(playerid), 1;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
         RP_SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
         new economyDetail[80];
@@ -4296,10 +4296,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')",
             targetName, level);
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Database belum siap. Tidak ada perubahan level admin."), 1;
         new DBResult:ownerAdminResult = db_query(gDatabase, query);
         if (ownerAdminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), ShowOwnerPanel(playerid), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Perubahan level admin gagal disimpan. Data tetap seperti semula."), ShowOwnerPanel(playerid), 1;
         db_free_result(ownerAdminResult);
         gAdminLevel[id] = level;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Level admin pemain berhasil diperbarui.");
@@ -4838,12 +4838,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Azamzuki dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Database belum siap. Tidak ada perubahan level admin."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'RCON')", targetName, amount);
         new DBResult:adminResult = db_query(gDatabase, query);
         if (adminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Perubahan level admin gagal disimpan. Data tetap seperti semula."), 1;
         db_free_result(adminResult);
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin diatur menjadi %d melalui RCON.", amount);
@@ -8026,7 +8026,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(evidenceDetail, sizeof evidenceDetail, "%s", detail[split + 1]);
         if (!strlen(evidenceDetail)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[DATA BUKTI] {FFFFFF}Deskripsi temuan wajib diisi agar perkara dapat diproses."), 1;
         caseID = CreatePoliceCase(playerid, target, "BUKTI", evidenceDetail);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat berkas perkara bukti."), 1;
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT BUKTI] {FFFFFF}Berkas perkara gagal dibuat. Coba kembali."), 1;
         new officerName[MAX_PLAYER_NAME + 1], safeType[32], safeDetail[160], evidenceQuery[512];
         SafeName(playerid, officerName, sizeof officerName);
         SQLSafeText(evidenceType, safeType, sizeof safeType);
@@ -8040,7 +8040,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(evidenceQuery, sizeof evidenceQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
             new DBResult:cleanup = db_query(gDatabase, evidenceQuery);
             if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bukti gagal disimpan; berkas perkara dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT BUKTI] {FFFFFF}Penyimpanan bukti gagal. Berkas perkara dibatalkan."), 1;
         }
         db_free_result(evidenceResult);
         new evidenceMessage[128];
@@ -8062,7 +8062,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, officer, sizeof officer);
         SQLSafeText(reason, safeReason, sizeof safeReason);
         caseID = CreatePoliceCase(playerid, target, "TILANG", safeReason);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara tilang."), 1;
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN TILANG] {FFFFFF}Berkas tilang gagal dibuat. Tidak ada denda yang diterbitkan."), 1;
         format(ticketQuery, sizeof ticketQuery,
             "INSERT INTO rp_police_tickets (case_id,suspect,officer,amount,status,reason) VALUES (%d,'%s','%s',%d,1,'%s')",
             caseID, suspect, officer, fineAmount, safeReason);
@@ -8072,12 +8072,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(ticketQuery, sizeof ticketQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
             new DBResult:cleanup = db_query(gDatabase, ticketQuery);
             if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tilang gagal disimpan; perkara dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN TILANG] {FFFFFF}Data tilang gagal disimpan. Penerbitan dibatalkan."), 1;
         }
         db_free_result(ticketResult);
         new notice[160];
         new ticketID = GetLastPoliceInsertID();
-        if (ticketID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Tilang tersimpan tetapi ID tidak terbaca. Hubungi administrator."), 1;
+        if (ticketID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN TILANG] {FFFFFF}Tilang tersimpan, tetapi nomor ID tidak terbaca. Hubungi administrator."), 1;
         format(notice, sizeof notice, "Kamu menerima tilang $%d. ID tilang #%d. Bayar dengan /payticket %d.", fineAmount, ticketID, ticketID);
         RP_SendClientMessage(target, COLOR_RED, notice);
         format(notice, sizeof notice, "Tilang $%d diterbitkan. Perkara #%d.", fineAmount, caseID);
@@ -8093,7 +8093,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, owner, sizeof owner);
         new DBResult:transaction = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
         if (transaction == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba bayar kembali."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Sistem sedang memproses transaksi lain. Silakan coba kembali."), 1;
         db_free_result(transaction);
         format(payQuery, sizeof payQuery, "SELECT amount FROM rp_police_tickets WHERE id=%d AND suspect='%s' AND status=1 LIMIT 1", ticketID, owner);
         new DBResult:payResult = db_query(gDatabase, payQuery);
@@ -8101,7 +8101,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database tilang gagal dibaca."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Data tagihan gagal dimuat. Saldo belum dipotong."), 1;
         }
         if (!db_num_rows(payResult))
         {
@@ -8125,7 +8125,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal disimpan. Tidak ada saldo yang dipotong."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Pembayaran gagal disimpan. Saldo tetap aman."), 1;
         }
         format(payQuery, sizeof payQuery, "UPDATE rp_police_tickets SET status=0,paid_at=datetime('now','localtime') WHERE id=%d AND suspect='%s' AND status=1", ticketID, owner);
         payResult = db_query(gDatabase, payQuery);
@@ -8134,7 +8134,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Status tilang gagal diperbarui. Transaksi dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Status tagihan gagal diperbarui. Transaksi dibatalkan."), 1;
         }
         db_free_result(payResult);
         transaction = db_query(gDatabase, "COMMIT");
@@ -8143,7 +8143,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembayaran gagal dikonfirmasi. Transaksi dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Konfirmasi pembayaran gagal. Transaksi dibatalkan dan saldo dipulihkan."), 1;
         }
         db_free_result(transaction);
         SyncMoney(playerid);
@@ -8160,12 +8160,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new reason[160], target, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], warrantQuery[512];
         if (ParsePlayerRemainder(cmdtext, target, reason, sizeof reason) < 2 ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid || !strlen(reason))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /warrant ID ALASAN"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}PENERBITAN SURAT PENANGKAPAN
+{FFFFFF}/warrant ID ALASAN
+{A4B7C1}Wajib sertakan alasan yang jelas dan dapat dipertanggungjawabkan."), 1;
         SafeName(target, suspect, sizeof suspect);
         SafeName(playerid, officer, sizeof officer);
         SQLSafeText(reason, safeReason, sizeof safeReason);
         caseID = CreatePoliceCase(playerid, target, "SURAT PENANGKAPAN", safeReason);
-        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat perkara surat penangkapan."), 1;
+        if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SURAT PENANGKAPAN] {FFFFFF}Berkas perkara gagal dibuat. Surat tidak diterbitkan."), 1;
         format(warrantQuery, sizeof warrantQuery,
             "INSERT INTO rp_police_warrants (case_id,suspect,officer,reason,status) VALUES (%d,'%s','%s','%s',1)",
             caseID, suspect, officer, safeReason);
@@ -8175,15 +8177,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(warrantQuery, sizeof warrantQuery, "DELETE FROM rp_police_cases WHERE id=%d", caseID);
             new DBResult:cleanup = db_query(gDatabase, warrantQuery);
             if (cleanup != DBResult:0) db_free_result(cleanup);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Surat penangkapan gagal disimpan; perkara dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SURAT PENANGKAPAN] {FFFFFF}Surat gagal disimpan. Penerbitan dibatalkan."), 1;
         }
         db_free_result(warrantResult);
         new warrantNotice[144];
         new warrantID = GetLastPoliceInsertID();
-        if (warrantID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Surat tersimpan tetapi ID tidak terbaca. Hubungi administrator."), 1;
+        if (warrantID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SURAT PENANGKAPAN] {FFFFFF}Surat tersimpan, tetapi nomor ID tidak terbaca. Hubungi administrator."), 1;
         format(warrantNotice, sizeof warrantNotice, "Surat penangkapan #%d diterbitkan untuk %s.", warrantID, gCharacterName[target]);
         RP_SendClientMessage(playerid, COLOR_GREEN, warrantNotice);
-        RP_SendClientMessage(target, COLOR_RED, "Kepolisian menerbitkan surat penangkapan atas namamu.");
+        RP_SendClientMessage(target, COLOR_RED, "{E8C477}[PEMBERITAHUAN KEPOLISIAN] {FFFFFF}Surat penangkapan resmi telah diterbitkan atas nama karaktermu.");
         AuditLog(playerid, target, "POLICE_WARRANT_ISSUED", warrantNotice);
         return 1;
     }
@@ -8258,7 +8260,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new caseQuery[256], line[180], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[80], createdAt[32], rows;
         format(caseQuery, sizeof caseQuery, "SELECT id,suspect,officer,case_type,summary,created_at,status FROM rp_police_cases ORDER BY id DESC LIMIT 10");
         new DBResult:caseRows = db_query(gDatabase, caseQuery);
-        if (caseRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca database perkara."), 1;
+        if (caseRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP PERKARA] {FFFFFF}Data perkara gagal dimuat. Silakan coba kembali."), 1;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT PERKARA {E8C477}| {FFFFFF}10 BERKAS TERBARU");
         if (!db_num_rows(caseRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Belum ada berkas perkara yang tercatat.");
         else
@@ -8828,7 +8830,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
     {
         if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Akses ini memerlukan jabatan Head Admin (level 4)."), 1;
-        if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
+        if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENGUMUMAN SERVER] {FFFFFF}Format: /announce PESAN"), 1;
         format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
         RP_SendClientMessageToAll(COLOR_YELLOW, msg);
         AuditLog(playerid, -1, "ADMIN_ANNOUNCE", cmdtext[10]);
@@ -8838,7 +8840,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gAdminLevel[playerid] < 5) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Perintah ini hanya dapat digunakan Owner (level 5)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Format: /setadmin ID LEVEL (0-4). Level 5 hanya dapat diatur melalui RCON."), 1;
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Azamzuki", true))
         {
@@ -8848,10 +8850,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Level admin tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Database belum siap. Tidak ada perubahan level admin."), 1;
         new DBResult:setAdminResult = db_query(gDatabase, query);
         if (setAdminResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level admin gagal disimpan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Perubahan level admin gagal disimpan. Data tetap seperti semula."), 1;
         db_free_result(setAdminResult);
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
@@ -8892,15 +8894,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/goto", true) || strfind(cmdtext, "/goto ", true) == 0)
     {
         if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /goto ID"), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /goto ID_PEMAIN"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
         AuditLog(playerid, id, "ADMIN_GOTO", "Admin teleport ke lokasi pemain.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
     }
     if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /gethere ID"), 1;
+        if (gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /gethere ID_PEMAIN"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(playerid, x, y, z); SetPlayerInterior(id, GetPlayerInterior(playerid)); SetPlayerVirtualWorld(id, GetPlayerVirtualWorld(playerid)); SetPlayerPos(id, x + 1.0, y, z);
         AuditLog(playerid, id, "ADMIN_GETHERE", "Admin memindahkan pemain ke lokasinya.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Pemain berhasil dipindahkan ke lokasimu."); RP_SendClientMessage(id, COLOR_YELLOW, "{E8C477}[MODERASI ADMIN] {FFFFFF}Kamu dipindahkan oleh petugas administrasi."); return 1;
@@ -8908,7 +8910,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/freeze", true) || strfind(cmdtext, "/freeze ", true) == 0 ||
         !strcmp(cmdtext, "/unfreeze", true) || strfind(cmdtext, "/unfreeze ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus admin."), 1;
+        if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Perintah ini hanya dapat digunakan petugas administrasi."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
         if (strfind(cmdtext, "/freeze", true) == 0)
         {
@@ -8928,7 +8930,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Senior Admin (level 3) atau lebih tinggi."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN KARAKTER] {FFFFFF}Format: /setlevel ID LEVEL (1-100)"), 1;
         new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
         new bool:oldOnDuty = gOnDuty[id];
         gLevel[id] = amount; SetPlayerScore(id, amount);
@@ -8956,7 +8958,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         !strcmp(cmdtext, "/setfaction", true) || strfind(cmdtext, "/setfaction ", true) == 0 ||
         !strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
     {
-        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Junior Admin (level 2)."), 1;
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
         if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
@@ -8969,15 +8971,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
         {
             if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-                return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
+                return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Format: /setcash ID JUMLAH"), 1;
             new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
             new bool:oldOnDuty = gOnDuty[id];
             gCash[id] = amount;
             if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan uang gagal disimpan; data dipulihkan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN KEUANGAN] {FFFFFF}Perubahan uang gagal disimpan. Data pemain telah dipulihkan."), 1;
             format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
             AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Saldo tunai pemain berhasil diperbarui."); return 1;
         }
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN FRAKSI] {FFFFFF}Format: /setfaction ID 0-3"), 1;
@@ -8985,7 +8987,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new bool:oldOnDuty = gOnDuty[id];
         gFaction[id] = amount; gOnDuty[id] = false;
         if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan fraksi gagal disimpan; data dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN FRAKSI] {FFFFFF}Perubahan gagal disimpan. Data keanggotaan telah dipulihkan."), 1;
         format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN FRAKSI] {FFFFFF}Keanggotaan organisasi pemain berhasil diperbarui."); return 1;
