@@ -275,6 +275,29 @@ stock ParseCommandInteger(const cmdtext[], defaultValue)
     return strval(token);
 }
 
+stock ParseThreeInts(const cmdtext[], &first, &second, &third)
+{
+    new i, token[24], count;
+    while (cmdtext[i] != ' ' && cmdtext[i] != '\0') i++;
+    while (cmdtext[i] == ' ') i++;
+    while (cmdtext[i] != '\0' && count < 3)
+    {
+        new j;
+        while (cmdtext[i] != ' ' && cmdtext[i] != '\0' && j < sizeof token - 1)
+            token[j++] = cmdtext[i++];
+        token[j] = '\0';
+        if (j > 0)
+        {
+            if (count == 0) first = strval(token);
+            else if (count == 1) second = strval(token);
+            else third = strval(token);
+            count++;
+        }
+        while (cmdtext[i] == ' ') i++;
+    }
+    return count;
+}
+
 stock IsValidPassword(const password[])
 {
     new hasLetter, hasDigit, length = strlen(password);
@@ -2236,6 +2259,8 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_stock (business_id INTEGER NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(business_id,item_id))")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_wallet (business_id INTEGER PRIMARY KEY,balance INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_business_wallet (business_id,balance) VALUES (1,0),(2,0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_business_stock (business_id,item_id,quantity) VALUES (1,1,0),(1,2,0),(1,3,0),(2,1,0),(2,2,0),(2,3,0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_owned_vehicles (owner TEXT PRIMARY KEY,model INTEGER NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,angle REAL NOT NULL,color1 INTEGER NOT NULL DEFAULT 1,color2 INTEGER NOT NULL DEFAULT 1,fuel REAL NOT NULL DEFAULT 100,health REAL NOT NULL DEFAULT 1000,locked INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
@@ -6317,88 +6342,178 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, playerid, "BUSINESS_STOCK_RESTOCKED", msg);
         return 1;
     }
-    if (!strcmp(cmdtext, "/collectbiz", true))
+    if (!strcmp(cmdtext, "/buyfrombiz", true) || strfind(cmdtext, "/buyfrombiz ", true) == 0)
     {
-        new incomeQuery[512];
-        if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pendapatan bisnis tidak dapat diklaim."), 1;
-        if (gBank[playerid] > 100000000 - 1000)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima pendapatan."), 1;
-
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        new businessId, itemId, buyAmount;
+        if (ParseThreeInts(cmdtext, businessId, itemId, buyAmount) < 3 ||
+            businessId < 1 || businessId > 2 || itemId < 1 || itemId > 3 || buyAmount < 1 || buyAmount > 10)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyfrombiz BISNIS ITEM JUMLAH | item 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
+        if (InventoryTotal(playerid) + buyAmount > 30)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
+        new retailPrice = itemId == 1 ? 50 : (itemId == 2 ? 25 : 250);
+        new totalPrice = retailPrice * buyAmount;
+        if (gCash[playerid] < totalPrice)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup."), 1;
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
-        format(incomeQuery, sizeof incomeQuery, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
-        new DBResult:r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
+        new DBResult:ownerResult = db_query(gDatabase, query);
+        if (ownerResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa bisnis."), 1;
+        if (!db_num_rows(ownerResult))
+        {
+            db_free_result(ownerResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis tidak ditemukan."), 1;
+        }
+        db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
+        db_free_result(ownerResult);
+        if (!strlen(targetName))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis belum memiliki pemilik."), 1;
+        if (!strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pemilik tidak dapat membeli stok dari bisnisnya sendiri."), 1;
+        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (transactionResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi sedang sibuk. Coba lagi."), 1;
+        db_free_result(DBResult:transactionResult);
+        new stockQuery[256], currentStock = 0;
+        format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", businessId, itemId);
+        new DBResult:stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Stok bisnis gagal dibaca."), 1;
+        }
+        if (db_num_rows(stockResult)) currentStock = db_get_field_assoc_int(stockResult, "quantity");
+        db_free_result(stockResult);
+        if (currentStock < buyAmount)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            format(msg, sizeof msg, "Stok bisnis tidak cukup. Tersedia: %d.", currentStock);
+            return RP_SendClientMessage(playerid, COLOR_RED, msg), 1;
+        }
+        format(stockQuery, sizeof stockQuery,
+            "UPDATE rp_business_stock SET quantity=quantity-%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d AND quantity>=%d",
+            buyAmount, businessId, itemId, buyAmount);
+        stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Stok gagal diproses. Pembelian dibatalkan."), 1;
+        }
+        db_free_result(stockResult);
+        format(stockQuery, sizeof stockQuery,
+            "UPDATE rp_business_wallet SET balance=balance+%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d",
+            totalPrice, businessId);
+        stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan bisnis gagal dicatat."), 1;
+        }
+        db_free_result(stockResult);
+        new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][itemId];
+        gCash[playerid] -= totalPrice;
+        gInventory[playerid][itemId] += buyAmount;
+        if (!SaveAccount(playerid) || !SaveInventoryItem(playerid, itemId))
+        {
+            gCash[playerid] = oldCash;
+            gInventory[playerid][itemId] = oldQuantity;
+            SyncMoney(playerid);
+            db_query(gDatabase, "ROLLBACK");
+            SaveAccount(playerid);
+            SaveInventoryItem(playerid, itemId);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo, stok, dan kas bisnis dipulihkan."), 1;
+        }
+        transactionResult = db_query(gDatabase, "COMMIT");
+        if (transactionResult == DBResult:0)
+        {
+            gCash[playerid] = oldCash;
+            gInventory[playerid][itemId] = oldQuantity;
+            SyncMoney(playerid);
+            db_query(gDatabase, "ROLLBACK");
+            SaveAccount(playerid);
+            SaveInventoryItem(playerid, itemId);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal dikonfirmasi. Data pemain dipulihkan."), 1;
+        }
+        db_free_result(DBResult:transactionResult);
+        SyncMoney(playerid);
+        format(msg, sizeof msg, "Pembelian dari bisnis #%d berhasil: %d barang, total $%d.", businessId, buyAmount, totalPrice);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "BUSINESS_ITEM_PURCHASED", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/collectbiz", true))
+    {
+        if (!gBusiness[playerid] || gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis yang valid."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pendapatan tidak dapat diambil."), 1;
+        SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:ownerResult = db_query(gDatabase, query);
+        if (ownerResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
-        if (!db_num_rows(r))
+        if (!db_num_rows(ownerResult))
         {
-            db_free_result(r);
-            gBusiness[playerid] = 0;
-            SaveAssets(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Kepemilikan lokal telah dibersihkan."), 1;
+            db_free_result(ownerResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1;
         }
-        db_get_field_assoc(r, "owner", targetName, sizeof targetName);
-        db_free_result(r);
+        db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
+        db_free_result(ownerResult);
         if (strcmp(targetName, name, false))
-        {
-            gBusiness[playerid] = 0;
-            SaveAssets(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Pendapatan dibatalkan."), 1;
-        }
-
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis bukan milikmu."), 1;
+        new incomeQuery[192], balance = 0;
+        format(incomeQuery, sizeof incomeQuery, "SELECT balance FROM rp_business_wallet WHERE business_id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:incomeResult = db_query(gDatabase, incomeQuery);
+        if (incomeResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca kas bisnis."), 1;
+        if (db_num_rows(incomeResult)) balance = db_get_field_assoc_int(incomeResult, "balance");
+        db_free_result(incomeResult);
+        if (balance <= 0)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kas bisnis masih kosong. Belum ada transaksi penjualan."), 1;
+        if (balance > 100000000 - gBank[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima pendapatan."), 1;
+        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (transactionResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis sedang diproses. Coba lagi."), 1;
+        db_free_result(DBResult:transactionResult);
         format(incomeQuery, sizeof incomeQuery,
-            "SELECT CAST(strftime('%%s','now') AS INTEGER)-COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS elapsed,COALESCE((SELECT last_collect FROM rp_business_income WHERE name='%s'),0) AS last_collect",
-            name, name);
-        r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa waktu klaim pendapatan."), 1;
-        if (!db_num_rows(r))
+            "UPDATE rp_business_wallet SET balance=0,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND balance=%d",
+            gBusiness[playerid], balance);
+        incomeResult = db_query(gDatabase, incomeQuery);
+        if (incomeResult == DBResult:0)
         {
-            db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data waktu klaim tidak dapat dibaca. Coba lagi."), 1;
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis gagal diproses."), 1;
         }
-        new elapsed = db_get_field_assoc_int(r, "elapsed");
-        new oldLastCollect = db_get_field_assoc_int(r, "last_collect");
-        db_free_result(r);
-        if (elapsed < 3600)
-        {
-            new remaining = 3600 - elapsed, waitMessage[128];
-            format(waitMessage, sizeof waitMessage, "Pendapatan bisnis tersedia lagi dalam %d menit.", (remaining + 59) / 60);
-            return RP_SendClientMessage(playerid, COLOR_RED, waitMessage), 1;
-        }
-
-        format(incomeQuery, sizeof incomeQuery,
-            "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',CAST(strftime('%%s','now') AS INTEGER))",
-            name);
-        r = db_query(gDatabase, incomeQuery);
-        if (r == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Klaim gagal disimpan. Saldo bank belum berubah."), 1;
-        db_free_result(r);
-
+        db_free_result(incomeResult);
         new oldBank = gBank[playerid];
-        gBank[playerid] += 1000;
+        gBank[playerid] += balance;
         if (!SaveAccount(playerid))
         {
             gBank[playerid] = oldBank;
+            db_query(gDatabase, "ROLLBACK");
             SyncMoney(playerid);
             SaveAccount(playerid);
-
-            // Pulihkan waktu klaim lama agar kegagalan menyimpan uang tidak mengunci pemain satu jam.
-            if (oldLastCollect > 0)
-                format(incomeQuery, sizeof incomeQuery, "INSERT OR REPLACE INTO rp_business_income (name,last_collect) VALUES ('%s',%d)", name, oldLastCollect);
-            else
-                format(incomeQuery, sizeof incomeQuery, "DELETE FROM rp_business_income WHERE name='%s'", name);
-            r = db_query(gDatabase, incomeQuery);
-            if (r != DBResult:0) db_free_result(r);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Saldo dipulihkan dan waktu klaim dikembalikan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Kas bisnis dipulihkan."), 1;
         }
-
+        transactionResult = db_query(gDatabase, "COMMIT");
+        if (transactionResult == DBResult:0)
+        {
+            gBank[playerid] = oldBank;
+            db_query(gDatabase, "ROLLBACK");
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengambilan kas gagal dikonfirmasi. Saldo dipulihkan."), 1;
+        }
+        db_free_result(DBResult:transactionResult);
         SyncMoney(playerid);
-        AuditLog(playerid, playerid, "BUSINESS_INCOME_COLLECTED", "Pendapatan bisnis sebesar 1000 masuk ke rekening.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Pendapatan bisnis $1.000 masuk ke bank. Waktu klaim tersimpan.");
+        format(msg, sizeof msg, "Pendapatan penjualan $%d berhasil masuk ke rekening bank.", balance);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "BUSINESS_SALES_COLLECTED", msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/buycar", true) || !strcmp(cmdtext, "/dealer", true))
