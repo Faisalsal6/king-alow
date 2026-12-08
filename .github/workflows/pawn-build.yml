@@ -189,13 +189,13 @@ jobs:
                   raise RuntimeError("Could not obtain a signed upload URL for the AMX backup; deployment aborted.")
               backup_boundary = "----CodexBr9loBackup" + uuid.uuid4().hex
               backup_body = (
-                  f"--{backup_boundary}\\r\\n"
-                  f'Content-Disposition: form-data; name="directory"\\r\\n\\r\\n'
-                  f"{directory}\\r\\n"
-                  f"--{backup_boundary}\\r\\n"
-                  f'Content-Disposition: form-data; name="files"; filename="{backup_name}"\\r\\n'
-                  "Content-Type: application/octet-stream\\r\\n\\r\\n"
-              ).encode("utf-8") + previous_amx + f"\\r\\n--{backup_boundary}--\\r\\n".encode("utf-8")
+                  f"--{backup_boundary}\r\n"
+                  f'Content-Disposition: form-data; name="directory"\r\n\r\n'
+                  f"{directory}\r\n"
+                  f"--{backup_boundary}\r\n"
+                  f'Content-Disposition: form-data; name="files"; filename="{backup_name}"\r\n'
+                  "Content-Type: application/octet-stream\r\n\r\n"
+              ).encode("utf-8") + previous_amx + f"\r\n--{backup_boundary}--\r\n".encode("utf-8")
               backup_parts = urllib.parse.urlsplit(backup_signed)
               backup_query = urllib.parse.parse_qsl(backup_parts.query, keep_blank_values=True)
               if not any(key == "directory" for key, _ in backup_query):
