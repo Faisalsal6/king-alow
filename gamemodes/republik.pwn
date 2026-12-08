@@ -7069,6 +7069,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menambahkan stok. Saldo belum berubah."), 1;
         }
         db_free_result(stockResult);
+        new DBResult:restockVerify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (restockVerify == DBResult:0 || !db_num_rows(restockVerify) || db_get_field_assoc_int(restockVerify, "affected") != 1)
+        {
+            if (restockVerify != DBResult:0) db_free_result(restockVerify);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Baris stok bisnis tidak ditemukan atau gagal diperbarui. Saldo tidak dipotong."), 1;
+        }
+        db_free_result(restockVerify);
         new oldBank = gBank[playerid];
         gBank[playerid] -= totalCost;
         if (!SaveAccount(playerid))
@@ -7191,6 +7199,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Stok gagal diproses. Pembelian dibatalkan."), 1;
         }
         db_free_result(stockResult);
+        new DBResult:buyStockVerify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (buyStockVerify == DBResult:0 || !db_num_rows(buyStockVerify) || db_get_field_assoc_int(buyStockVerify, "affected") != 1)
+        {
+            if (buyStockVerify != DBResult:0) db_free_result(buyStockVerify);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Stok bisnis tidak berhasil dikurangi. Pembelian dibatalkan."), 1;
+        }
+        db_free_result(buyStockVerify);
         format(stockQuery, sizeof stockQuery,
             "UPDATE rp_business_wallet SET balance=balance+%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d",
             totalPrice, businessId);
@@ -7201,6 +7217,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan bisnis gagal dicatat."), 1;
         }
         db_free_result(stockResult);
+        new DBResult:buyWalletVerify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (buyWalletVerify == DBResult:0 || !db_num_rows(buyWalletVerify) || db_get_field_assoc_int(buyWalletVerify, "affected") != 1)
+        {
+            if (buyWalletVerify != DBResult:0) db_free_result(buyWalletVerify);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis tidak tersedia. Pembelian dibatalkan tanpa memotong uang."), 1;
+        }
+        db_free_result(buyWalletVerify);
         new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][itemId];
         gCash[playerid] -= totalPrice;
         gInventory[playerid][itemId] += buyAmount;
@@ -7278,6 +7302,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis gagal diproses."), 1;
         }
         db_free_result(incomeResult);
+        new DBResult:collectVerify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (collectVerify == DBResult:0 || !db_num_rows(collectVerify) || db_get_field_assoc_int(collectVerify, "affected") != 1)
+        {
+            if (collectVerify != DBResult:0) db_free_result(collectVerify);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis berubah atau tidak berhasil dikunci. Tidak ada uang yang dibayarkan."), 1;
+        }
+        db_free_result(collectVerify);
         new oldBank = gBank[playerid];
         gBank[playerid] += balance;
         if (!SaveAccount(playerid))
