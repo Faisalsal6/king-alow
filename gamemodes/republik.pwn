@@ -5278,7 +5278,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area dari peta zona, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\\n/gps policels / policesf / policelv - Kantor polisi utama\\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area dari peta zona, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.",
             "MENGERTI", "");
         return 1;
     }
@@ -5367,6 +5367,78 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return SetCityGPSPoint(playerid, 720.9, -539.8, 20.0, "Dillimore");
         if (!strcmp(cmdtext[5], "blueberry", true))
             return SetCityGPSPoint(playerid, 184.6, -126.0, 20.0, "Blueberry");
+        // Rumah sakit: koordinat fasilitas terdokumentasi pada peta GTA SA.
+        if (!strcmp(cmdtext[5], "hospitalallsaints", true))
+            return SetCityGPSPoint(playerid, 1173.2, -1324.4, 15.4, "All Saints General Hospital");
+        if (!strcmp(cmdtext[5], "hospitaljefferson", true))
+            return SetCityGPSPoint(playerid, 2033.5, -1404.7, 17.8, "County General Hospital");
+        if (!strcmp(cmdtext[5], "hospitalsf", true))
+            return SetCityGPSPoint(playerid, -2653.4, 610.2, 14.75, "San Fierro Medical Center");
+        if (!strcmp(cmdtext[5], "hospitallv", true))
+            return SetCityGPSPoint(playerid, 1581.2, 1776.4, 10.9, "Las Venturas Hospital");
+        if (!strcmp(cmdtext[5], "hospitalmontgomery", true))
+            return SetCityGPSPoint(playerid, 1254.6, 327.7, 20.25, "Crippen Memorial Hospital");
+        if (!strcmp(cmdtext[5], "hospitalfortcarson", true))
+            return SetCityGPSPoint(playerid, -126.2, 1023.4, 20.0, "Fort Carson Medical Center (titik area)");
+        if (!strcmp(cmdtext[5], "hospitalangelpine", true))
+            return SetCityGPSPoint(playerid, -2153.0, -2549.0, 31.0, "Angel Pine Medical Center");
+        if (!strcmp(cmdtext[5], "hospitalelquebrados", true))
+            return SetCityGPSPoint(playerid, -1466.0, 2639.0, 56.0, "El Quebrados Medical Center (titik area)");
+        // Kantor polisi utama; elevasi SF/LV masih perlu verifikasi dalam game.
+        if (!strcmp(cmdtext[5], "policels", true))
+            return SetCityGPSPoint(playerid, 1577.0, -1670.0, 13.5, "Los Santos Police Headquarters");
+        if (!strcmp(cmdtext[5], "policesf", true))
+            return SetCityGPSPoint(playerid, -1597.0, 697.0, 20.0, "San Fierro Police Headquarters (elevasi perkiraan)");
+        if (!strcmp(cmdtext[5], "policelv", true))
+            return SetCityGPSPoint(playerid, 2304.0, 2448.0, 20.0, "Las Venturas Police Headquarters (elevasi perkiraan)");
+        // Titik acuan area tambahan, bukan pintu masuk fasilitas.
+        if (!strcmp(cmdtext[5], "willowfield", true))
+            return SetCityGPSPoint(playerid, 2340.0, -2020.0, 13.5, "Willowfield");
+        if (!strcmp(cmdtext[5], "oceandocks", true))
+            return SetCityGPSPoint(playerid, 2500.0, -2200.0, 13.5, "Ocean Docks");
+        if (!strcmp(cmdtext[5], "jefferson", true))
+            return SetCityGPSPoint(playerid, 2180.0, -1300.0, 20.0, "Jefferson");
+        if (!strcmp(cmdtext[5], "temple", true))
+            return SetCityGPSPoint(playerid, 1000.0, -1100.0, 30.0, "Temple");
+        if (!strcmp(cmdtext[5], "rodeo", true))
+            return SetCityGPSPoint(playerid, 450.0, -1400.0, 20.0, "Rodeo");
+        if (!strcmp(cmdtext[5], "richman", true))
+            return SetCityGPSPoint(playerid, 700.0, -1000.0, 30.0, "Richman");
+        if (!strcmp(cmdtext[5], "santamariabeach", true))
+            return SetCityGPSPoint(playerid, 400.0, -1900.0, 7.0, "Santa Maria Beach");
+        if (!strcmp(cmdtext[5], "santaflora", true))
+            return SetCityGPSPoint(playerid, -2650.0, 600.0, 14.75, "Santa Flora");
+        if (!strcmp(cmdtext[5], "caltonheights", true))
+            return SetCityGPSPoint(playerid, -2128.0, 1050.0, 77.0, "Calton Heights");
+        if (!strcmp(cmdtext[5], "juniperhollow", true))
+            return SetCityGPSPoint(playerid, -2400.0, 1160.0, 20.0, "Juniper Hollow");
+        if (!strcmp(cmdtext[5], "juniperhill", true))
+            return SetCityGPSPoint(playerid, -2400.0, 770.0, 20.0, "Juniper Hill");
+        if (!strcmp(cmdtext[5], "kings", true))
+            return SetCityGPSPoint(playerid, -2200.0, 500.0, 20.0, "King's");
+        if (!strcmp(cmdtext[5], "fostervalley", true))
+            return SetCityGPSPoint(playerid, -2000.0, -800.0, 20.0, "Foster Valley");
+        if (!strcmp(cmdtext[5], "easterbasin", true))
+            return SetCityGPSPoint(playerid, -1600.0, 200.0, 4.0, "Easter Basin");
+        if (!strcmp(cmdtext[5], "esplanadeeast", true))
+            return SetCityGPSPoint(playerid, -1500.0, 1100.0, 20.0, "Esplanade East");
+        if (!strcmp(cmdtext[5], "oceanflats", true))
+            return SetCityGPSPoint(playerid, -2600.0, -200.0, 4.0, "Ocean Flats");
+        if (!strcmp(cmdtext[5], "redsandswest", true))
+            return SetCityGPSPoint(playerid, 1700.0, 1900.0, 20.0, "Redsands West");
+        if (!strcmp(cmdtext[5], "rocaescalante", true))
+            return SetCityGPSPoint(playerid, 2500.0, 2200.0, 20.0, "Roca Escalante");
+        if (!strcmp(cmdtext[5], "pricklepine", true))
+            return SetCityGPSPoint(playerid, 1000.0, 2200.0, 20.0, "Prickle Pine");
+        if (!strcmp(cmdtext[5], "creek", true))
+            return SetCityGPSPoint(playerid, 2800.0, 2300.0, 20.0, "Creek");
+        if (!strcmp(cmdtext[5], "spinybed", true))
+            return SetCityGPSPoint(playerid, 2100.0, 2200.0, 20.0, "Spinybed");
+        if (!strcmp(cmdtext[5], "oldventurasstrip", true))
+            return SetCityGPSPoint(playerid, 2200.0, 2100.0, 20.0, "Old Venturas Strip");
+        if (!strcmp(cmdtext[5], "pilgrim", true))
+            return SetCityGPSPoint(playerid, 2600.0, 800.0, 20.0, "Pilgrim");
+
         if (!strcmp(cmdtext[5], "bandara", true))
         {
             SetPlayerMapIcon(playerid, 51, 1685.0, -2240.0, 13.5, 0, 0x49D8BAFF);
