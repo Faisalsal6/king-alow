@@ -4831,12 +4831,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     // Perintah RCON ini boleh dijalankan sebelum karakter login.
     if (!strcmp(cmdtext, "/makeadmin", true) || strfind(cmdtext, "/makeadmin ", true) == 0)
     {
-        if (!IsPlayerAdmin(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya RCON admin yang dapat mengatur level admin."), 1;
+        if (!IsPlayerAdmin(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI RCON] {FFFFFF}Pengaturan level admin melalui perintah ini hanya tersedia untuk administrator RCON."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 5)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /makeadmin ID LEVEL (0-5)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Format: /makeadmin ID LEVEL (0-5)."), 1;
         SafeName(id, targetName, sizeof targetName);
         if (!strcmp(targetName, "Azamzuki", true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Azamzuki dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN OWNER] {FFFFFF}Akun Owner utama dilindungi dan tidak dapat diubah melalui /setadmin."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN ADMIN] {FFFFFF}Database belum siap. Tidak ada perubahan level admin."), 1;
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
@@ -4850,7 +4850,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, id, "RCON_MAKEADMIN", msg);
         format(msg, sizeof msg, "Level admin %s sekarang: %d.", targetName, amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_GREEN, "Level admin akunmu telah diperbarui.");
+        RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses administrasi akunmu telah diperbarui.");
         return 1;
     }
 
@@ -4871,13 +4871,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
 
-    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
+    if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES AKUN] {FFFFFF}Silakan login terlebih dahulu untuk menggunakan layanan ini."); return 1; }
     if (!gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS WARGA] {FFFFFF}Selesaikan pembuatan karakter terlebih dahulu untuk mengakses layanan ini."), 1;
 
     if (strfind(cmdtext, "/me ", true) == 0)
     {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /me AKSI"), 1;
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /me AKSI — jelaskan tindakan karakter kamu."), 1;
         GetPlayerName(playerid, targetName, sizeof targetName);
         format(msg, sizeof msg, "* %s %s", targetName, cmdtext[4]);
         SendNearbyRPMessage(playerid, 0x66CCFFFF, msg, 20.0);
@@ -4885,7 +4885,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (strfind(cmdtext, "/do ", true) == 0)
     {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /do KETERANGAN"), 1;
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /do KETERANGAN — jelaskan situasi atau keadaan sekitar."), 1;
         GetPlayerName(playerid, targetName, sizeof targetName);
         format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], targetName);
         SendNearbyRPMessage(playerid, COLOR_YELLOW, msg, 20.0);
@@ -4893,7 +4893,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (strfind(cmdtext, "/b ", true) == 0)
     {
-        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /b PESAN OOC"), 1;
+        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[CHAT OOC] {FFFFFF}Format: /b PESAN OOC — komunikasi di luar karakter."), 1;
         GetPlayerName(playerid, targetName, sizeof targetName);
         format(msg, sizeof msg, "(( %s: %s ))", targetName, cmdtext[3]);
         SendNearbyRPMessage(playerid, 0xB8B8B8FF, msg, 20.0);
@@ -4924,9 +4924,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/sim", true))
     {
         if (gDrivingLicense[playerid])
-            RP_SendClientMessage(playerid, COLOR_GREEN, "STATUS SIM: AKTIF | Kelas C (mobil) | Terdaftar permanen.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[DOKUMEN WARGA] {FFFFFF}SIM aktif | Kelas C (mobil) | Terdaftar permanen.");
         else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS SIM: BELUM MEMILIKI SIM | Gunakan /simtest untuk ujian mobil (biaya $750).");
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[DOKUMEN WARGA] {FFFFFF}Belum memiliki SIM. Gunakan /simtest untuk mengikuti ujian mobil (biaya $750).");
         return 1;
     }
     if (!strcmp(cmdtext, "/simtest", true))
@@ -4976,27 +4976,27 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!strcmp(cmdtext, "/help", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | PUSAT BANTUAN ===");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "[AKUN & KARAKTER] /tutorial /spawn /stats /id ID /lihat ID /sim /simtest");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[PEKERJAAN & BANK] /kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[ROLEPLAY] Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[KEBUTUHAN] /makan ($50) /minum ($25) /pay ID JUMLAH (jarak 5m).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[INVENTARIS] /inv atau tombol N | /buyitem ID JUMLAH | /useitem ID | /giveitem ID ITEMID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[KENDARAAN] /trunk /putitem ID JUMLAH /takeitem ID JUMLAH.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "[ORGANISASI] /applypolice /applyems /applymechanic /faction /factionmembers /factionstatus /cancelfactionapp.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Radio organisasi: /f PESAN (hanya anggota organisasi yang sama).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[LAYANAN DARURAT] /911 DESKRIPSI (Polisi) | /112 DESKRIPSI (EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[DISPATCH] /calls /callinfo TIKET /respond TIKET /closecall TIKET /callstatus /callhistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "GPS laporan: /callgps untuk tampilkan | /stopcallgps untuk sembunyikan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory (10 laporan terbaru) | /dispatchstats.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "[PROPERTI] /houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[BISNIS] /businessinfo /buybiz ID /sellbiz /bizstock /restockbiz ID JUMLAH /buyfrombiz BISNIS ITEM JUMLAH /collectbiz.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[KENDARAAN] /dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER /carcolor WARNA1 WARNA2.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "[PETUGAS] /arrest ID MENIT /release ID /heal ID /repair /servicehistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "[ADMIN] /admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Senior: /setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL | RCON: /makeadmin ID LEVEL.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin organisasi: /factionapps /approvefaction ID /rejectfaction ID /setbizloc ID (level 3+).");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN & PANDUAN");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[AKUN & KARAKTER] {FFFFFF}/tutorial /spawn /stats /id ID /lihat ID /sim /simtest");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KARIER & BANK] {FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KEBUTUHAN] {FFFFFF}/makan ($50) /minum ($25) /pay ID JUMLAH (jarak 5m).");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[INVENTARIS] {FFFFFF}/inv atau tombol N | /buyitem ID JUMLAH | /useitem ID | /giveitem ID ITEMID.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[BAGASI KENDARAAN] {FFFFFF}/trunk /putitem ID JUMLAH /takeitem ID JUMLAH.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[ORGANISASI] {FFFFFF}/applypolice /applyems /applymechanic /faction /factionmembers /factionstatus /cancelfactionapp.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[RADIO ORGANISASI] {FFFFFF}/f PESAN (khusus anggota organisasi yang sama).");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[LAYANAN DARURAT] {FFFFFF}/911 DESKRIPSI (Polisi) | /112 DESKRIPSI (EMS).");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PUSAT DISPATCH] {FFFFFF}/calls /callinfo TIKET /respond TIKET /closecall TIKET /callstatus /callhistory.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[GPS DISPATCH] {FFFFFF}/callgps untuk tampilkan | /stopcallgps untuk sembunyikan.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PETUGAS DISPATCH] {FFFFFF}/dispatchhistory (10 laporan terbaru) | /dispatchstats.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PROPERTI] {FFFFFF}/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[BISNIS] {FFFFFF}/businessinfo /buybiz ID /sellbiz /bizstock /restockbiz ID JUMLAH /buyfrombiz BISNIS ITEM JUMLAH /collectbiz.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KENDARAAN] {FFFFFF}/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER /carcolor WARNA1 WARNA2.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PETUGAS] {FFFFFF}/arrest ID MENIT /release ID /heal ID /repair /servicehistory.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ADMINISTRASI] {FFFFFF}/admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[SENIOR ADMIN] {FFFFFF}/setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[OTORITAS ADMIN] {FFFFFF}Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL | RCON: /makeadmin ID LEVEL.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN ORGANISASI] {FFFFFF}/factionapps /approvefaction ID /rejectfaction ID /setbizloc ID (level 3+).");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
