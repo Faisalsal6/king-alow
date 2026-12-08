@@ -3661,27 +3661,62 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!GetHouseOwner(houseId, houseOwner, sizeof houseOwner) || strcmp(houseOwner, targetName, false))
                 return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan rumah tidak dapat diverifikasi. Tidak ada perubahan dilakukan."), 1;
 
-            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, targetName);
-            new DBResult:assetResult = db_query(gDatabase, query);
+            new DBResult:assetResult = db_query(gDatabase, "BEGIN IMMEDIATE");
             if (assetResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Pencabutan rumah dibatalkan."), 1;
+            db_free_result(assetResult);
+            format(query, sizeof query, "UPDATE houses SET owner='' WHERE id=%d AND owner='%s'", houseId, targetName);
+            assetResult = db_query(gDatabase, query);
+            if (assetResult == DBResult:0)
+            {
+                assetResult = db_query(gDatabase, "ROLLBACK");
+                if (assetResult != DBResult:0) db_free_result(assetResult);
                 return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan rumah."), 1;
+            }
+            db_free_result(assetResult);
+            assetResult = db_query(gDatabase, "SELECT changes() AS affected");
+            if (assetResult == DBResult:0 || !db_num_rows(assetResult) || db_get_field_assoc_int(assetResult, "affected") != 1)
+            {
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                assetResult = db_query(gDatabase, "ROLLBACK");
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan rumah berubah. Pencabutan dibatalkan."), 1;
+            }
             db_free_result(assetResult);
             gHouse[target] = 0;
             if (!SaveAssets(target))
             {
-                gHouse[target] = houseId;
-                format(query, sizeof query, "UPDATE houses SET owner='%s' WHERE id=%d AND owner=''", targetName, houseId);
-                assetResult = db_query(gDatabase, query);
+                assetResult = db_query(gDatabase, "ROLLBACK");
                 if (assetResult != DBResult:0) db_free_result(assetResult);
-                SaveAssets(target);
+                gHouse[target] = houseId;
                 return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan rumah gagal disimpan. Kepemilikan dipulihkan."), 1;
             }
-
-            // Kepemilikan sudah dicabut; kegagalan pembersihan kunci dilaporkan terpisah.
             format(query, sizeof query, "UPDATE rp_house_locks SET locked=0 WHERE house_id=%d", houseId);
-            new houseCleanupOk = ExecuteDatabaseStatement(query);
+            if (!ExecuteDatabaseStatement(query))
+            {
+                assetResult = db_query(gDatabase, "ROLLBACK");
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                gHouse[target] = houseId;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Status kunci rumah gagal diperbarui. Pencabutan dibatalkan."), 1;
+            }
             format(query, sizeof query, "DELETE FROM rp_house_keys WHERE house_id=%d", houseId);
-            if (!ExecuteDatabaseStatement(query)) houseCleanupOk = 0;
+            if (!ExecuteDatabaseStatement(query))
+            {
+                assetResult = db_query(gDatabase, "ROLLBACK");
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                gHouse[target] = houseId;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kunci rumah gagal dibersihkan. Pencabutan dibatalkan."), 1;
+            }
+            assetResult = db_query(gDatabase, "COMMIT");
+            if (assetResult == DBResult:0)
+            {
+                assetResult = db_query(gDatabase, "ROLLBACK");
+                if (assetResult != DBResult:0) db_free_result(assetResult);
+                gHouse[target] = houseId;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi pencabutan rumah gagal. Kepemilikan dipulihkan."), 1;
+            }
+            db_free_result(assetResult);
+            new houseCleanupOk = 1;
             RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
             if (!houseCleanupOk)
                 RP_SendClientMessage(target, COLOR_RED, "Pembersihan kunci rumah belum lengkap. Hubungi admin sebelum rumah dijual kembali.");
