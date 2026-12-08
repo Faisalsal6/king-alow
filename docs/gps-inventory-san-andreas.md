@@ -16,6 +16,7 @@ Source utama: `gamemodes/republik.pwn`
 - **2 gedung pengadilan Las Venturas**.
 - **5 stasiun/yard kereta**.
 - **69 kotak pos** (bukan gedung kantor pos).
+- **4 bank fisik** memiliki alias GPS: Las Venturas, Fort Carson, Las Barrancas, dan Palomino Creek. Ketiga koordinat bank pedesaan adalah referensi komunitas dan masih perlu verifikasi runtime.
 
 Angka tersebut merupakan inventaris alias/perintah dan tidak berarti seluruh titik sudah diuji langsung dalam client.
 
@@ -29,7 +30,7 @@ Angka tersebut merupakan inventaris alias/perintah dan tidak berarti seluruh tit
 | City Hall | `cityhallls`, `cityhallsf` |
 | Pengadilan Las Venturas | `courtlv`, `courtcomelot` |
 | Perencanaan kota | `planninglv` |
-| Bank yang sudah memiliki titik khusus | `banklv` |
+| Bank yang sudah memiliki titik khusus | `banklv`, `bankfortcarson`, `banklasbarrancas`, `bankpalomino` |
 
 Catatan:
 - Tidak dibuat `cityhalllv`, karena peta dasar GTA San Andreas tidak menampilkan gedung City Hall Las Venturas. City Planning Department bukan City Hall.
@@ -65,9 +66,11 @@ Titik distrik adalah pusat area, bukan titik pintu layanan atau alamat bangunan.
 
 Kotak pos publik memiliki banyak alias di Los Santos, San Fierro, Bayside dan Las Venturas. Kotak pos tidak disamakan dengan kantor pos; source belum memiliki koordinat gedung kantor pos LV yang dapat dipastikan.
 
-Untuk bank, source baru memiliki `/gps banklv`. Daftar bisnis GTA SA menyebut bank fisik lainnya, termasuk Credit and Commerce Bank di Rodeo, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. Titik koordinat bangunan/akses mereka belum dimasukkan. American Bank of Los Santos disebut melalui iklan radio, tetapi tidak memiliki gedung fisik yang dapat dituju pada peta.
+Untuk bank, source memiliki `/gps banklv`, `/gps bankfortcarson`, `/gps banklasbarrancas`, dan `/gps bankpalomino`. Daftar bisnis GTA SA menyebut bank fisik lainnya, termasuk Credit and Commerce Bank di Rodeo, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. Titik koordinat bangunan/akses mereka belum dimasukkan. American Bank of Los Santos disebut melalui iklan radio, tetapi tidak memiliki gedung fisik yang dapat dituju pada peta.
 
-Daftar nama dan status bangunan: [Businesses in GTA San Andreas](https://thegta.wiki/wiki/businesses-in-gta-san-andreas/).
+Koordinat bank pedesaan memakai referensi waypoint publik: Fort Carson `-180.5114, 1133.1048, 19.7421` dan Las Barrancas `-828.1237, 1503.1181, 19.6347` tercatat pada skrip lokasi komunitas; Palomino Creek `2306.333984375, -15.3912973403931, 26.7495651245117` tercatat pada daftar teleport komunitas. Ketiga titik tidak diklaim sebagai koordinat pintu hasil IPL langsung; periksa di game sebelum dipakai untuk navigasi warga.
+ 
+Daftar nama dan keberadaan bank: [Businesses in GTA San Andreas](https://thegta.wiki/wiki/businesses-in-gta-san-andreas/). Referensi koordinat: [Fort Carson/Las Barrancas bank waypoints](https://pastebin.ca/118586), [Palomino Creek bank waypoint](https://www.gta.ru/forums/gta_san_andreas/koordinati_dlya_teleportov-84820/).
 
 ## Validasi koordinat dan ikon
 
