@@ -86,6 +86,9 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 - `gamemodes/republik.pwn` — source utama gamemode.
 - `server.cfg` — konfigurasi server contoh untuk nama mode, port, player limit, dan RCON.
 - `sql/schema.sql` — referensi skema SQLite lengkap yang digunakan source.
+- `docs/gps-audit-las-venturas.md` — inventaris koordinat dan batasan GPS fasilitas Las Venturas.
+- `tests/test_login_spawn_flow.py` — tes regresi statis alur login/spawn.
+- `tests/test_gps_directory.py` — tes direktori GPS, batas koordinat, dan pemisahan ikon kota/dispatch.
 - `README.md` — dokumentasi proyek.
 - Compiler Pawno, folder include, binary server, dan runtime **tidak disertakan** dalam repository ini; gunakan paket server yang kompatibel.
 
@@ -105,12 +108,20 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 7. Jalankan server dan periksa log startup. Gamemode harus menampilkan pesan database berhasil dimuat tanpa error SQLite.
 8. Uji akun baru, login ulang, transaksi ekonomi, inventory, pekerjaan, properti, kendaraan, dispatch, restart server, dan reconnect sebelum server dibuka untuk publik.
 
+### GPS dan direktori lokasi kota
+
+- GPS kota mendukung pusat distrik, fasilitas kesehatan, kepolisian, pemadam, gedung pemerintahan, pengadilan, bandara/terminal penerbangan, stasiun, halte bus, kotak pos, rumah, bisnis, dan checkpoint pekerjaan.
+- `/gps off` hanya menghapus ikon GPS kota (ID 51); ikon laporan darurat (ID 50) memiliki perintah terpisah.
+- Titik bangunan, ramp akses, dan pusat distrik diberi label berbeda. Koordinat yang tidak masuk batas dunia ditolak sebelum ikon dipasang.
+- Las Venturas memiliki dua alias pengadilan: `/gps courtlv` dan `/gps courtcomelot`. Peta dasar tidak memiliki City Hall atau gedung kantor pos/terminal bus antarkota LV; jangan menukar fungsi City Planning Department, kotak pos, atau terminal bandara.
+- Lihat [audit GPS Las Venturas](docs/gps-audit-las-venturas.md) dan tes [direktori GPS](tests/test_gps_directory.py). Validasi statis tidak menggantikan uji lokasi pada client/server.
+
 ## Build otomatis GitHub Actions
 
 Repository menyediakan workflow `.github/workflows/pawn-build.yml` dan konfigurasi `pawn.json`.
 
 - Build berjalan otomatis setiap ada push ke `main` atau pull request yang menargetkan `main`.
-- Workflow memasang `sampctl` versi 1.16.0, memakai include SA-MP `0.3.7-R2-2-1`, lalu menjalankan `sampctl ensure` dan `sampctl build`.
+- Workflow memasang `sampctl` versi 1.16.0, memakai include SA-MP `0.3.7-R2-2-1`, menjalankan tes regresi login/spawn dan GPS, lalu menjalankan `sampctl build`.
 - Buka tab **Actions** di GitHub dan pilih **Pawn build** untuk melihat hasil serta log compile.
 - Jika build berhasil, artifact bernama `republik-roleplay-amx` berisi `gamemodes/republik.amx` tersedia untuk diunduh selama 14 hari.
 - Build CI hanya membuktikan source dapat dikompilasi pada lingkungan tersebut. CI tidak menjalankan server SA-MP secara penuh dan tidak menggantikan pengujian lokal dengan paket server yang benar-benar akan dipakai.
