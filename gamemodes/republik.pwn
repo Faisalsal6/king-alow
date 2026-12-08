@@ -1922,7 +1922,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG DI REPUBLIK, %s\n\nBuat identitas akun untuk memulai kehidupan barumu di kota.\n\n{49D8BA}PERSYARATAN PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tanpa spasi\n\n{E8C477}KEAMANAN AKUN\n{FFFFFF}Gunakan password unik dan rahasiakan.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DAFTAR AKUN", registerText, "LANJUT", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
     if (dialogResult)
@@ -4401,7 +4401,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             RP_SendClientMessage(playerid, COLOR_RED, "Identitas karakter gagal disimpan. Silakan pilih jenis kelamin kembali.");
             ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH IDENTITAS", "{70C8F0}LAKI-LAKI\n{E8C477}PEREMPUAN", "PILIH", "KEMBALI");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}JENIS KELAMIN KARAKTER", "{70C8F0}LAKI-LAKI\n{E8C477}PEREMPUAN", "PILIH", "KEMBALI");
             return 1;
         }
         db_free_result(r);
@@ -4454,7 +4454,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if (!IsValidPassword(inputtext))
         {
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}REGISTRASI AKUN",
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN",
                 "Password belum memenuhi syarat.\nGunakan 8-64 karakter, minimal satu huruf dan satu angka, tanpa spasi.",
                 "COBA LAGI", "KELUAR");
             return 1;
@@ -4471,7 +4471,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (strcmp(gPendingPassword[playerid], inputtext, false))
         {
             gPendingPassword[playerid][0] = '\0';
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}REGISTRASI AKUN",
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN",
                 "Konfirmasi password tidak cocok. Silakan buat password kembali.",
                 "ULANGI", "KELUAR");
             return 1;
@@ -7102,7 +7102,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "{49D8BA}RINGKASAN PERSEDIAAN\n\n{FFFFFF}01. Roti {E8C477}| %d unit\n{FFFFFF}02. Air Mineral {E8C477}| %d unit\n{FFFFFF}03. P3K {E8C477}| %d unit\n\n{49D8BA}SALDO KAS PENJUALAN\n{E8C477}$%d\n\n{B8C9DC}Kelola stok: /restockbiz ID JUMLAH\nAmbil pendapatan: /collectbiz",
             stockQty[0], stockQty[1], stockQty[2], businessBalance);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}PUSAT BISNIS {E8C477}| {FFFFFF}PANEL STOK & KAS", stockText, "TUTUP", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL STOK & KAS", stockText, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/restockbiz", true) || strfind(cmdtext, "/restockbiz ", true) == 0)
@@ -7890,7 +7890,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(history);
         ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}ARSIP PERAWATAN KENDARAAN", historyText, "Tutup", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}ARSIP PERAWATAN KENDARAAN", historyText, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/repair", true))
