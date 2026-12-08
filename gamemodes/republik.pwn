@@ -4824,26 +4824,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new oldQuantity = gInventory[playerid][model];
         new oldHunger = gHunger[playerid];
         new oldThirst = gThirst[playerid];
-        new bool:needsChanged = false;
+        new bool:needsChanged = (model != 3);
         GetPlayerHealth(playerid, oldHealth);
+
+        // Validate all item-specific conditions before opening the transaction.
+        if (model == 1 && oldHunger >= 100)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
+        if (model == 2 && oldThirst >= 100)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
+        if (model == 3 && oldHealth >= 100.0)
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Barang tidak digunakan."), 1;
+
+        new DBResult:itemResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (itemResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi barang tidak dapat dimulai. Coba lagi."), 1;
+        db_free_result(itemResult);
 
         if (model == 1)
         {
-            if (gHunger[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
             gHunger[playerid] += 30;
             if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-            needsChanged = true;
         }
         else if (model == 2)
         {
-            if (gThirst[playerid] >= 100) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
             gThirst[playerid] += 30;
             if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-            needsChanged = true;
         }
         else
         {
-            if (oldHealth >= 100.0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
             oldHealth += 35.0;
             if (oldHealth > 100.0) oldHealth = 100.0;
             SetPlayerHealth(playerid, oldHealth);
@@ -4852,15 +4862,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gInventory[playerid][model]--;
         if ((needsChanged && !SaveNeeds(playerid)) || !SaveInventoryItem(playerid, model))
         {
+            itemResult = db_query(gDatabase, "ROLLBACK");
+            if (itemResult != DBResult:0) db_free_result(itemResult);
             gInventory[playerid][model] = oldQuantity;
             gHunger[playerid] = oldHunger;
             gThirst[playerid] = oldThirst;
             SetPlayerHealth(playerid, itemUserHealth);
             UpdatePlayerHUD(playerid);
-            if (needsChanged) SaveNeeds(playerid);
-            SaveInventoryItem(playerid, model);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penggunaan barang gagal disimpan. Status dan stok dipulihkan; silakan coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penggunaan barang gagal disimpan. Transaksi dibatalkan dan status dipulihkan."), 1;
         }
+
+        itemResult = db_query(gDatabase, "COMMIT");
+        if (itemResult == DBResult:0)
+        {
+            itemResult = db_query(gDatabase, "ROLLBACK");
+            if (itemResult != DBResult:0) db_free_result(itemResult);
+            gInventory[playerid][model] = oldQuantity;
+            gHunger[playerid] = oldHunger;
+            gThirst[playerid] = oldThirst;
+            SetPlayerHealth(playerid, itemUserHealth);
+            UpdatePlayerHUD(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Commit penggunaan barang gagal. Transaksi dibatalkan dan status dipulihkan."), 1;
+        }
+        db_free_result(itemResult);
+        UpdatePlayerHUD(playerid);
 
         if (model == 1)
             RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
