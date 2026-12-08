@@ -8089,7 +8089,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         new ticketID = ParseCommandInteger(cmdtext, 0), owner[MAX_PLAYER_NAME + 1], payQuery[384], fineAmount;
         if (ticketID <= 0 || gDatabase == DB:0 || !gLoggedIn[playerid])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /payticket ID_TILANG"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}PEMBAYARAN DENDA\n{FFFFFF}/payticket ID_TILANG\n{A4B7C1}Gunakan nomor ID yang tercantum pada surat tilangmu."), 1;
         SafeName(playerid, owner, sizeof owner);
         new DBResult:transaction = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
         if (transaction == DBResult:0)
@@ -8156,7 +8156,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/warrant", true) || strfind(cmdtext, "/warrant ", true) == 0)
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan surat penangkapan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SURAT PENANGKAPAN] {FFFFFF}Akses khusus petugas kepolisian yang sedang bertugas."), 1;
         new reason[160], target, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], warrantQuery[512];
         if (ParsePlayerRemainder(cmdtext, target, reason, sizeof reason) < 2 ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid || !strlen(reason))
@@ -8194,9 +8194,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new warrantQuery[256], warrantLine[160], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], reason[72], issuedAt[32], rows;
         format(warrantQuery, sizeof warrantQuery, "SELECT id,suspect,officer,reason,status,issued_at FROM rp_police_warrants ORDER BY id DESC LIMIT 10");
         new DBResult:warrantRows = db_query(gDatabase, warrantQuery);
-        if (warrantRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca daftar surat penangkapan."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== 10 SURAT PENANGKAPAN TERBARU ===");
-        if (!db_num_rows(warrantRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada surat penangkapan.");
+        if (warrantRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP KEPOLISIAN] {FFFFFF}Daftar surat penangkapan gagal dimuat. Coba kembali."), 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}ARSIP KEPOLISIAN {E8C477}| {FFFFFF}10 SURAT PENANGKAPAN TERBARU");
+        if (!db_num_rows(warrantRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Belum ada surat penangkapan yang tercatat.");
         else
         {
             do
@@ -8227,9 +8227,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, owner, sizeof owner);
         format(ticketQuery, sizeof ticketQuery, "SELECT id,amount,status,reason,issued_at FROM rp_police_tickets WHERE suspect='%s' ORDER BY id DESC LIMIT 10", owner);
         new DBResult:ticketRows = db_query(gDatabase, ticketQuery);
-        if (ticketRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat tilang."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT TILANG TERBARU ===");
-        if (!db_num_rows(ticketRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Kamu belum memiliki tilang.");
+        if (ticketRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP LALU LINTAS] {FFFFFF}Riwayat tilang gagal dimuat. Coba kembali."), 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}ARSIP LALU LINTAS {E8C477}| {FFFFFF}RIWAYAT TILANG");
+        if (!db_num_rows(ticketRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Tidak ada catatan tilang untuk karaktermu.");
         else
         {
             do
@@ -8254,13 +8254,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/policecases", true))
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar perkara hanya untuk polisi ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP PERKARA] {FFFFFF}Daftar hanya dapat diakses polisi yang sedang bertugas."), 1;
         new caseQuery[256], line[180], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[80], createdAt[32], rows;
         format(caseQuery, sizeof caseQuery, "SELECT id,suspect,officer,case_type,summary,created_at,status FROM rp_police_cases ORDER BY id DESC LIMIT 10");
         new DBResult:caseRows = db_query(gDatabase, caseQuery);
         if (caseRows == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca database perkara."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== 10 PERKARA POLISI TERBARU ===");
-        if (!db_num_rows(caseRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada perkara polisi.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT PERKARA {E8C477}| {FFFFFF}10 BERKAS TERBARU");
+        if (!db_num_rows(caseRows)) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Belum ada berkas perkara yang tercatat.");
         else
         {
             do
@@ -8281,13 +8281,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             while (db_next_row(caseRows) && rows < 10);
         }
         db_free_result(caseRows);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Gunakan /casedetail ID untuk melihat ringkasan dan bukti perkara.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{A4B7C1}Gunakan /casedetail ID untuk membuka ringkasan dan bukti perkara.");
         return 1;
     }
     if (!strcmp(cmdtext, "/casedetail", true) || strfind(cmdtext, "/casedetail ", true) == 0)
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Detail perkara hanya untuk polisi ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[DETAIL PERKARA] {FFFFFF}Akses khusus polisi yang sedang bertugas."), 1;
         new caseID = ParseCommandInteger(cmdtext, 0), caseQuery[384], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], typeName[32], summary[160], createdAt[32], detailLine[180];
         if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /casedetail ID"), 1;
         format(caseQuery, sizeof caseQuery, "SELECT suspect,officer,case_type,summary,created_at,status FROM rp_police_cases WHERE id=%d LIMIT 1", caseID);
