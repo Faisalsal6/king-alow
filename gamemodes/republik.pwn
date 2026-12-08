@@ -6337,6 +6337,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (strfind(cmdtext, "/closecall ", true) == 0)
     {
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENUTUPAN TIKET] {FFFFFF}Database sedang tidak tersedia. Tiket belum diubah; coba kembali nanti."), 1;
         if (strlen(cmdtext) <= 11)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENUTUPAN LAPORAN] {FFFFFF}Format: /closecall NOMOR_TIKET."), 1;
         new ticket = strval(cmdtext[11]), closeCallQuery[512], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1];
