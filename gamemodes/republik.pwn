@@ -7405,21 +7405,42 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         if (repairedOwner != INVALID_PLAYER_ID)
         {
+            if (gDatabase == DB:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perbaikan kendaraan pribadi dibatalkan."), 1;
+
             new oldCash = gCash[repairedOwner];
             new Float:oldStoredHealth = gVehicleStoredHealth[repairedOwner];
+            new DBResult:repairResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+            if (repairResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Perbaikan kendaraan dibatalkan."), 1;
+            db_free_result(repairResult);
+
             RepairVehicle(repairedVehicle);
             gCash[repairedOwner] -= repairCost;
             gVehicleStoredHealth[repairedOwner] = 1000.0;
             if (!SaveAccount(repairedOwner) || !SaveVehicleData(repairedOwner))
             {
+                repairResult = db_query(gDatabase, "ROLLBACK");
+                if (repairResult != DBResult:0) db_free_result(repairResult);
                 gCash[repairedOwner] = oldCash;
                 gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
                 SetVehicleHealth(repairedVehicle, currentVehicleHealth);
-                SaveAccount(repairedOwner);
-                SaveVehicleData(repairedOwner);
                 SyncMoney(repairedOwner);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Perbaikan gagal disimpan. Uang dan kondisi kendaraan pemilik dipulihkan; coba lagi."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Perbaikan gagal disimpan. Transaksi dibatalkan; uang dan kondisi kendaraan dipulihkan."), 1;
             }
+
+            repairResult = db_query(gDatabase, "COMMIT");
+            if (repairResult == DBResult:0)
+            {
+                repairResult = db_query(gDatabase, "ROLLBACK");
+                if (repairResult != DBResult:0) db_free_result(repairResult);
+                gCash[repairedOwner] = oldCash;
+                gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
+                SetVehicleHealth(repairedVehicle, currentVehicleHealth);
+                SyncMoney(repairedOwner);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Commit perbaikan gagal. Transaksi dibatalkan; uang dan kondisi kendaraan dipulihkan."), 1;
+            }
+            db_free_result(repairResult);
             SyncMoney(repairedOwner);
 
             new ownerName[MAX_PLAYER_NAME + 1], mechanicName[MAX_PLAYER_NAME + 1], serviceQuery[512];
