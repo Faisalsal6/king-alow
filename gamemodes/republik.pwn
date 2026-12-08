@@ -4483,7 +4483,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "/givehousekey ID /removehousekey ID /businessinfo /buybiz /sellbiz /collectbiz");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "/businessinfo /buybiz ID /sellbiz /bizstock /restockbiz ID JUMLAH /buyfrombiz BISNIS ITEM JUMLAH /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/carcolor WARNA1 WARNA2");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/arrest ID MENIT /release ID /heal ID /repair /servicehistory");
@@ -6095,7 +6095,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Beli: /buybiz ID | Jual: /sellbiz | Pendapatan: /collectbiz."); return 1;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Beli: /buybiz ID | Stok: /bizstock | Restok: /restockbiz ID JUMLAH | Beli barang: /buyfrombiz BISNIS ITEM JUMLAH | Ambil kas penjualan: /collectbiz | Jual: /sellbiz."); return 1;
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
