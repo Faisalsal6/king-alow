@@ -6144,31 +6144,59 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gFaction[id] != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Pemain sudah menjadi anggota fraksi."), 1;
         SafeName(id, targetName, sizeof targetName);
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Persetujuan fraksi dibatalkan."), 1;
+        new DBResult:appTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (appTxn == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba setujui pengajuan lagi."), 1;
+        db_free_result(appTxn);
         format(query, sizeof query, "SELECT faction FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", targetName);
         new DBResult:appCheck = db_query(gDatabase, query), requestedFaction = 0;
         if (appCheck == DBResult:0)
+        {
+            appTxn = db_query(gDatabase, "ROLLBACK");
+            if (appTxn != DBResult:0) db_free_result(appTxn);
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan fraksi."), 1;
+        }
         if (db_num_rows(appCheck)) requestedFaction = db_get_field_assoc_int(appCheck, "faction");
         db_free_result(appCheck);
         if (requestedFaction < 1 || requestedFaction > 3)
+        {
+            appTxn = db_query(gDatabase, "ROLLBACK");
+            if (appTxn != DBResult:0) db_free_result(appTxn);
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada permohonan fraksi aktif untuk pemain tersebut."), 1;
+        }
         format(query, sizeof query, "UPDATE rp_faction_apps SET status=1 WHERE name='%s' AND status=0", targetName);
-        new DBResult:appUpdate = db_query(gDatabase, query);
-        if (appUpdate == DBResult:0)
+        appTxn = db_query(gDatabase, query);
+        if (appTxn == DBResult:0)
+        {
+            appTxn = db_query(gDatabase, "ROLLBACK");
+            if (appTxn != DBResult:0) db_free_result(appTxn);
             return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan tidak dapat disetujui karena database gagal diperbarui."), 1;
-        db_free_result(appUpdate);
+        }
+        db_free_result(appTxn);
         new oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
         gFaction[id] = requestedFaction;
         gOnDuty[id] = false;
         if (!SaveAccount(id))
         {
+            appTxn = db_query(gDatabase, "ROLLBACK");
+            if (appTxn != DBResult:0) db_free_result(appTxn);
             gFaction[id] = oldFaction;
-            SaveAccount(id);
-            format(query, sizeof query, "UPDATE rp_faction_apps SET status=0 WHERE name='%s' AND status=1", targetName);
-            new DBResult:rollbackApp = db_query(gDatabase, query);
-            if (rollbackApp != DBResult:0) db_free_result(rollbackApp);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Persetujuan gagal disimpan ke akun. Pengajuan dikembalikan ke status menunggu."), 1;
+            gOnDuty[id] = oldOnDuty;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Persetujuan gagal disimpan. Perubahan akun dan pengajuan dibatalkan."), 1;
         }
+        appTxn = db_query(gDatabase, "COMMIT");
+        if (appTxn == DBResult:0)
+        {
+            appTxn = db_query(gDatabase, "ROLLBACK");
+            if (appTxn != DBResult:0) db_free_result(appTxn);
+            gFaction[id] = oldFaction;
+            gOnDuty[id] = oldOnDuty;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi persetujuan gagal. Perubahan dibatalkan."), 1;
+        }
+        db_free_result(appTxn);
         new factionName[16];
         if (requestedFaction == 1) format(factionName, sizeof factionName, "Polisi");
         else if (requestedFaction == 2) format(factionName, sizeof factionName, "EMS");
