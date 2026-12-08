@@ -545,6 +545,7 @@ stock RP_SendClientMessage(playerid, color, const message[])
     format(gNotificationHistory[playerid][gNotificationHistoryNext[playerid]], 160, "%s", message);
     gNotificationHistoryNext[playerid] = (gNotificationHistoryNext[playerid] + 1) % 5;
     if (gNotificationHistoryCount[playerid] < 5) gNotificationHistoryCount[playerid]++;
+    SaveNotificationHistory(playerid, message);
 
     // Tampilkan notifikasi terbaru saja agar panel tetap ringkas di layar HP.
     format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}NOTIFIKASI KOTA\n{FFFFFF}%s", message);
@@ -567,20 +568,72 @@ stock RP_SendClientMessageToAll(color, const message[])
     return 1;
 }
 
+stock SaveNotificationHistory(playerid, const message[])
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new owner[MAX_PLAYER_NAME + 1], safeMessage[160], query[512];
+    SafeName(playerid, owner, sizeof owner);
+    format(safeMessage, sizeof safeMessage, "%s", message);
+    for (new i; safeMessage[i] != '\0'; i++)
+        if (safeMessage[i] == '\'' || safeMessage[i] == ';') safeMessage[i] = '_';
+    format(query, sizeof query,
+        "INSERT INTO rp_notification_history (owner,message) VALUES ('%s','%s')",
+        owner, safeMessage);
+    new DBResult:insertResult = db_query(gDatabase, query);
+    if (insertResult == DBResult:0) return 0;
+    db_free_result(insertResult);
+    format(query, sizeof query,
+        "DELETE FROM rp_notification_history WHERE owner='%s' AND id NOT IN (SELECT id FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5)",
+        owner, owner);
+    new DBResult:trimResult = db_query(gDatabase, query);
+    if (trimResult == DBResult:0) return 0;
+    db_free_result(trimResult);
+    return 1;
+}
+
 stock ShowNotificationHistory(playerid)
 {
-    new historyText[1024], rowText[192], index;
-    if (gNotificationHistoryCount[playerid] == 0)
-        format(historyText, sizeof historyText, "{B8C9DC}Belum ada pemberitahuan pada sesi ini.");
-    else
+    new historyText[1024], rowText[192], owner[MAX_PLAYER_NAME + 1], query[256], rowCount;
+    format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n\n");
+    if (gDatabase != DB:0)
     {
-        format(historyText, sizeof historyText, "{49D8BA}ARSIP 5 NOTIFIKASI TERAKHIR\n\n");
-        for (new offset; offset < gNotificationHistoryCount[playerid]; offset++)
+        SafeName(playerid, owner, sizeof owner);
+        format(query, sizeof query,
+            "SELECT message FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
+            owner);
+        new DBResult:history = db_query(gDatabase, query);
+        if (history != DBResult:0)
         {
-            index = (gNotificationHistoryNext[playerid] - 1 - offset + 5) % 5;
-            format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", offset + 1, gNotificationHistory[playerid][index]);
-            if (strlen(historyText) + strlen(rowText) < sizeof historyText)
-                strcat(historyText, rowText);
+            if (db_num_rows(history))
+            {
+                do
+                {
+                    new savedMessage[160];
+                    db_get_field(history, 0, savedMessage, sizeof savedMessage);
+                    rowCount++;
+                    format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", rowCount, savedMessage);
+                    if (strlen(historyText) + strlen(rowText) < sizeof historyText)
+                        strcat(historyText, rowText);
+                }
+                while (db_next_row(history) && rowCount < 5);
+            }
+            db_free_result(history);
+        }
+    }
+    if (!rowCount)
+    {
+        if (gNotificationHistoryCount[playerid] == 0)
+            format(historyText, sizeof historyText, "{B8C9DC}Belum ada pemberitahuan tersimpan.");
+        else
+        {
+            format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n\n");
+            for (new offset; offset < gNotificationHistoryCount[playerid]; offset++)
+            {
+                new index = (gNotificationHistoryNext[playerid] - 1 - offset + 5) % 5;
+                format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", offset + 1, gNotificationHistory[playerid][index]);
+                if (strlen(historyText) + strlen(rowText) < sizeof historyText)
+                    strcat(historyText, rowText);
+            }
         }
     }
     ShowPlayerDialog(playerid, DIALOG_NOTIFICATION_HISTORY, DIALOG_STYLE_MSGBOX,
@@ -2726,6 +2779,8 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_house_keys (house_id INTEGER NOT NULL,owner TEXT NOT NULL,guest TEXT NOT NULL,granted_at TEXT NOT NULL,PRIMARY KEY(house_id,guest))")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_notification_history (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_rp_notification_history_owner_id ON rp_notification_history(owner,id)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_settings (id INTEGER PRIMARY KEY,world_time INTEGER NOT NULL DEFAULT 12,weather INTEGER NOT NULL DEFAULT 10)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_emergency_calls (ticket INTEGER PRIMARY KEY AUTOINCREMENT,caller TEXT NOT NULL,call_type INTEGER NOT NULL,description TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,status INTEGER NOT NULL DEFAULT 1,responder TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1")) return AbortDatabaseStartup();
