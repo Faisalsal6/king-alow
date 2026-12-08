@@ -1801,10 +1801,22 @@ stock LoadLastLocation(playerid)
 
 stock SetCityGPSPoint(playerid, Float:x, Float:y, Float:z, const locationName[])
 {
+    // San Andreas berada dalam batas koordinat sekitar +/-3000 pada sumbu X/Y.
+    // Titik di luar batas atau dengan elevasi yang tidak masuk akal ditolak.
+    if (x < -3000.0 || x > 3000.0 || y < -3000.0 || y > 3000.0 ||
+        z < -1000.0 || z > 2000.0)
+    {
+        printf("[RP-GPS] Titik GPS ditolak karena koordinat di luar batas dunia: %s (%.2f, %.2f, %.2f).",
+            locationName, x, y, z);
+        RP_SendClientMessage(playerid, COLOR_RED,
+            "{E8C477}[GPS KOTA] {FFFFFF}Koordinat tujuan tidak valid. Penanda tidak dipasang.");
+        return 0;
+    }
+
     SetPlayerMapIcon(playerid, 51, x, y, z, 0, 0x49D8BAFF);
     gCityGPSMode[playerid] = 5;
     new message[144];
-    format(message, sizeof message, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda area %s dipasang di peta.", locationName);
+    format(message, sizeof message, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda %s dipasang di peta.", locationName);
     RP_SendClientMessage(playerid, COLOR_GREEN, message);
     return 1;
 }
@@ -2867,6 +2879,8 @@ public OnPlayerConnect(playerid)
         gNotificationHistory[playerid][notificationIndex][0] = '\0';
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
+    // Bersihkan slot ikon GPS kustom agar tidak mewarisi penanda dari sesi/slot sebelumnya.
+    RemovePlayerMapIcon(playerid, 51);
     gCityGPSMode[playerid] = 0;
     gHUDVisible[playerid] = true;
     gDrivingLicense[playerid] = 0;
@@ -3256,7 +3270,7 @@ public FactionPayday()
 
 forward AutoSavePlayers();
 // Lepas satu tiket darurat secara terverifikasi sebelum status lokal diberitahukan.
-stock ReleaseEmergencyTicketsForResponder(const responderName[])
+stock ReleaseTicketsForResponder(const responderName[])
 {
     if (gDatabase == DB:0 || !strlen(responderName)) return 0;
     new query[320];
@@ -3269,21 +3283,21 @@ stock ReleaseEmergencyTicketsForResponder(const responderName[])
     return 1;
 }
 
-stock ReleaseEmergencyTicketInDatabase(ticket)
+stock bool:ReleaseEmergencyTicketDB(ticket)
 {
-    if (gDatabase == DB:0 || ticket <= 0) return 0;
+    if (gDatabase == DB:0 || ticket <= 0) return false;
     new query[224];
     format(query, sizeof query,
         "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", ticket);
     new DBResult:releaseResult = db_query(gDatabase, query);
-    if (releaseResult == DBResult:0) return 0;
+    if (releaseResult == DBResult:0) return false;
     db_free_result(releaseResult);
     new DBResult:changedRows = db_query(gDatabase, "SELECT changes() AS affected");
-    if (changedRows == DBResult:0) return 0;
+    if (changedRows == DBResult:0) return false;
     new affected;
     if (db_num_rows(changedRows)) affected = db_get_field_assoc_int(changedRows, "affected");
     db_free_result(changedRows);
-    return affected == 1;
+    return (affected == 1) ? true : false;
 }
 
 public AutoSavePlayers()
@@ -3336,7 +3350,7 @@ public OnPlayerDisconnect(playerid, reason)
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
             new bool:ticketReleased = false;
             if (gDatabase != DB:0)
-                ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[playerid]);
+                ticketReleased = ReleaseEmergencyTicketDB(gEmergencyTicket[playerid]);
             if (!ticketReleased)
                 printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat pelapor disconnect.", gEmergencyTicket[playerid]);
             if (ticketReleased)
@@ -3365,7 +3379,7 @@ public OnPlayerDisconnect(playerid, reason)
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
             new bool:ticketReleased = false;
             if (gDatabase != DB:0)
-                ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]);
+                ticketReleased = ReleaseEmergencyTicketDB(gEmergencyTicket[caller]);
             if (!ticketReleased)
                 printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas disconnect.", gEmergencyTicket[caller]);
             if (IsPlayerConnected(caller))
@@ -3381,7 +3395,7 @@ public OnPlayerDisconnect(playerid, reason)
     {
         new disconnectedResponder[MAX_PLAYER_NAME + 1];
         SafeName(playerid, disconnectedResponder, sizeof disconnectedResponder);
-        if (!ReleaseEmergencyTicketsForResponder(disconnectedResponder))
+        if (!ReleaseTicketsForResponder(disconnectedResponder))
             printf("[RP-DISPATCH] Gagal melepas penugasan tersisa untuk petugas %s saat disconnect.", disconnectedResponder);
     }
     if (gLoggedIn[playerid])
@@ -5431,7 +5445,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota LS dan SF (titik acuan)\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps terminalbandarals - Bangunan utama bandara Los Santos\n/gps terminalbandarasf - Bangunan bandara San Fierro\n/gps kotakpossfd1-sf8 / kotakposlvd1-lv5 - Kotak pos model tambahan\n/gps kotakposlvd6-lvd11 - Kotak pos tambahan Prickle Pine Las Venturas\n/gps kotakposbayside1-bayside4 - Kotak pos Bayside\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposlv4 - Kotak pos Blackfield Chapel Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps kotakposls4-ls11 - Kotak pos tambahan area Rodeo Los Santos\n/gps posmerahls1-ls17 / posmerahsf1-sf5 - Kotak pos merah tambahan\n/gps halte1-halte40 - Halte bus publik San Andreas\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota Los Santos dan San Fierro; Las Venturas tidak memiliki City Hall pada peta asli\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps terminalbandarals - Bangunan utama bandara Los Santos\n/gps terminalbandarasf - Bangunan bandara San Fierro\n/gps kotakpossfd1-sf8 / kotakposlvd1-lv5 - Kotak pos model tambahan\n/gps kotakposlvd6-lvd11 - Kotak pos tambahan Prickle Pine Las Venturas\n/gps kotakposbayside1-bayside4 - Kotak pos Bayside\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposlv4 - Kotak pos Blackfield Chapel Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps kotakposls4-ls11 - Kotak pos tambahan area Rodeo Los Santos\n/gps posmerahls1-ls17 / posmerahsf1-sf5 - Kotak pos merah tambahan\n/gps halte1-halte40 - Halte bus publik San Andreas\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
             "MENGERTI", "");
         return 1;
     }
@@ -5548,7 +5562,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext[5], "policesf", true))
             return SetCityGPSPoint(playerid, -1636.3, 682.77, 27.45, "San Fierro Police Headquarters (titik bangunan)");
         if (!strcmp(cmdtext[5], "policelv", true))
-            return SetCityGPSPoint(playerid, 2286.8997, 2424.5122, 10.8203, "Las Venturas Police Headquarters (titik bangunan)");
+            // Titik di ramp akses depan kantor polisi (objek game 7010 vgnpolicecpark).
+            return SetCityGPSPoint(playerid, 2343.70, 2432.09, 11.39, "Las Venturas Police Headquarters (akses ramp)");
         // Posisi pemadam berbasis lokasi stasiun; titik LS/LV masih level area.
         if (!strcmp(cmdtext[5], "firels", true))
             return SetCityGPSPoint(playerid, 1700.0, -1666.0, 19.2, "Los Santos Fire Station (titik area)");
@@ -5609,7 +5624,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         // Pengadilan Las Venturas: koordinat asal model bangunan; gunakan sebagai titik area.
         if (!strcmp(cmdtext[5], "courtlv", true))
-            return SetCityGPSPoint(playerid, 2416.95, 2472.66, 39.14, "Las Venturas Court House (titik area)");
+            return SetCityGPSPoint(playerid, 2416.95, 2472.66, 39.14, "Las Venturas Court House");
+        // Come-A-Lot Courthouse: posisi objek bangunan game 8555 vgsEcrthse dari IPL.
+        if (!strcmp(cmdtext[5], "courtcomelot", true))
+            return SetCityGPSPoint(playerid, 2477.39, 1043.23, 33.16, "Come-A-Lot Courthouse");
 
         // Pintu luar Planning Department di Come-A-Lot (interior 0).
         if (!strcmp(cmdtext[5], "planninglv", true))
@@ -6558,7 +6576,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     RemovePlayerMapIcon(playerid, 50);
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-                    new bool:ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]);
+                    new bool:ticketReleased = ReleaseEmergencyTicketDB(gEmergencyTicket[caller]);
                     if (!ticketReleased)
                     {
                         allTicketsReleased = false;
@@ -6577,7 +6595,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             {
                 new offDutyResponder[MAX_PLAYER_NAME + 1];
                 SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
-                if (!ReleaseEmergencyTicketsForResponder(offDutyResponder))
+                if (!ReleaseTicketsForResponder(offDutyResponder))
                 {
                     allTicketsReleased = false;
                     printf("[RP-DISPATCH] Gagal melepas penugasan tersisa untuk petugas %s saat OFF DUTY.", offDutyResponder);
@@ -7828,10 +7846,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN BISNIS] {FFFFFF}Saldo rekening tidak mencukupi untuk menyelesaikan pembelian bisnis."), 1;
 
         SafeName(playerid, name, sizeof name);
-        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis sedang diproses. Coba lagi."), 1;
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
@@ -7881,7 +7899,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SyncMoney(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis gagal dikonfirmasi. Data pemain dipulihkan."), 1;
         }
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "BUSINESS_PURCHASED", "Membeli bisnis dan menyimpan kepemilikan.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "PEMBELIAN BERHASIL | Bisnis resmi menjadi milikmu.");
@@ -8095,10 +8113,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new totalCost = wholesalePrice * amount;
         if (gBank[playerid] < totalCost)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN RESTOK] {FFFFFF}Saldo rekening tidak mencukupi untuk membeli persediaan."), 1;
-        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI STOK] {FFFFFF}Persediaan sedang diperbarui. Tunggu sebentar lalu coba lagi."), 1;
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         new stockQuery[256], currentStock = 0;
         format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], id);
         new DBResult:stockResult = db_query(gDatabase, stockQuery);
@@ -8150,7 +8168,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveAccount(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Restok gagal dikonfirmasi. Saldo dan stok dipulihkan."), 1;
         }
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         SyncMoney(playerid);
         format(msg, sizeof msg, "RESTOK BERHASIL | Persediaan bertambah %d unit. Total biaya grosir: $%d.", amount, totalCost);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
@@ -8224,10 +8242,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis belum memiliki pemilik."), 1;
         if (!strcmp(targetName, name, false))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI BISNIS] {FFFFFF}Pemilik tidak dapat membeli persediaan dari bisnis miliknya sendiri."), 1;
-        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi sedang sibuk. Coba lagi."), 1;
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         new stockQuery[256], currentStock = 0;
         format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", businessId, itemId);
         new DBResult:stockResult = db_query(gDatabase, stockQuery);
@@ -8304,7 +8322,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveInventoryItem(playerid, itemId);
             return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal dikonfirmasi. Data pemain dipulihkan."), 1;
         }
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         SyncMoney(playerid);
         format(msg, sizeof msg, "Pembelian dari bisnis #%d berhasil: %d barang, total $%d.", businessId, buyAmount, totalPrice);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
@@ -8343,10 +8361,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[KAS BISNIS] {FFFFFF}Belum ada pendapatan penjualan yang dapat dicairkan."), 1;
         if (balance > 100000000 - gBank[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENARIKAN PENDAPATAN] {FFFFFF}Saldo rekening mencapai batas maksimum untuk menerima dana."), 1;
-        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis sedang diproses. Coba lagi."), 1;
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         format(incomeQuery, sizeof incomeQuery,
             "UPDATE rp_business_wallet SET balance=0,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND balance=%d",
             gBusiness[playerid], balance);
@@ -8384,7 +8402,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveAccount(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN GAGAL | Konfirmasi transaksi gagal. Saldo dan kas bisnis dipulihkan."), 1;
         }
-        db_free_result(DBResult:transactionResult);
+        db_free_result(transactionResult);
         SyncMoney(playerid);
         format(msg, sizeof msg, "Pendapatan penjualan $%d berhasil masuk ke rekening bank.", balance);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
