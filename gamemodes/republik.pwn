@@ -5086,10 +5086,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_free_result(shopResult);
         }
         format(shopText, sizeof shopText,
-            "{FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| Stok: %d\n{FFFFFF}P3K {E8C477}| $250 {B8C9DC}| Stok: %d",
+            "{FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}KOTAK P3K {E8C477}| $250 {B8C9DC}| TERSEDIA: %d",
             shopStock[0], shopStock[1], shopStock[2]);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MARKETPLACE KOTA", shopText, "BELI 1", "TUTUP");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TOKO KEBUTUHAN WARGA", shopText, "BELI 1", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
@@ -5453,8 +5453,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
         if (gJobStage[playerid] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
-        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT PEKERJAAN",
-            "{FFFFFF}KURIR  {6FE1A5}|  GAJI $350\n{FFFFFF}SUPIR BUS  {6FE1A5}|  GAJI $400\n{FFFFFF}PEKERJA UMUM  {6FE1A5}|  GAJI $250", "PILIH", "BATAL");
+        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KARIER WARGA",
+            "{FFFFFF}KURIR  {6FE1A5}|  UPAH $350\n{FFFFFF}SUPIR BUS  {6FE1A5}|  UPAH $400\n{FFFFFF}PEKERJA UMUM  {6FE1A5}|  UPAH $250", "PILIH", "BATAL");
         return 1;
     }
     if (!strcmp(cmdtext, "/kerjastatus", true))
@@ -7433,7 +7433,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DEALER KENDARAAN",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SHOWROOM KENDARAAN",
             "{FFFFFF}INFERNUS  {E8C477}| $10.000\n{FFFFFF}SULTAN  {E8C477}| $15.000\n{FFFFFF}BANSHEE  {E8C477}| $18.000\n{FFFFFF}ELEGY  {E8C477}| $20.000\n{FFFFFF}SENTINEL  {E8C477}| $12.000\n{FFFFFF}PREMIER  {E8C477}| $14.000\n{FFFFFF}CHEETAH  {E8C477}| $22.000\n{FFFFFF}JESTER  {E8C477}| $24.000",
             "BELI", "TUTUP");
         return 1;
@@ -7443,8 +7443,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN GARASI",
-            "{72E0B0}PANGGIL KENDARAAN\n{E8C477}PARKIR KENDARAAN\n{70C8F0}STATUS & KONDISI KENDARAAN",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GARASI PRIBADI",
+            "{72E0B0}01  |  PANGGIL KENDARAAN\n{E8C477}02  |  PARKIR KENDARAAN\n{70C8F0}03  |  STATUS & KONDISI KENDARAAN",
             "PILIH", "TUTUP");
         return 1;
     }
