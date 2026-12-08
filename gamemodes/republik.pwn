@@ -593,13 +593,13 @@ stock RP_SendClientMessageToAll(color, const message[])
 
 stock ShowNotificationHistory(playerid)
 {
-    new historyText[1024], rowText[192], owner[MAX_PLAYER_NAME + 1], query[256], rowCount;
-    format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n\n");
+    new historyText[1024], rowText[224], owner[MAX_PLAYER_NAME + 1], query[256], rowCount;
+    format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n{B8C9DC}Urut terbaru - terlama\n\n");
     if (gDatabase != DB:0)
     {
         SafeName(playerid, owner, sizeof owner);
         format(query, sizeof query,
-            "SELECT message FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
+            "SELECT message,created_at FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
             owner);
         new DBResult:history = db_query(gDatabase, query);
         if (history != DBResult:0)
@@ -608,10 +608,12 @@ stock ShowNotificationHistory(playerid)
             {
                 do
                 {
-                    new savedMessage[160];
+                    new savedMessage[160], savedAt[24];
                     db_get_field(history, 0, savedMessage, sizeof savedMessage);
+                    db_get_field(history, 1, savedAt, sizeof savedAt);
                     rowCount++;
-                    format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", rowCount, savedMessage);
+                    format(rowText, sizeof rowText, "{E8C477}%d. {B8C9DC}%s\n{FFFFFF}%s\n\n",
+                        rowCount, savedAt, savedMessage);
                     if (strlen(historyText) + strlen(rowText) < sizeof historyText)
                         strcat(historyText, rowText);
                 }
@@ -626,11 +628,12 @@ stock ShowNotificationHistory(playerid)
             format(historyText, sizeof historyText, "{B8C9DC}Belum ada pemberitahuan tersimpan.");
         else
         {
-            format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n\n");
+            format(historyText, sizeof historyText, "{49D8BA}5 PEMBERITAHUAN TERAKHIR\n{B8C9DC}Riwayat sesi saat ini\n\n");
             for (new offset; offset < gNotificationHistoryCount[playerid]; offset++)
             {
                 new index = (gNotificationHistoryNext[playerid] - 1 - offset + 5) % 5;
-                format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", offset + 1, gNotificationHistory[playerid][index]);
+                format(rowText, sizeof rowText, "{E8C477}%d. {FFFFFF}%s\n\n",
+                    offset + 1, gNotificationHistory[playerid][index]);
                 if (strlen(historyText) + strlen(rowText) < sizeof historyText)
                     strcat(historyText, rowText);
             }
@@ -640,7 +643,6 @@ stock ShowNotificationHistory(playerid)
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT NOTIFIKASI", historyText, "TUTUP", "");
     return 1;
 }
-
 stock CreatePlayerHUD(playerid)
 {
     gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 15.0, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL WARGA");
