@@ -4964,7 +4964,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "{49D8BA}REPUBLIK ROLEPLAY / DASHBOARD PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C477}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C477}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C477}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
+            "{49D8BA}REPUBLIK ROLEPLAY / RINGKASAN AKUN\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C477}PERKEMBANGAN KARAKTER\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN WARGA\\n{6FE1A5}Uang tunai: $%d\\n{69C8F2}Saldo rekening: $%d\\n\\n{E8C477}KEBUTUHAN KARAKTER\\n{FFFFFF}Rasa lapar: %d/100 | Rasa haus: %d/100\\nEnergi: %d/100\\n\\n{E8C477}ASET PRIBADI\\n{FFFFFF}Rumah: %s | Usaha: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
@@ -6333,8 +6333,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
-        else strcat(appList, "\nID hanya ditampilkan untuk pemain online. Gunakan /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT ORGANISASI", appList, "TUTUP", "");
+        else strcat(appList, "\nID hanya tersedia untuk anggota yang sedang online. Gunakan /approvefaction ID atau /rejectfaction ID.");
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ORGANISASI", appList, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
@@ -8585,7 +8585,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(statusName, sizeof statusName, "Online");
 
         format(profileText, sizeof profileText,
-            "{49D8BA}REPUBLIK ROLEPLAY / IDENTITAS WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}FRAKSI\\n{FFFFFF}%s\\n{49D8BA}STATUS\\n{FFFFFF}%s\\n\\n{8297A5}Hanya informasi publik yang ditampilkan.",
+            "{49D8BA}REPUBLIK ROLEPLAY / IDENTITAS WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN SAAT INI\\n{FFFFFF}%s\\n{49D8BA}ORGANISASI\\n{FFFFFF}%s\\n{49D8BA}STATUS WARGA\\n{FFFFFF}%s\\n\\n{8297A5}Informasi yang ditampilkan bersifat publik.",
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
