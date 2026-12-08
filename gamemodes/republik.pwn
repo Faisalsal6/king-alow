@@ -4980,7 +4980,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "{49D8BA}REPUBLIK ROLEPLAY / RINGKASAN AKUN\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C477}PERKEMBANGAN KARAKTER\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN WARGA\\n{6FE1A5}Uang tunai: $%d\\n{69C8F2}Saldo rekening: $%d\\n\\n{E8C477}KEBUTUHAN KARAKTER\\n{FFFFFF}Rasa lapar: %d/100 | Rasa haus: %d/100\\nEnergi: %d/100\\n\\n{E8C477}ASET PRIBADI\\n{FFFFFF}Rumah: %s | Usaha: %s | Kendaraan: %s",
+            "{49D8BA}PROFIL WARGA  {E8C477}|  {FFFFFF}RINGKASAN AKUN\\n{B8C9DC}IDENTITAS\\n{FFFFFF}Nama: %s\\nUsia: %d tahun  |  Gender: %s\\n\\n{E8C477}KARIER & ORGANISASI\\n{FFFFFF}Level: %d  |  Pekerjaan: %s\\nOrganisasi: %s  |  Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN\\n{72E0B0}Uang tunai: {FFFFFF}$%d\\n{70C8F0}Saldo bank: {FFFFFF}$%d\\n\\n{E8C477}KONDISI KARAKTER\\n{F5A623}Lapar: {FFFFFF}%d/100  |  {35BDEB}Haus: {FFFFFF}%d/100\\n{B8E35A}Energi: {FFFFFF}%d/100\\n\\n{E8C477}ASET PRIBADI\\n{FFFFFF}Rumah: %s  |  Usaha: %s\\nKendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
