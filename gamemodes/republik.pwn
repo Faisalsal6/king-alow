@@ -870,6 +870,47 @@ stock ShowVehicleTrunk(playerid)
     return 1;
 }
 
+stock CommitAdminAccountChange(playerid, oldCash, oldBank, oldLevel, oldFaction, bool:oldOnDuty)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+
+    new DBResult:result = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+
+    if (!SaveAccount(playerid))
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        gLevel[playerid] = oldLevel;
+        gFaction[playerid] = oldFaction;
+        gOnDuty[playerid] = oldOnDuty;
+        SetPlayerScore(playerid, oldLevel);
+        SyncMoney(playerid);
+        return 0;
+    }
+
+    result = db_query(gDatabase, "COMMIT");
+    if (result == DBResult:0)
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        gLevel[playerid] = oldLevel;
+        gFaction[playerid] = oldFaction;
+        gOnDuty[playerid] = oldOnDuty;
+        SetPlayerScore(playerid, oldLevel);
+        SyncMoney(playerid);
+        return 0;
+    }
+    db_free_result(result);
+    SyncMoney(playerid);
+    return 1;
+}
+
 stock SaveAccount(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
@@ -8415,7 +8456,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 100)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setlevel ID LEVEL (1-100)"), 1;
-        gLevel[id] = amount; SetPlayerScore(id, amount); SaveAccount(id);
+        new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
+        gLevel[id] = amount; SetPlayerScore(id, amount);
+        if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level gagal disimpan; data dipulihkan."), 1;
         format(msg, sizeof msg, "Level roleplay diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_PLAYER_LEVEL", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Level roleplay pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Level roleplay kamu diubah admin."); return 1;
@@ -8425,7 +8470,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbank ID JUMLAH"), 1;
-        gBank[id] = amount; SaveAccount(id);
+        new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
+        gBank[id] = amount;
+        if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan saldo bank gagal disimpan; data dipulihkan."), 1;
         format(msg, sizeof msg, "Saldo bank diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Saldo bank pemain diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "Saldo bank kamu diubah admin."); return 1;
@@ -8448,14 +8497,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
                 return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setcash ID JUMLAH"), 1;
-            gCash[id] = amount; SyncMoney(id); SaveAccount(id);
+            new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+            new bool:oldOnDuty = gOnDuty[id];
+            gCash[id] = amount;
+            if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+                return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan uang gagal disimpan; data dipulihkan."), 1;
             format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
             AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
             RP_SendClientMessage(playerid, COLOR_GREEN, "Uang pemain diperbarui."); return 1;
         }
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setfaction ID 0-3"), 1;
-        gFaction[id] = amount; gOnDuty[id] = false; SaveAccount(id);
+        new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
+        gFaction[id] = amount; gOnDuty[id] = false;
+        if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan fraksi gagal disimpan; data dipulihkan."), 1;
         format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain diperbarui."); return 1;
