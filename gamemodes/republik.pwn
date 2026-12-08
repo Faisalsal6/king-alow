@@ -1093,15 +1093,39 @@ stock LoadVehicleData(playerid)
         if (gOwnedVehicleModel[playerid] > 0)
         {
             new invalidModel = gOwnedVehicleModel[playerid];
-            gOwnedVehicleModel[playerid] = 0;
+            new DBResult:cleanupResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+            if (cleanupResult == DBResult:0) return 0;
+            db_free_result(cleanupResult);
+
             format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", name);
-            new DBResult:cleanupResult = db_query(gDatabase, query);
+            cleanupResult = db_query(gDatabase, query);
             if (cleanupResult == DBResult:0)
             {
-                gOwnedVehicleModel[playerid] = invalidModel;
+                cleanupResult = db_query(gDatabase, "ROLLBACK");
+                if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
                 return 0;
             }
             db_free_result(cleanupResult);
+
+            format(query, sizeof query, "UPDATE rp_assets SET vehicle_model=0 WHERE name='%s'", name);
+            cleanupResult = db_query(gDatabase, query);
+            if (cleanupResult == DBResult:0)
+            {
+                cleanupResult = db_query(gDatabase, "ROLLBACK");
+                if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
+                return 0;
+            }
+            db_free_result(cleanupResult);
+
+            cleanupResult = db_query(gDatabase, "COMMIT");
+            if (cleanupResult == DBResult:0)
+            {
+                cleanupResult = db_query(gDatabase, "ROLLBACK");
+                if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
+                return 0;
+            }
+            db_free_result(cleanupResult);
+            gOwnedVehicleModel[playerid] = 0;
             format(query, sizeof query, "Model kendaraan tidak dikenal (%d) dihapus dari data akun.", invalidModel);
             AuditLog(-1, playerid, "INVALID_VEHICLE_MODEL_CLEANED", query);
             RP_SendClientMessage(playerid, COLOR_RED, "Data kendaraan tidak valid ditemukan dan diamankan. Hubungi OWNER jika kendaraanmu hilang.");
