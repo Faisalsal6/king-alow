@@ -518,20 +518,15 @@ public HidePlayerToast(playerid)
 stock RP_SendClientMessage(playerid, color, const message[])
 {
     if (!IsPlayerConnected(playerid)) return 0;
-    if (gToastBuffer[playerid][0] == '\0')
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}INFORMASI KOTA\n{FFFFFF}%s", message);
-    else if (strlen(gToastBuffer[playerid]) + strlen(message) + 2 >= sizeof gToastBuffer[])
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}PUSAT INFORMASI KOTA\n{FFFFFF}%s", message);
-    else
-    {
-        strcat(gToastBuffer[playerid], "\n");
-        strcat(gToastBuffer[playerid], message);
-    }
+
+    // Tampilkan notifikasi terbaru saja agar panel tetap ringkas di layar HP.
+    format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}NOTIFIKASI KOTA\n{FFFFFF}%s", message);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
     PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
     PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 15000, false, "i", playerid);
+    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 8000, false, "i", playerid);
     return 1;
 }
 
