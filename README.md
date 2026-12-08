@@ -119,7 +119,7 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 - Panel kebutuhan dan bantuan cepat ditempatkan di dalam kanvas virtual 640×448 agar tidak melewati batas render standar pada HP maupun PC.
 - Alias bank yang memiliki titik GPS: `/gps banklv`, `/gps bankfortcarson`, `/gps banklasbarrancas`, dan `/gps bankpalomino`; tiga titik pedesaan memakai referensi waypoint komunitas dan tetap perlu uji runtime.
 - Las Venturas memiliki dua alias pengadilan: `/gps courtlv` dan `/gps courtcomelot`. Peta dasar tidak memiliki City Hall atau gedung kantor pos/terminal bus antarkota LV; jangan menukar fungsi City Planning Department, kotak pos, atau terminal bandara.
-- Lihat [audit GPS Las Venturas](docs/gps-audit-las-venturas.md) dan tes [direktori GPS](tests/test_gps_directory.py). Validasi statis tidak menggantikan uji lokasi pada client/server.
+- Lihat [inventaris GPS San Andreas](docs/gps-inventory-san-andreas.md), [katalog lengkap 211 alias GPS](docs/gps-command-catalog.md), [audit GPS Las Venturas](docs/gps-audit-las-venturas.md), dan tes [direktori GPS](tests/test_gps_directory.py). Validasi statis tidak menggantikan uji lokasi pada client/server.
 
 ## Build otomatis GitHub Actions
 
