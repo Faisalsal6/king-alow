@@ -728,7 +728,7 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "INVENTORY WARGA\tJUMLAH\tAKSI\n[ROTI]\t%d\tPILIH\n[AIR]\t%d\tPILIH\n[P3K]\t%d\tPILIH\n\nKAPASITAS: %d/30\nPilih baris barang untuk menggunakannya.",
+        "{49D8BA}INVENTAR\t{E8C477}JUMLAH\t{70C8F0}AKSI\n{FFFFFF}[ROTI]\t%d\t{72E0B0}PILIH\n{FFFFFF}[AIR]\t%d\t{72E0B0}PILIH\n{FFFFFF}[P3K]\t%d\t{72E0B0}PILIH\n\n{E8C477}KAPASITAS: {FFFFFF}%d/30\n{B8C9DC}Pilih barang untuk digunakan.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
         "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INVENTORY WARGA", text, "GUNAKAN", "TUTUP");
@@ -796,7 +796,7 @@ stock ShowVehicleTrunk(playerid)
 {
     new text[256];
     format(text, sizeof text,
-        "BAGASI KENDARAAN | KAPASITAS %d/50\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nSimpan: /putitem ID JUMLAH\nAmbil: /takeitem ID JUMLAH\nID: 1=Roti, 2=Air, 3=P3K",
+        "{49D8BA}BAGASI KENDARAAN {E8C477}| {FFFFFF}KAPASITAS %d/50\n\n{FFFFFF}ROTI: {E8C477}%d\n{FFFFFF}AIR MINERAL: {70C8F0}%d\n{FFFFFF}KOTAK P3K: {72E0B0}%d\n\n{49D8BA}SIMPAN: {FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL: {FFFFFF}/takeitem ID JUMLAH\n{B8C9DC}ID: 1=Roti, 2=Air, 3=P3K",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
         "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}MANAJEMEN BAGASI", text, "TUTUP", "");
@@ -4411,7 +4411,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "{49D8BA}REPUBLIK ROLEPLAY / DASHBOARD PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C77C}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C77C}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C77C}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C77C}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
+            "{49D8BA}REPUBLIK ROLEPLAY / DASHBOARD PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C477}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C477}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C477}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
@@ -6567,11 +6567,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             serviceOwnerName);
         new DBResult:history = db_query(gDatabase, serviceQuery);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
-        format(historyText, sizeof historyText, "MEKANIK\tBIAYA\tKONDISI\tTANGGAL\n");
+        format(historyText, sizeof historyText, "{49D8BA}MEKANIK\t{E8C477}BIAYA\t{70C8F0}KONDISI\t{B8C9DC}TANGGAL\n");
         if (history == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal dibaca dari database."), 1;
         if (db_num_rows(history) == 0)
-            strcat(historyText, "Belum ada riwayat servis kendaraan.\t-\t-\t-");
+            strcat(historyText, "{B8C9DC}Belum ada riwayat servis kendaraan.\t-\t-\t-");
         else
         {
             do
@@ -6581,7 +6581,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new cost = db_get_field_int(history, 1);
                 new healthBefore = db_get_field_int(history, 2);
                 new rowText[192];
-                format(rowText, sizeof rowText, "%s\t$%d\t%d/1000\t%s\n", mechanicName, cost, healthBefore, servicedAt);
+                format(rowText, sizeof rowText, "{FFFFFF}%s\t{E8C477}$%d\t{70C8F0}%d/1000\t{B8C9DC}%s\n", mechanicName, cost, healthBefore, servicedAt);
                 if (strlen(historyText) + strlen(rowText) < sizeof historyText) strcat(historyText, rowText);
                 rowCount++;
             }
