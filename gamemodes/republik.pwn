@@ -1823,15 +1823,15 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI SPAWN",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Spawn utama kota\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Lanjutkan perjalanan sebelumnya",
-            "PILIH LOKASI", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TITIK KEBERANGKATAN",
+            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Mulai perjalanan di pusat kedatangan\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Kembali ke posisi terakhir",
+            "MULAI", "KELUAR");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI SPAWN",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Spawn utama kota",
+            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Titik awal kehidupan di kota",
             "PILIH LOKASI", "KELUAR");
     }
     return 1;
@@ -1877,7 +1877,7 @@ stock ShowCharacterSetup(playerid)
     db_free_result(r);
     gCharacterReady[playerid] = false;
     ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BUAT IDENTITAS KARAKTER",
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KREASI KARAKTER",
         "LANGKAH 1 DARI 3\n\nMasukkan nama lengkap karakter IC.\nContoh: Budi Santoso\nGunakan 3-24 karakter, huruf dan spasi.",
         "LANJUT", "KELUAR");
     return 1;
@@ -1913,7 +1913,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG KEMBALI, %s\n\n{49D8BA}ACCOUNT SECURITY  {FFFFFF}|  AKTIF\n\nMasukkan password untuk membuka akses ke kota.\n\n{E8C477}CATATAN KEAMANAN\n{FFFFFF}Jangan pernah membagikan password kepada siapa pun.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SECURE LOGIN", loginText, "MASUK", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MASUK KE KOTA", loginText, "MASUK", "KELUAR");
     }
     else
     {
@@ -1922,7 +1922,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG DI REPUBLIK, %s\n\nBuat identitas akun untuk memulai kehidupan barumu di kota.\n\n{49D8BA}PERSYARATAN PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tanpa spasi\n\n{E8C477}KEAMANAN AKUN\n{FFFFFF}Gunakan password unik dan rahasiakan.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}CREATE ACCOUNT", registerText, "LANJUT", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DAFTAR AKUN", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
     if (dialogResult)
