@@ -2148,16 +2148,37 @@ stock StartDrivingTest(playerid)
     }
 
     new oldCash = gCash[playerid];
+    new DBResult:licenseFeeResult = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
+    if (licenseFeeResult == DBResult:0)
+    {
+        DestroyVehicle(gLicenseVehicle[playerid]);
+        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+        return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Biaya ujian tidak dipotong."), 0;
+    }
+    db_free_result(licenseFeeResult);
     gCash[playerid] -= 750;
     if (!SaveAccount(playerid))
     {
+        licenseFeeResult = db_query(gDatabase, "ROLLBACK");
+        if (licenseFeeResult != DBResult:0) db_free_result(licenseFeeResult);
         gCash[playerid] = oldCash;
         SyncMoney(playerid);
-        SaveAccount(playerid);
-        if (IsValidVehicle(gLicenseVehicle[playerid])) DestroyVehicle(gLicenseVehicle[playerid]);
+        DestroyVehicle(gLicenseVehicle[playerid]);
         gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
         return RP_SendClientMessage(playerid, COLOR_RED, "Biaya ujian gagal disimpan. Uang dikembalikan dan ujian belum dimulai."), 0;
     }
+    licenseFeeResult = db_query(gDatabase, "COMMIT");
+    if (licenseFeeResult == DBResult:0)
+    {
+        licenseFeeResult = db_query(gDatabase, "ROLLBACK");
+        if (licenseFeeResult != DBResult:0) db_free_result(licenseFeeResult);
+        gCash[playerid] = oldCash;
+        SyncMoney(playerid);
+        DestroyVehicle(gLicenseVehicle[playerid]);
+        gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
+        return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi biaya ujian gagal. Uang dikembalikan dan ujian belum dimulai."), 0;
+    }
+    db_free_result(licenseFeeResult);
     SyncMoney(playerid);
     // Rute pendek mengelilingi titik awal ujian; tidak bergantung pada arah kamera.
     gLicenseRouteX[playerid][0] = x + 45.0;
@@ -4456,16 +4477,35 @@ public OnPlayerEnterCheckpoint(playerid)
         else
         {
             new oldLicense = gDrivingLicense[playerid];
+            new DBResult:licenseIssueResult = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
+            if (licenseIssueResult == DBResult:0)
+            {
+                gLicenseTestStage[playerid] = 4;
+                SetDrivingTestCheckpoint(playerid);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Penerbitan SIM belum dilakukan; coba checkpoint lagi."), 1;
+            }
+            db_free_result(licenseIssueResult);
             gDrivingLicense[playerid] = 1;
             if (!SaveDrivingLicense(playerid) || !SaveAccount(playerid))
             {
+                licenseIssueResult = db_query(gDatabase, "ROLLBACK");
+                if (licenseIssueResult != DBResult:0) db_free_result(licenseIssueResult);
                 gDrivingLicense[playerid] = oldLicense;
-                SaveDrivingLicense(playerid);
-                SaveAccount(playerid);
                 gLicenseTestStage[playerid] = 4;
                 SetDrivingTestCheckpoint(playerid);
-                return RP_SendClientMessage(playerid, COLOR_RED, "SIM gagal disimpan. Status ujian dipulihkan ke checkpoint terakhir; selesaikan lagi untuk mencoba penerbitan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "SIM gagal disimpan. Transaksi dibatalkan; ulangi checkpoint terakhir untuk mencoba penerbitan."), 1;
             }
+            licenseIssueResult = db_query(gDatabase, "COMMIT");
+            if (licenseIssueResult == DBResult:0)
+            {
+                licenseIssueResult = db_query(gDatabase, "ROLLBACK");
+                if (licenseIssueResult != DBResult:0) db_free_result(licenseIssueResult);
+                gDrivingLicense[playerid] = oldLicense;
+                gLicenseTestStage[playerid] = 4;
+                SetDrivingTestCheckpoint(playerid);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi penerbitan SIM gagal. Status belum berubah; ulangi checkpoint terakhir."), 1;
+            }
+            db_free_result(licenseIssueResult);
 
             DisablePlayerCheckpoint(playerid);
             gLicenseTestStage[playerid] = 0;
