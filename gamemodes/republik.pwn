@@ -526,7 +526,9 @@ stock RP_SendClientMessage(playerid, color, const message[])
     PlayerTextDrawShow(playerid, gToastHUD[playerid]);
 
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", 8000, false, "i", playerid);
+    new toastDuration = 6000 + (strlen(message) * 35);
+    if (toastDuration > 12000) toastDuration = 12000;
+    gToastTimer[playerid] = SetTimerEx("HidePlayerToast", toastDuration, false, "i", playerid);
     return 1;
 }
 
