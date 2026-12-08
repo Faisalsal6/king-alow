@@ -574,7 +574,10 @@ stock RP_SendClientMessage(playerid, color, const message[])
     format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}NOTIFIKASI KOTA\n{FFFFFF}%s", message);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
     PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
-    PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+    if (gHUDVisible[playerid])
+        PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+    else
+        PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
     // Durasi lebih ringkas agar notifikasi tidak terlalu lama menutupi area permainan.
@@ -774,6 +777,7 @@ stock HideCorePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
+    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
     return 1;
 }
 
@@ -829,6 +833,8 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
+    if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\\0')
+        PlayerTextDrawShow(playerid, gToastHUD[playerid]);
     }
     else HideCorePlayerHUD(playerid);
     return 1;
