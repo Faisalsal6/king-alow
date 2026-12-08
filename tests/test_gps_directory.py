@@ -1,0 +1,98 @@
+import re
+import unittest
+from pathlib import Path
+
+
+SOURCE = Path(__file__).resolve().parents[1] / "gamemodes" / "republik.pwn"
+
+
+class GPSDirectoryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = SOURCE.read_text(encoding="utf-8")
+        start = cls.source.index('if (strfind(cmdtext, "/gps ", true) == 0)')
+        end = cls.source.index('if (!strcmp(cmdtext, "/bank", true))', start)
+        cls.gps = cls.source[start:end]
+
+    def aliases(self):
+        return set(re.findall(r'!strcmp\(cmdtext\[5\],\s*"([a-z0-9]+)"', self.gps))
+
+    def section(self, start_marker, end_marker):
+        start = self.source.index(start_marker)
+        end = self.source.index(end_marker, start)
+        return self.source[start:end]
+
+    def test_gps_setter_validates_world_bounds_before_creating_icon(self):
+        setter = self.section("stock SetCityGPSPoint(", "stock GetHouseExterior(")
+        guard = setter.index("if (x < -3000.0")
+        icon = setter.index("SetPlayerMapIcon(playerid, 51")
+        self.assertLess(guard, icon)
+        self.assertIn("y < -3000.0 || y > 3000.0", setter)
+        self.assertIn("z < -1000.0 || z > 2000.0", setter)
+        self.assertIn("return 0;", setter)
+        self.assertNotIn("Penanda area %s", setter)
+
+    def test_all_40_public_bus_stop_aliases_exist(self):
+        aliases = self.aliases()
+        for number in range(1, 41):
+            with self.subTest(stop=number):
+                self.assertIn(f"halte{number}", aliases)
+
+    def test_las_venturas_civic_and_transport_points_exist(self):
+        aliases = self.aliases()
+        required = {
+            "banklv", "policelv", "hospitallv", "firelv", "courtlv",
+            "courtcomelot", "planninglv", "bandaralv", "terminallv",
+            "gerbanglv", "freightlv", "yellowbell", "lindenstation", "sobell",
+        }
+        self.assertTrue(required.issubset(aliases), sorted(required - aliases))
+
+    def test_las_venturas_mailbox_aliases_are_complete(self):
+        aliases = self.aliases()
+        required = {f"kotakposlv{i}" for i in range(1, 5)}
+        required |= {f"kotakposlvd{i}" for i in range(1, 12)}
+        required |= {f"kotakpossfd{i}" for i in range(1, 9)}
+        required |= {f"posmerahls{i}" for i in range(1, 18)}
+        required |= {f"posmerahsf{i}" for i in range(1, 6)}
+        self.assertTrue(required.issubset(aliases), sorted(required - aliases))
+
+    def test_literal_city_gps_coordinates_stay_inside_san_andreas_bounds(self):
+        points = re.findall(
+            r'SetCityGPSPoint\(playerid,\s*(-?\d+(?:\.\d+)?),\s*'
+            r'(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)',
+            self.source,
+        )
+        self.assertGreaterEqual(len(points), 190)
+        for x, y, z in points:
+            with self.subTest(point=(x, y, z)):
+                self.assertGreaterEqual(float(x), -3000.0)
+                self.assertLessEqual(float(x), 3000.0)
+                self.assertGreaterEqual(float(y), -3000.0)
+                self.assertLessEqual(float(y), 3000.0)
+                self.assertGreaterEqual(float(z), -1000.0)
+                self.assertLessEqual(float(z), 2000.0)
+
+    def test_gps_off_only_targets_city_icon_not_emergency_icon(self):
+        self.assertIn("RemovePlayerMapIcon(playerid, 51)", self.gps)
+        self.assertNotIn("RemovePlayerMapIcon(playerid, 50)", self.gps)
+        self.assertIn("RemovePlayerMapIcon(playerid, 50)", self.source)
+
+    def test_connect_clears_reused_city_gps_icon_slot(self):
+        connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
+        self.assertIn("RemovePlayerMapIcon(playerid, 51)", connect)
+        self.assertIn("gCityGPSMode[playerid] = 0", connect)
+
+    def test_verified_civic_access_points_are_used(self):
+        self.assertIn(
+            'SetCityGPSPoint(playerid, 2343.70, 2432.09, 11.39, '
+            '"Las Venturas Police Headquarters (akses ramp)")',
+            self.gps,
+        )
+        self.assertIn(
+            'SetCityGPSPoint(playerid, 2477.39, 1043.23, 33.16, "Come-A-Lot Courthouse")',
+            self.gps,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
