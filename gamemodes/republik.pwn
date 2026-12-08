@@ -4511,8 +4511,6 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if (!gLoggedIn[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS KARAKTER] {FFFFFF}Sesi login tidak aktif. Silakan login kembali."), 1;
-        if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS KARAKTER] {FFFFFF}Database belum tersedia. Identitas belum disimpan; coba kembali."), 1;
         if (!response)
         {
             ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT,
@@ -4520,6 +4518,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
             return 1;
         }
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS KARAKTER] {FFFFFF}Database belum tersedia. Identitas belum disimpan; coba kembali."), 1;
         if (listitem < 0 || listitem > 1)
         {
             ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
