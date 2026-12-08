@@ -537,6 +537,29 @@ public HidePlayerToast(playerid)
     return 1;
 }
 
+stock SaveNotificationHistory(playerid, const message[])
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
+    new owner[MAX_PLAYER_NAME + 1], safeMessage[160], query[512];
+    SafeName(playerid, owner, sizeof owner);
+    format(safeMessage, sizeof safeMessage, "%s", message);
+    for (new i; safeMessage[i] != '\0'; i++)
+        if (safeMessage[i] == '\'' || safeMessage[i] == ';') safeMessage[i] = '_';
+    format(query, sizeof query,
+        "INSERT INTO rp_notification_history (owner,message) VALUES ('%s','%s')",
+        owner, safeMessage);
+    new DBResult:insertResult = db_query(gDatabase, query);
+    if (insertResult == DBResult:0) return 0;
+    db_free_result(insertResult);
+    format(query, sizeof query,
+        "DELETE FROM rp_notification_history WHERE owner='%s' AND id NOT IN (SELECT id FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5)",
+        owner, owner);
+    new DBResult:trimResult = db_query(gDatabase, query);
+    if (trimResult == DBResult:0) return 0;
+    db_free_result(trimResult);
+    return 1;
+}
+
 stock RP_SendClientMessage(playerid, color, const message[])
 {
     if (!IsPlayerConnected(playerid)) return 0;
@@ -565,29 +588,6 @@ stock RP_SendClientMessageToAll(color, const message[])
 {
     for (new i; i < MAX_PLAYERS; i++)
         if (IsPlayerConnected(i)) RP_SendClientMessage(i, color, message);
-    return 1;
-}
-
-stock SaveNotificationHistory(playerid, const message[])
-{
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
-    new owner[MAX_PLAYER_NAME + 1], safeMessage[160], query[512];
-    SafeName(playerid, owner, sizeof owner);
-    format(safeMessage, sizeof safeMessage, "%s", message);
-    for (new i; safeMessage[i] != '\0'; i++)
-        if (safeMessage[i] == '\'' || safeMessage[i] == ';') safeMessage[i] = '_';
-    format(query, sizeof query,
-        "INSERT INTO rp_notification_history (owner,message) VALUES ('%s','%s')",
-        owner, safeMessage);
-    new DBResult:insertResult = db_query(gDatabase, query);
-    if (insertResult == DBResult:0) return 0;
-    db_free_result(insertResult);
-    format(query, sizeof query,
-        "DELETE FROM rp_notification_history WHERE owner='%s' AND id NOT IN (SELECT id FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5)",
-        owner, owner);
-    new DBResult:trimResult = db_query(gDatabase, query);
-    if (trimResult == DBResult:0) return 0;
-    db_free_result(trimResult);
     return 1;
 }
 
