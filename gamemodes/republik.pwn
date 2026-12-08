@@ -935,6 +935,14 @@ stock SaveAccount(playerid)
     result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
+    new DBResult:profileVerify = db_query(gDatabase, "SELECT changes() AS affected");
+    if (profileVerify == DBResult:0 || !db_num_rows(profileVerify) ||
+        db_get_field_assoc_int(profileVerify, "affected") != 1)
+    {
+        if (profileVerify != DBResult:0) db_free_result(profileVerify);
+        return 0;
+    }
+    db_free_result(profileVerify);
     if (!SaveNeeds(playerid)) return 0;
     return 1;
 }
