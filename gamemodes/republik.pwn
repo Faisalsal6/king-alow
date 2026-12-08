@@ -514,9 +514,9 @@ stock RP_SendClientMessage(playerid, color, const message[])
 {
     if (!IsPlayerConnected(playerid)) return 0;
     if (gToastBuffer[playerid][0] == '\0')
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
+        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}PUSAT INFORMASI KOTA\n{FFFFFF}%s", message);
     else if (strlen(gToastBuffer[playerid]) + strlen(message) + 2 >= sizeof gToastBuffer[])
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "NOTIFIKASI SERVER\n%s", message);
+        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}PUSAT INFORMASI KOTA\n{FFFFFF}%s", message);
     else
     {
         strcat(gToastBuffer[playerid], "\n");
@@ -628,7 +628,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
 
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}NOTIFIKASI KOTA {E8C477}| {FFFFFF}AKTIVITAS");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}PUSAT INFORMASI KOTA {E8C477}| {FFFFFF}AKTIVITAS");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
