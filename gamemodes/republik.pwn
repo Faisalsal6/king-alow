@@ -6762,14 +6762,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/givehousekey", true))
     {
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /givehousekey ID pemain"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[AKSES TAMU] {FFFFFF}Format: /givehousekey ID_PEMAIN"), 1;
         if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI PROPERTI] {FFFFFF}Hanya pemilik terdaftar yang dapat mengelola akses rumah."), 1;
         if (id == playerid) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki akses sebagai pemilik."), 1;
         SafeName(playerid, name, sizeof name);
         SafeName(id, targetName, sizeof targetName);
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak diberikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES TAMU] {FFFFFF}Database belum siap. Pemberian kunci dibatalkan."), 1;
         format(query, sizeof query,
             "INSERT OR REPLACE INTO rp_house_keys (house_id,owner,guest,granted_at) VALUES (%d,'%s','%s',datetime('now','localtime'))",
             gHouse[playerid], name, targetName);
@@ -6785,13 +6785,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/removehousekey", true))
     {
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /removehousekey ID pemain"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[AKSES TAMU] {FFFFFF}Format: /removehousekey ID_PEMAIN"), 1;
         if (!gHouse[playerid] || !IsHouseOwner(playerid, gHouse[playerid]))
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan pemilik rumah."), 1;
         SafeName(playerid, name, sizeof name);
         SafeName(id, targetName, sizeof targetName);
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kunci tidak dicabut."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES TAMU] {FFFFFF}Database belum siap. Pencabutan kunci dibatalkan."), 1;
         format(query, sizeof query,
             "DELETE FROM rp_house_keys WHERE house_id=%d AND owner='%s' AND guest='%s'",
             gHouse[playerid], name, targetName);
@@ -6852,9 +6852,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis sudah dimiliki."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS BISNIS] {FFFFFF}Aset ini sudah memiliki pemilik terdaftar."), 1;
         if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBAYARAN RUMAH | Saldo bank tidak mencukupi untuk transaksi ini."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN BISNIS] {FFFFFF}Saldo rekening tidak mencukupi untuk menyelesaikan pembelian bisnis."), 1;
 
         SafeName(playerid, name, sizeof name);
         new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
