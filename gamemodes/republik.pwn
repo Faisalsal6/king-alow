@@ -8148,7 +8148,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(transaction);
         SyncMoney(playerid);
         new paidNotice[120];
-        format(paidNotice, sizeof paidNotice, "Tilang #%d berhasil dibayar sebesar $%d.", ticketID, fineAmount);
+        format(paidNotice, sizeof paidNotice, "PEMBAYARAN TILANG BERHASIL | Tagihan #%d sebesar $%d telah dilunasi.", ticketID, fineAmount);
         RP_SendClientMessage(playerid, COLOR_GREEN, paidNotice);
         AuditLog(playerid, playerid, "POLICE_TICKET_PAID", paidNotice);
         return 1;
@@ -8181,7 +8181,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new warrantNotice[144];
         new warrantID = GetLastPoliceInsertID();
         if (warrantID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SURAT PENANGKAPAN] {FFFFFF}Surat tersimpan, tetapi nomor ID tidak terbaca. Hubungi administrator."), 1;
-        format(warrantNotice, sizeof warrantNotice, "Surat penangkapan #%d diterbitkan untuk %s.", warrantID, gCharacterName[target]);
+        format(warrantNotice, sizeof warrantNotice, "SURAT PENANGKAPAN TERBIT | Nomor #%d | Subjek: %s.", warrantID, gCharacterName[target]);
         RP_SendClientMessage(playerid, COLOR_GREEN, warrantNotice);
         RP_SendClientMessage(target, COLOR_RED, "{E8C477}[PEMBERITAHUAN KEPOLISIAN] {FFFFFF}Surat penangkapan resmi telah diterbitkan atas nama karaktermu.");
         AuditLog(playerid, target, "POLICE_WARRANT_ISSUED", warrantNotice);
@@ -8217,7 +8217,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             while (db_next_row(warrantRows) && rows < 10);
         }
         db_free_result(warrantRows);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Gunakan /casedetail ID_PERKARA untuk rincian.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{A4B7C1}Untuk melihat kronologi dan bukti, gunakan /casedetail ID_PERKARA.");
         return 1;
     }
     if (!strcmp(cmdtext, "/mytickets", true))
@@ -8299,9 +8299,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(caseRow, "case_type", typeName, sizeof typeName);
         db_get_field_assoc(caseRow, "summary", summary, sizeof summary);
         db_get_field_assoc(caseRow, "created_at", createdAt, sizeof createdAt);
-        format(detailLine, sizeof detailLine, "PERKARA #%d | %s | Tersangka: %s | Petugas: %s", caseID, typeName, suspectName, officerName);
+        format(detailLine, sizeof detailLine, "{49D8BA}BERKAS #%d | %s | Terlapor: %s | Penyidik: %s", caseID, typeName, suspectName, officerName);
         RP_SendClientMessage(playerid, COLOR_YELLOW, detailLine);
-        format(detailLine, sizeof detailLine, "Ringkasan: %s | Dibuat: %s", summary, createdAt);
+        format(detailLine, sizeof detailLine, "{FFFFFF}RINGKASAN: %s | TANGGAL: %s", summary, createdAt);
         RP_SendClientMessage(playerid, COLOR_WHITE, detailLine);
         db_free_result(caseRow);
         format(caseQuery, sizeof caseQuery, "SELECT evidence_type,details,submitted_by,submitted_at FROM rp_police_evidence WHERE case_id=%d ORDER BY id ASC LIMIT 5", caseID);
@@ -8405,7 +8405,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SafeName(playerid, officerName, sizeof officerName);
         SafeName(id, suspectName, sizeof suspectName);
         new DBResult:jailResult = db_query(gDatabase, "BEGIN IMMEDIATE TRANSACTION");
-        if (jailResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Ulangi proses penangkapan."), 1;
+        if (jailResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SISTEM PENAHANAN] {FFFFFF}Database sedang memproses transaksi lain. Silakan ulangi."), 1;
         db_free_result(jailResult);
         format(arrestQuery, sizeof arrestQuery, "SELECT id FROM rp_police_warrants WHERE suspect='%s' AND status=1 ORDER BY id ASC LIMIT 1", suspectName);
         jailResult = db_query(gDatabase, arrestQuery);
@@ -8413,14 +8413,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
             if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memeriksa surat penangkapan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[VERIFIKASI HUKUM] {FFFFFF}Arsip surat penangkapan gagal diperiksa."), 1;
         }
         if (!db_num_rows(jailResult))
         {
             db_free_result(jailResult);
             new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
             if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target tidak memiliki surat penangkapan aktif. Terbitkan /warrant ID ALASAN terlebih dahulu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[VERIFIKASI HUKUM] {FFFFFF}Tidak ditemukan surat aktif. Terbitkan /warrant ID ALASAN sebelum penahanan."), 1;
         }
         new warrantID = db_get_field_assoc_int(jailResult, "id");
         db_free_result(jailResult);
