@@ -70,6 +70,7 @@ new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], Playe
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
+new bool:gHUDVisible[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new gNotificationHistory[MAX_PLAYERS][5][160];
@@ -708,6 +709,19 @@ stock CreatePlayerHUD(playerid)
     return 1;
 }
 
+stock HideCorePlayerHUD(playerid)
+{
+    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
+    PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
+    for (new row; row < 3; row++) PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
+    PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
+    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+    for (new row; row < 4; row++) PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
+    return 1;
+}
+
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
@@ -748,6 +762,8 @@ stock UpdatePlayerHUD(playerid)
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
     for (new row; row < 4; row++)
         PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
+    if (gHUDVisible[playerid])
+    {
     PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawShow(playerid, gIdentityHUD[playerid]);
     for (new row; row < 3; row++)
@@ -758,6 +774,8 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
+    }
+    else HideCorePlayerHUD(playerid);
     return 1;
 }
 stock SyncMoney(playerid)
@@ -2787,6 +2805,7 @@ public OnPlayerConnect(playerid)
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
     gCityGPSMode[playerid] = 0;
+    gHUDVisible[playerid] = true;
     gDrivingLicense[playerid] = 0;
     gLicenseTestStage[playerid] = 0;
     gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
@@ -5299,6 +5318,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
 
+    if (!strcmp(cmdtext, "/hud", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENGATURAN HUD] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
+        gHUDVisible[playerid] = !gHUDVisible[playerid];
+        if (gHUDVisible[playerid])
+        {
+            UpdatePlayerHUD(playerid);
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama diaktifkan kembali."), 1;
+        }
+        HideCorePlayerHUD(playerid);
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama disembunyikan. Gunakan /hud untuk menampilkannya kembali."), 1;
+    }
     if (!strcmp(cmdtext, "/notifikasi", true) || !strcmp(cmdtext, "/notif", true))
     {
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
@@ -5309,7 +5341,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. /notifikasi untuk melihat 5 pemberitahuan terakhir. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk fitur warga, /hud untuk tampil/sembunyi HUD, /notifikasi untuk riwayat 5 pemberitahuan. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
