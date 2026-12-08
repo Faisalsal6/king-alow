@@ -330,7 +330,7 @@ jobs:
                   raise RuntimeError("Br9lo did not accept the graceful restart.")
               print("POWER_ACTION: graceful restart accepted")
 
-              saw_stop = False
+              consecutive_ready = 0
               recovered = False
               last_state = "unknown"
               for attempt in range(1, 16):
@@ -341,20 +341,29 @@ jobs:
                       after = query_info()
                   except (OSError, ValueError, struct.error):
                       after = None
-                  if last_state in ("offline", "stopping") or after is None:
-                      saw_stop = True
-                  if after and (saw_stop or attempt >= 4):
-                      recovered = True
-                      print("UDP_QUERY_AFTER_RESTART: PASS")
+
+                  identity_ok = bool(after and "REPUBLIK ROLEPLAY" in after[2].upper())
+                  ready = last_state == "running" and identity_ok
+                  consecutive_ready = consecutive_ready + 1 if ready else 0
+                  print(
+                      "RESTART_CHECK:", attempt,
+                      "state=" + last_state,
+                      "udp=" + ("PASS" if identity_ok else "WAITING"),
+                      "stable_running_checks=" + str(consecutive_ready),
+                  )
+                  if ready:
                       print("UDP_HOSTNAME_AFTER:", after[2])
                       print("UDP_PLAYERS_AFTER:", str(after[0]) + "/" + str(after[1]))
+                  if consecutive_ready >= 3:
+                      recovered = True
                       break
-                  print("RESTART_CHECK:", attempt, "state=" + last_state, "udp=" + ("PASS" if after else "WAITING"))
 
               print("BR9LO_STATE_AFTER:", last_state)
               if not recovered:
-                  raise RuntimeError("Restart was accepted, but public UDP did not recover within 60 seconds.")
-              print("RESULT: Updated gamemode loaded after graceful restart.")
+                  raise RuntimeError(
+                      "Restart was accepted, but Br9lo did not report running with three consecutive valid public UDP queries."
+                  )
+              print("RESULT: Br9lo is running and public SA-MP UDP remained responsive across three checks.")
           except urllib.error.HTTPError as error:
               print("BR9LO_API_HTTP_ERROR:", error.code)
               sys.exit(1)
