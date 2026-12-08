@@ -233,8 +233,8 @@ stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Azamzuki."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "REPUBLIK ROLEPLAY | CONTROL CENTER OWNER",
-        "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
+        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}CONTROL CENTER OWNER",
+        "{FFFFFF}RINGKASAN SERVER\n{FFFFFF}MONITOR PEMAIN ONLINE\n{FFFFFF}KELOLA PEMAIN\n{FFFFFF}PENGUMUMAN SERVER\n{FFFFFF}MANAJEMEN ADMIN\n{FFFFFF}KONTROL WAKTU\n{FFFFFF}KONTROL CUACA\n{FFFFFF}MANAJEMEN FRAKSI\n{FFFFFF}MANAJEMEN ASET\n{FFFFFF}KONTROL EKONOMI\n{E8C477}RIWAYAT AUDIT OWNER\n{49D8BA}DASHBOARD KEAMANAN OWNER\n{F05A5A}TUTUP PANEL",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -1555,7 +1555,7 @@ stock ShowSpawnSelection(playerid)
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}PILIH SPAWN KOTA",
-            "Bandara Los Santos\nLokasi terakhir saya",
+            "{FFFFFF}BANDARA LOS SANTOS  {49D8BA}|  SPAWN UTAMA\n{FFFFFF}LOKASI TERAKHIR  {49D8BA}|  LANJUTKAN",
             "SPAWN", "KELUAR");
     }
     else
@@ -4766,7 +4766,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJobStage[playerid] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
         ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}PUSAT KARIER WARGA",
-            "Kurir - Gaji $350\nSupir Bus - Gaji $400\nPekerja Umum - Gaji $250", "PILIH", "BATAL");
+            "{FFFFFF}KURIR  {6FE1A5}|  GAJI $350\n{FFFFFF}SUPIR BUS  {6FE1A5}|  GAJI $400\n{FFFFFF}PEKERJA UMUM  {6FE1A5}|  GAJI $250", "PILIH", "BATAL");
         return 1;
     }
     if (!strcmp(cmdtext, "/kerjastatus", true))
@@ -6250,7 +6250,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}PREMIUM AUTO DEALER",
-            "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000\nSentinel  | $12.000\nPremier   | $14.000\nCheetah   | $22.000\nJester    | $24.000",
+            "{FFFFFF}INFERNUS  {E8C477}| $10.000\n{FFFFFF}SULTAN  {E8C477}| $15.000\n{FFFFFF}BANSHEE  {E8C477}| $18.000\n{FFFFFF}ELEGY  {E8C477}| $20.000\n{FFFFFF}SENTINEL  {E8C477}| $12.000\n{FFFFFF}PREMIER  {E8C477}| $14.000\n{FFFFFF}CHEETAH  {E8C477}| $22.000\n{FFFFFF}JESTER  {E8C477}| $24.000",
             "BELI", "TUTUP");
         return 1;
     }
@@ -6260,7 +6260,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}GARASI PRIBADI",
-            "Panggil kendaraan pribadi\nParkir kendaraan pribadi\nLihat status kendaraan",
+            "{FFFFFF}PANGGIL KENDARAAN\n{FFFFFF}PARKIR KENDARAAN\n{FFFFFF}STATUS & KONDISI KENDARAAN",
             "PILIH", "TUTUP");
         return 1;
     }
