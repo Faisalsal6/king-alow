@@ -3716,10 +3716,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi pencabutan rumah gagal. Kepemilikan dipulihkan."), 1;
             }
             db_free_result(assetResult);
-            new houseCleanupOk = 1;
             RP_SendClientMessage(target, COLOR_YELLOW, "Rumah kamu diambil kembali oleh OWNER.");
-            if (!houseCleanupOk)
-                RP_SendClientMessage(target, COLOR_RED, "Pembersihan kunci rumah belum lengkap. Hubungi admin sebelum rumah dijual kembali.");
         }
         else if (listitem == 2)
         {
