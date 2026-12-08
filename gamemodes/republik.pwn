@@ -586,16 +586,18 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 492.0, 20.0,
-        "{49D8BA}PUSAT KOTA  {E8C477}|  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
+    // Panel gelap dibuat cukup lebar untuk menutup HUD bawaan GTA di pojok kanan atas.
+    // Teks informasi kota ditampilkan di atas area penutup tersebut.
+    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 438.0, 14.0,
+        "{49D8BA}REPUBLIK ROLEPLAY~n~{E8C477}PUSAT KOTA  |  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
     PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.17, 0.86);
+    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.17, 0.88);
     PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xF2F6FCFF);
     PlayerTextDrawSetOutline(playerid, gHandIconHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gHandIconHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gHandIconHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gHandIconHUD[playerid], 635.0, 54.0);
+    PlayerTextDrawBoxColor(playerid, gHandIconHUD[playerid], 0x071321FF);
+    PlayerTextDrawTextSize(playerid, gHandIconHUD[playerid], 638.0, 86.0);
     PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
 
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KEBUTUHAN");
