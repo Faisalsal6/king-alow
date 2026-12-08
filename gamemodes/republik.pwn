@@ -1823,7 +1823,7 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}CHOOSE YOUR SPAWN",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI SPAWN",
             "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Spawn utama kota\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Lanjutkan perjalanan sebelumnya",
             "PILIH LOKASI", "KELUAR");
     }
@@ -1839,7 +1839,7 @@ stock ShowSpawnSelection(playerid)
 
 stock ShowNewPlayerTutorial(playerid)
 {
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "========== PANDUAN WARGA REPUBLIK ==========");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}========== PANDUAN WARGA REPUBLIK ==========");
     RP_SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
     RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
     RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
