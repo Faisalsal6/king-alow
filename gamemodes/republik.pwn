@@ -5075,7 +5075,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(shopQuery, sizeof shopQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", itemid);
             new DBResult:shopResult = db_query(gDatabase, shopQuery);
             if (shopResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Stok toko tidak dapat dibaca. Coba lagi."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TOKO WARGA] {FFFFFF}Informasi stok belum dapat dimuat. Silakan coba kembali."), 1;
             shopStock[itemid - 1] = db_num_rows(shopResult) ? db_get_field_assoc_int(shopResult, "quantity") : 0;
             db_free_result(shopResult);
         }
@@ -5100,11 +5100,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gCash[playerid] < price * amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TOKO] {FFFFFF}Uang tunai tidak mencukupi untuk menyelesaikan pembelian."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database toko belum siap."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TOKO WARGA] {FFFFFF}Layanan database toko belum siap. Pembelian belum diproses."), 1;
         new stockQuery[192];
         new DBResult:stockResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (stockResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pembelian dibatalkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI TOKO] {FFFFFF}Database sedang sibuk. Pembelian dibatalkan tanpa memotong saldo."), 1;
         db_free_result(stockResult);
 
         format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", model);
@@ -5113,7 +5113,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             stockResult = db_query(gDatabase, "ROLLBACK");
             if (stockResult != DBResult:0) db_free_result(stockResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa stok toko."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI TOKO] {FFFFFF}Pemeriksaan stok gagal. Pembelian dibatalkan."), 1;
         }
         new availableStock = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
         db_free_result(stockResult);
@@ -5121,7 +5121,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             stockResult = db_query(gDatabase, "ROLLBACK");
             if (stockResult != DBResult:0) db_free_result(stockResult);
-            format(msg, sizeof msg, "Stok tidak mencukupi. Persediaan tersisa: %d.", availableStock);
+            format(msg, sizeof msg, "{E8C477}[STOK TOKO] {FFFFFF}Persediaan tidak mencukupi. Stok tersisa: %d.", availableStock);
             return RP_SendClientMessage(playerid, COLOR_RED, msg), 1;
         }
 
@@ -5131,7 +5131,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             stockResult = db_query(gDatabase, "ROLLBACK");
             if (stockResult != DBResult:0) db_free_result(stockResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mengurangi stok. Pembelian dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI TOKO] {FFFFFF}Stok gagal diperbarui. Pembelian dibatalkan."), 1;
         }
         db_free_result(stockResult);
         stockResult = db_query(gDatabase, "SELECT changes() AS affected");
@@ -5140,7 +5140,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (stockResult != DBResult:0) db_free_result(stockResult);
             stockResult = db_query(gDatabase, "ROLLBACK");
             if (stockResult != DBResult:0) db_free_result(stockResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Baris stok toko tidak berhasil diperbarui. Saldo tidak dipotong."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI TOKO] {FFFFFF}Pembaruan stok tidak terkonfirmasi. Saldo kamu tetap aman."), 1;
         }
         db_free_result(stockResult);
 
@@ -5154,7 +5154,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             gInventory[playerid][model] = oldQuantity;
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Transaksi dibatalkan dan saldo, inventory, serta stok dikembalikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBELIAN DIBATALKAN] {FFFFFF}Penyimpanan gagal. Saldo, inventaris, dan stok telah dikembalikan."), 1;
         }
 
         stockResult = db_query(gDatabase, "COMMIT");
@@ -5165,11 +5165,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             gInventory[playerid][model] = oldQuantity;
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pembelian gagal. Transaksi dibatalkan dan data dikembalikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBELIAN DIBATALKAN] {FFFFFF}Konfirmasi gagal. Seluruh data transaksi dikembalikan."), 1;
         }
         db_free_result(stockResult);
         SyncMoney(playerid);
-        format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
+        format(msg, sizeof msg, "{49D8BA}[PEMBELIAN BERHASIL] {FFFFFF}%d barang dibeli. Total pembayaran: $%d.", amount, price * amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "INVENTORY_PURCHASE", msg);
         return 1;
@@ -5275,7 +5275,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (senderHealth <= 0.0 || receiverHealth <= 0.0)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG DITOLAK] {FFFFFF}Pengirim dan penerima harus dalam kondisi sadar."), 1;
         if (gInventory[playerid][model] < 1)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[INVENTARIS WARGA] {FFFFFF}Barang yang akan diberikan tidak tersedia di tasmu."), 1;
         if (InventoryTotal(id) >= 30)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG DITOLAK] {FFFFFF}Tas penerima sudah mencapai kapasitas maksimal."), 1;
         new Float:px, Float:py, Float:pz;
@@ -5283,7 +5283,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
             GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
             !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Penerima harus berada dalam radius 5 meter."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG DITOLAK] {FFFFFF}Penerima harus berada dalam jarak maksimal 5 meter."), 1;
         if (!MoveInventoryItem(playerid, id, model, 1))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG GAGAL] {FFFFFF}Barang dan inventaris dikembalikan ke kondisi semula. Coba lagi."), 1;
         format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
@@ -5297,9 +5297,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/makan", true))
     {
         if (gHunger[playerid] >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[KEBUTUHAN WARGA] {FFFFFF}Kondisi lapar masih penuh. Kamu belum perlu makan."), 1;
         if (gCash[playerid] < 50)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga makanan $50."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN MAKANAN] {FFFFFF}Uang tunai tidak cukup. Harga makanan adalah $50."), 1;
         new oldCash = gCash[playerid], oldHunger = gHunger[playerid];
         new DBResult:foodTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (foodTransaction == DBResult:0)
@@ -5336,9 +5336,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/minum", true))
     {
         if (gThirst[playerid] >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[KEBUTUHAN WARGA] {FFFFFF}Kondisi haus masih terpenuhi. Kamu belum perlu minum."), 1;
         if (gCash[playerid] < 25)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga minuman $25."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN MINUMAN] {FFFFFF}Uang tunai tidak cukup. Harga minuman adalah $25."), 1;
         new oldCash = gCash[playerid], oldThirst = gThirst[playerid];
         new DBResult:drinkTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (drinkTransaction == DBResult:0)
