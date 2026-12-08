@@ -4509,6 +4509,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_GENDER)
     {
+        if (!gLoggedIn[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS KARAKTER] {FFFFFF}Sesi login tidak aktif. Silakan login kembali."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS KARAKTER] {FFFFFF}Database belum tersedia. Identitas belum disimpan; coba kembali."), 1;
         if (!response)
         {
             ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT,
@@ -4601,6 +4605,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_REGISTER_CONFIRM)
     {
+        if (gDatabase == DB:0)
+        {
+            gPendingPassword[playerid][0] = '\0';
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[REGISTRASI AKUN] {FFFFFF}Database sedang tidak tersedia. Pendaftaran belum diproses; silakan coba kembali.");
+            return 1;
+        }
         if (strcmp(gPendingPassword[playerid], inputtext, false))
         {
             gPendingPassword[playerid][0] = '\0';
