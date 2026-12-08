@@ -7444,7 +7444,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/mycar", true))
     {
-        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya kendaraan."), 1;
+        if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GARASI PRIBADI] {FFFFFF}Belum ada kendaraan terdaftar pada akunmu."), 1;
         if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan dari luar interior dan dunia privat."), 1;
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
@@ -7470,7 +7470,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new bool:oldEngineState = gVehicleEngineOn[playerid];
         new DBResult:parkResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (parkResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Kendaraan tidak diparkir."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PARKIR KENDARAAN] {FFFFFF}Database sedang memproses transaksi lain. Kendaraan tetap aktif."), 1;
         db_free_result(parkResult);
 
         SetOwnedVehicleEngine(playerid, false);
@@ -7479,7 +7479,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             parkResult = db_query(gDatabase, "ROLLBACK");
             if (parkResult != DBResult:0) db_free_result(parkResult);
             SetOwnedVehicleEngine(playerid, oldEngineState);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Transaksi dibatalkan dan kendaraan tetap di tempat."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PARKIR DIBATALKAN] {FFFFFF}Data kendaraan gagal disimpan. Kendaraan tetap berada di lokasi."), 1;
         }
 
         parkResult = db_query(gDatabase, "COMMIT");
@@ -7488,7 +7488,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             parkResult = db_query(gDatabase, "ROLLBACK");
             if (parkResult != DBResult:0) db_free_result(parkResult);
             SetOwnedVehicleEngine(playerid, oldEngineState);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Commit parkir gagal. Transaksi dibatalkan dan kendaraan tetap di tempat."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PARKIR DIBATALKAN] {FFFFFF}Konfirmasi penyimpanan gagal. Kendaraan tetap berada di lokasi."), 1;
         }
         db_free_result(parkResult);
 
@@ -7529,12 +7529,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (engine == 1)
             {
                 SetVehicleParamsEx(currentVehicle, 0, lights, alarm, doors, bonnet, boot, objective);
-                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan dinas dimatikan.");
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Mesin kendaraan berhasil dimatikan.");
             }
             else
             {
                 SetVehicleParamsEx(currentVehicle, 1, lights, alarm, doors, bonnet, boot, objective);
-                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan dinyalakan.");
+                RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}Mesin kendaraan berhasil dinyalakan.");
             }
         }
         return 1;
@@ -7677,7 +7677,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gOwnedVehicleModel[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id > 255 || amount < 0 || amount > 255)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /carcolor WARNA1 WARNA2 (0-255)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KUSTOMISASI KENDARAAN] {FFFFFF}Format: /carcolor WARNA1 WARNA2\n{B8C9DC}Rentang setiap warna: 0-255."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perubahan warna dibatalkan."), 1;
 
@@ -7685,7 +7685,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new oldColor2 = gVehicleColor2[playerid];
         new DBResult:colorResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (colorResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Perubahan warna dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KUSTOMISASI KENDARAAN] {FFFFFF}Database sedang sibuk. Warna kendaraan tidak diubah."), 1;
         db_free_result(colorResult);
 
         gVehicleColor1[playerid] = id;
@@ -7701,7 +7701,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gVehicleColor2[playerid] = oldColor2;
             if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
                 ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan warna gagal disimpan. Transaksi dibatalkan; warna lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KUSTOMISASI DIBATALKAN] {FFFFFF}Warna baru gagal disimpan. Tampilan kendaraan dikembalikan ke warna sebelumnya."), 1;
         }
 
         colorResult = db_query(gDatabase, "COMMIT");
@@ -7713,7 +7713,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gVehicleColor2[playerid] = oldColor2;
             if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
                 ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Commit perubahan warna gagal. Transaksi dibatalkan; warna lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KUSTOMISASI DIBATALKAN] {FFFFFF}Konfirmasi perubahan gagal. Warna sebelumnya telah dipulihkan."), 1;
         }
         db_free_result(colorResult);
         AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
