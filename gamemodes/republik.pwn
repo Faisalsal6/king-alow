@@ -5463,8 +5463,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
         if (gJobStage[playerid] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
-        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KARIER WARGA",
-            "{FFFFFF}KURIR  {6FE1A5}|  UPAH $350\n{FFFFFF}SUPIR BUS  {6FE1A5}|  UPAH $400\n{FFFFFF}PEKERJA UMUM  {6FE1A5}|  UPAH $250", "PILIH", "BATAL");
+        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KARIER",
+            "{49D8BA}01  {FFFFFF}KURIR              {6FE1A5}|  $350\n{70C8F0}02  {FFFFFF}SUPIR BUS          {6FE1A5}|  $400\n{E8C477}03  {FFFFFF}PEKERJA UMUM       {6FE1A5}|  $250", "PILIH", "BATAL");
         return 1;
     }
     if (!strcmp(cmdtext, "/kerjastatus", true))
@@ -7443,8 +7443,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DEALER DITOLAK | Keluar dari interior dan selesaikan masa tahanan sebelum membeli kendaraan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DEALER & SHOWROOM",
-            "{49D8BA}KATALOG KENDARAAN\n\n{FFFFFF}01  INFERNUS   {E8C477}$10.000\n{FFFFFF}02  SULTAN     {E8C477}$15.000\n{FFFFFF}03  BANSHEE    {E8C477}$18.000\n{FFFFFF}04  ELEGY      {E8C477}$20.000\n{FFFFFF}05  SENTINEL   {E8C477}$12.000\n{FFFFFF}06  PREMIER    {E8C477}$14.000\n{FFFFFF}07  CHEETAH    {E8C477}$22.000\n{FFFFFF}08  JESTER     {E8C477}$24.000\n\n{70C8F0}Pembayaran menggunakan saldo rekening bank.",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SHOWROOM KENDARAAN",
+            "{49D8BA}KATALOG MOBIL  {B8C9DC}|  PILIH KENDARAAN\n\n{FFFFFF}01  INFERNUS   {E8C477}$10.000\n{FFFFFF}02  SULTAN     {E8C477}$15.000\n{FFFFFF}03  BANSHEE    {E8C477}$18.000\n{FFFFFF}04  ELEGY      {E8C477}$20.000\n{FFFFFF}05  SENTINEL   {E8C477}$12.000\n{FFFFFF}06  PREMIER    {E8C477}$14.000\n{FFFFFF}07  CHEETAH    {E8C477}$22.000\n{FFFFFF}08  JESTER     {E8C477}$24.000\n\n{70C8F0}PEMBAYARAN  |  SALDO REKENING BANK",
             "BELI", "TUTUP");
         return 1;
     }
@@ -7453,8 +7453,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KENDARAAN",
-            "{49D8BA}MANAJEMEN KENDARAAN\n\n{72E0B0}01  PANGGIL KENDARAAN\n{E8C477}02  PARKIR & SIMPAN KENDARAAN\n{70C8F0}03  LIHAT STATUS & KONDISI\n\n{FFFFFF}Atur kendaraan pribadi melalui menu ini.",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GARASI PRIBADI",
+            "{49D8BA}KONTROL GARASI  {B8C9DC}|  KENDARAAN PRIBADI\n\n{72E0B0}01  PANGGIL KENDARAAN\n{E8C477}02  PARKIR & SIMPAN\n{70C8F0}03  STATUS & KONDISI\n\n{FFFFFF}Pilih tindakan untuk mengelola kendaraanmu.",
             "PILIH", "TUTUP");
         return 1;
     }
