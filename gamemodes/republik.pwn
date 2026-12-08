@@ -897,7 +897,7 @@ stock ShowVehicleTrunk(playerid)
         "{49D8BA}KAPASITAS BAGASI  {E8C477}|  {FFFFFF}%d / 50 SLOT\n\n{FFFFFF}ROTI             {E8C477}%d\n{FFFFFF}AIR MINERAL      {70C8F0}%d\n{FFFFFF}KOTAK P3K        {72E0B0}%d\n\n{49D8BA}SIMPAN BARANG\n{FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL BARANG\n{FFFFFF}/takeitem ID JUMLAH\n\n{B8C9DC}ID ITEM: 1 Roti  |  2 Air  |  3 P3K",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGELOLAAN BAGASI", text, "TUTUP", "");
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}INVENTARIS WARGA", text, "TUTUP", "");
     return 1;
 }
 
@@ -3384,13 +3384,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         if (dialogid == DIALOG_CHAR_AGE)
         {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BUAT IDENTITAS KARAKTER",
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}IDENTITAS KARAKTER",
                 "Masukkan nama lengkap karakter IC (3-24 huruf dan spasi).", "LANJUT", "KELUAR");
             return 1;
         }
         if (dialogid == DIALOG_CHAR_GENDER)
         {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DETAIL KARAKTER",
+            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DATA KARAKTER",
                 "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
             return 1;
         }
@@ -3461,10 +3461,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         else if (listitem == 5)
             ShowPlayerDialog(playerid, DIALOG_OWNER_TIME, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONTROL WAKTU", "Masukkan jam server (0-23):", "SIMPAN", "BATAL");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGATURAN WAKTU KOTA", "Masukkan jam server (0-23):", "SIMPAN", "BATAL");
         else if (listitem == 6)
             ShowPlayerDialog(playerid, DIALOG_OWNER_WEATHER, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONTROL CUACA", "Masukkan ID cuaca (0-255):", "SIMPAN", "BATAL");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGATURAN CUACA KOTA", "Masukkan ID cuaca (0-255):", "SIMPAN", "BATAL");
         else if (listitem == 7)
             ShowPlayerDialog(playerid, DIALOG_OWNER_FACTION, DIALOG_STYLE_INPUT,
                 "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONFIGURASI ORGANISASI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
@@ -3659,7 +3659,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
                 return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan aktif pemain perlu dibereskan sebelum aset baru ditambahkan."), 1;
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_VEHICLE, DIALOG_STYLE_LIST,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TAMBAH KENDARAAN",
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}REGISTRASI KENDARAAN WARGA",
                 "{FFFFFF}INFERNUS\n{FFFFFF}SULTAN\n{FFFFFF}BANSHEE\n{FFFFFF}ELEGY\n{FFFFFF}SENTINEL\n{FFFFFF}PREMIER\n{FFFFFF}CHEETAH\n{FFFFFF}JESTER", "TAMBAHKAN", "KEMBALI");
             return 1;
         }
@@ -3683,7 +3683,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!houseCount)
                 return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada rumah kosong untuk ditambahkan."), ShowOwnerPanel(playerid), 1;
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_HOUSE, DIALOG_STYLE_LIST,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TAMBAH RUMAH", houseList, "TAMBAHKAN", "KEMBALI");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}REGISTRASI PROPERTI RUMAH", houseList, "TAMBAHKAN", "KEMBALI");
             return 1;
         }
         if (listitem == 5)
@@ -3711,7 +3711,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!businessCount)
                 return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada bisnis kosong untuk ditambahkan."), ShowOwnerPanel(playerid), 1;
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_BUSINESS, DIALOG_STYLE_LIST,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TAMBAH BISNIS", businessList, "TAMBAHKAN", "KEMBALI");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}REGISTRASI ASET BISNIS", businessList, "TAMBAHKAN", "KEMBALI");
             return 1;
         }
         SafeName(target, targetName, sizeof targetName);
@@ -4607,7 +4607,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 gLoginAttempts[playerid], 5 - gLoginAttempts[playerid]);
             ShowLoginBrand(playerid);
             ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KEAMANAN AKUN", loginMessage, "MASUK", "KELUAR");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}AUTENTIKASI AKUN", loginMessage, "MASUK", "KELUAR");
         }
         return 1;
     }
@@ -6344,7 +6344,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "{B8C9DC}Belum ada permohonan organisasi yang menunggu peninjauan.");
         else strcat(appList, "\nFORMAT: NO. | NAMA WARGA | ORGANISASI | STATUS\nTinjau status online sebelum memakai /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT ORGANISASI WARGA", appList, "TUTUP", "");
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENERIMAAN ORGANISASI", appList, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
