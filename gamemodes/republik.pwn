@@ -4405,13 +4405,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "{49D8BA}REPUBLIK ROLEPLAY / PROFIL PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C77C}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C77C}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C77C}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C77C}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
+            "{49D8BA}REPUBLIK ROLEPLAY / DASHBOARD PRIBADI\\n{FFFFFF}Nama: %s | Usia: %d | %s\\n\\n{E8C77C}PROGRES ROLEPLAY\\n{FFFFFF}Level: %d | Pekerjaan: %s\\nFraksi: %s | Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C77C}KEUANGAN\\n{6FE1A5}Tunai: $%d\\n{69C8F2}Saldo bank: $%d\\n\\n{E8C77C}KONDISI KARAKTER\\n{FFFFFF}Kelaparan: %d/100 | Haus: %d/100\\nStamina: %d/100\\n\\n{E8C77C}ASET\\n{FFFFFF}Rumah: %s | Bisnis: %s | Kendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
             houseName, businessName, vehicleName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK | DASHBOARD KARAKTER", statsText, "TUTUP", "");
+            "{49D8BA}REPUBLIK | DASHBOARD WARGA", statsText, "TUTUP", "");
         return 1;
     }
 
@@ -4759,7 +4759,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
         if (gJobStage[playerid] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
-        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "REPUBLIK ROLEPLAY | Pilih Pekerjaan",
+        ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK | PUSAT KARIER WARGA",
             "Kurir - Gaji $350\nSupir Bus - Gaji $400\nPekerja Umum - Gaji $250", "PILIH", "BATAL");
         return 1;
     }
@@ -5624,7 +5624,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
         else strcat(appList, "\nID hanya ditampilkan untuk pemain online. Gunakan /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "PERMOHONAN FRAKSI | MENUNGGU", appList, "TUTUP", "");
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK | PUSAT PERMOHONAN FRAKSI", appList, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
@@ -6243,7 +6243,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | DEALER KENDARAAN",
+            "{49D8BA}REPUBLIK | PREMIUM AUTO DEALER",
             "Infernus  | $10.000\nSultan    | $15.000\nBanshee   | $18.000\nElegy     | $20.000\nSentinel  | $12.000\nPremier   | $14.000\nCheetah   | $22.000\nJester    | $24.000",
             "BELI", "TUTUP");
         return 1;
@@ -6253,7 +6253,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | GARASI KENDARAAN",
+            "{49D8BA}REPUBLIK | GARASI PRIBADI",
             "Panggil kendaraan pribadi\nParkir kendaraan pribadi\nLihat status kendaraan",
             "PILIH", "TUTUP");
         return 1;
@@ -6583,7 +6583,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(history);
         ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
-            "RIWAYAT SERVIS KENDARAAN", historyText, "Tutup", "");
+            "{49D8BA}REPUBLIK | RIWAYAT SERVIS", historyText, "Tutup", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/repair", true))
@@ -7259,11 +7259,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(statusName, sizeof statusName, "Online");
 
         format(profileText, sizeof profileText,
-            "{49D8BA}REPUBLIK ROLEPLAY / PROFIL WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}FRAKSI\\n{FFFFFF}%s\\n{49D8BA}STATUS\\n{FFFFFF}%s\\n\\n{8297A5}Hanya informasi publik yang ditampilkan.",
+            "{49D8BA}REPUBLIK ROLEPLAY / IDENTITAS WARGA\\n{FFFFFF}%s {A4B7C1}(@%s)\\n{E9C879}ID %d {FFFFFF}| LEVEL %d\\n{A4B7C1}Usia %d tahun | %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}FRAKSI\\n{FFFFFF}%s\\n{49D8BA}STATUS\\n{FFFFFF}%s\\n\\n{8297A5}Hanya informasi publik yang ditampilkan.",
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}PROFIL WARGA", profileText, "TUTUP", "");
+            "{49D8BA}REPUBLIK | PROFIL PUBLIK WARGA", profileText, "TUTUP", "");
         AuditLog(playerid, id, "PLAYER_PROFILE_VIEW", "Melihat profil publik pemain di sekitar.");
         return 1;
     }
