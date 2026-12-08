@@ -1839,13 +1839,16 @@ stock ShowSpawnSelection(playerid)
 
 stock ShowNewPlayerTutorial(playerid)
 {
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}========== PANDUAN WARGA REPUBLIK ==========");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Selamat datang! Gunakan /help untuk melihat seluruh perintah server.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, uang tunai, bank, dan status tahanan.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan dan /ambilgaji untuk menerima gaji.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Jaga perilaku roleplay, hormati pemain lain, dan patuhi arahan admin.");
-    RP_SendClientMessage(playerid, COLOR_GREEN, "Panduan selesai. Selamat bermain di REPUBLIK ROLEPLAY!");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}========== PANDUAN AWAL | REPUBLIK ROLEPLAY ==========");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "{E8C477}[01] IDENTITAS WARGA");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, saldo, pekerjaan, dan status karakter.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[02] KARIER & PENGHASILAN");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan, lalu /ambilgaji untuk menerima gaji.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "{70C8F0}[03] KEUANGAN");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang dengan aman.");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "{E8C477}[04] PANDUAN KOTA");
+    RP_SendClientMessage(playerid, COLOR_WHITE, "Ketik /help untuk daftar perintah, layanan warga, kendaraan, dan organisasi.");
+    RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di kota. Bermainlah dengan sportif dan utamakan roleplay!");
     return 1;
 }
 
