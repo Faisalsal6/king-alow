@@ -539,7 +539,7 @@ stock RP_SendClientMessageToAll(color, const message[])
 
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 15.0, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}STATUS WARGA");
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 15.0, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL WARGA");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.95);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FCFF);
@@ -549,7 +549,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, 126.0);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, 39.0, "{E8C477}PROFIL WARGA  {B8C9DC}|  LEVEL 1");
+    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, 39.0, "{E8C477}IDENTITAS WARGA  {B8C9DC}|  LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gIdentityHUD[playerid], 0.15, 0.76);
     PlayerTextDrawColor(playerid, gIdentityHUD[playerid], 0xB8C9DCFF);
@@ -595,7 +595,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
 
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}KONDISI WARGA {E8C477}| STATUS KARAKTER");
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.88);
     PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
@@ -605,8 +605,8 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, 433.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 478.0, 363.0, "LAPAR       100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 478.0, 380.0, "HAUS        100%");
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 478.0, 363.0, "KELAPARAN   100%");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 478.0, 380.0, "HIDRASI     100%");
     gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 478.0, 397.0, "KESEHATAN   100%");
     gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 478.0, 414.0, "ENERGI      100%");
     for (new row; row < 4; row++)
@@ -628,7 +628,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
 
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}NOTIFIKASI KOTA {E8C477}| {FFFFFF}AKTIVITAS");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}PUSAT NOTIFIKASI {E8C477}| {FFFFFF}AKTIVITAS");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
@@ -672,8 +672,8 @@ stock UpdatePlayerHUD(playerid)
     format(moneyText[0], sizeof moneyText[], "{72E0B0}DOMPET {FFFFFF} $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "{70C8F0}BANK {FFFFFF} $%d", gBank[playerid]);
     format(moneyText[2], sizeof moneyText[], "{75D9C4}PROFESI {FFFFFF} %s", jobName);
-    format(rowText[0], sizeof rowText[], "{F5A623}LAPAR {FFFFFF} %d%%", gHunger[playerid]);
-    format(rowText[1], sizeof rowText[], "{35BDEB}HAUS {FFFFFF} %d%%", gThirst[playerid]);
+    format(rowText[0], sizeof rowText[], "{F5A623}KELAPARAN {FFFFFF} %d%%", gHunger[playerid]);
+    format(rowText[1], sizeof rowText[], "{35BDEB}HIDRASI {FFFFFF} %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "{F05A5A}KESEHATAN {FFFFFF} %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "{B8E35A}ENERGI {FFFFFF} %d%%", gStamina[playerid]);
     PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
