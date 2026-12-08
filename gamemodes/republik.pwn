@@ -1412,7 +1412,7 @@ stock LoadAccount(playerid)
     if (gCash[playerid] < 0 || gCash[playerid] > 100000000 ||
         gBank[playerid] < 0 || gBank[playerid] > 100000000 ||
         gLevel[playerid] < 1 || gLevel[playerid] > 1000 ||
-        gJob[playerid] < 0 || gJob[playerid] > 20)
+        gJob[playerid] < 0 || gJob[playerid] > 3)
     {
         printf("[RP-LOAD] Data akun di luar batas untuk %s; login dihentikan demi keamanan.", name);
         return 0;
