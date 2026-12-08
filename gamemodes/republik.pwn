@@ -7113,21 +7113,44 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id > 255 || amount < 0 || amount > 255)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /carcolor WARNA1 WARNA2 (0-255)."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perubahan warna dibatalkan."), 1;
+
         new oldColor1 = gVehicleColor1[playerid];
         new oldColor2 = gVehicleColor2[playerid];
+        new DBResult:colorResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (colorResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Perubahan warna dibatalkan."), 1;
+        db_free_result(colorResult);
+
         gVehicleColor1[playerid] = id;
         gVehicleColor2[playerid] = amount;
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
             ChangeVehicleColor(gVehicle[playerid], id, amount);
+
         if (!SaveVehicleData(playerid))
         {
+            colorResult = db_query(gDatabase, "ROLLBACK");
+            if (colorResult != DBResult:0) db_free_result(colorResult);
             gVehicleColor1[playerid] = oldColor1;
             gVehicleColor2[playerid] = oldColor2;
             if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
                 ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
-            SaveVehicleData(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan warna gagal disimpan. Warna lama dipulihkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan warna gagal disimpan. Transaksi dibatalkan; warna lama dipulihkan."), 1;
         }
+
+        colorResult = db_query(gDatabase, "COMMIT");
+        if (colorResult == DBResult:0)
+        {
+            colorResult = db_query(gDatabase, "ROLLBACK");
+            if (colorResult != DBResult:0) db_free_result(colorResult);
+            gVehicleColor1[playerid] = oldColor1;
+            gVehicleColor2[playerid] = oldColor2;
+            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+                ChangeVehicleColor(gVehicle[playerid], oldColor1, oldColor2);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Commit perubahan warna gagal. Transaksi dibatalkan; warna lama dipulihkan."), 1;
+        }
+        db_free_result(colorResult);
         AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Warna kendaraan berhasil diubah dan disimpan.");
         return 1;
