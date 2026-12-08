@@ -68,7 +68,7 @@ new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
-new bool:gCityGPSActive[MAX_PLAYERS];
+new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=tujuan kerja
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
@@ -2501,6 +2501,11 @@ stock CancelJobRoute(playerid)
         return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS SHIFT] {FFFFFF}Tidak ada rute pekerjaan yang sedang berjalan.");
     DisablePlayerCheckpoint(playerid);
     gJobStage[playerid] = 0;
+    if (gCityGPSMode[playerid] == 2)
+    {
+        RemovePlayerMapIcon(playerid, 51);
+        gCityGPSMode[playerid] = 0;
+    }
     if (gJobVehicle[playerid])
     {
         if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
@@ -2738,6 +2743,7 @@ public OnPlayerConnect(playerid)
     gToastBuffer[playerid][0] = '\0';
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
+    gCityGPSMode[playerid] = 0;
     gDrivingLicense[playerid] = 0;
     gLicenseTestStage[playerid] = 0;
     gLicenseVehicle[playerid] = INVALID_VEHICLE_ID;
@@ -3181,8 +3187,8 @@ public OnPlayerDisconnect(playerid, reason)
         NetStats_MessagesReceived(playerid), NetStats_MessagesSent(playerid), disconnectStats
     );
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
-    if (gCityGPSActive[playerid]) RemovePlayerMapIcon(playerid, 51);
-    gCityGPSActive[playerid] = false;
+    if (gCityGPSMode[playerid] > 0) RemovePlayerMapIcon(playerid, 51);
+    gCityGPSMode[playerid] = 0;
     if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
     gSpawnTimer[playerid] = 0;
     gSpawnPending[playerid] = false;
@@ -5046,6 +5052,12 @@ public OnPlayerEnterCheckpoint(playerid)
     {
         gJobStage[playerid]++;
         SetJobCheckpoint(playerid);
+        if (gCityGPSMode[playerid] == 2)
+        {
+            new Float:nextGPSX, Float:nextGPSY, Float:nextGPSZ;
+            if (GetJobCheckpointPosition(playerid, nextGPSX, nextGPSY, nextGPSZ))
+                SetPlayerMapIcon(playerid, 51, nextGPSX, nextGPSY, nextGPSZ, 0, 0x49D8BAFF);
+        }
         format(msg, sizeof msg, "Tujuan berikutnya: checkpoint %d/4.", gJobStage[playerid]);
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
     }
@@ -5053,6 +5065,11 @@ public OnPlayerEnterCheckpoint(playerid)
     {
         DisablePlayerCheckpoint(playerid);
         gJobStage[playerid] = 0;
+        if (gCityGPSMode[playerid] == 2)
+        {
+            RemovePlayerMapIcon(playerid, 51);
+            gCityGPSMode[playerid] = 0;
+        }
         if (gJobVehicle[playerid])
         {
             if (IsPlayerInVehicle(playerid, gJobVehicle[playerid])) RemovePlayerFromVehicle(playerid);
@@ -5261,14 +5278,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         if (!strcmp(cmdtext[5], "off", true))
         {
-            if (gCityGPSActive[playerid]) RemovePlayerMapIcon(playerid, 51);
-            gCityGPSActive[playerid] = false;
+            if (gCityGPSMode[playerid] > 0) RemovePlayerMapIcon(playerid, 51);
+            gCityGPSMode[playerid] = 0;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda lokasi kota dihapus."), 1;
         }
         if (!strcmp(cmdtext[5], "bandara", true))
         {
             SetPlayerMapIcon(playerid, 51, 1685.0, -2240.0, 13.5, 0, 0x49D8BAFF);
-            gCityGPSActive[playerid] = true;
+            gCityGPSMode[playerid] = 1;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda Bandara Los Santos dipasang di peta."), 1;
         }
         if (!strcmp(cmdtext[5], "kerja", true))
@@ -5277,7 +5294,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (!GetJobCheckpointPosition(playerid, jobX, jobY, jobZ))
                 return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Tidak ada shift kerja aktif. Mulai rute melalui /kerja terlebih dahulu."), 1;
             SetPlayerMapIcon(playerid, 51, jobX, jobY, jobZ, 0, 0x49D8BAFF);
-            gCityGPSActive[playerid] = true;
+            gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
         return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps bandara | /gps kerja | /gps off."), 1;
