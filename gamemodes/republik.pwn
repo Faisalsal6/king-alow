@@ -542,9 +542,9 @@ stock SaveNotificationHistory(playerid, const message[])
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
     new owner[MAX_PLAYER_NAME + 1], safeMessage[160], query[512];
     SafeName(playerid, owner, sizeof owner);
-    format(safeMessage, sizeof safeMessage, "%s", message);
-    for (new i; safeMessage[i] != '\0'; i++)
-        if (safeMessage[i] == '\'' || safeMessage[i] == ';') safeMessage[i] = '_';
+    // Escape apostrof sesuai aturan SQLite agar isi notifikasi tetap utuh,
+    // sekaligus menormalkan pemisah/baris baru sebelum disimpan.
+    SQLSafeText(message, safeMessage, sizeof safeMessage);
     format(query, sizeof query,
         "INSERT INTO rp_notification_history (owner,message) VALUES ('%s','%s')",
         owner, safeMessage);
