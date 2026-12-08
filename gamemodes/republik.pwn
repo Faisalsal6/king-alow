@@ -728,10 +728,10 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "{49D8BA}INVENTAR\t{E8C477}JUMLAH\t{70C8F0}AKSI\n{FFFFFF}[ROTI]\t%d\t{72E0B0}PILIH\n{FFFFFF}[AIR]\t%d\t{72E0B0}PILIH\n{FFFFFF}[P3K]\t%d\t{72E0B0}PILIH\n\n{E8C477}KAPASITAS: {FFFFFF}%d/30\n{B8C9DC}Pilih barang untuk digunakan.",
+        "{49D8BA}INVENTARIS\t{E8C477}JUMLAH\t{70C8F0}AKSI\n{FFFFFF}[ROTI]\t%d\t{72E0B0}PILIH\n{FFFFFF}[AIR]\t%d\t{72E0B0}PILIH\n{FFFFFF}[P3K]\t%d\t{72E0B0}PILIH\n\n{E8C477}KAPASITAS: {FFFFFF}%d/30\n{B8C9DC}Pilih barang untuk digunakan.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INVENTORY WARGA", text, "GUNAKAN", "TUTUP");
+        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INVENTARIS WARGA", text, "GUNAKAN", "TUTUP");
     return 1;
 }
 
