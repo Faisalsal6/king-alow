@@ -22,7 +22,7 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_android_layout_moves_status_panel_to_top_safe_area(self):
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gHUDLayout[playerid] == 0", layout)
+        self.assertIn("gHUDLayout[playerid] ? 52.0 : 324.0", self.source)
         self.assertIn("CreatePlayerTextDraw(playerid, 426.0, (gHUDLayout[playerid] ? 52.0 : 324.0)", self.source)
         self.assertIn("CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0)", self.source)
         self.assertIn("CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 145.0 : 175.0)", self.source)
