@@ -7454,7 +7454,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         // Spawn hanya membuat objek dunia pada koordinat yang sudah tersimpan.
         // Tidak perlu menulis ulang database di sini; data kendaraan sudah persisten.
         AuditLog(playerid, playerid, "VEHICLE_SPAWNED", "Memanggil kendaraan pribadi dari lokasi parkir tersimpan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil ke lokasi parkir terakhir.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GARASI] {FFFFFF}Kendaraan dipanggil ke lokasi parkir terakhir.");
         return 1;
     }
     if (!strcmp(cmdtext, "/parkcar", true))
@@ -7496,7 +7496,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         DestroyVehicle(gVehicle[playerid]);
         gVehicle[playerid] = INVALID_VEHICLE_ID;
         AuditLog(playerid, playerid, "VEHICLE_PARKED", "Memarkir kendaraan dan menyimpan koordinat, bahan bakar, dan kondisi.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan diparkir. Lokasi, bahan bakar, dan kondisi sudah disimpan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GARASI] {FFFFFF}Kendaraan berhasil diparkir. Lokasi, BBM, dan kondisi tersimpan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/engine", true))
@@ -7513,13 +7513,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
                 if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
                 SetOwnedVehicleEngine(playerid, true);
-                RP_SendClientMessage(playerid, COLOR_GREEN, "Mesin kendaraan pribadi dinyalakan.");
+                RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN] {FFFFFF}Mesin kendaraan pribadi berhasil dinyalakan.");
             }
             else
             {
                 SetOwnedVehicleEngine(playerid, false);
                 if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "perintah /engine");
-                RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi dimatikan.");
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[KENDARAAN] {FFFFFF}Mesin kendaraan pribadi dimatikan.");
             }
         }
         else
@@ -7584,12 +7584,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gVehicleLocked[playerid])
         {
             AuditLog(playerid, playerid, "VEHICLE_LOCKED", "Mengunci kendaraan pribadi.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dikunci.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KEAMANAN] {FFFFFF}Kendaraan berhasil dikunci. Akses masuk dibatasi.");
         }
         else
         {
             AuditLog(playerid, playerid, "VEHICLE_UNLOCKED", "Membuka kunci kendaraan pribadi.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan berhasil dibuka.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[KEAMANAN] {FFFFFF}Kunci kendaraan dibuka. Akses masuk tersedia.");
         }
         return 1;
     }
