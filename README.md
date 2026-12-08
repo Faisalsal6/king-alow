@@ -16,6 +16,7 @@ Gamemode roleplay Indonesia untuk GTA San Andreas Multiplayer (SA-MP) / runtime 
 
 ### HUD, kebutuhan, dan inventory
 - HUD uang serta status kebutuhan.
+- Tata letak HUD terpisah untuk Android landscape dan PC widescreen: `/hud android` dan `/hud pc`; `/hud on/off/status` tetap tersedia.
 - Kebutuhan lapar, haus, dan stamina dengan pembaruan berkala.
 - Inventory: tekan **N** atau gunakan `/inv`.
 - Item: `/buyitem ID JUMLAH`, `/useitem ID`.
@@ -79,7 +80,7 @@ Gamemode roleplay Indonesia untuk GTA San Andreas Multiplayer (SA-MP) / runtime 
 | Darurat | `/911`, `/112`, `/calls`, `/respond`, `/closecall`, `/callstatus`, `/callhistory` |
 | SIM | `/sim`, `/simtest` |
 
-Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan gamemode. Beberapa perintah memiliki syarat login, jarak, status duty, kepemilikan aset, atau level admin.
+Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan gamemode. Untuk menyesuaikan HUD dengan perangkat, gunakan `/hud android` pada SA-MP Android atau `/hud pc` pada PC. Pilihan layout berlaku untuk sesi pemain; HUD dapat disembunyikan/ditampilkan dengan `/hud off` dan `/hud on`. Beberapa perintah memiliki syarat login, jarak, status duty, kepemilikan aset, atau level admin.
 
 ## Struktur repository
 
@@ -90,6 +91,7 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 - `docs/gps-inventory-san-andreas.md` — ringkasan cakupan alias GPS dan fasilitas yang belum memiliki titik terverifikasi.
 - `tests/test_login_spawn_flow.py` — tes regresi statis alur login/spawn.
 - `tests/test_gps_directory.py` — tes direktori GPS, batas koordinat, pemisahan ikon kota/dispatch, dan area aman HUD.
+- `tests/test_responsive_hud.py` — tes regresi pilihan layout Android/PC dan visibilitas elemen HUD.
 - `README.md` — dokumentasi proyek.
 - Compiler Pawno, folder include, binary server, dan runtime **tidak disertakan** dalam repository ini; gunakan paket server yang kompatibel.
 
