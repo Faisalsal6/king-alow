@@ -5644,7 +5644,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps losantos/sanfierro/lasventuras | /gps redcounty/flintcounty/whetstone/bonecounty/tierrarobada | /gps downtownls/idlewood/eastbeach/vinewood/doherty/chinatown/strip/gantonarea/glenpark/lascolinas/elcorona/littlemexico/commerce/market/mulholland/financial/garcia/esplanade/blackfield/caligula/comealot/montgomery/dillimore/blueberry/angelpine/bayside/fortcarson | /gps ganton | /gps bandara | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Perintah tidak dikenal. Ketik /gps tanpa parameter untuk membuka direktori lokasi dan layanan yang tersedia."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
