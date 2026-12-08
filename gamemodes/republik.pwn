@@ -5180,11 +5180,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new Float:itemUserHealth, Float:oldHealth;
         GetPlayerHealth(playerid, itemUserHealth);
         if (itemUserHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu tidak dapat menggunakan barang saat pingsan atau mati."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSI DITOLAK | Barang hanya dapat digunakan saat karakter sadar."), 1;
         if (ParseInts(cmdtext, model, amount) < 1 || model < 1 || model > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /useitem ID | 1=Roti, 2=Air, 3=P3K."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN INVENTARIS | /useitem ID | 1=Roti, 2=Air Mineral, 3=P3K."), 1;
         if (gInventory[playerid][model] < 1)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "STOK INVENTARIS KOSONG | Barang yang dipilih tidak tersedia."), 1;
 
         new oldQuantity = gInventory[playerid][model];
         new oldHunger = gHunger[playerid];
@@ -5194,17 +5194,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         // Validate all item-specific conditions before opening the transaction.
         if (model == 1 && oldHunger >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum lapar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KEBUTUHAN TERPENUHI | Tingkat lapar karakter masih penuh."), 1;
         if (model == 2 && oldThirst >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum haus."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KEBUTUHAN TERPENUHI | Tingkat haus karakter masih penuh."), 1;
         if (model == 3 && oldHealth >= 100.0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kondisi darah kamu masih penuh."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KONDISI SEHAT | Karakter tidak membutuhkan kotak P3K saat ini."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Barang tidak digunakan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "LAYANAN INVENTARIS TERTUNDA | Database belum siap; barang tidak digunakan."), 1;
 
         new DBResult:itemResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (itemResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi barang tidak dapat dimulai. Coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI INVENTARIS GAGAL | Proses tidak dapat dimulai. Silakan coba kembali."), 1;
         db_free_result(itemResult);
 
         if (model == 1)
@@ -5234,7 +5234,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gThirst[playerid] = oldThirst;
             SetPlayerHealth(playerid, itemUserHealth);
             UpdatePlayerHUD(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penggunaan barang gagal disimpan. Transaksi dibatalkan dan status dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENYIMPANAN GAGAL | Barang dikembalikan dan kondisi karakter dipulihkan."), 1;
         }
 
         itemResult = db_query(gDatabase, "COMMIT");
@@ -5247,17 +5247,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gThirst[playerid] = oldThirst;
             SetPlayerHealth(playerid, itemUserHealth);
             UpdatePlayerHUD(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Commit penggunaan barang gagal. Transaksi dibatalkan dan status dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KONFIRMASI GAGAL | Barang dikembalikan dan kondisi karakter dipulihkan."), 1;
         }
         db_free_result(itemResult);
         UpdatePlayerHUD(playerid);
 
         if (model == 1)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan roti. Rasa lapar berkurang.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "KEBUTUHAN DIPULIHKAN | Roti digunakan. Tingkat lapar bertambah.");
         else if (model == 2)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu meminum air mineral. Rasa haus berkurang.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "KEBUTUHAN DIPULIHKAN | Air mineral diminum. Tingkat haus bertambah.");
         else
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu menggunakan kotak P3K. Darah bertambah.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "PERAWATAN BERHASIL | Kotak P3K digunakan. Kondisi kesehatan membaik.");
         AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
         ShowInventory(playerid);
         return 1;
@@ -5273,11 +5273,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerHealth(playerid, senderHealth);
         GetPlayerHealth(id, receiverHealth);
         if (senderHealth <= 0.0 || receiverHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kedua pemain harus dalam kondisi sadar untuk memindahkan barang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Pengirim dan penerima harus dalam kondisi sadar."), 1;
         if (gInventory[playerid][model] < 1)
             return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
         if (InventoryTotal(id) >= 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penerima penuh."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Kapasitas inventaris penerima sudah penuh."), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
@@ -5330,7 +5330,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(foodTransaction);
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "NEEDS_EAT", "Membeli makanan seharga 50.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu makan. Rasa lapar berkurang.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "PEMBELIAN BERHASIL | Makanan dikonsumsi. Tingkat lapar bertambah.");
         return 1;
     }
     if (!strcmp(cmdtext, "/minum", true))
@@ -5369,7 +5369,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(drinkTransaction);
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "NEEDS_DRINK", "Membeli minuman seharga 25.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "PEMBELIAN BERHASIL | Minuman dikonsumsi. Tingkat haus bertambah.");
         return 1;
     }
     if (!strcmp(cmdtext, "/deposit", true) || strfind(cmdtext, "/deposit ", true) == 0)
