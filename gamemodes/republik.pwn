@@ -3230,7 +3230,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (gVehicleEngineOn[playerid]) format(engineStatus, sizeof engineStatus, "MENYALA");
                 else format(engineStatus, sizeof engineStatus, "MATI");
                 format(statusText, sizeof statusText,
-                    "KENDARAAN: %s\nSTATUS: %s\nBAHAN BAKAR: %.1f%%\nKONDISI: %.0f/1000\nKUNCI: %s\nMESIN: %s\n\nGunakan menu Garasi untuk memanggil atau memarkir kendaraan.",
+                    "{49D8BA}RINGKASAN KENDARAAN\n{FFFFFF}Model       : {E8C477}%s\n{FFFFFF}Lokasi     : {E8C477}%s\n{FFFFFF}Bahan bakar: {E8C477}%.1f%%\n{FFFFFF}Kondisi    : {E8C477}%.0f / 1000\n{FFFFFF}Kunci      : {E8C477}%s\n{FFFFFF}Mesin      : {E8C477}%s\n\n{70C8F0}Gunakan menu garasi untuk memanggil atau memarkir kendaraan.",
                     vehicleName, garageStatus, gVehicleFuel[playerid], vehicleHealth, lockStatus, engineStatus);
                 ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_MSGBOX,
                     "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}INFORMASI KENDARAAN", statusText, "KEMBALI", "");
@@ -7428,7 +7428,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SHOWROOM KENDARAAN",
-            "{FFFFFF}INFERNUS  {E8C477}| $10.000\n{FFFFFF}SULTAN  {E8C477}| $15.000\n{FFFFFF}BANSHEE  {E8C477}| $18.000\n{FFFFFF}ELEGY  {E8C477}| $20.000\n{FFFFFF}SENTINEL  {E8C477}| $12.000\n{FFFFFF}PREMIER  {E8C477}| $14.000\n{FFFFFF}CHEETAH  {E8C477}| $22.000\n{FFFFFF}JESTER  {E8C477}| $24.000",
+            "{FFFFFF}01  |  INFERNUS  {E8C477}|  $10.000\n{FFFFFF}02  |  SULTAN  {E8C477}|  $15.000\n{FFFFFF}03  |  BANSHEE  {E8C477}|  $18.000\n{FFFFFF}04  |  ELEGY  {E8C477}|  $20.000\n{FFFFFF}05  |  SENTINEL  {E8C477}|  $12.000\n{FFFFFF}06  |  PREMIER  {E8C477}|  $14.000\n{FFFFFF}07  |  CHEETAH  {E8C477}|  $22.000\n{FFFFFF}08  |  JESTER  {E8C477}|  $24.000",
             "BELI", "TUTUP");
         return 1;
     }
