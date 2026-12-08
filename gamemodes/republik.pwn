@@ -6386,6 +6386,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (closeResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENUTUPAN TIKET] {FFFFFF}Database gagal menyimpan perubahan. Laporan belum ditutup."), 1;
         db_free_result(closeResult);
+        closeResult = db_query(gDatabase, "SELECT changes() AS affected");
+        if (closeResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[VERIFIKASI PENUTUPAN] {FFFFFF}Perubahan tiket belum dapat diverifikasi. Periksa status laporan sebelum mencoba kembali."), 1;
+        new bool:ticketClosed = (db_num_rows(closeResult) && db_get_field_assoc_int(closeResult, "affected") == 1);
+        db_free_result(closeResult);
+        if (!ticketClosed)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS TIKET] {FFFFFF}Tiket berubah atau sudah ditutup oleh proses lain. Muat ulang status laporan."), 1;
         new caller = INVALID_PLAYER_ID, responder = INVALID_PLAYER_ID;
         for (new candidate = 0; candidate < MAX_PLAYERS; candidate++)
         {
