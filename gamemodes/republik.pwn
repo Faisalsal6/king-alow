@@ -279,7 +279,7 @@ stock ShowOwnerPanel(playerid)
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KENDALI OWNER] {FFFFFF}Akses ditolak. Panel ini hanya tersedia untuk akun Owner terverifikasi."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KENDALI OWNER",
-        "{49D8BA}01  {FFFFFF}RINGKASAN SERVER\n{49D8BA}02  {FFFFFF}PANTAU WARGA ONLINE\n{49D8BA}03  {FFFFFF}MANAJEMEN WARGA\n{49D8BA}04  {FFFFFF}PENGUMUMAN KOTA\n{49D8BA}05  {FFFFFF}KELOLA HAK ADMIN\n{49D8BA}06  {FFFFFF}ATUR WAKTU DUNIA\n{49D8BA}07  {FFFFFF}ATUR CUACA KOTA\n{49D8BA}08  {FFFFFF}KELOLA ORGANISASI\n{49D8BA}09  {FFFFFF}KELOLA ASET WARGA\n{49D8BA}10  {FFFFFF}PENGATURAN EKONOMI\n{E8C477}11  RIWAYAT AKTIVITAS OWNER\n{49D8BA}12  {FFFFFF}PUSAT KEAMANAN SERVER\n{F05A5A}13  KELUAR DARI PANEL",
+        "{49D8BA}01  {FFFFFF}IKHTISAR SERVER\n{49D8BA}02  {FFFFFF}MONITOR WARGA ONLINE\n{49D8BA}03  {FFFFFF}DATA WARGA\n{49D8BA}04  {FFFFFF}SIARAN KOTA\n{49D8BA}05  {FFFFFF}AKSES ADMIN\n{49D8BA}06  {FFFFFF}WAKTU DUNIA\n{49D8BA}07  {FFFFFF}CUACA KOTA\n{49D8BA}08  {FFFFFF}ORGANISASI\n{49D8BA}09  {FFFFFF}ASET WARGA\n{49D8BA}10  {FFFFFF}EKONOMI KOTA\n{E8C477}11  AUDIT OWNER\n{49D8BA}12  {FFFFFF}KEAMANAN SERVER\n{F05A5A}13  KELUAR DARI PANEL",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -514,7 +514,7 @@ stock RP_SendClientMessage(playerid, color, const message[])
 {
     if (!IsPlayerConnected(playerid)) return 0;
     if (gToastBuffer[playerid][0] == '\0')
-        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}PUSAT INFORMASI KOTA\n{FFFFFF}%s", message);
+        format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}INFORMASI KOTA\n{FFFFFF}%s", message);
     else if (strlen(gToastBuffer[playerid]) + strlen(message) + 2 >= sizeof gToastBuffer[])
         format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}PUSAT INFORMASI KOTA\n{FFFFFF}%s", message);
     else
@@ -539,7 +539,7 @@ stock RP_SendClientMessageToAll(color, const message[])
 
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 15.0, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}CITIZEN PANEL");
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 15.0, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}STATUS WARGA");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.19, 0.95);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FCFF);
@@ -549,7 +549,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071321F7);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, 126.0);
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, 39.0, "{E8C477}IDENTITAS WARGA  {B8C9DC}|  LEVEL 1");
+    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, 39.0, "{E8C477}PROFIL WARGA  {B8C9DC}|  LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gIdentityHUD[playerid], 0.15, 0.76);
     PlayerTextDrawColor(playerid, gIdentityHUD[playerid], 0xB8C9DCFF);
@@ -595,7 +595,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
 
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KONDISI");
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}KONDISI WARGA {E8C477}| STATUS KARAKTER");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.88);
     PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
@@ -628,7 +628,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
 
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}PUSAT INFORMASI KOTA {E8C477}| {FFFFFF}AKTIVITAS");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}NOTIFIKASI KOTA {E8C477}| {FFFFFF}AKTIVITAS");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
