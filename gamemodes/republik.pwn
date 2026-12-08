@@ -2221,15 +2221,15 @@ stock StartDrivingTest(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES IDENTITAS] {FFFFFF}Login dan selesaikan pembuatan karakter sebelum menggunakan layanan ini."), 0;
     if (gDrivingLicense[playerid])
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN SIM] {FFFFFF}Kamu sudah memiliki SIM kendaraan kelas C.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN SIM] {FFFFFF}Kamu sudah memiliki SIM kendaraan kelas C."), 0;
     if (gLicenseTestStage[playerid] > 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[UJIAN SIM] {FFFFFF}Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan.");
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[UJIAN SIM] {FFFFFF}Ujian masih berlangsung. Ikuti checkpoint atau keluar dari kendaraan untuk membatalkan."), 0;
     if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN SIM] {FFFFFF}Ujian hanya tersedia di dunia utama dan tidak dapat dimulai saat ditahan.");
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN SIM] {FFFFFF}Ujian hanya tersedia di dunia utama dan tidak dapat dimulai saat ditahan."), 0;
     if (IsPlayerInAnyVehicle(playerid) || gJobStage[playerid] > 0)
         return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan dan selesaikan rute pekerjaan sebelum ujian SIM."), 0;
     if (gCash[playerid] < 750)
-        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BIAYA UJIAN SIM] {FFFFFF}Siapkan uang tunai sebesar $750 untuk mengikuti ujian.");
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BIAYA UJIAN SIM] {FFFFFF}Siapkan uang tunai sebesar $750 untuk mengikuti ujian."), 0;
 
     new Float:x, Float:y, Float:z, Float:a, Float:health;
     GetPlayerHealth(playerid, health);
