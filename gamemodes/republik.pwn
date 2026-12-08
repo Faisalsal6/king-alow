@@ -3470,7 +3470,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
             return 1;
         }
-        if (dialogid == DIALOG_SPAWN_SELECT) { Kick(playerid); return 1; }
+        if (dialogid == DIALOG_SPAWN_SELECT)
+        {
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PEMILIHAN SPAWN] {FFFFFF}Pemilihan lokasi dibatalkan. Gunakan /spawn untuk membuka pilihan kembali.");
+            return 1;
+        }
         if (dialogid == DIALOG_CHAR_NAME || dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid);
         return 1;
     }
