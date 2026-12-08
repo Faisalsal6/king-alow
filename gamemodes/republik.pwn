@@ -7312,7 +7312,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan pribadimu sudah berada di dunia. Gunakan /vlock atau /parkcar."), 1;
         if (!SpawnOwnedVehicle(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil. Pastikan lokasi parkir aman."), 1;
-        SaveVehicleData(playerid);
+        // Spawn hanya membuat objek dunia pada koordinat yang sudah tersimpan.
+        // Tidak perlu menulis ulang database di sini; data kendaraan sudah persisten.
         AuditLog(playerid, playerid, "VEHICLE_SPAWNED", "Memanggil kendaraan pribadi dari lokasi parkir tersimpan.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan pribadi dipanggil ke lokasi parkir terakhir.");
         return 1;
