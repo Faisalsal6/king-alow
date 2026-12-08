@@ -68,7 +68,7 @@ new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
-new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=tujuan kerja
+new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
@@ -5268,7 +5268,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton (titik pusat Grove Street)\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
             "MENGERTI", "");
         return 1;
     }
@@ -5281,6 +5281,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (gCityGPSMode[playerid] > 0) RemovePlayerMapIcon(playerid, 51);
             gCityGPSMode[playerid] = 0;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda lokasi kota dihapus."), 1;
+        }
+        if (!strcmp(cmdtext[5], "ganton", true))
+        {
+            // Titik Ganton diverifikasi dari peta koordinat San Andreas (CIT Tools).
+            SetPlayerMapIcon(playerid, 51, 2495.0, -1687.5, 13.5, 0, 0xE8C477FF);
+            gCityGPSMode[playerid] = 5;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda Ganton / Grove Street dipasang di peta."), 1;
         }
         if (!strcmp(cmdtext[5], "bandara", true))
         {
@@ -5324,7 +5331,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps bandara | /gps rumah | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps ganton | /gps bandara | /gps rumah | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
