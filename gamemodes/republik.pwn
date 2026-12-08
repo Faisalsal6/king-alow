@@ -8013,18 +8013,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/evidence", true) || strfind(cmdtext, "/evidence ", true) == 0)
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat mencatat bukti."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT BUKTI] {FFFFFF}Akses khusus petugas kepolisian yang sedang bertugas."), 1;
         new detail[160], evidenceType[32], caseID, target;
         if (ParsePlayerRemainder(cmdtext, target, detail, sizeof detail) < 2 ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /evidence ID JENIS_BUKTI DESKRIPSI"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}FORMAT PENCATATAN BUKTI\n{FFFFFF}/evidence ID JENIS_BUKTI DESKRIPSI\n{A4B7C1}Contoh: /evidence 2 Senjata Pistol ditemukan di bagasi."), 1;
         new split = strfind(detail, " ", true);
         if (split <= 0 || split >= sizeof evidenceType)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Contoh: /evidence 2 Senjata Pistol ditemukan di bagasi."), 1;
         strmid(evidenceType, detail, 0, split, sizeof evidenceType);
         new evidenceDetail[128];
         format(evidenceDetail, sizeof evidenceDetail, "%s", detail[split + 1]);
-        if (!strlen(evidenceDetail)) return RP_SendClientMessage(playerid, COLOR_RED, "Deskripsi bukti wajib diisi."), 1;
+        if (!strlen(evidenceDetail)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[DATA BUKTI] {FFFFFF}Deskripsi temuan wajib diisi agar perkara dapat diproses."), 1;
         caseID = CreatePoliceCase(playerid, target, "BUKTI", evidenceDetail);
         if (caseID <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membuat berkas perkara bukti."), 1;
         new officerName[MAX_PLAYER_NAME + 1], safeType[32], safeDetail[160], evidenceQuery[512];
@@ -8044,7 +8044,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(evidenceResult);
         new evidenceMessage[128];
-        format(evidenceMessage, sizeof evidenceMessage, "Bukti tercatat pada perkara #%d (%s).", caseID, safeType);
+        format(evidenceMessage, sizeof evidenceMessage, "BUKTI TERCATAT | Perkara #%d | Kategori: %s.", caseID, safeType);
         RP_SendClientMessage(playerid, COLOR_GREEN, evidenceMessage);
         AuditLog(playerid, target, "POLICE_EVIDENCE_ADDED", evidenceMessage);
         return 1;
@@ -8052,12 +8052,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/ticket", true) || strfind(cmdtext, "/ticket ", true) == 0)
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat menerbitkan tilang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN TILANG] {FFFFFF}Hanya petugas kepolisian yang sedang bertugas dapat menerbitkan tilang."), 1;
         new reason[160], target, fineAmount, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], ticketQuery[512];
         if (ParsePlayerAmountReason(cmdtext, target, fineAmount, reason, sizeof reason) < 3 ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid ||
             fineAmount < 1 || fineAmount > 50000 || !strlen(reason))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /ticket ID DENDA ALASAN (maksimal $50000)"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}PENERBITAN SURAT TILANG\n{FFFFFF}/ticket ID DENDA ALASAN\n{A4B7C1}Maksimum denda $50000. Cantumkan alasan secara jelas."), 1;
         SafeName(target, suspect, sizeof suspect);
         SafeName(playerid, officer, sizeof officer);
         SQLSafeText(reason, safeReason, sizeof safeReason);
@@ -8108,7 +8108,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_free_result(payResult);
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tilang tidak ditemukan, bukan milikmu, atau sudah dibayar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS TILANG] {FFFFFF}Data tidak ditemukan, bukan milik karaktermu, atau sudah lunas."), 1;
         }
         fineAmount = db_get_field_assoc_int(payResult, "amount");
         db_free_result(payResult);
@@ -8116,7 +8116,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             transaction = db_query(gDatabase, "ROLLBACK");
             if (transaction != DBResult:0) db_free_result(transaction);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membayar tilang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TILANG] {FFFFFF}Uang tunai tidak mencukupi. Periksa saldo dan coba kembali."), 1;
         }
         new oldCash = gCash[playerid];
         gCash[playerid] -= fineAmount;
@@ -8513,8 +8513,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(historyQuery, sizeof historyQuery, "SELECT officer,minutes,reason,status,arrested_at,released_by FROM rp_criminal_records WHERE suspect='%s' ORDER BY id DESC LIMIT 10", suspectName);
         new DBResult:historyResult = db_query(gDatabase, historyQuery);
         if (historyResult == DBResult:0) return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat kriminal."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT KRIMINAL (10 TERAKHIR) ===");
-        if (!db_num_rows(historyResult)) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada catatan kriminal.");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}ARSIP HUKUM WARGA {E8C477}| {FFFFFF}10 CATATAN TERAKHIR");
+        if (!db_num_rows(historyResult)) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Belum ada catatan hukum yang tercatat atas karaktermu.");
         else
         {
             do
