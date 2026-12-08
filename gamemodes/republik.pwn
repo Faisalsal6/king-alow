@@ -894,12 +894,48 @@ stock SaveAccount(playerid)
 // Ini adalah kompensasi, bukan transaksi SQLite atomik.
 stock CommitMoneyChange(playerid, oldCash, oldBank)
 {
-    if (SaveAccount(playerid)) return 1;
-    gCash[playerid] = oldCash;
-    gBank[playerid] = oldBank;
+    if (gDatabase == DB:0)
+    {
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        SyncMoney(playerid);
+        return 0;
+    }
+
+    // Deposit/withdraw writes the full account inside one SQLite transaction.
+    new DBResult:moneyResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (moneyResult == DBResult:0)
+    {
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        SyncMoney(playerid);
+        return 0;
+    }
+    db_free_result(moneyResult);
+
+    if (!SaveAccount(playerid))
+    {
+        moneyResult = db_query(gDatabase, "ROLLBACK");
+        if (moneyResult != DBResult:0) db_free_result(moneyResult);
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        SyncMoney(playerid);
+        return 0;
+    }
+
+    moneyResult = db_query(gDatabase, "COMMIT");
+    if (moneyResult == DBResult:0)
+    {
+        moneyResult = db_query(gDatabase, "ROLLBACK");
+        if (moneyResult != DBResult:0) db_free_result(moneyResult);
+        gCash[playerid] = oldCash;
+        gBank[playerid] = oldBank;
+        SyncMoney(playerid);
+        return 0;
+    }
+    db_free_result(moneyResult);
     SyncMoney(playerid);
-    SaveAccount(playerid);
-    return 0;
+    return 1;
 }
 
 stock TransferCashSafely(playerid, targetid, amount)
