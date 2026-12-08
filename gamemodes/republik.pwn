@@ -3102,9 +3102,12 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
-            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
-            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            if (releaseResult != DBResult:0) db_free_result(releaseResult);
+            if (gDatabase != DB:0)
+            {
+                format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
+                new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
+                if (releaseResult != DBResult:0) db_free_result(releaseResult);
+            }
             RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
         }
         gEmergencyCallActive[playerid] = false;
@@ -3127,9 +3130,12 @@ public OnPlayerDisconnect(playerid, reason)
             gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
             new releaseQuery[192];
-            format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
-            new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-            if (releaseResult != DBResult:0) db_free_result(releaseResult);
+            if (gDatabase != DB:0)
+            {
+                format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
+                new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
+                if (releaseResult != DBResult:0) db_free_result(releaseResult);
+            }
             if (IsPlayerConnected(caller))
                 RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
         }
@@ -3170,8 +3176,19 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
-    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) DestroyVehicle(gVehicle[playerid]);
-    if (gJobVehicle[playerid]) DestroyVehicle(gJobVehicle[playerid]);
+    if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+        DestroyVehicle(gVehicle[playerid]);
+    if (gJobVehicle[playerid] && IsValidVehicle(gJobVehicle[playerid]))
+        DestroyVehicle(gJobVehicle[playerid]);
+    if (gFactionVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gFactionVehicle[playerid]))
+        DestroyVehicle(gFactionVehicle[playerid]);
+    gVehicle[playerid] = INVALID_VEHICLE_ID;
+    gJobVehicle[playerid] = 0;
+    gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
+    gEmergencyCallActive[playerid] = false;
+    gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
+    gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
+    gPendingPassword[playerid][0] = '\0';
     if (gJailTimer[playerid]) KillTimer(gJailTimer[playerid]);
     gLoggedIn[playerid] = false;
     return 1;
