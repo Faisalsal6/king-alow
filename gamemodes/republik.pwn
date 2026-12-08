@@ -833,7 +833,7 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
-    if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\\0')
+    if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\0')
         PlayerTextDrawShow(playerid, gToastHUD[playerid]);
     }
     else HideCorePlayerHUD(playerid);
