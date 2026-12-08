@@ -60,7 +60,7 @@ main()
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
-new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
+new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
@@ -586,6 +586,16 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
+    // Tag LIVE di bawah logo agar identitas server terlihat seperti konsep UI utama.
+    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 36.0, "{F05A5A}● LIVE  {FFFFFF}|  {49D8BA}ROLEPLAY INDONESIA");
+    PlayerTextDrawFont(playerid, gLogoSubHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.16, 0.82);
+    PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);
+    PlayerTextDrawColor(playerid, gLogoSubHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gLogoSubHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
+    PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
+
     // Panel informasi kota di kanan atas. HUD bawaan GTA tetap dikendalikan klien SA-MP.
     gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 438.0, 14.0,
         "{49D8BA}REPUBLIK ROLEPLAY~n~{E8C477}PUSAT KOTA  |  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
@@ -695,6 +705,7 @@ stock UpdatePlayerHUD(playerid)
     for (new row; row < 3; row++)
         PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++)
@@ -3127,6 +3138,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gLoginHint[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginStatus[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
