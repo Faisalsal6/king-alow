@@ -815,7 +815,7 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "{49D8BA}BARANG\t{E8C477}JUMLAH\t{70C8F0}TINDAKAN\n{FFFFFF}ROTI\t%d\t{72E0B0}PAKAI\n{FFFFFF}AIR MINERAL\t%d\t{72E0B0}PAKAI\n{FFFFFF}KOTAK P3K\t%d\t{72E0B0}PAKAI\n\n{E8C477}KAPASITAS TAS  {FFFFFF}%d / 30\n{B8C9DC}Pilih barang yang ingin digunakan.",
+        "{49D8BA}BARANG\t{E8C477}JUMLAH\t{70C8F0}AKSI\n{FFFFFF}ROTI\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}AIR MINERAL\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}KOTAK P3K\t%d\t{72E0B0}GUNAKAN\n\n{49D8BA}KAPASITAS TAS\n{FFFFFF}%d {B8C9DC}/ 30 SLOT\n\n{B8C9DC}Pilih item, lalu tekan GUNAKAN.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TAS WARGA", text, "GUNAKAN", "TUTUP");
@@ -894,7 +894,7 @@ stock ShowVehicleTrunk(playerid)
 {
     new text[256];
     format(text, sizeof text,
-        "{49D8BA}RUANG BAGASI KENDARAAN  {E8C477}|  {FFFFFF}%d / 50 SLOT\n\n{FFFFFF}ROTI             {E8C477}%d\n{FFFFFF}AIR MINERAL      {70C8F0}%d\n{FFFFFF}KOTAK P3K        {72E0B0}%d\n\n{49D8BA}SIMPAN  {FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL   {FFFFFF}/takeitem ID JUMLAH\n{B8C9DC}KODE BARANG: 1 Roti  |  2 Air  |  3 P3K",
+        "{49D8BA}KAPASITAS BAGASI  {E8C477}|  {FFFFFF}%d / 50 SLOT\n\n{FFFFFF}ROTI             {E8C477}%d\n{FFFFFF}AIR MINERAL      {70C8F0}%d\n{FFFFFF}KOTAK P3K        {72E0B0}%d\n\n{49D8BA}SIMPAN BARANG\n{FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL BARANG\n{FFFFFF}/takeitem ID JUMLAH\n\n{B8C9DC}ID ITEM: 1 Roti  |  2 Air  |  3 P3K",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGELOLAAN BAGASI", text, "TUTUP", "");
