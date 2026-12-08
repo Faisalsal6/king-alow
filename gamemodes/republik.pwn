@@ -6328,7 +6328,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(ownerResult);
         if (strcmp(targetName, name, false))
             return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
-        new stockText[320], stockQuery[192], stockQty[3];
+        new stockText[448], stockQuery[192], stockQty[3], businessBalance = 0;
         for (new itemid = 1; itemid <= 3; itemid++)
         {
             format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], itemid);
@@ -6338,9 +6338,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
             stockQty[itemid - 1] = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
             db_free_result(stockResult);
         }
+        format(stockQuery, sizeof stockQuery, "SELECT balance FROM rp_business_wallet WHERE business_id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:walletResult = db_query(gDatabase, stockQuery);
+        if (walletResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca kas bisnis."), 1;
+        if (db_num_rows(walletResult)) businessBalance = db_get_field_assoc_int(walletResult, "balance");
+        db_free_result(walletResult);
         format(stockText, sizeof stockText,
-            "{FFFFFF}ROTI {E8C477}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| Stok: %d\n{FFFFFF}P3K {E8C477}| Stok: %d\n\n{B8C9DC}Restok: /restockbiz ID JUMLAH",
-            stockQty[0], stockQty[1], stockQty[2]);
+            "{FFFFFF}ROTI {E8C477}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| Stok: %d\n{FFFFFF}P3K {E8C477}| Stok: %d\n\n{49D8BA}KAS PENJUALAN: $%d\n\n{B8C9DC}Restok: /restockbiz ID JUMLAH | Ambil: /collectbiz",
+            stockQty[0], stockQty[1], stockQty[2], businessBalance);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}STOK BISNIS", stockText, "TUTUP", "");
         return 1;
