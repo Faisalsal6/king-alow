@@ -1397,23 +1397,44 @@ stock LoadAccount(playerid)
     format(query, sizeof query, "SELECT cash,bank,level,job FROM accounts WHERE name='%s' LIMIT 1", name);
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
+    if (!db_num_rows(result))
     {
-        gCash[playerid] = db_get_field_assoc_int(result, "cash");
-        gBank[playerid] = db_get_field_assoc_int(result, "bank");
-        gLevel[playerid] = db_get_field_assoc_int(result, "level");
-        gJob[playerid] = db_get_field_assoc_int(result, "job");
+        db_free_result(result);
+        printf("[RP-LOAD] Akun %s tidak ditemukan saat memuat data.", name);
+        return 0;
     }
+    gCash[playerid] = db_get_field_assoc_int(result, "cash");
+    gBank[playerid] = db_get_field_assoc_int(result, "bank");
+    gLevel[playerid] = db_get_field_assoc_int(result, "level");
+    gJob[playerid] = db_get_field_assoc_int(result, "job");
     db_free_result(result);
+    // Tolak data ekonomi/progres yang rusak; jangan tampilkan nilai fallback atau menimpanya.
+    if (gCash[playerid] < 0 || gCash[playerid] > 100000000 ||
+        gBank[playerid] < 0 || gBank[playerid] > 100000000 ||
+        gLevel[playerid] < 1 || gLevel[playerid] > 1000 ||
+        gJob[playerid] < 0 || gJob[playerid] > 20)
+    {
+        printf("[RP-LOAD] Data akun di luar batas untuk %s; login dihentikan demi keamanan.", name);
+        return 0;
+    }
     format(query, sizeof query, "SELECT faction,jail FROM rp_profiles WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
-    if (db_num_rows(result))
+    if (!db_num_rows(result))
     {
-        gFaction[playerid] = db_get_field_assoc_int(result, "faction");
-        gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
+        db_free_result(result);
+        printf("[RP-LOAD] Profil akun %s tidak ditemukan.", name);
+        return 0;
     }
+    gFaction[playerid] = db_get_field_assoc_int(result, "faction");
+    gJailMinutes[playerid] = db_get_field_assoc_int(result, "jail");
     db_free_result(result);
+    if (gFaction[playerid] < 0 || gFaction[playerid] > 3 ||
+        gJailMinutes[playerid] < 0 || gJailMinutes[playerid] > 43200)
+    {
+        printf("[RP-LOAD] Data fraksi/hukuman tidak valid untuk %s; login dihentikan.", name);
+        return 0;
+    }
     // Sinkronkan deadline hukuman agar waktu tetap berjalan saat pemain offline.
     format(query, sizeof query, "SELECT CAST((strftime('%%s',release_at)-strftime('%%s','now','localtime')+59)/60 AS INTEGER) AS remaining FROM rp_jail_state WHERE name='%s' LIMIT 1", name);
     result = db_query(gDatabase, query);
