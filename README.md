@@ -87,8 +87,9 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 - `server.cfg` — konfigurasi server contoh untuk nama mode, port, player limit, dan RCON.
 - `sql/schema.sql` — referensi skema SQLite lengkap yang digunakan source.
 - `docs/gps-audit-las-venturas.md` — inventaris koordinat dan batasan GPS fasilitas Las Venturas.
+- `docs/gps-inventory-san-andreas.md` — ringkasan cakupan alias GPS dan fasilitas yang belum memiliki titik terverifikasi.
 - `tests/test_login_spawn_flow.py` — tes regresi statis alur login/spawn.
-- `tests/test_gps_directory.py` — tes direktori GPS, batas koordinat, dan pemisahan ikon kota/dispatch.
+- `tests/test_gps_directory.py` — tes direktori GPS, batas koordinat, pemisahan ikon kota/dispatch, dan area aman HUD.
 - `README.md` — dokumentasi proyek.
 - Compiler Pawno, folder include, binary server, dan runtime **tidak disertakan** dalam repository ini; gunakan paket server yang kompatibel.
 
@@ -124,7 +125,7 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 Repository menyediakan workflow `.github/workflows/pawn-build.yml` dan konfigurasi `pawn.json`.
 
 - Build berjalan otomatis setiap ada push ke `main` atau pull request yang menargetkan `main`.
-- Workflow memasang `sampctl` versi 1.16.0, memakai include SA-MP `0.3.7-R2-2-1`, menjalankan tes regresi login/spawn dan GPS, lalu menjalankan `sampctl build`.
+- Workflow memasang `sampctl` versi 1.16.0, memakai include SA-MP `0.3.7-R2-2-1`, menjalankan tes regresi login, spawn, GPS, dan HUD, lalu menjalankan `sampctl build`.
 - Buka tab **Actions** di GitHub dan pilih **Pawn build** untuk melihat hasil serta log compile.
 - Jika build berhasil, artifact bernama `republik-roleplay-amx` berisi `gamemodes/republik.amx` tersedia untuk diunduh selama 14 hari.
 - Build CI hanya membuktikan source dapat dikompilasi pada lingkungan tersebut. CI tidak menjalankan server SA-MP secara penuh dan tidak menggantikan pengujian lokal dengan paket server yang benar-benar akan dipakai.
