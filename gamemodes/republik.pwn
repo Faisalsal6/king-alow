@@ -5600,12 +5600,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
         if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu bukan anggota fraksi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ORGANISASI] {FFFFFF}Karakter ini belum terdaftar sebagai anggota fraksi."), 1;
         if (!gOnDuty[playerid] && (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0 || gJobStage[playerid] > 0))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan status tahanan, ujian SIM, atau shift pekerjaan sebelum mulai duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERSIAPAN DINAS] {FFFFFF}Selesaikan status tahanan, ujian SIM, atau shift pekerjaan sebelum bertugas."), 1;
         gOnDuty[playerid] = !gOnDuty[playerid];
         if (gOnDuty[playerid])
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: ON DUTY.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[STATUS DINAS] {FFFFFF}Kamu sekarang ON DUTY. Tugas organisasi telah aktif.");
         else
         {
             for (new caller = 0; caller < MAX_PLAYERS; caller++)
@@ -5620,7 +5620,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
                     if (releaseResult != DBResult:0) db_free_result(releaseResult);
                     if (IsPlayerConnected(caller))
-                        RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas kembali OFF DUTY. Laporan daruratmu tersedia untuk petugas lain.");
+                        RP_SendClientMessage(caller, COLOR_YELLOW, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty. Laporan daruratmu kini tersedia bagi petugas lain.");
                 }
             }
             if (gDatabase != DB:0)
@@ -5631,7 +5631,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
                 if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
             }
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Status: OFF DUTY. Penanganan laporan darurat dilepas.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[STATUS DINAS] {FFFFFF}Kamu sekarang OFF DUTY. Penugasan laporan darurat telah dilepas.");
         }
         return 1;
     }
@@ -5673,7 +5673,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new DBResult:historyRows = db_query(gDatabase, historyQuery);
         if (historyRows == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat aktivitas fraksi."), 1;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT AKTIVITAS FRAKSI TERBARU ===");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT ORGANISASI {E8C477}| {FFFFFF}RIWAYAT AKTIVITAS TERBARU");
         if (!db_num_rows(historyRows))
             RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada aktivitas fraksi yang tercatat.");
         else
@@ -5714,7 +5714,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/factionmembers", true))
     {
         new memberCount, onlineCount, memberName[MAX_PLAYER_NAME + 1], factionName[16], dutyName[12], memberLine[96];
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ANGGOTA FRAKSI ONLINE ===");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}DIREKTORI ORGANISASI {E8C477}| {FFFFFF}ANGGOTA ONLINE");
         for (new member = 0; member < MAX_PLAYERS; member++)
         {
             if (!IsPlayerConnected(member) || !gLoggedIn[member] || !gCharacterReady[member])
@@ -5733,7 +5733,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             memberCount++;
         }
         if (!memberCount)
-            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada anggota fraksi yang online.");
+            RP_SendClientMessage(playerid, COLOR_WHITE, "{B8C9DC}Belum ada anggota organisasi yang online saat ini.");
         format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
         RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
         return 1;
@@ -8781,13 +8781,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveInventoryItem(playerid, 3);
         }
         else GivePlayerWeapon(playerid, 41, 100);
-        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "Perlengkapan fraksi diberikan.");
+        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "{49D8BA}[PERLENGKAPAN DINAS] {FFFFFF}Perlengkapan organisasi berhasil diberikan.");
         return RP_SendClientMessage(playerid, COLOR_GREEN, "Perlengkapan fraksi diberikan."), 1;
     }
     if (!strcmp(cmdtext, "/fvehicle", true))
     {
         if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan dinas hanya untuk fraksi ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Akses kendaraan khusus anggota organisasi yang sedang ON DUTY."), 1;
         if (gFactionVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gFactionVehicle[playerid]))
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan dinasmu masih aktif."), 1;
         new Float:vx, Float:vy, Float:vz, Float:va, vehicleModel;
