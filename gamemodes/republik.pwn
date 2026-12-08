@@ -2807,31 +2807,51 @@ public FactionPayday()
         }
 
         SafeName(playerid, name, sizeof name);
-        gBank[playerid] = oldBank + salary;
-        if (!SaveAccount(playerid))
+        new DBResult:payTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (payTransaction == DBResult:0)
         {
-            gBank[playerid] = oldBank;
-            SyncMoney(playerid);
-            SaveAccount(playerid);
-            printf("[FACTION PAYDAY] Gagal menyimpan gaji untuk %s; saldo dipulihkan.", name);
-            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal disimpan. Saldo tidak berubah; hubungi admin jika berulang.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi belum diproses karena database sibuk.");
             continue;
         }
+        db_free_result(payTransaction);
 
+        gBank[playerid] = oldBank + salary;
         format(query, sizeof query, "INSERT INTO rp_faction_payments (name,faction,rank,amount) VALUES ('%s',%d,%d,%d)",
             name, gFaction[playerid], gFactionRank[playerid], salary);
-        new DBResult:payResult = db_query(gDatabase, query);
-        if (payResult == DBResult:0)
+        payTransaction = db_query(gDatabase, query);
+        if (payTransaction == DBResult:0)
         {
+            payTransaction = db_query(gDatabase, "ROLLBACK");
+            if (payTransaction != DBResult:0) db_free_result(payTransaction);
             gBank[playerid] = oldBank;
             SyncMoney(playerid);
-            if (!SaveAccount(playerid))
-                printf("[FACTION PAYDAY] PERINGATAN: rollback saldo gagal untuk %s setelah log pembayaran gagal.", name);
-            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal dicatat. Saldo dipulihkan; silakan hubungi admin.");
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal dicatat. Saldo tidak berubah.");
             continue;
         }
-        db_free_result(payResult);
+        db_free_result(payTransaction);
 
+        if (!SaveAccount(playerid))
+        {
+            payTransaction = db_query(gDatabase, "ROLLBACK");
+            if (payTransaction != DBResult:0) db_free_result(payTransaction);
+            gBank[playerid] = oldBank;
+            SyncMoney(playerid);
+            printf("[FACTION PAYDAY] Gagal menyimpan gaji untuk %s; transaksi dibatalkan.", name);
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal disimpan. Saldo tidak berubah.");
+            continue;
+        }
+
+        payTransaction = db_query(gDatabase, "COMMIT");
+        if (payTransaction == DBResult:0)
+        {
+            payTransaction = db_query(gDatabase, "ROLLBACK");
+            if (payTransaction != DBResult:0) db_free_result(payTransaction);
+            gBank[playerid] = oldBank;
+            SyncMoney(playerid);
+            RP_SendClientMessage(playerid, COLOR_RED, "Gaji fraksi gagal dikonfirmasi. Saldo tidak berubah.");
+            continue;
+        }
+        db_free_result(payTransaction);
         SyncMoney(playerid);
         format(notice, sizeof notice, "Gaji fraksi $%d masuk ke rekening bank.", salary);
         RP_SendClientMessage(playerid, COLOR_GREEN, notice);
@@ -3413,9 +3433,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             RP_SendClientMessage(playerid, COLOR_RED, "Fraksi OWNER utama tidak dapat diubah dari menu ini.");
             return ShowOwnerPanel(playerid), 1;
         }
+        new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
         gFaction[id] = faction;
         gOnDuty[id] = false;
-        SaveAccount(id);
+        if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan fraksi gagal disimpan; data dipulihkan."), ShowOwnerPanel(playerid), 1;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Fraksi pemain berhasil diperbarui.");
         RP_SendClientMessage(id, COLOR_YELLOW, "Fraksimu telah diperbarui oleh OWNER.");
         new factionDetail[64];
@@ -3439,7 +3462,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
-        gCash[target] = cash; SyncMoney(target); SaveAccount(target);
+        new oldCash = gCash[target], oldBank = gBank[target], oldLevel = gLevel[target], oldFaction = gFaction[target];
+        new bool:oldOnDuty = gOnDuty[target];
+        gCash[target] = cash;
+        if (!CommitAdminAccountChange(target, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan uang gagal disimpan; data dipulihkan."), ShowOwnerPanel(playerid), 1;
         RP_SendClientMessage(playerid, COLOR_GREEN, "Uang tunai pemain berhasil diperbarui.");
         RP_SendClientMessage(target, COLOR_YELLOW, "Uang tunai kamu telah diperbarui oleh OWNER.");
         new economyDetail[80];
@@ -4171,13 +4198,27 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak dapat memilih pekerjaan saat ditahan atau mengikuti ujian SIM."), 1;
 
         new oldJob = gJob[playerid];
+        new DBResult:jobTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (jobTransaction == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pekerjaan belum diubah."), 1;
+        db_free_result(jobTransaction);
         gJob[playerid] = listitem + 1;
         if (!SaveAccount(playerid))
         {
+            jobTransaction = db_query(gDatabase, "ROLLBACK");
+            if (jobTransaction != DBResult:0) db_free_result(jobTransaction);
             gJob[playerid] = oldJob;
-            SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan. Data pekerjaan lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan. Data lama dipulihkan."), 1;
         }
+        jobTransaction = db_query(gDatabase, "COMMIT");
+        if (jobTransaction == DBResult:0)
+        {
+            jobTransaction = db_query(gDatabase, "ROLLBACK");
+            if (jobTransaction != DBResult:0) db_free_result(jobTransaction);
+            gJob[playerid] = oldJob;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi perubahan pekerjaan gagal. Data lama dipulihkan."), 1;
+        }
+        db_free_result(jobTransaction);
         if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir dipilih. Upah dibayar per checkpoint.");
         else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus dipilih. Bus dinas disediakan saat shift dimulai.");
         else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum dipilih. Upah dibayar per checkpoint.");
