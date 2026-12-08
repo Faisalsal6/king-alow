@@ -41,9 +41,10 @@ class GPSDirectoryTests(unittest.TestCase):
     def test_las_venturas_civic_and_transport_points_exist(self):
         aliases = self.aliases()
         required = {
-            "banklv", "policelv", "hospitallv", "firelv", "courtlv",
-            "courtcomelot", "planninglv", "bandaralv", "terminallv",
-            "gerbanglv", "freightlv", "yellowbell", "lindenstation", "sobell",
+            "banklv", "bankfortcarson", "banklasbarrancas", "bankpalomino",
+            "policelv", "hospitallv", "firelv", "courtlv", "courtcomelot",
+            "planninglv", "bandaralv", "terminallv", "gerbanglv", "freightlv",
+            "yellowbell", "lindenstation", "sobell",
         }
         self.assertTrue(required.issubset(aliases), sorted(required - aliases))
 
@@ -57,6 +58,31 @@ class GPSDirectoryTests(unittest.TestCase):
             "cityhallls", "cityhallsf", "banklv", "courtlv", "courtcomelot",
         }
         self.assertTrue(required.issubset(aliases), sorted(required - aliases))
+
+
+    def test_gps_off_restores_active_job_after_city_destination_override(self):
+        off = self.gps[
+            self.gps.index('if (!strcmp(cmdtext[5], "off", true))'):
+            self.gps.index('if (!strcmp(cmdtext[5], "ganton", true))')
+        ]
+        self.assertIn("gJobStage[playerid] > 0 && gCityGPSMode[playerid] != 2", off)
+        self.assertIn("GetJobCheckpointPosition(playerid, jobOffX, jobOffY, jobOffZ)", off)
+        self.assertIn("SetPlayerMapIcon(playerid, 51, jobOffX, jobOffY, jobOffZ", off)
+        self.assertIn("gCityGPSMode[playerid] = 2", off)
+        self.assertIn("RemovePlayerMapIcon(playerid, 51)", off)
+        self.assertNotIn("RemovePlayerMapIcon(playerid, 50)", off)
+
+    def test_rural_bank_aliases_use_documented_reference_coordinates(self):
+        expected = {
+            "bankfortcarson": (-180.5114, 1133.1048, 19.7421),
+            "banklasbarrancas": (-828.1237, 1503.1181, 19.6347),
+            "bankpalomino": (2306.333984375, -15.3912973403931, 26.7495651245117),
+        }
+        for alias, coordinates in expected.items():
+            with self.subTest(alias=alias):
+                self.assertIn(f'!strcmp(cmdtext[5], "{alias}", true)', self.gps)
+                for coordinate in coordinates:
+                    self.assertIn(str(coordinate), self.gps)
 
     def test_gps_help_lists_both_las_venturas_courthouses(self):
         help_dialog = self.source[
