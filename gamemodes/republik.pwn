@@ -1153,7 +1153,9 @@ stock LoadVehicleData(playerid)
         if (gVehicleStoredHealth[playerid] > 1000.0) gVehicleStoredHealth[playerid] = 1000.0;
         if (gVehicleColor1[playerid] < 0 || gVehicleColor1[playerid] > 255) gVehicleColor1[playerid] = 1;
         if (gVehicleColor2[playerid] < 0 || gVehicleColor2[playerid] > 255) gVehicleColor2[playerid] = 1;
-        SaveVehicleData(playerid);
+        // Jangan lanjutkan pemuatan kendaraan jika hasil sanitasi gagal disimpan.
+        // Ini mencegah data rusak lama terus dipakai ulang pada login berikutnya.
+        if (!SaveVehicleData(playerid)) return 0;
     }
     return 1;
 }
