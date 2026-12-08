@@ -3213,7 +3213,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             case 2:
             {
                 if (gOwnedVehicleModel[playerid] <= 0)
-                    return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki kendaraan pribadi."), 1;
+                    return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GARASI PRIBADI] {FFFFFF}Kamu belum memiliki kendaraan pribadi."), 1;
 
                 new vehicleName[24], garageStatus[16], lockStatus[12], engineStatus[12], statusText[256];
                 new Float:vehicleHealth = gVehicleStoredHealth[playerid];
@@ -4873,7 +4873,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "Login terlebih dahulu."); return 1; }
     if (!gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS WARGA] {FFFFFF}Selesaikan pembuatan karakter terlebih dahulu untuk mengakses layanan ini."), 1;
 
     if (strfind(cmdtext, "/me ", true) == 0)
     {
@@ -5021,9 +5021,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         if (gOwnedVehicleModel[playerid] <= 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan pribadi."), 1;
         new trunkAccess = IsNearOwnVehicleForTrunk(playerid);
-        if (trunkAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
-        if (trunkAccess == -1) return RP_SendClientMessage(playerid, COLOR_RED, "Buka kunci kendaraan terlebih dahulu dengan /vlock."), 1;
-        if (trunkAccess == 0) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari kendaraan pribadimu."), 1;
+        if (trunkAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES BAGASI] {FFFFFF}Panggil kendaraan pribadimu terlebih dahulu melalui /mycar."), 1;
+        if (trunkAccess == -1) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES BAGASI] {FFFFFF}Buka kunci kendaraan terlebih dahulu melalui /vlock."), 1;
+        if (trunkAccess == 0) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LOKASI KENDARAAN] {FFFFFF}Dekati kendaraan pribadimu dalam radius maksimal 5 meter."), 1;
         ShowVehicleTrunk(playerid);
         return 1;
     }
@@ -5032,15 +5032,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         new putAccess = IsNearOwnVehicleForTrunk(playerid);
         if (putAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
-        if (putAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
+        if (putAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES BAGASI] {FFFFFF}Dekati kendaraan pribadi yang tidak terkunci dalam radius 5 meter."), 1;
         if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /putitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENYIMPANAN BAGASI] {FFFFFF}Format: /putitem ID JUMLAH\n{B8C9DC}Item: 1 Roti | 2 Air Mineral | 3 P3K."), 1;
         if (gInventory[playerid][model] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di inventory tidak mencukupi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[INVENTARIS] {FFFFFF}Jumlah barang di tas tidak mencukupi untuk dipindahkan."), 1;
         if (VehicleTrunkTotal(playerid) + amount > 50)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bagasi penuh. Kapasitas maksimal 50 barang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KAPASITAS BAGASI] {FFFFFF}Penyimpanan penuh. Batas bagasi adalah 50 barang."), 1;
         if (!MoveInventoryToTrunk(playerid, model, amount, true))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penyimpanan gagal. Data barang dikembalikan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI BAGASI GAGAL] {FFFFFF}Barang dikembalikan ke inventaris. Silakan coba kembali."), 1;
         format(msg, sizeof msg, "%d barang ID %d berhasil disimpan ke bagasi.", amount, model);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_TRUNK_STORE", msg);
@@ -5053,13 +5053,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (takeAccess == -2) return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan terlebih dahulu dengan /mycar."), 1;
         if (takeAccess != 1) return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadi yang tidak terkunci maksimal 5 meter."), 1;
         if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /takeitem ID JUMLAH (1=Roti, 2=Air, 3=P3K)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENGAMBILAN BAGASI] {FFFFFF}Format: /takeitem ID JUMLAH\n{B8C9DC}Item: 1 Roti | 2 Air Mineral | 3 P3K."), 1;
         if (gVehicleTrunk[playerid][model] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jumlah barang di bagasi tidak mencukupi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BAGASI] {FFFFFF}Stok barang di bagasi tidak mencukupi."), 1;
         if (InventoryTotal(playerid) + amount > 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Inventory penuh. Kapasitas maksimal 30 barang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KAPASITAS INVENTARIS] {FFFFFF}Tas penuh. Batas inventaris adalah 30 barang."), 1;
         if (!MoveInventoryToTrunk(playerid, model, amount, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengambilan gagal. Data barang dikembalikan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI BAGASI GAGAL] {FFFFFF}Barang dikembalikan ke bagasi. Silakan coba kembali."), 1;
         format(msg, sizeof msg, "%d barang ID %d berhasil diambil dari bagasi.", amount, model);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_TRUNK_TAKE", msg);
@@ -5090,7 +5090,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gCharacterReady[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         if (ParseInts(cmdtext, model, amount) < 2 || model < 1 || model > 3 || amount < 1 || amount > 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyitem ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[TOKO KEBUTUHAN] {FFFFFF}Format: /buyitem ID JUMLAH\n{B8C9DC}1 Roti | 2 Air Mineral | 3 P3K (maksimal 10)."), 1;
         new price;
         if (model == 1) price = 50;
         else if (model == 2) price = 25;
@@ -5098,7 +5098,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (InventoryTotal(playerid) + amount > 30)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[INVENTORI PENUH] {FFFFFF}Kapasitas tas maksimal 30 barang. Kosongkan ruang sebelum membeli."), 1;
         if (gCash[playerid] < price * amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN TOKO] {FFFFFF}Uang tunai tidak mencukupi untuk menyelesaikan pembelian."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database toko belum siap."), 1;
         new stockQuery[192];
@@ -5180,11 +5180,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new Float:itemUserHealth, Float:oldHealth;
         GetPlayerHealth(playerid, itemUserHealth);
         if (itemUserHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "AKSI DITOLAK | Barang hanya dapat digunakan saat karakter sadar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENGGUNAAN INVENTARIS] {FFFFFF}Barang hanya dapat digunakan saat karaktermu dalam kondisi sadar."), 1;
         if (ParseInts(cmdtext, model, amount) < 1 || model < 1 || model > 3)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN INVENTARIS | /useitem ID | 1=Roti, 2=Air Mineral, 3=P3K."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PANDUAN INVENTARIS] {FFFFFF}Gunakan /useitem ID\n{B8C9DC}1 Roti | 2 Air Mineral | 3 Kotak P3K."), 1;
         if (gInventory[playerid][model] < 1)
-            return RP_SendClientMessage(playerid, COLOR_RED, "STOK INVENTARIS KOSONG | Barang yang dipilih tidak tersedia."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[INVENTARIS KOSONG] {FFFFFF}Barang yang kamu pilih tidak tersedia di dalam tas."), 1;
 
         new oldQuantity = gInventory[playerid][model];
         new oldHunger = gHunger[playerid];
@@ -5194,17 +5194,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         // Validate all item-specific conditions before opening the transaction.
         if (model == 1 && oldHunger >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KEBUTUHAN TERPENUHI | Tingkat lapar karakter masih penuh."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[KEBUTUHAN TERPENUHI] {FFFFFF}Kondisi lapar karaktermu masih penuh."), 1;
         if (model == 2 && oldThirst >= 100)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KEBUTUHAN TERPENUHI | Tingkat haus karakter masih penuh."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[KEBUTUHAN TERPENUHI] {FFFFFF}Kondisi haus karaktermu masih penuh."), 1;
         if (model == 3 && oldHealth >= 100.0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KONDISI SEHAT | Karakter tidak membutuhkan kotak P3K saat ini."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[KONDISI SEHAT] {FFFFFF}Karaktermu belum membutuhkan kotak P3K."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "LAYANAN INVENTARIS TERTUNDA | Database belum siap; barang tidak digunakan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[INVENTARIS TERTUNDA] {FFFFFF}Database belum siap. Barang tidak digunakan dan tetap tersimpan."), 1;
 
         new DBResult:itemResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (itemResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI INVENTARIS GAGAL | Proses tidak dapat dimulai. Silakan coba kembali."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI INVENTARIS GAGAL] {FFFFFF}Proses belum dapat dimulai. Silakan coba kembali."), 1;
         db_free_result(itemResult);
 
         if (model == 1)
@@ -5253,11 +5253,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         UpdatePlayerHUD(playerid);
 
         if (model == 1)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "KEBUTUHAN DIPULIHKAN | Roti digunakan. Tingkat lapar bertambah.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KEBUTUHAN DIPULIHKAN] {FFFFFF}Roti dikonsumsi. Tingkat lapar karaktermu meningkat.");
         else if (model == 2)
-            RP_SendClientMessage(playerid, COLOR_GREEN, "KEBUTUHAN DIPULIHKAN | Air mineral diminum. Tingkat haus bertambah.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KEBUTUHAN DIPULIHKAN] {FFFFFF}Air mineral diminum. Tingkat haus karaktermu meningkat.");
         else
-            RP_SendClientMessage(playerid, COLOR_GREEN, "PERAWATAN BERHASIL | Kotak P3K digunakan. Kondisi kesehatan membaik.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PERAWATAN BERHASIL] {FFFFFF}Kotak P3K digunakan. Kondisi kesehatan karaktermu membaik.");
         AuditLog(playerid, playerid, "INVENTORY_USE", "Pemain menggunakan barang dari inventory.");
         ShowInventory(playerid);
         return 1;
@@ -5273,11 +5273,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         GetPlayerHealth(playerid, senderHealth);
         GetPlayerHealth(id, receiverHealth);
         if (senderHealth <= 0.0 || receiverHealth <= 0.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Pengirim dan penerima harus dalam kondisi sadar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG DITOLAK] {FFFFFF}Pengirim dan penerima harus dalam kondisi sadar."), 1;
         if (gInventory[playerid][model] < 1)
             return RP_SendClientMessage(playerid, COLOR_RED, "Barang tersebut tidak tersedia di inventory."), 1;
         if (InventoryTotal(id) >= 30)
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Kapasitas inventaris penerima sudah penuh."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG DITOLAK] {FFFFFF}Tas penerima sudah mencapai kapasitas maksimal."), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
@@ -5285,7 +5285,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Penerima harus berada dalam radius 5 meter."), 1;
         if (!MoveInventoryItem(playerid, id, model, 1))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer barang gagal. Data dikembalikan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER BARANG GAGAL] {FFFFFF}Barang dan inventaris dikembalikan ke kondisi semula. Coba lagi."), 1;
         format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         format(msg, sizeof msg, "Kamu menerima 1 barang ID %d dari pemain ID %d.", model, playerid);
