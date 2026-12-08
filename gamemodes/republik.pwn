@@ -3223,7 +3223,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan aktif pemain perlu dibereskan sebelum aset baru ditambahkan."), 1;
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_VEHICLE, DIALOG_STYLE_LIST,
                 "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}TAMBAH KENDARAAN",
-                "Infernus\nSultan\nBanshee\nElegy\nSentinel\nPremier\nCheetah\nJester", "TAMBAHKAN", "KEMBALI");
+                "{FFFFFF}INFERNUS\n{FFFFFF}SULTAN\n{FFFFFF}BANSHEE\n{FFFFFF}ELEGY\n{FFFFFF}SENTINEL\n{FFFFFF}PREMIER\n{FFFFFF}CHEETAH\n{FFFFFF}JESTER", "TAMBAHKAN", "KEMBALI");
             return 1;
         }
         if (listitem == 4)
@@ -3239,7 +3239,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (strlen(houseOwnerName)) continue;
                 gOwnerAssetHouseOptions[playerid][houseCount] = houseId;
                 new housePrice = houseId == 1 ? 25000 : (houseId == 2 ? 40000 : 65000);
-                format(houseLine, sizeof houseLine, "Rumah #%d | $%d\n", houseId, housePrice);
+                format(houseLine, sizeof houseLine, "{FFFFFF}RUMAH #%d  {E8C477}|  {FFFFFF}$%d\n", houseId, housePrice);
                 if (strlen(houseList) + strlen(houseLine) < sizeof houseList - 1) strcat(houseList, houseLine);
                 houseCount++;
             }
@@ -3267,7 +3267,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (strlen(businessOwnerName)) continue;
                 gOwnerAssetBusinessOptions[playerid][businessCount] = businessId;
                 new businessPrice = businessId == 1 ? 75000 : 120000;
-                format(businessLine, sizeof businessLine, "Bisnis #%d | $%d\n", businessId, businessPrice);
+                format(businessLine, sizeof businessLine, "{FFFFFF}BISNIS #%d  {E8C477}|  {FFFFFF}$%d\n", businessId, businessPrice);
                 if (strlen(businessList) + strlen(businessLine) < sizeof businessList - 1) strcat(businessList, businessLine);
                 businessCount++;
             }
@@ -3873,7 +3873,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         gCharacterAge[playerid] = age;
         ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}IDENTITAS GENDER",
-            "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
+            "{70C8F0}LAKI-LAKI\n{E8C477}PEREMPUAN", "PILIH", "KEMBALI");
         return 1;
     }
     if (dialogid == DIALOG_CHAR_GENDER)
@@ -6260,7 +6260,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}GARASI PRIBADI",
-            "{FFFFFF}PANGGIL KENDARAAN\n{FFFFFF}PARKIR KENDARAAN\n{FFFFFF}STATUS & KONDISI KENDARAAN",
+            "{72E0B0}PANGGIL KENDARAAN\n{E8C477}PARKIR KENDARAAN\n{70C8F0}STATUS & KONDISI KENDARAAN",
             "PILIH", "TUTUP");
         return 1;
     }
