@@ -8122,6 +8122,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memperbarui status surat; penangkapan dibatalkan."), 1;
         }
         db_free_result(jailResult);
+        format(arrestQuery, sizeof arrestQuery, "UPDATE rp_profiles SET jail=%d WHERE name='%s'", amount, suspectName);
+        jailResult = db_query(gDatabase, arrestQuery);
+        if (jailResult == DBResult:0)
+        {
+            new DBResult:rollbackResult = db_query(gDatabase, "ROLLBACK");
+            if (rollbackResult != DBResult:0) db_free_result(rollbackResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal memperbarui profil tahanan; penangkapan dibatalkan."), 1;
+        }
+        db_free_result(jailResult);
         jailResult = db_query(gDatabase, "COMMIT");
         if (jailResult == DBResult:0)
         {
@@ -8138,7 +8147,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gJailTimer[id] = SetTimerEx("JailTick", 60000, true, "i", id);
         gCuffed[id] = false;
         TogglePlayerControllable(id, 1);
-        SaveAccount(id);
         AuditLog(playerid, id, "PRISON_ARREST", "Penahanan polisi dicatat ke riwayat kriminal.");
         new arrestMessage[128];
         format(arrestMessage, sizeof arrestMessage, "Kamu ditahan selama %d menit. Gunakan /jailstatus untuk melihat sisa hukuman.", amount);
