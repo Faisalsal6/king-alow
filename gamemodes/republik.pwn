@@ -4986,7 +4986,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
             houseName, businessName, vehicleName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DASHBOARD KARAKTER", statsText, "TUTUP", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RINGKASAN KARAKTER", statsText, "TUTUP", "");
         return 1;
     }
 
@@ -5099,7 +5099,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "{FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}KOTAK P3K {E8C477}| $250 {B8C9DC}| TERSEDIA: %d",
             shopStock[0], shopStock[1], shopStock[2]);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TOKO KEBUTUHAN WARGA", shopText, "BELI 1", "TUTUP");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MINIMARKET KOTA", shopText, "BELI 1", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
@@ -7102,7 +7102,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "{49D8BA}RINGKASAN PERSEDIAAN\n\n{FFFFFF}01. Roti {E8C477}| %d unit\n{FFFFFF}02. Air Mineral {E8C477}| %d unit\n{FFFFFF}03. P3K {E8C477}| %d unit\n\n{49D8BA}SALDO KAS PENJUALAN\n{E8C477}$%d\n\n{B8C9DC}Kelola stok: /restockbiz ID JUMLAH\nAmbil pendapatan: /collectbiz",
             stockQty[0], stockQty[1], stockQty[2], businessBalance);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}PUSAT BISNIS {E8C477}| {FFFFFF}DASHBOARD PERSEDIAAN", stockText, "TUTUP", "");
+            "{49D8BA}PUSAT BISNIS {E8C477}| {FFFFFF}PANEL STOK & KAS", stockText, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/restockbiz", true) || strfind(cmdtext, "/restockbiz ", true) == 0)
@@ -7890,7 +7890,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(history);
         ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT SERVIS KENDARAAN", historyText, "Tutup", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}ARSIP PERAWATAN KENDARAAN", historyText, "Tutup", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/repair", true))
@@ -8599,7 +8599,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PROFIL WARGA", profileText, "TUTUP", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}IDENTITAS PUBLIK WARGA", profileText, "TUTUP", "");
         AuditLog(playerid, id, "PLAYER_PROFILE_VIEW", "Melihat profil publik pemain di sekitar.");
         return 1;
     }
