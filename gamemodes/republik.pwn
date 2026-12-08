@@ -1564,7 +1564,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "INDONESIAN ROLEPLAY  |  YOUR CITY, YOUR STORY");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "KOTA VIRTUAL INDONESIA  |  YOUR STORY STARTS HERE");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.17, 0.78);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
@@ -1573,7 +1573,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "SELAMAT DATANG DI KOTA  |  MASUK UNTUK MELANJUTKAN");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "BANGUN IDENTITASMU  |  JALANI CERITAMU  |  JADI BAGIAN KOTA");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
@@ -1597,7 +1597,7 @@ stock ShowLoginBrand(playerid)
     new onlineCount, statusText[64];
     for (new i; i < MAX_PLAYERS; i++)
         if (IsPlayerConnected(i) && gLoggedIn[i]) onlineCount++;
-    format(statusText, sizeof statusText, "SERVER AKTIF  |  WARGA %d/%d", onlineCount, MAX_PLAYERS);
+    format(statusText, sizeof statusText, "REPUBLIK CITY  |  ONLINE %d DARI %d WARGA", onlineCount, MAX_PLAYERS);
     PlayerTextDrawSetString(playerid, gLoginStatus[playerid], statusText);
     PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginAccent[playerid]);
@@ -1917,7 +1917,7 @@ stock ShowCharacterSetup(playerid)
     gCharacterReady[playerid] = false;
     ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KREASI KARAKTER",
-        "LANGKAH 1 DARI 3\n\nMasukkan nama lengkap karakter IC.\nContoh: Budi Santoso\nGunakan 3-24 karakter, huruf dan spasi.",
+        "{49D8BA}IDENTITAS WARGA  |  01/03\n\n{FFFFFF}Masukkan nama lengkap karakter sesuai identitas roleplay.\n\n{E8C477}CONTOH NAMA\n{FFFFFF}Budi Santoso\n\n{49D8BA}KETENTUAN\n{FFFFFF}3-24 karakter, hanya huruf dan spasi.",
         "LANJUT", "KELUAR");
     return 1;
 }
@@ -1949,7 +1949,7 @@ stock ShowAccountDialog(playerid)
     {
         new loginText[256];
         format(loginText, sizeof loginText,
-            "SELAMAT DATANG KEMBALI, %s\n\n{49D8BA}ACCOUNT SECURITY  {FFFFFF}|  AKTIF\n\nMasukkan password untuk membuka akses ke kota.\n\n{E8C477}CATATAN KEAMANAN\n{FFFFFF}Jangan pernah membagikan password kepada siapa pun.",
+            "SELAMAT DATANG KEMBALI, %s\n\n{49D8BA}VERIFIKASI AKUN  {FFFFFF}|  DIPERLUKAN\n\nMasukkan password akun untuk melanjutkan ke Republik City.\n\n{E8C477}KEAMANAN WARGA\n{FFFFFF}Password bersifat pribadi. Jangan bagikan kepada siapa pun.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MASUK KE KOTA", loginText, "MASUK", "KELUAR");
@@ -1958,7 +1958,7 @@ stock ShowAccountDialog(playerid)
     {
         new registerText[320];
         format(registerText, sizeof registerText,
-            "SELAMAT DATANG DI REPUBLIK, %s\n\nBuat identitas akun untuk memulai kehidupan barumu di kota.\n\n{49D8BA}PERSYARATAN PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tanpa spasi\n\n{E8C477}KEAMANAN AKUN\n{FFFFFF}Gunakan password unik dan rahasiakan.",
+            "SELAMAT DATANG DI REPUBLIK, %s\n\nDaftarkan akunmu untuk memulai perjalanan sebagai warga Republik City.\n\n{49D8BA}STANDAR PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tidak menggunakan spasi\n\n{E8C477}PERLINDUNGAN AKUN\n{FFFFFF}Gunakan password unik dan jangan membagikannya.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
