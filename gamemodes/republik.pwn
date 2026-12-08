@@ -1160,6 +1160,14 @@ stock LoadVehicleData(playerid)
     return 1;
 }
 
+stock ReportVehicleSaveFailure(playerid, const context[])
+{
+    new name[MAX_PLAYER_NAME + 1];
+    SafeName(playerid, name, sizeof name);
+    printf("[RP-VEHICLE-SAVE] GAGAL menyimpan kendaraan %s pada proses %s.", name, context);
+    return 1;
+}
+
 stock SaveVehicleData(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0 || gOwnedVehicleModel[playerid] <= 0) return 0;
@@ -1290,7 +1298,7 @@ public VehicleTick()
                 if (health <= 250.0)
                 {
                     SetOwnedVehicleEngine(playerid, false);
-                    SaveVehicleData(playerid);
+                    if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "mesin rusak");
                     RP_SendClientMessage(playerid, COLOR_RED, "Mesin mati otomatis: kondisi kendaraan terlalu rusak. Hubungi mekanik.");
                     AuditLog(playerid, playerid, "VEHICLE_ENGINE_DAMAGE_SHUTDOWN", "Mesin otomatis mati karena kondisi kendaraan kritis.");
                 }
@@ -1301,7 +1309,7 @@ public VehicleTick()
                     {
                         gVehicleFuel[playerid] = 0.0;
                         SetOwnedVehicleEngine(playerid, false);
-                        SaveVehicleData(playerid);
+                        if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "BBM habis");
                         RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Mesin kendaraan dimatikan.");
                         AuditLog(playerid, playerid, "VEHICLE_FUEL_EMPTY", "Mesin otomatis mati karena bahan bakar habis.");
                     }
@@ -1311,7 +1319,7 @@ public VehicleTick()
             if (gVehicleSaveClock[playerid] >= 6)
             {
                 gVehicleSaveClock[playerid] = 0;
-                SaveVehicleData(playerid);
+                if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "penyimpanan berkala");
             }
         }
     }
@@ -2605,7 +2613,7 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
         IsValidVehicle(gVehicle[playerid]))
     {
         SetOwnedVehicleEngine(playerid, false);
-        SaveVehicleData(playerid);
+        if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "pemain turun dari kendaraan");
         RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi otomatis dimatikan karena kamu turun.");
         AuditLog(playerid, playerid, "VEHICLE_ENGINE_AUTO_OFF", "Mesin mati otomatis saat pengemudi meninggalkan kendaraan.");
     }
@@ -7390,7 +7398,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             else
             {
                 SetOwnedVehicleEngine(playerid, false);
-                SaveVehicleData(playerid);
+                if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "perintah /engine");
                 RP_SendClientMessage(playerid, COLOR_YELLOW, "Mesin kendaraan pribadi dimatikan.");
             }
         }
