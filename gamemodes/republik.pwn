@@ -4446,6 +4446,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_GENDER)
     {
+        if (listitem < 0 || listitem > 1)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}JENIS KELAMIN KARAKTER",
+                "{70C8F0}LAKI-LAKI\n{E8C477}PEREMPUAN", "PILIH", "KEMBALI");
+            return 1;
+        }
         gCharacterGender[playerid] = listitem;
         new name[MAX_PLAYER_NAME + 1], query[256], skin = (listitem == 0) ? 60 : 41;
         gCharacterSkin[playerid] = skin;
