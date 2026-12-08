@@ -4430,6 +4430,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_NAME)
     {
+        if (!response)
+        {
+            Kick(playerid);
+            return 1;
+        }
         new len = strlen(inputtext);
         if (len < 3 || len > 24)
         {
@@ -4453,6 +4458,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_AGE)
     {
+        if (!response)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}IDENTITAS KARAKTER",
+                "Masukkan nama lengkap karakter IC (3-24 huruf dan spasi).", "LANJUT", "KELUAR");
+            return 1;
+        }
         new age = strval(inputtext), ageLength = strlen(inputtext), ageValid = 1;
         if (ageLength < 2 || ageLength > 2) ageValid = 0;
         for (new i; i < ageLength; i++)
@@ -4476,6 +4488,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_GENDER)
     {
+        if (!response)
+        {
+            ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT,
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DATA KARAKTER",
+                "Masukkan umur karakter (18 sampai 70 tahun).", "LANJUT", "KEMBALI");
+            return 1;
+        }
         if (listitem < 0 || listitem > 1)
         {
             ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
