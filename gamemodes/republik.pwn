@@ -3245,9 +3245,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian kendaraan hanya dapat dilakukan dari luar interior dan bukan saat ditahan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES PEMBELIAN DITOLAK | Pembelian hanya tersedia di luar interior dan saat tidak ditahan."), 1;
         if (gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Gunakan /sellcar terlebih dahulu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBELIAN DITOLAK | Kendaraan pribadi sudah terdaftar. Jual kendaraan lama terlebih dahulu dengan /sellcar."), 1;
 
         new model, price, vehicleName[24], purchaseMessage[160];
         switch (listitem)
@@ -3263,7 +3263,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             default: return 1;
         }
         if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli kendaraan ini."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SALDO TIDAK MENCUKUPI | Tambahkan saldo rekening bank sebelum membeli kendaraan."), 1;
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan lama masih aktif. Hubungi administrator."), 1;
 
@@ -3295,7 +3295,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
             gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
             gVehicleLocked[playerid] = oldLocked;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer gagal membuat kendaraan. Saldo tidak dipotong."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SHOWROOM GAGAL MENYIAPKAN KENDARAAN | Saldo rekening tidak dipotong."), 1;
         }
 
         gBank[playerid] -= price;
@@ -7423,12 +7423,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/buycar", true) || !strcmp(cmdtext, "/dealer", true))
     {
         if (gOwnedVehicleModel[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu sudah memiliki kendaraan. Jual kendaraan lama dengan /sellcar sebelum membeli lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBELIAN DITOLAK | Kamu masih memiliki kendaraan pribadi. Gunakan /sellcar untuk menjualnya terlebih dahulu."), 1;
         if (gJailMinutes[playerid] > 0 || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dealer hanya dapat digunakan dari luar interior dan bukan saat sedang ditahan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DEALER DITOLAK | Keluar dari interior dan selesaikan masa tahanan sebelum membeli kendaraan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SHOWROOM KENDARAAN",
-            "{FFFFFF}01  |  INFERNUS  {E8C477}|  $10.000\n{FFFFFF}02  |  SULTAN  {E8C477}|  $15.000\n{FFFFFF}03  |  BANSHEE  {E8C477}|  $18.000\n{FFFFFF}04  |  ELEGY  {E8C477}|  $20.000\n{FFFFFF}05  |  SENTINEL  {E8C477}|  $12.000\n{FFFFFF}06  |  PREMIER  {E8C477}|  $14.000\n{FFFFFF}07  |  CHEETAH  {E8C477}|  $22.000\n{FFFFFF}08  |  JESTER  {E8C477}|  $24.000",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DEALER & SHOWROOM",
+            "{49D8BA}KATALOG KENDARAAN\n\n{FFFFFF}01  INFERNUS   {E8C477}$10.000\n{FFFFFF}02  SULTAN     {E8C477}$15.000\n{FFFFFF}03  BANSHEE    {E8C477}$18.000\n{FFFFFF}04  ELEGY      {E8C477}$20.000\n{FFFFFF}05  SENTINEL   {E8C477}$12.000\n{FFFFFF}06  PREMIER    {E8C477}$14.000\n{FFFFFF}07  CHEETAH    {E8C477}$22.000\n{FFFFFF}08  JESTER     {E8C477}$24.000\n\n{70C8F0}Pembayaran menggunakan saldo rekening bank.",
             "BELI", "TUTUP");
         return 1;
     }
@@ -7437,8 +7437,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GARASI PRIBADI",
-            "{72E0B0}01  |  PANGGIL KENDARAAN\n{E8C477}02  |  PARKIR KENDARAAN\n{70C8F0}03  |  STATUS & KONDISI KENDARAAN",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KENDARAAN",
+            "{49D8BA}MANAJEMEN KENDARAAN\n\n{72E0B0}01  PANGGIL KENDARAAN\n{E8C477}02  PARKIR & SIMPAN KENDARAAN\n{70C8F0}03  LIHAT STATUS & KONDISI\n\n{FFFFFF}Atur kendaraan pribadi melalui menu ini.",
             "PILIH", "TUTUP");
         return 1;
     }
@@ -7448,9 +7448,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Panggil kendaraan dari luar interior dan dunia privat."), 1;
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan pribadimu sudah berada di dunia. Gunakan /vlock atau /parkcar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KENDARAAN SUDAH AKTIF | Gunakan /vlock untuk mengunci atau /parkcar untuk menyimpan."), 1;
         if (!SpawnOwnedVehicle(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal dipanggil. Pastikan lokasi parkir aman."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KENDARAAN BELUM DAPAT DIPANGGIL | Pastikan titik parkir aman dan coba kembali."), 1;
         // Spawn hanya membuat objek dunia pada koordinat yang sudah tersimpan.
         // Tidak perlu menulis ulang database di sini; data kendaraan sudah persisten.
         AuditLog(playerid, playerid, "VEHICLE_SPAWNED", "Memanggil kendaraan pribadi dari lokasi parkir tersimpan.");
@@ -7461,7 +7461,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]) ||
             !IsPlayerInVehicle(playerid, gVehicle[playerid]) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan pribadimu untuk memarkirkannya."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PARKIR DITOLAK | Duduk sebagai pengemudi kendaraan pribadimu terlebih dahulu."), 1;
         if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan hanya dapat diparkir di dunia luar."), 1;
         if (gDatabase == DB:0)
