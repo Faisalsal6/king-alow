@@ -277,8 +277,8 @@ stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Azamzuki."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}OWNER CONTROL CENTER",
-        "{49D8BA}01  {FFFFFF}RINGKASAN SERVER\n{49D8BA}02  {FFFFFF}MONITOR PEMAIN ONLINE\n{49D8BA}03  {FFFFFF}KELOLA PEMAIN\n{49D8BA}04  {FFFFFF}PENGUMUMAN SERVER\n{49D8BA}05  {FFFFFF}MANAJEMEN ADMIN\n{49D8BA}06  {FFFFFF}KONTROL WAKTU\n{49D8BA}07  {FFFFFF}KONTROL CUACA\n{49D8BA}08  {FFFFFF}MANAJEMEN FRAKSI\n{49D8BA}09  {FFFFFF}MANAJEMEN ASET\n{49D8BA}10  {FFFFFF}KONTROL EKONOMI\n{E8C477}11  RIWAYAT AUDIT OWNER\n{49D8BA}12  {FFFFFF}DASHBOARD KEAMANAN OWNER\n{F05A5A}13  TUTUP PANEL",
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KENDALI OWNER",
+        "{49D8BA}01  {FFFFFF}RINGKASAN SERVER\n{49D8BA}02  {FFFFFF}PANTAU WARGA ONLINE\n{49D8BA}03  {FFFFFF}MANAJEMEN WARGA\n{49D8BA}04  {FFFFFF}PENGUMUMAN KOTA\n{49D8BA}05  {FFFFFF}KELOLA HAK ADMIN\n{49D8BA}06  {FFFFFF}ATUR WAKTU DUNIA\n{49D8BA}07  {FFFFFF}ATUR CUACA KOTA\n{49D8BA}08  {FFFFFF}KELOLA ORGANISASI\n{49D8BA}09  {FFFFFF}KELOLA ASET WARGA\n{49D8BA}10  {FFFFFF}PENGATURAN EKONOMI\n{E8C477}11  RIWAYAT AKTIVITAS OWNER\n{49D8BA}12  {FFFFFF}PUSAT KEAMANAN SERVER\n{F05A5A}13  KELUAR DARI PANEL",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -3403,7 +3403,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "OWNER: %s\nLevel akses: %d/5\nWaktu dunia: %d:00\nID cuaca: %d\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
                 ownerName, gAdminLevel[playerid], gServerWorldTime, gServerWeather, online, MAX_PLAYERS, admins, dbStatus);
             ShowPlayerDialog(playerid, DIALOG_OWNER_OVERVIEW, DIALOG_STYLE_MSGBOX,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DASHBOARD OWNER", overview, "KEMBALI", "");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RINGKASAN OWNER", overview, "KEMBALI", "");
         }
         else if (listitem == 1)
         {
@@ -3422,7 +3422,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (!count) format(list, sizeof list, "Tidak ada pemain online.");
             ShowPlayerDialog(playerid, DIALOG_OWNER_PLAYERS, DIALOG_STYLE_MSGBOX,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MONITOR WARGA", list, "KEMBALI", "");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DAFTAR WARGA ONLINE", list, "KEMBALI", "");
         }
         else if (listitem == 2)
         {
@@ -4185,9 +4185,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gOwnerTarget[playerid] = target;
         new targetName[MAX_PLAYER_NAME + 1], actionTitle[96];
         GetPlayerName(target, targetName, sizeof targetName);
-        format(actionTitle, sizeof actionTitle, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN WARGA ID %d - %s", target, targetName);
+        format(actionTitle, sizeof actionTitle, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}AKSI WARGA ID %d - %s", target, targetName);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ACTIONS, DIALOG_STYLE_LIST, actionTitle,
-            "{FFFFFF}TELEPORT KE PEMAIN\n{FFFFFF}PINDAHKAN KE LOKASIKU\n{E8C477}BEKUKAN PEMAIN\n{72E0B0}BEBASKAN PEMAIN\n{F05A5A}KICK PEMAIN",
+            "{FFFFFF}01  |  DATANGI LOKASI WARGA\n{FFFFFF}02  |  PINDAHKAN KE LOKASIKU\n{E8C477}03  |  BEKUKAN WARGA\n{72E0B0}04  |  LEPASKAN WARGA\n{F05A5A}05  |  KELUARKAN DARI SERVER",
             "JALANKAN", "KEMBALI");
         return 1;
     }
