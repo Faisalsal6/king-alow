@@ -66,6 +66,7 @@ new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
+new PlayerText:gLoginAccent[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
 new PlayerText:gLoginStatus[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
@@ -1494,6 +1495,18 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetOutline(playerid, gLoginPanel[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
 
+    // Aksen vertikal teal memberi identitas visual pada panel login.
+    gLoginAccent[playerid] = CreatePlayerTextDraw(playerid, 156.0, 62.0, " ");
+    PlayerTextDrawFont(playerid, gLoginAccent[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gLoginAccent[playerid], 0.0, 0.0);
+    PlayerTextDrawTextSize(playerid, gLoginAccent[playerid], 163.0, 232.0);
+    PlayerTextDrawUseBox(playerid, gLoginAccent[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gLoginAccent[playerid], 0x49D8BAFF);
+    PlayerTextDrawColor(playerid, gLoginAccent[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetShadow(playerid, gLoginAccent[playerid], 0);
+    PlayerTextDrawSetOutline(playerid, gLoginAccent[playerid], 0);
+    PlayerTextDrawHide(playerid, gLoginAccent[playerid]);
+
     // Kotak informasi kecil dengan aksen hijau mint.
     gLoginInfoPanel[playerid] = CreatePlayerTextDraw(playerid, 185.0, 143.0, " ");
     PlayerTextDrawFont(playerid, gLoginInfoPanel[playerid], 1);
@@ -1551,6 +1564,7 @@ stock ShowLoginBrand(playerid)
     format(statusText, sizeof statusText, "SERVER AKTIF  |  WARGA %d/%d", onlineCount, MAX_PLAYERS);
     PlayerTextDrawSetString(playerid, gLoginStatus[playerid], statusText);
     PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawShow(playerid, gLoginAccent[playerid]);
     PlayerTextDrawShow(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginTitle[playerid]);
     PlayerTextDrawShow(playerid, gLoginSubtitle[playerid]);
@@ -1562,6 +1576,7 @@ stock ShowLoginBrand(playerid)
 stock HideLoginBrand(playerid)
 {
     PlayerTextDrawHide(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawHide(playerid, gLoginAccent[playerid]);
     PlayerTextDrawHide(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
@@ -3093,6 +3108,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gIdentityHUD[playerid]);
     for (new moneyRow; moneyRow < 3; moneyRow++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][moneyRow]);
     PlayerTextDrawDestroy(playerid, gLoginPanel[playerid]);
+    PlayerTextDrawDestroy(playerid, gLoginAccent[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginInfoPanel[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginTitle[playerid]);
     PlayerTextDrawDestroy(playerid, gLoginSubtitle[playerid]);
