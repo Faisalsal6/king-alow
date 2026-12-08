@@ -1925,6 +1925,17 @@ stock CompleteJailSentence(playerid, officerid)
     }
     db_free_result(result);
 
+    // Profil dan status tahanan harus ikut diperbarui sebelum transaksi dibuka.
+    format(query, sizeof query, "UPDATE rp_profiles SET jail=0 WHERE name='%s'", suspectName);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0)
+    {
+        result = db_query(gDatabase, "ROLLBACK");
+        if (result != DBResult:0) db_free_result(result);
+        return 0;
+    }
+    db_free_result(result);
+
     result = db_query(gDatabase, "COMMIT");
     if (result == DBResult:0)
     {
@@ -1942,7 +1953,6 @@ stock CompleteJailSentence(playerid, officerid)
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
     SetPlayerPos(playerid, 1552.0, -1675.0, 16.2);
-    SaveAccount(playerid);
     if (officerid >= 0 && IsPlayerConnected(officerid))
         AuditLog(officerid, playerid, "PRISON_EARLY_RELEASE", "Petugas membebaskan tahanan sebelum masa hukuman selesai.");
     else
