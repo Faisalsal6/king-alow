@@ -3605,10 +3605,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (oldModel <= 0)
                 return RP_SendClientMessage(playerid, COLOR_RED, "Pemain tidak memiliki kendaraan pribadi."), ShowOwnerPanel(playerid), 1;
 
-            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", targetName);
-            new DBResult:removeVehicleResult = db_query(gDatabase, query);
+            new DBResult:removeVehicleResult = db_query(gDatabase, "BEGIN IMMEDIATE");
             if (removeVehicleResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Pencabutan kendaraan dibatalkan."), 1;
+            db_free_result(removeVehicleResult);
+            format(query, sizeof query, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", targetName);
+            removeVehicleResult = db_query(gDatabase, query);
+            if (removeVehicleResult == DBResult:0)
+            {
+                removeVehicleResult = db_query(gDatabase, "ROLLBACK");
+                if (removeVehicleResult != DBResult:0) db_free_result(removeVehicleResult);
                 return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menghapus kendaraan. Kendaraan tetap aktif."), 1;
+            }
             db_free_result(removeVehicleResult);
 
             gOwnedVehicleModel[target] = 0;
@@ -3616,13 +3624,24 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gVehicleEngineOn[target] = false;
             if (!SaveAssets(target))
             {
+                removeVehicleResult = db_query(gDatabase, "ROLLBACK");
+                if (removeVehicleResult != DBResult:0) db_free_result(removeVehicleResult);
                 gOwnedVehicleModel[target] = oldModel;
                 gVehicleLocked[target] = oldLocked;
                 gVehicleEngineOn[target] = oldEngine;
-                SaveVehicleData(target);
-                SaveAssets(target);
                 return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kendaraan gagal disimpan. Data kendaraan dipulihkan."), 1;
             }
+            removeVehicleResult = db_query(gDatabase, "COMMIT");
+            if (removeVehicleResult == DBResult:0)
+            {
+                removeVehicleResult = db_query(gDatabase, "ROLLBACK");
+                if (removeVehicleResult != DBResult:0) db_free_result(removeVehicleResult);
+                gOwnedVehicleModel[target] = oldModel;
+                gVehicleLocked[target] = oldLocked;
+                gVehicleEngineOn[target] = oldEngine;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi pencabutan kendaraan gagal. Data dipulihkan."), 1;
+            }
+            db_free_result(removeVehicleResult);
 
             if (gVehicle[target] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[target]))
             {
