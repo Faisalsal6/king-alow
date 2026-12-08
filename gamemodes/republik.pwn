@@ -645,18 +645,19 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
-    // Bantuan cepat di bagian bawah layar, tetap ringkas untuk layar Android.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 446.0,
+    // Bantuan cepat dinaikkan sedikit dan diperbesar agar tidak terlalu menempel
+    // pada tepi bawah layar, terutama pada tampilan Android.
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 438.0,
         "{49D8BA}/MENU  {FFFFFF}FITUR   {E8C477}/STATS  {FFFFFF}STATUS   {49D8BA}/HELP  {FFFFFF}BANTUAN");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.16, 0.78);
+    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.17, 0.82);
     PlayerTextDrawAlignment(playerid, gQuickHelpHUD[playerid], 2);
     PlayerTextDrawColor(playerid, gQuickHelpHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 540.0, 18.0);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 560.0, 22.0);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     return 1;
 }
