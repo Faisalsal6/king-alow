@@ -8764,7 +8764,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[JANGKAUAN DEREK] {FFFFFF}Dekati kendaraan target dalam radius maksimal 10 meter."), 1;
         AttachTrailerToVehicle(id, truck);
         AuditLog(playerid, -1, "MECHANIC_TOW", "Kendaraan berhasil dipasang pada Towtruck.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN DEREK] {FFFFFF}{49D8BA}[LAYANAN DEREK] {FFFFFF}Kendaraan berhasil dikaitkan. Antar ke bengkel atau lokasi tujuan."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN DEREK] {FFFFFF}Kendaraan berhasil dikaitkan. Antar ke bengkel atau lokasi tujuan."), 1;
     }
     if (!strcmp(cmdtext, "/fgear", true))
     {
@@ -8782,7 +8782,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         else GivePlayerWeapon(playerid, 41, 100);
         AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "{49D8BA}[PERLENGKAPAN DINAS] {FFFFFF}{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan dinas berhasil diberikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan dinas berhasil diberikan."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan dinas berhasil diberikan."), 1;
     }
     if (!strcmp(cmdtext, "/fvehicle", true))
     {
@@ -8801,17 +8801,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Kendaraan gagal dikeluarkan. Periksa ketersediaan slot kendaraan."), 1;
         PutPlayerInVehicle(playerid, gFactionVehicle[playerid], 0);
         AuditLog(playerid, playerid, "FACTION_VEHICLE_SPAWN", "Kendaraan dinas dikeluarkan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikeluarkan. Gunakan dengan tanggung jawab."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikeluarkan. Gunakan dengan tanggung jawab."), 1;
     }
     if (!strcmp(cmdtext, "/fvehiclepark", true))
     {
         if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gFactionVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}{E8C477}[KENDARAAN DINAS] {FFFFFF}Tidak ada kendaraan dinas aktif yang perlu dikembalikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Tidak ada kendaraan dinas aktif yang perlu dikembalikan."), 1;
         if (IsPlayerInVehicle(playerid, gFactionVehicle[playerid])) RemovePlayerFromVehicle(playerid);
         DestroyVehicle(gFactionVehicle[playerid]);
         gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
         AuditLog(playerid, playerid, "FACTION_VEHICLE_PARK", "Kendaraan dinas dikembalikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikembalikan ke garasi organisasi."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikembalikan ke garasi organisasi."), 1;
     }
     if (!strcmp(cmdtext, "/admin", true))
     {
@@ -8856,7 +8856,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_YELLOW, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses administrasimu telah diperbarui.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses administrasimu telah diperbarui.");
         format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
         return 1;
