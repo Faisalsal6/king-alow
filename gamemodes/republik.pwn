@@ -51,6 +51,8 @@ main()
 #define DIALOG_PLAYER_PROFILE 1033
 #define DIALOG_CITIZEN_SHOP 1034
 #define DIALOG_MAIN_MENU 1035
+#define DIALOG_TUTORIAL 1036
+#define DIALOG_BANK_OVERVIEW 1037
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -1868,16 +1870,13 @@ stock ShowMainMenu(playerid)
 
 stock ShowNewPlayerTutorial(playerid)
 {
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}========== PANDUAN AWAL | REPUBLIK ROLEPLAY ==========");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "{E8C477}[01] IDENTITAS WARGA");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /stats untuk melihat level, saldo, pekerjaan, dan status karakter.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[02] KARIER & PENGHASILAN");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /kerja untuk memilih pekerjaan, lalu /ambilgaji untuk menerima gaji.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "{70C8F0}[03] KEUANGAN");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /bank, /deposit, dan /withdraw untuk mengelola uang dengan aman.");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "{E8C477}[04] PANDUAN KOTA");
-    RP_SendClientMessage(playerid, COLOR_WHITE, "Ketik /help untuk daftar perintah, layanan warga, kendaraan, dan organisasi.");
-    RP_SendClientMessage(playerid, COLOR_GREEN, "Selamat datang di kota. Bermainlah dengan sportif dan utamakan roleplay!");
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PANDUAN WARGA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 0;
+
+    ShowPlayerDialog(playerid, DIALOG_TUTORIAL, DIALOG_STYLE_MSGBOX,
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANDUAN PEMAIN BARU",
+        "{E8C477}01  IDENTITAS WARGA\n{FFFFFF}Gunakan /stats untuk melihat level, saldo, pekerjaan, dan status karakter.\n\n{49D8BA}02  KARIER & PENGHASILAN\n{FFFFFF}Gunakan /kerja untuk memilih pekerjaan. Gunakan /ambilgaji setelah memenuhi syarat pekerjaan.\n\n{70C8F0}03  KEUANGAN\n{FFFFFF}Gunakan /bank, /deposit JUMLAH, dan /withdraw JUMLAH untuk mengelola uang.\n\n{E8C477}04  KENDARAAN & BARANG\n{FFFFFF}Gunakan /garage untuk kendaraan dan /inv untuk inventaris.\n\n{49D8BA}05  ORGANISASI & BANTUAN\n{FFFFFF}Gunakan /factionstatus untuk status pengajuan dan /help untuk daftar perintah.\n\n{72E0B0}Selamat datang di kota. Bermainlah sportif dan utamakan roleplay!",
+        "MENGERTI", "");
     return 1;
 }
 
@@ -5077,8 +5076,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/bank", true))
     {
-        format(msg, sizeof msg, "{49D8BA}[KEUANGAN WARGA] {FFFFFF}Saldo rekening: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BANK WARGA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
+        new bankText[320];
+        format(bankText, sizeof bankText,
+            "{49D8BA}RINGKASAN KEUANGAN WARGA\n\n{FFFFFF}UANG TUNAI\n{72E0B0}$%d\n\n{FFFFFF}SALDO REKENING\n{70C8F0}$%d\n\n{E8C477}LAYANAN BANK\n{FFFFFF}/deposit JUMLAH  - Simpan uang tunai\n/withdraw JUMLAH - Tarik uang rekening\n\n{B8C9DC}Pastikan jumlah transaksi benar sebelum melanjutkan.",
+            gCash[playerid], gBank[playerid]);
+        ShowPlayerDialog(playerid, DIALOG_BANK_OVERVIEW, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BANK WARGA", bankText, "SELESAI", "");
+        return 1;
     }
 
     if (!strcmp(cmdtext, "/inv", true) || !strcmp(cmdtext, "/inventory", true))
