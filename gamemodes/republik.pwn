@@ -5951,12 +5951,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gEmergencyAssignedTo[caller] = playerid;
             gEmergencyGPSCaller[playerid] = caller;
             SetPlayerMapIcon(playerid, 50, callX, callY, callZ, 0, 0xFF3333FF);
-            format(updateText, sizeof updateText, "Petugas %s mengambil laporanmu. Tetap di lokasi jika aman.", responderName);
+            format(updateText, sizeof updateText, "{49D8BA}[PETUGAS DITUGASKAN] {FFFFFF}%s telah menerima laporanmu. Tetap di lokasi jika aman.", responderName);
             RP_SendClientMessage(caller, COLOR_GREEN, updateText);
-            format(updateText, sizeof updateText, "Tiket #%d diterima dari %s. GPS aktif: %.1f, %.1f, %.1f", ticket, callerName, callX, callY, callZ);
+            format(updateText, sizeof updateText, "{49D8BA}[TIKET DITERIMA] {FFFFFF}#%d dari %s | GPS aktif: %.1f, %.1f, %.1f", ticket, callerName, callX, callY, callZ);
         }
         else
-            format(updateText, sizeof updateText, "Tiket #%d dari %s berhasil kamu ambil. Pelapor sedang offline; GPS akan aktif saat pelapor kembali.", ticket, callerName);
+            format(updateText, sizeof updateText, "{49D8BA}[TIKET DITERIMA] {FFFFFF}#%d dari %s berhasil ditugaskan. Pelapor offline; GPS aktif saat ia kembali.", ticket, callerName);
         RP_SendClientMessage(playerid, COLOR_GREEN, updateText);
         AuditLog(playerid, caller, "EMERGENCY_ACCEPTED", "Petugas mengambil tiket laporan darurat.");
         return 1;
@@ -6035,7 +6035,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             while (db_next_row(dispatchRows) && count < 10);
         }
         db_free_result(dispatchRows);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada laporan yang tercatat di pusat dispatch.");
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "{B8C9DC}Belum ada laporan yang tercatat dalam arsip pusat dispatch.");
         return 1;
     }
     if (!strcmp(cmdtext, "/callhistory", true))
@@ -6099,18 +6099,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else
             format(activeCallTypeLabel, sizeof activeCallTypeLabel, "112");
         if (responder == INVALID_PLAYER_ID)
-            format(statusText, sizeof statusText, "Laporan %s dari %s belum diambil petugas.", activeCallTypeLabel, callerName);
+            format(statusText, sizeof statusText, "{E8C477}[STATUS DISPATCH] {FFFFFF}Laporan %s dari %s masih menunggu petugas.", activeCallTypeLabel, callerName);
         else
         {
             GetPlayerName(responder, responderName, sizeof responderName);
-            format(statusText, sizeof statusText, "Laporan %s | Pelapor: %s | Petugas: %s", activeCallTypeLabel, callerName, responderName);
+            format(statusText, sizeof statusText, "{49D8BA}[STATUS DISPATCH] {FFFFFF}%s | Pelapor: %s | Petugas: %s", activeCallTypeLabel, callerName, responderName);
         }
         RP_SendClientMessage(playerid, COLOR_YELLOW, statusText);
-        format(statusText, sizeof statusText, "Nomor tiket: #%d", gEmergencyTicket[caller]);
+        format(statusText, sizeof statusText, "{49D8BA}NOMOR TIKET: #%d", gEmergencyTicket[caller]);
         RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
         format(statusText, sizeof statusText, "Keterangan: %s", gEmergencyCallDescription[caller]);
         RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
-        format(statusText, sizeof statusText, "Koordinat: %.1f, %.1f, %.1f", gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
+        format(statusText, sizeof statusText, "{B8C9DC}LOKASI: %.1f, %.1f, %.1f", gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller]);
         RP_SendClientMessage(playerid, COLOR_WHITE, statusText);
         return 1;
     }
@@ -6121,13 +6121,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gEmergencyAssignedTo[caller] != playerid)
             return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada laporan aktif yang ditugaskan kepadamu."), 1;
         SetPlayerMapIcon(playerid, 50, gEmergencyCallX[caller], gEmergencyCallY[caller], gEmergencyCallZ[caller], 0, 0xFF3333FF);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "GPS laporan darurat berhasil diaktifkan kembali.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS DISPATCH] {FFFFFF}Penanda lokasi laporan berhasil diaktifkan kembali.");
         return 1;
     }
     if (!strcmp(cmdtext, "/stopcallgps", true))
     {
         RemovePlayerMapIcon(playerid, 50);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Penanda GPS disembunyikan. Gunakan /callgps untuk menampilkannya kembali.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[GPS DISPATCH] {FFFFFF}Penanda disembunyikan. Gunakan /callgps untuk mengaktifkannya kembali.");
         return 1;
     }
     if (strfind(cmdtext, "/closecall ", true) == 0)
@@ -6144,7 +6144,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Nomor tiket tidak ditemukan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TIKET TIDAK DITEMUKAN] {FFFFFF}Periksa kembali nomor laporan yang dimasukkan."), 1;
         }
         db_get_field_assoc(callRow, "caller", callerName, sizeof callerName);
         db_get_field_assoc(callRow, "responder", responderName, sizeof responderName);
