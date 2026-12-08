@@ -5552,11 +5552,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(query, sizeof query, "SELECT faction,status,submitted_at FROM rp_faction_apps WHERE name='%s' LIMIT 1", name);
         new DBResult:statusRow = db_query(gDatabase, query);
         if (statusRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca status pengajuan fraksi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS ORGANISASI] {FFFFFF}Database belum dapat membaca status permohonanmu."), 1;
         if (!db_num_rows(statusRow))
         {
             db_free_result(statusRow);
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum pernah mengajukan permohonan fraksi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[STATUS ORGANISASI] {FFFFFF}Belum ada permohonan organisasi yang tercatat atas namamu."), 1;
         }
         new requestedFaction = db_get_field_assoc_int(statusRow, "faction");
         new applicationStatus = db_get_field_assoc_int(statusRow, "status");
@@ -5567,11 +5567,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else if (requestedFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
         else format(factionLabel, sizeof factionLabel, "Mekanik");
         if (applicationStatus == 0)
-            format(msg, sizeof msg, "Pengajuan %s: MENUNGGU | Dikirim: %s", factionLabel, submittedAt);
+            format(msg, sizeof msg, "{E8C477}[STATUS PENGAJUAN] {FFFFFF}%s: MENUNGGU TINJAUAN | Dikirim: %s", factionLabel, submittedAt);
         else if (applicationStatus == 1)
-            format(msg, sizeof msg, "Pengajuan %s: DISETUJUI | Dikirim: %s", factionLabel, submittedAt);
+            format(msg, sizeof msg, "{49D8BA}[PENGAJUAN DISETUJUI] {FFFFFF}%s | Tanggal pengajuan: %s", factionLabel, submittedAt);
         else
-            format(msg, sizeof msg, "Pengajuan %s: DITOLAK | Dikirim: %s", factionLabel, submittedAt);
+            format(msg, sizeof msg, "{E8C477}[PENGAJUAN DITOLAK] {FFFFFF}%s | Tanggal pengajuan: %s", factionLabel, submittedAt);
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
         return 1;
     }
@@ -5581,17 +5581,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(query, sizeof query, "SELECT name FROM rp_faction_apps WHERE name='%s' AND status=0 LIMIT 1", name);
         new DBResult:pendingRow = db_query(gDatabase, query);
         if (pendingRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa pengajuan yang menunggu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENGAJUAN ORGANISASI] {FFFFFF}Database gagal memeriksa permohonan yang masih menunggu."), 1;
         new hasPending = db_num_rows(pendingRow);
         db_free_result(pendingRow);
         if (!hasPending)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada permohonan fraksi yang sedang menunggu untuk dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PENGAJUAN ORGANISASI] {FFFFFF}Tidak ada permohonan tertunda yang dapat dibatalkan."), 1;
         format(query, sizeof query, "DELETE FROM rp_faction_apps WHERE name='%s' AND status=0", name);
         new DBResult:cancelResult = db_query(gDatabase, query);
         if (cancelResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengajuan gagal dibatalkan karena database tidak dapat menyimpan perubahan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENGAJUAN ORGANISASI] {FFFFFF}Pembatalan gagal disimpan. Permohonanmu belum berubah."), 1;
         db_free_result(cancelResult);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Permohonan fraksi berhasil dibatalkan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGAJUAN DIBATALKAN] {FFFFFF}Permohonan organisasi berhasil dibatalkan.");
         AuditLog(playerid, playerid, "FACTION_APPLICATION_CANCELLED", "Pemain membatalkan permohonan fraksi yang menunggu.");
         return 1;
     }
@@ -5640,13 +5640,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 1 || amount > 5)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN PANGKAT] {FFFFFF}Format: /setfrank ID RANK (1-5). "), 1;
         if (gFaction[playerid] < 1 || gFaction[playerid] > 3 || gFaction[id] != gFaction[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus anggota fraksimu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN PANGKAT] {FFFFFF}Pemain tujuan harus menjadi anggota organisasimu."), 1;
         if (gAdminLevel[playerid] < 4 && gFactionRank[playerid] != 5)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI PANGKAT] {FFFFFF}Aksi ini hanya untuk pimpinan organisasi atau admin level 4+."), 1;
         if (gAdminLevel[playerid] < 4 && (id == playerid || amount >= gFactionRank[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu hanya dapat mengatur pangkat lebih rendah dari pangkatmu sendiri."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI PANGKAT] {FFFFFF}Kamu hanya dapat menetapkan pangkat yang lebih rendah dari pangkatmu."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia; pangkat tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN PANGKAT] {FFFFFF}Database tidak tersedia. Perubahan pangkat dibatalkan."), 1;
         SafeName(id, targetName, sizeof targetName);
         format(query, sizeof query, "INSERT OR REPLACE INTO rp_faction_ranks (name,faction,rank,updated_at) VALUES ('%s',%d,%d,datetime('now','localtime'))",
             targetName, gFaction[id], amount);
@@ -5655,7 +5655,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN PANGKAT] {FFFFFF}Perubahan gagal disimpan. Pangkat tidak diperbarui."), 1;
         db_free_result(rankResult);
         gFactionRank[id] = amount;
-        format(msg, sizeof msg, "Pangkat anggota %s berhasil diubah menjadi level %d.", targetName, amount);
+        format(msg, sizeof msg, "{49D8BA}[PANGKAT DIPERBARUI] {FFFFFF}%s sekarang memiliki pangkat organisasi level %d.", targetName, amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         RP_SendClientMessage(id, COLOR_YELLOW, msg);
         AuditLog(playerid, id, "FACTION_RANK_CHANGED", msg);
