@@ -23,15 +23,15 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_android_layout_moves_status_panel_to_top_safe_area(self):
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
         self.assertIn("gHUDLayout[playerid] == 0", layout)
-        self.assertIn("gNeedsHUD[playerid], 426.0, 52.0", layout)
-        self.assertIn("gNeedRowHUD[playerid][3], 434.0, 121.0", layout)
-        self.assertIn("gToastHUD[playerid], 15.0, 145.0", layout)
+        self.assertIn("CreatePlayerTextDraw(playerid, 426.0, (gHUDLayout[playerid] ? 52.0 : 324.0)", self.source)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0)", self.source)
+        self.assertIn("CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 145.0 : 175.0)", self.source)
 
     def test_pc_layout_preserves_widescreen_positions(self):
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gNeedsHUD[playerid], 426.0, 324.0", layout)
-        self.assertIn("gNeedRowHUD[playerid][3], 434.0, 396.0", layout)
-        self.assertIn("gQuickHelpHUD[playerid], 320.0, 419.0", layout)
+        self.assertIn("CreatePlayerTextDraw(playerid, 426.0, (gHUDLayout[playerid] ? 52.0 : 324.0)", self.source)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0)", self.source)
+        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, 419.0", self.source)
 
     def test_android_hides_quick_help_and_pc_shows_it(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
@@ -41,6 +41,12 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_hud_layout_defaults_to_pc_on_connect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         self.assertIn("gHUDLayout[playerid] = 0;", connect)
+
+    def test_legacy_samp_does_not_call_unsupported_position_native(self):
+        self.assertNotIn("PlayerTextDrawSetPos(", self.source)
+        layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
+        self.assertIn("PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);", layout)
+        self.assertIn("CreatePlayerHUD(playerid);", layout)
 
 
 if __name__ == "__main__":
