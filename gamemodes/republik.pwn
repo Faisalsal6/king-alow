@@ -68,6 +68,7 @@ new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
+new bool:gCityGPSActive[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
@@ -543,8 +544,9 @@ stock RP_SendClientMessage(playerid, color, const message[])
     PlayerTextDrawShow(playerid, gToastHUD[playerid]);
 
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
-    new toastDuration = 6000 + (strlen(message) * 35);
-    if (toastDuration > 12000) toastDuration = 12000;
+    // Durasi lebih ringkas agar notifikasi tidak terlalu lama menutupi area permainan.
+    new toastDuration = 5000 + (strlen(message) * 24);
+    if (toastDuration > 9500) toastDuration = 9500;
     gToastTimer[playerid] = SetTimerEx("HidePlayerToast", toastDuration, false, "i", playerid);
     return 1;
 }
@@ -615,34 +617,35 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 472.0, 345.0, "{49D8BA}STATUS {E8C477}| KEBUTUHAN");
+    // Panel kebutuhan kompak di sisi kanan untuk resolusi dasar 640x448.
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 426.0, 333.0, "{49D8BA}STATUS {E8C477}| KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.88);
+    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.145, 0.78);
     PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, 433.0);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 430.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 472.0, 363.0, "LAPAR       100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 472.0, 380.0, "MINUM       100%");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 472.0, 397.0, "DARAH       100%");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 472.0, 414.0, "ENERGI      100%");
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, 351.0, "LAPAR  100%");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, 369.0, "MINUM  100%");
+    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 434.0, 387.0, "DARAH  100%");
+    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 434.0, 405.0, "ENERGI 100%");
     for (new row; row < 4; row++)
     {
         PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][row], 0.15, 0.76);
+        PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][row], 0.135, 0.70);
         PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][row], 1);
         PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][row], 0);
         PlayerTextDrawUseBox(playerid, gNeedRowHUD[playerid][row], 1);
         PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x103047F5);
         PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     }
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 632.0, 379.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 632.0, 396.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 632.0, 413.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 632.0, 430.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 196.0, 367.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 196.0, 385.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 196.0, 403.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 196.0, 421.0);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
@@ -650,7 +653,7 @@ stock CreatePlayerHUD(playerid)
 
     gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 175.0, "{49D8BA}PUSAT NOTIFIKASI {E8C477}| {FFFFFF}AKTIVITAS");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.18, 0.90);
+    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.16, 0.82);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
@@ -2424,11 +2427,9 @@ stock StartDrivingTest(playerid)
     return 1;
 }
 
-stock SetJobCheckpoint(playerid)
+stock GetJobCheckpointPosition(playerid, &Float:x, &Float:y, &Float:z)
 {
-    new Float:x, Float:y, Float:z;
     if (gJobStage[playerid] < 1 || gJobStage[playerid] > 4) return 0;
-
     if (gJob[playerid] == 1)
     {
         if (gJobStage[playerid] == 1) { x = 1437.0; y = -1710.0; z = 13.5; }
@@ -2451,7 +2452,13 @@ stock SetJobCheckpoint(playerid)
         else { x = 1481.0; y = -1740.0; z = 13.5; }
     }
     else return 0;
+    return 1;
+}
 
+stock SetJobCheckpoint(playerid)
+{
+    new Float:x, Float:y, Float:z;
+    if (!GetJobCheckpointPosition(playerid, x, y, z)) return 0;
     SetPlayerCheckpoint(playerid, x, y, z, 5.0);
     return 1;
 }
@@ -3174,6 +3181,8 @@ public OnPlayerDisconnect(playerid, reason)
         NetStats_MessagesReceived(playerid), NetStats_MessagesSent(playerid), disconnectStats
     );
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
+    if (gCityGPSActive[playerid]) RemovePlayerMapIcon(playerid, 51);
+    gCityGPSActive[playerid] = false;
     if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
     gSpawnTimer[playerid] = 0;
     gSpawnPending[playerid] = false;
@@ -5232,7 +5241,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. GPS layanan: /gps.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. GPS kota: /gps bandara, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
@@ -5242,9 +5251,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}LAYANAN GPS YANG TERSEDIA\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang sedang kamu tangani\n/stopcallgps - Hentikan panduan menuju laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}PENTING\n{B8C9DC}GPS umum kota sedang disiapkan. Lokasi yang belum memiliki koordinat resmi tidak akan diberi checkpoint palsu. Gunakan GPS layanan di atas sesuai akses karakter.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Tandai Bandara Los Santos\n/gps kerja - Tandai tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
             "MENGERTI", "");
         return 1;
+    }
+    if (strfind(cmdtext, "/gps ", true) == 0)
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
+        if (!strcmp(cmdtext[5], "off", true))
+        {
+            if (gCityGPSActive[playerid]) RemovePlayerMapIcon(playerid, 51);
+            gCityGPSActive[playerid] = false;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda lokasi kota dihapus."), 1;
+        }
+        if (!strcmp(cmdtext[5], "bandara", true))
+        {
+            SetPlayerMapIcon(playerid, 51, 1685.0, -2240.0, 13.5, 0, 0x49D8BAFF);
+            gCityGPSActive[playerid] = true;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda Bandara Los Santos dipasang di peta."), 1;
+        }
+        if (!strcmp(cmdtext[5], "kerja", true))
+        {
+            new Float:jobX, Float:jobY, Float:jobZ;
+            if (!GetJobCheckpointPosition(playerid, jobX, jobY, jobZ))
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Tidak ada shift kerja aktif. Mulai rute melalui /kerja terlebih dahulu."), 1;
+            SetPlayerMapIcon(playerid, 51, jobX, jobY, jobZ, 0, 0x49D8BAFF);
+            gCityGPSActive[playerid] = true;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
+        }
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps bandara | /gps kerja | /gps off."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
