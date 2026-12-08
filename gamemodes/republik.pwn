@@ -5377,18 +5377,27 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
 
-    if (!strcmp(cmdtext, "/hud", true))
+    if (!strcmp(cmdtext, "/hud", true) || strfind(cmdtext, "/hud ", true) == 0)
     {
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENGATURAN HUD] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
-        gHUDVisible[playerid] = !gHUDVisible[playerid];
+
+        if (strfind(cmdtext, "/hud ", true) == 0)
+        {
+            if (!strcmp(cmdtext[5], "on", true)) gHUDVisible[playerid] = true;
+            else if (!strcmp(cmdtext[5], "off", true)) gHUDVisible[playerid] = false;
+            else
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud on, atau /hud off."), 1;
+        }
+        else gHUDVisible[playerid] = !gHUDVisible[playerid];
+
         if (gHUDVisible[playerid])
         {
             UpdatePlayerHUD(playerid);
-            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama diaktifkan kembali."), 1;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama aktif."), 1;
         }
         HideCorePlayerHUD(playerid);
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama disembunyikan. Gunakan /hud untuk menampilkannya kembali."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama disembunyikan. Gunakan /hud on untuk menampilkannya kembali."), 1;
     }
     if (!strcmp(cmdtext, "/notifikasi", true) || !strcmp(cmdtext, "/notif", true))
     {
