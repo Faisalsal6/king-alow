@@ -7069,21 +7069,38 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
         new oldCash = gCash[playerid];
         new Float:oldFuel = gVehicleFuel[playerid];
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengisian BBM dibatalkan."), 1;
+        new DBResult:refuelResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (refuelResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi BBM tidak dapat dimulai. Coba lagi."), 1;
+        db_free_result(refuelResult);
+
         gCash[playerid] -= cost;
         gVehicleFuel[playerid] += float(litres);
         if (gVehicleFuel[playerid] > 100.0) gVehicleFuel[playerid] = 100.0;
 
         if (!SaveVehicleData(playerid) || !SaveAccount(playerid))
         {
-            // Kompensasi jika salah satu bagian transaksi gagal tersimpan.
+            refuelResult = db_query(gDatabase, "ROLLBACK");
+            if (refuelResult != DBResult:0) db_free_result(refuelResult);
             gCash[playerid] = oldCash;
             gVehicleFuel[playerid] = oldFuel;
-            SaveVehicleData(playerid);
-            SaveAccount(playerid);
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengisian BBM gagal disimpan. Uang dan jumlah BBM dipulihkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pengisian BBM gagal disimpan. Transaksi dibatalkan; uang dan BBM dipulihkan."), 1;
         }
 
+        refuelResult = db_query(gDatabase, "COMMIT");
+        if (refuelResult == DBResult:0)
+        {
+            refuelResult = db_query(gDatabase, "ROLLBACK");
+            if (refuelResult != DBResult:0) db_free_result(refuelResult);
+            gCash[playerid] = oldCash;
+            gVehicleFuel[playerid] = oldFuel;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Commit pengisian BBM gagal. Transaksi dibatalkan dan saldo dipulihkan."), 1;
+        }
+        db_free_result(refuelResult);
         SyncMoney(playerid);
         format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
