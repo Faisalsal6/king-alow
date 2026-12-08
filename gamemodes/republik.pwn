@@ -120,6 +120,10 @@ new gEmergencyCallDescription[MAX_PLAYERS][128];
 new Float:gEmergencyCallX[MAX_PLAYERS], Float:gEmergencyCallY[MAX_PLAYERS], Float:gEmergencyCallZ[MAX_PLAYERS];
 new gLicenseTestStage[MAX_PLAYERS], gLicenseVehicle[MAX_PLAYERS];
 new Float:gLicenseRouteX[MAX_PLAYERS][4], Float:gLicenseRouteY[MAX_PLAYERS][4], Float:gLicenseRouteZ[MAX_PLAYERS][4];
+new bool:gBusinessLocationConfigured[3], bool:gBusinessLocationLabelCreated[3];
+new Float:gBusinessLocationX[3], Float:gBusinessLocationY[3], Float:gBusinessLocationZ[3];
+new gBusinessLocationInterior[3], gBusinessLocationWorld[3];
+new Text3D:gBusinessLocationLabel[3];
 
 
 stock AuditLog(actorid, targetid, const action[], const details[])
@@ -137,6 +141,45 @@ stock AuditLog(actorid, targetid, const action[], const details[])
     new DBResult:auditResult = db_query(gDatabase, query);
     if (auditResult == DBResult:0) return 0;
     db_free_result(auditResult);
+    return 1;
+}
+
+stock RefreshBusinessLocation(businessid)
+{
+    if (businessid < 1 || businessid > 2 || !gBusinessLocationConfigured[businessid]) return 0;
+    if (gBusinessLocationLabelCreated[businessid])
+        Delete3DTextLabel(gBusinessLocationLabel[businessid]);
+    new labelText[96];
+    format(labelText, sizeof labelText, "{49D8BA}REPUBLIK ROLEPLAY\\n{E8C477}BISNIS #%d\\n{FFFFFF}/businessinfo | /buyfrombiz", businessid);
+    gBusinessLocationLabel[businessid] = Create3DTextLabel(labelText, 0xFFFFFFFF,
+        gBusinessLocationX[businessid], gBusinessLocationY[businessid], gBusinessLocationZ[businessid] + 0.7,
+        18.0, gBusinessLocationWorld[businessid], 1);
+    gBusinessLocationLabelCreated[businessid] = true;
+    return 1;
+}
+
+stock LoadBusinessLocations()
+{
+    if (gDatabase == DB:0) return 0;
+    new DBResult:locations = db_query(gDatabase,
+        "SELECT business_id,x,y,z,interior,world,configured FROM rp_business_locations ORDER BY business_id");
+    if (locations == DBResult:0) return 0;
+    while (db_num_rows(locations))
+    {
+        new businessid = db_get_field_assoc_int(locations, "business_id");
+        if (businessid >= 1 && businessid <= 2 && db_get_field_assoc_int(locations, "configured") == 1)
+        {
+            gBusinessLocationX[businessid] = db_get_field_assoc_float(locations, "x");
+            gBusinessLocationY[businessid] = db_get_field_assoc_float(locations, "y");
+            gBusinessLocationZ[businessid] = db_get_field_assoc_float(locations, "z");
+            gBusinessLocationInterior[businessid] = db_get_field_assoc_int(locations, "interior");
+            gBusinessLocationWorld[businessid] = db_get_field_assoc_int(locations, "world");
+            gBusinessLocationConfigured[businessid] = true;
+            RefreshBusinessLocation(businessid);
+        }
+        if (!db_next_row(locations)) break;
+    }
+    db_free_result(locations);
     return 1;
 }
 
@@ -2258,6 +2301,8 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_locations (business_id INTEGER PRIMARY KEY,x REAL NOT NULL DEFAULT 0,y REAL NOT NULL DEFAULT 0,z REAL NOT NULL DEFAULT 0,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0,configured INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_business_locations (business_id) VALUES (1),(2)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_stock (business_id INTEGER NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(business_id,item_id))")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_wallet (business_id INTEGER PRIMARY KEY,balance INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_business_wallet (business_id,balance) VALUES (1,0),(2,0)")) return AbortDatabaseStartup();
@@ -2283,6 +2328,7 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (1,75000,'')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO businesses (id,price,owner) VALUES (2,120000,'')")) return AbortDatabaseStartup();
     if (!LoadWorldSettings()) return AbortDatabaseStartup();
+    if (!LoadBusinessLocations()) return AbortDatabaseStartup();
     gAuditReady = 1;
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     gVehicleTimer = SetTimer("VehicleTick", 10000, true);
@@ -4481,7 +4527,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         RP_SendClientMessage(playerid, COLOR_WHITE, "Petugas: /dispatchhistory untuk melihat 10 laporan terbaru termasuk pelapor offline.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "Statistik dispatch: /dispatchstats.");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/factionstatus /cancelfactionapp.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "Admin: /factionapps /approvefaction ID /rejectfaction ID | /setbizloc ID (level 3+)");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/businessinfo /buybiz ID /sellbiz /bizstock /restockbiz ID JUMLAH /buyfrombiz BISNIS ITEM JUMLAH /collectbiz");
         RP_SendClientMessage(playerid, COLOR_WHITE, "/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER");
@@ -6342,6 +6388,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, playerid, "BUSINESS_STOCK_RESTOCKED", msg);
         return 1;
     }
+    if (!strcmp(cmdtext, "/setbizloc", true) || strfind(cmdtext, "/setbizloc ", true) == 0)
+    {
+        if (gAdminLevel[playerid] < 3)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Perintah ini khusus admin level 3 ke atas."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || id < 1 || id > 2)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setbizloc ID (berdiri di lokasi bisnis lalu jalankan perintah)."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Lokasi tidak disimpan."), 1;
+        new Float:locX, Float:locY, Float:locZ;
+        GetPlayerPos(playerid, locX, locY, locZ);
+        new locInterior = GetPlayerInterior(playerid), locWorld = GetPlayerVirtualWorld(playerid);
+        format(query, sizeof query,
+            "UPDATE rp_business_locations SET x=%.4f,y=%.4f,z=%.4f,interior=%d,world=%d,configured=1 WHERE business_id=%d",
+            locX, locY, locZ, locInterior, locWorld, id);
+        new DBResult:locationUpdate = db_query(gDatabase, query);
+        if (locationUpdate == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan lokasi bisnis."), 1;
+        db_free_result(locationUpdate);
+        gBusinessLocationX[id] = locX;
+        gBusinessLocationY[id] = locY;
+        gBusinessLocationZ[id] = locZ;
+        gBusinessLocationInterior[id] = locInterior;
+        gBusinessLocationWorld[id] = locWorld;
+        gBusinessLocationConfigured[id] = true;
+        RefreshBusinessLocation(id);
+        format(msg, sizeof msg, "Lokasi bisnis #%d disimpan di posisi %.1f, %.1f, %.1f.", id, locX, locY, locZ);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, -1, "BUSINESS_LOCATION_SET", msg);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/buyfrombiz", true) || strfind(cmdtext, "/buyfrombiz ", true) == 0)
     {
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
@@ -6350,6 +6426,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseThreeInts(cmdtext, businessId, itemId, buyAmount) < 3 ||
             businessId < 1 || businessId > 2 || itemId < 1 || itemId > 3 || buyAmount < 1 || buyAmount > 10)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyfrombiz BISNIS ITEM JUMLAH | item 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
+        if (!gBusinessLocationConfigured[businessId])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Lokasi bisnis belum diatur administrator. Pembelian belum tersedia."), 1;
+        if (GetPlayerInterior(playerid) != gBusinessLocationInterior[businessId] ||
+            GetPlayerVirtualWorld(playerid) != gBusinessLocationWorld[businessId] ||
+            !IsPlayerInRangeOfPoint(playerid, 5.0, gBusinessLocationX[businessId], gBusinessLocationY[businessId], gBusinessLocationZ[businessId]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari lokasi bisnis untuk membeli."), 1;
         if (InventoryTotal(playerid) + buyAmount > 30)
             return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
         new retailPrice = itemId == 1 ? 50 : (itemId == 2 ? 25 : 250);
