@@ -5376,11 +5376,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         amount = ParseCommandInteger(cmdtext, 100);
         if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN SETOR TUNAI | Format: /deposit JUMLAH. Setoran default $100, batas $100.000.000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[LAYANAN BANK] {FFFFFF}Format setor: /deposit JUMLAH\n{B8C9DC}Setoran default $100 | Batas saldo rekening $100.000.000."), 1;
         if (gCash[playerid] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "SETORAN DITOLAK | Uang tunai tidak mencukupi untuk jumlah setoran tersebut."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[SETORAN DITOLAK] {FFFFFF}Uang tunai tidak mencukupi untuk jumlah setoran tersebut."), 1;
         if (gBank[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "BATAS REKENING | Setoran melebihi kapasitas maksimum saldo bank $100.000.000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BATAS REKENING] {FFFFFF}Setoran melebihi kapasitas maksimum saldo bank $100.000.000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
         gCash[playerid] -= amount;
         gBank[playerid] += amount;
@@ -5396,11 +5396,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         amount = ParseCommandInteger(cmdtext, 100);
         if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN TARIK TUNAI | Format: /withdraw JUMLAH. Penarikan default $100, batas $100.000.000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[LAYANAN BANK] {FFFFFF}Format tarik tunai: /withdraw JUMLAH\n{B8C9DC}Penarikan default $100 | Batas uang tunai $100.000.000."), 1;
         if (gBank[playerid] < amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN DITOLAK | Saldo rekening tidak mencukupi untuk jumlah tersebut."), 1;
         if (gCash[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "BATAS DOMPET | Penarikan melebihi kapasitas maksimum uang tunai $100.000.000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BATAS DOMPET] {FFFFFF}Penarikan melebihi kapasitas maksimum uang tunai $100.000.000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
         gBank[playerid] -= amount;
         gCash[playerid] += amount;
@@ -5417,19 +5417,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id >= MAX_PLAYERS ||
             !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
             id == playerid || amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN TRANSFER | Format: /pay ID JUMLAH. Penerima harus online dan berada di dekatmu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[TRANSFER WARGA] {FFFFFF}Format: /pay ID JUMLAH\n{B8C9DC}Penerima harus online dan berada dalam jangkauan."), 1;
         if (!gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         if (amount > gCash[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Uang tunai kamu tidak mencukupi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER DITOLAK] {FFFFFF}Uang tunai kamu tidak mencukupi untuk transaksi ini."), 1;
         if (gCash[id] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Dompet penerima sudah mencapai batas maksimum."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSFER DITOLAK] {FFFFFF}Dompet penerima sudah mencapai batas maksimum."), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
         if (!TransferCashSafely(playerid, id, amount))
-            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Transfer dibatalkan. Saldo kedua pemain telah dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[TRANSAKSI GAGAL] {FFFFFF}Transfer dibatalkan. Saldo kedua pemain telah dipulihkan."), 1;
         format(msg, sizeof msg, "TRANSFER BERHASIL | Kamu mengirim $%d kepada warga ID %d.", amount, id);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         format(msg, sizeof msg, "DANA DITERIMA | Kamu menerima $%d dari warga ID %d.", amount, playerid);
@@ -6447,7 +6447,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 1)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "FORMAT PEMBELIAN | /buyhouse ID (1-3)"), 1;
         if (id < 1 || id > 3 || gHouse[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBELIAN RUMAH | ID tidak valid atau akunmu sudah memiliki rumah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBELIAN PROPERTI] {FFFFFF}ID rumah tidak valid atau akunmu sudah memiliki rumah."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI RUMAH | Database belum siap. Pembelian belum dapat diproses."), 1;
         if (gInsideHouse[playerid])
@@ -6456,7 +6456,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new Float:doorX, Float:doorY, Float:doorZ, Float:doorA;
         GetHouseExterior(id, doorX, doorY, doorZ, doorA);
         if (GetPlayerDistanceFromPoint(playerid, doorX, doorY, doorZ) > 5.0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "LOKASI PEMBELIAN | Dekati pintu rumah hingga jarak maksimal 5 meter."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LOKASI PROPERTI] {FFFFFF}Dekati pintu rumah dalam radius maksimal 5 meter untuk membeli."), 1;
 
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM houses WHERE id=%d LIMIT 1", id);
@@ -6471,11 +6471,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName))
-            return RP_SendClientMessage(playerid, COLOR_RED, "ASET RUMAH | Properti ini sudah memiliki pemilik."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS PROPERTI] {FFFFFF}Rumah ini sudah memiliki pemilik terdaftar."), 1;
 
         new price = id == 1 ? 25000 : (id == 2 ? 40000 : 65000);
         if (gBank[playerid] < price)
-            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBAYARAN RUMAH | Saldo bank tidak mencukupi untuk transaksi ini."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMBAYARAN PROPERTI] {FFFFFF}Saldo rekening tidak mencukupi untuk menyelesaikan pembelian rumah."), 1;
         SafeName(playerid, name, sizeof name);
 
         new DBResult:houseBuyTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
@@ -6671,7 +6671,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "HOUSE_SOLD", "Rumah dijual kembali dengan pengembalian 50 persen dan akses kunci tamu dibersihkan.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "PENJUALAN BERHASIL | Rumah dilepas dengan pengembalian 50%. Seluruh akses kunci tamu telah dicabut.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PROPERTI TERJUAL] {FFFFFF}Rumah berhasil dilepas dengan pengembalian 50%. Seluruh akses kunci tamu telah dicabut.");
         return 1;
     }
     if (!strcmp(cmdtext, "/enter", true))
@@ -6706,7 +6706,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gInsideHouse[playerid] = true;
         gInsideHouseId[playerid] = houseid;
         AuditLog(playerid, playerid, "HOUSE_ENTER", "Memasuki interior rumah.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "PROPERTI | Kamu memasuki rumah. Gunakan /exit untuk kembali ke luar.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PROPERTI] {FFFFFF}Kamu berhasil memasuki rumah. Gunakan /exit untuk kembali ke luar.");
         return 1;
     }
     if (!strcmp(cmdtext, "/exit", true))
@@ -6723,7 +6723,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gInsideHouseId[playerid] = 0;
         SaveLastLocation(playerid);
         AuditLog(playerid, playerid, "HOUSE_EXIT", "Keluar dari interior rumah.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "PROPERTI | Kamu telah keluar dari rumah.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PROPERTI] {FFFFFF}Kamu telah meninggalkan rumah dan kembali ke luar.");
         return 1;
     }
     if (!strcmp(cmdtext, "/lockhouse", true))
@@ -6750,12 +6750,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (locked)
         {
             AuditLog(playerid, playerid, "HOUSE_LOCKED", "Pemilik mengunci pintu rumah.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "KEAMANAN RUMAH | Pintu berhasil dikunci.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KEAMANAN PROPERTI] {FFFFFF}Pintu rumah berhasil dikunci.");
         }
         else
         {
             AuditLog(playerid, playerid, "HOUSE_UNLOCKED", "Pemilik membuka kunci pintu rumah.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "KEAMANAN RUMAH | Pintu berhasil dibuka.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KEAMANAN PROPERTI] {FFFFFF}Pintu rumah berhasil dibuka.");
         }
         return 1;
     }
@@ -6778,7 +6778,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kunci rumah gagal disimpan. Coba lagi."), 1;
         db_free_result(r);
         AuditLog(playerid, id, "HOUSE_KEY_GIVEN", "Pemilik memberikan kunci rumah kepada pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "AKSES TAMU | Kunci rumah berhasil diberikan kepada pemain.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[AKSES TAMU] {FFFFFF}Kunci rumah berhasil diberikan kepada pemain.");
         RP_SendClientMessage(id, COLOR_YELLOW, "Kamu menerima kunci rumah. Kamu dapat masuk saat pintu rumah terkunci.");
         return 1;
     }
@@ -6800,7 +6800,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan kunci gagal disimpan. Coba lagi."), 1;
         db_free_result(r);
         AuditLog(playerid, id, "HOUSE_KEY_REMOVED", "Pemilik mencabut kunci rumah pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "AKSES TAMU | Kunci rumah pemain telah dicabut.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[AKSES TAMU] {FFFFFF}Hak akses kunci rumah pemain telah dicabut.");
         RP_SendClientMessage(id, COLOR_YELLOW, "Akses kunci rumahmu telah dicabut.");
         return 1;
     }
