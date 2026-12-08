@@ -7502,7 +7502,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/engine", true))
     {
         if (!IsPlayerInAnyVehicle(playerid) || GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi untuk mengatur mesin."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES KENDARAAN | Duduk di kursi pengemudi untuk mengatur mesin."), 1;
         new currentVehicle = GetPlayerVehicleID(playerid);
         if (currentVehicle == gVehicle[playerid] && IsValidVehicle(currentVehicle))
         {
@@ -7510,8 +7510,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             {
                 new Float:health;
                 GetVehicleHealth(currentVehicle, health);
-                if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "Bahan bakar habis. Isi di pom bensin dengan /refuel."), 1;
-                if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "Mesin terlalu rusak. Minta mekanik memperbaikinya."), 1;
+                if (gVehicleFuel[playerid] <= 0.0) return RP_SendClientMessage(playerid, COLOR_RED, "BBM HABIS | Kunjungi pom bensin dan gunakan /refuel sebelum menyalakan mesin."), 1;
+                if (health <= 250.0) return RP_SendClientMessage(playerid, COLOR_RED, "MESIN TIDAK DAPAT DINYALAKAN | Kondisi kendaraan kritis. Hubungi mekanik."), 1;
                 SetOwnedVehicleEngine(playerid, true);
                 RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN] {FFFFFF}Mesin kendaraan pribadi berhasil dinyalakan.");
             }
@@ -7542,21 +7542,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/vlock", true))
     {
         if (gVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan pribadimu belum dipanggil. Gunakan /mycar."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "GARASI PRIBADI | Panggil kendaraanmu terlebih dahulu dengan /mycar."), 1;
         if (!IsPlayerInVehicle(playerid, gVehicle[playerid]))
         {
             new Float:carX, Float:carY, Float:carZ;
             GetVehiclePos(gVehicle[playerid], carX, carY, carZ);
             if (GetPlayerDistanceFromPoint(playerid, carX, carY, carZ) > 5.0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadimu maksimal 5 meter untuk mengunci."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "KEAMANAN KENDARAAN | Dekati kendaraan maksimal 5 meter untuk mengubah kunci."), 1;
         }
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Status kunci tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SISTEM KEAMANAN TERTUNDA | Database belum siap; status kunci tetap."), 1;
 
         new bool:oldLockedState = gVehicleLocked[playerid];
         new DBResult:lockResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (lockResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Status kunci tidak diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SISTEM KEAMANAN SIBUK | Status kunci tidak berubah. Coba kembali."), 1;
         db_free_result(lockResult);
 
         gVehicleLocked[playerid] = !oldLockedState;
@@ -7567,7 +7567,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (lockResult != DBResult:0) db_free_result(lockResult);
             gVehicleLocked[playerid] = oldLockedState;
             ApplyOwnedVehicleLock(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Status kunci gagal disimpan. Perubahan dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENYIMPANAN KUNCI GAGAL | Perubahan dibatalkan dan status awal dipulihkan."), 1;
         }
 
         lockResult = db_query(gDatabase, "COMMIT");
@@ -7577,7 +7577,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (lockResult != DBResult:0) db_free_result(lockResult);
             gVehicleLocked[playerid] = oldLockedState;
             ApplyOwnedVehicleLock(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Commit status kunci gagal. Perubahan dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KONFIRMASI KUNCI GAGAL | Perubahan dibatalkan dan status awal dipulihkan."), 1;
         }
         db_free_result(lockResult);
 
@@ -7616,29 +7616,29 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gOwnedVehicleModel[playerid] || gVehicle[playerid] == INVALID_VEHICLE_ID ||
             !IsValidVehicle(gVehicle[playerid]) || !IsPlayerInVehicle(playerid, gVehicle[playerid]) ||
             GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Masuk sebagai pengemudi kendaraan pribadimu sebelum mengisi BBM."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENGISIAN BBM | Masuk ke kendaraan pribadi sebagai pengemudi terlebih dahulu."), 1;
         if (!IsNearFuelStation(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Dekati pom bensin untuk mengisi BBM."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "LOKASI TIDAK SESUAI | Dekati area pom bensin untuk mengisi BBM."), 1;
         if (gVehicleEngineOn[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Matikan mesin dengan /engine sebelum mengisi BBM."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KEAMANAN PENGISIAN | Matikan mesin menggunakan /engine terlebih dahulu."), 1;
         new litres = ParseCommandInteger(cmdtext, 20);
         if (litres < 1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Jumlah minimal pengisian adalah 1 liter."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN PENGISIAN | Jumlah minimum adalah 1 liter."), 1;
         if (litres > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Maksimal pengisian adalah 100 liter per transaksi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN PENGISIAN | Maksimum 100 liter dalam satu transaksi."), 1;
         new available = floatround(100.0 - gVehicleFuel[playerid], floatround_floor);
-        if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tangki sudah penuh."), 1;
+        if (available <= 0) return RP_SendClientMessage(playerid, COLOR_YELLOW, "TANGKI PENUH | Kendaraan tidak membutuhkan tambahan BBM."), 1;
         if (litres > available) litres = available;
         new cost = litres * 10;
         if (gCash[playerid] < cost)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk mengisi BBM."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBAYARAN DITOLAK | Uang tunai tidak cukup untuk pengisian BBM."), 1;
         new oldCash = gCash[playerid];
         new Float:oldFuel = gVehicleFuel[playerid];
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengisian BBM dibatalkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "LAYANAN POM BENSIN TERTUNDA | Database belum siap; pengisian dibatalkan."), 1;
         new DBResult:refuelResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (refuelResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi BBM tidak dapat dimulai. Coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI PENGISIAN GAGAL | Proses tidak dapat dimulai. Coba kembali."), 1;
         db_free_result(refuelResult);
 
         gCash[playerid] -= cost;
@@ -7652,7 +7652,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             gVehicleFuel[playerid] = oldFuel;
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengisian BBM gagal disimpan. Transaksi dibatalkan; uang dan BBM dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENYIMPANAN PENGISIAN GAGAL | Transaksi dibatalkan; uang dan BBM dipulihkan."), 1;
         }
 
         refuelResult = db_query(gDatabase, "COMMIT");
@@ -7663,7 +7663,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCash[playerid] = oldCash;
             gVehicleFuel[playerid] = oldFuel;
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Commit pengisian BBM gagal. Transaksi dibatalkan dan saldo dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KONFIRMASI PENGISIAN GAGAL | Transaksi dibatalkan; saldo dan BBM dipulihkan."), 1;
         }
         db_free_result(refuelResult);
         SyncMoney(playerid);
