@@ -7823,7 +7823,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         gVehicle[playerid] = INVALID_VEHICLE_ID;
         SyncMoney(playerid);
-        format(msg, sizeof msg, "Kendaraan berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
+        format(msg, sizeof msg, "{49D8BA}[SHOWROOM] {FFFFFF}Kendaraan berhasil dijual. Dana pengembalian $%d telah masuk ke rekening bank.", refund);
         AuditLog(playerid, playerid, "VEHICLE_SOLD", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         return 1;
@@ -7852,11 +7852,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             serviceOwnerName);
         new DBResult:history = db_query(gDatabase, serviceQuery);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
-        format(historyText, sizeof historyText, "{49D8BA}MEKANIK\t{E8C477}BIAYA\t{70C8F0}KONDISI\t{B8C9DC}TANGGAL\n");
+        format(historyText, sizeof historyText, "{49D8BA}PETUGAS\t{E8C477}BIAYA SERVIS\t{70C8F0}KONDISI AWAL\t{B8C9DC}WAKTU\n");
         if (history == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal dibaca dari database."), 1;
         if (db_num_rows(history) == 0)
-            strcat(historyText, "{B8C9DC}Belum ada riwayat servis kendaraan.\t-\t-\t-");
+            strcat(historyText, "{B8C9DC}Belum ada catatan perawatan.\t-\t-\t-");
         else
         {
             do
@@ -7874,7 +7874,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(history);
         ShowPlayerDialog(playerid, DIALOG_SERVICE_HISTORY, DIALOG_STYLE_TABLIST_HEADERS,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT PERAWATAN", historyText, "Tutup", "");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT SERVIS KENDARAAN", historyText, "Tutup", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/repair", true))
