@@ -83,7 +83,7 @@ new gAutoSaveTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gAccountDialogTimer[MAX_PLAYERS], gAccountDialogRetries[MAX_PLAYERS];
 new gSpawnTimer[MAX_PLAYERS], gSpawnAttempts[MAX_PLAYERS];
-new bool:gSpawnPending[MAX_PLAYERS], bool:gSpawnConfirmed[MAX_PLAYERS];
+new bool:gSpawnPending[MAX_PLAYERS], bool:gSpawnConfirmed[MAX_PLAYERS], bool:gSpawnShowTutorial[MAX_PLAYERS];
 new Float:gPendingSpawnX[MAX_PLAYERS], Float:gPendingSpawnY[MAX_PLAYERS], Float:gPendingSpawnZ[MAX_PLAYERS], Float:gPendingSpawnAngle[MAX_PLAYERS];
 new gPendingSpawnInterior[MAX_PLAYERS], gPendingSpawnWorld[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
@@ -2630,6 +2630,7 @@ public OnPlayerConnect(playerid)
     gSpawnAttempts[playerid] = 0;
     gSpawnPending[playerid] = false;
     gSpawnConfirmed[playerid] = false;
+    gSpawnShowTutorial[playerid] = false;
     gLastHealthPercent[playerid] = -1;
     gAccountDialogShown[playerid] = false;
     gAccountDialogTimer[playerid] = 0;
@@ -3212,6 +3213,11 @@ public OnPlayerSpawn(playerid)
         SetPlayerInterior(playerid, 3);
         SetPlayerPos(playerid, 197.6, 173.4, 1003.0);
         if (!gJailTimer[playerid]) gJailTimer[playerid] = SetTimerEx("JailTick", 60000, true, "i", playerid);
+    }
+    if (gSpawnShowTutorial[playerid])
+    {
+        gSpawnShowTutorial[playerid] = false;
+        ShowNewPlayerTutorial(playerid);
     }
     return 1;
 }
@@ -4383,17 +4389,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PEMILIHAN SPAWN] {FFFFFF}Pemilihan lokasi dibatalkan. Gunakan /spawn untuk membuka pilihan kembali.");
             return 1;
         }
+        gSpawnShowTutorial[playerid] = true;
         if (listitem == 1 && gHasLastLocation[playerid])
             SpawnAtLastLocation(playerid);
         else if (listitem == 0)
             SpawnAtAirport(playerid);
         else
         {
+            gSpawnShowTutorial[playerid] = false;
             RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PEMILIHAN SPAWN] {FFFFFF}Lokasi tidak valid. Silakan pilih salah satu lokasi yang tersedia.");
             ShowSpawnSelection(playerid);
             return 1;
         }
-        ShowNewPlayerTutorial(playerid);
         if (listitem == 1)
             AuditLog(playerid, playerid, "PLAYER_SPAWN_SELECTED", "Pemain memilih lokasi terakhir.");
         else
