@@ -2227,6 +2227,8 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_income (name TEXT PRIMARY KEY,last_collect INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_needs (name TEXT PRIMARY KEY,hunger INTEGER NOT NULL DEFAULT 100,thirst INTEGER NOT NULL DEFAULT 100,stamina INTEGER NOT NULL DEFAULT 100)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_inventory (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_shop_stock (item_id INTEGER PRIMARY KEY,quantity INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_shop_stock (item_id,quantity) VALUES (1,1000),(2,1000),(3,1000)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_driving_licenses (owner TEXT PRIMARY KEY,status INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_vehicle_trunk (owner TEXT NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner,item_id))")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)")) return AbortDatabaseStartup();
@@ -4534,10 +4536,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        new shopText[320], shopQuery[160], shopStock[3];
+        for (new itemid = 1; itemid <= 3; itemid++)
+        {
+            format(shopQuery, sizeof shopQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", itemid);
+            new DBResult:shopResult = db_query(gDatabase, shopQuery);
+            if (shopResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Stok toko tidak dapat dibaca. Coba lagi."), 1;
+            shopStock[itemid - 1] = db_num_rows(shopResult) ? db_get_field_assoc_int(shopResult, "quantity") : 0;
+            db_free_result(shopResult);
+        }
+        format(shopText, sizeof shopText,
+            "{FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| Stok: %d\n{FFFFFF}P3K {E8C477}| $250 {B8C9DC}| Stok: %d",
+            shopStock[0], shopStock[1], shopStock[2]);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}TOKO KEBUTUHAN WARGA",
-            "{FFFFFF}ROTI {E8C477}| $50\n{FFFFFF}AIR MINERAL {E8C477}| $25\n{FFFFFF}P3K {E8C477}| $250",
-            "BELI 1", "TUTUP");
+            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}TOKO KEBUTUHAN WARGA", shopText, "BELI 1", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
@@ -4553,6 +4566,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
         if (gCash[playerid] < price * amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
+        new stockQuery[192];
+        format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", model);
+        new DBResult:stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa stok toko."), 1;
+        new availableStock = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
+        db_free_result(stockResult);
+        if (availableStock < amount)
+        {
+            format(msg, sizeof msg, "Stok tidak mencukupi. Persediaan tersisa: %d.", availableStock);
+            return RP_SendClientMessage(playerid, COLOR_RED, msg), 1;
+        }
+        format(stockQuery, sizeof stockQuery, "UPDATE rp_shop_stock SET quantity=quantity-%d,updated_at=CURRENT_TIMESTAMP WHERE item_id=%d AND quantity>=%d", amount, model, amount);
+        stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mengurangi stok. Pembelian dibatalkan."), 1;
+        db_free_result(stockResult);
         new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][model];
         gCash[playerid] -= price * amount;
         gInventory[playerid][model] += amount;
@@ -4564,7 +4594,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SyncMoney(playerid);
             SaveAccount(playerid);
             SaveInventoryItem(playerid, model);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo dan inventory dipulihkan; coba lagi."), 1;
+            format(stockQuery, sizeof stockQuery, "UPDATE rp_shop_stock SET quantity=quantity+%d,updated_at=CURRENT_TIMESTAMP WHERE item_id=%d", amount, model);
+            stockResult = db_query(gDatabase, stockQuery);
+            if (stockResult != DBResult:0) db_free_result(stockResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo, inventory, dan stok toko dipulihkan; coba lagi."), 1;
         }
         format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
