@@ -1859,16 +1859,16 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TITIK KEBERANGKATAN",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Mulai perjalanan di pusat kedatangan\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Kembali ke posisi terakhir",
-            "MULAI", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
+            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Area kedatangan | titik awal kota\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Lanjutkan perjalanan sebelumnya\n\n{E8C477}PILIH TITIK SPAWN UNTUK MELANJUTKAN",
+            "MASUK KOTA", "KEMBALI");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}TITIK KEBERANGKATAN",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Titik awal kehidupan di kota",
-            "PILIH LOKASI", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
+            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Area kedatangan | titik awal kota\n\n{E8C477}KARAKTER BARU  {FFFFFF}|  MULAI PETUALANGANMU",
+            "MASUK KOTA", "KEMBALI");
     }
     return 1;
 }
