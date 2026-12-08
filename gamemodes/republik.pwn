@@ -518,7 +518,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "✊");
+    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "{E8C477}RP");
     PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.45, 1.80);
     PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xFFFFFFFF);
