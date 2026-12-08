@@ -2043,7 +2043,7 @@ stock ShowMainMenu(playerid)
 
     ShowPlayerDialog(playerid, DIALOG_MAIN_MENU, DIALOG_STYLE_LIST,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MENU UTAMA WARGA",
-        "{49D8BA}01  {FFFFFF}PROFIL & STATISTIK\n{49D8BA}02  {FFFFFF}INVENTARIS BARANG\n{49D8BA}03  {FFFFFF}PEKERJAAN & AKTIVITAS\n{49D8BA}04  {FFFFFF}KENDARAAN & GARASI\n{49D8BA}05  {FFFFFF}BANK & KEUANGAN\n{49D8BA}06  {FFFFFF}ORGANISASI / FRAKSI\n{E8C477}07  {FFFFFF}PANDUAN PEMAIN BARU\n{70C8F0}08  {FFFFFF}BANTUAN & PERINTAH",
+        "{49D8BA}01  {FFFFFF}PROFIL & STATISTIK\n{49D8BA}02  {FFFFFF}INVENTARIS BARANG\n{49D8BA}03  {FFFFFF}PEKERJAAN & AKTIVITAS\n{49D8BA}04  {FFFFFF}KENDARAAN & GARASI\n{49D8BA}05  {FFFFFF}BANK & KEUANGAN\n{49D8BA}06  {FFFFFF}ORGANISASI / FRAKSI\n{E8C477}07  {FFFFFF}PANDUAN PEMAIN BARU\n{70C8F0}08  {FFFFFF}BANTUAN & PERINTAH\n{49D8BA}09  {FFFFFF}PUSAT NOTIFIKASI\n{E8C477}10  {FFFFFF}PENGATURAN TAMPILAN HUD",
         "BUKA", "TUTUP");
     return 1;
 }
@@ -3506,6 +3506,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             case 5: OnPlayerCommandText(playerid, "/faction");
             case 6: OnPlayerCommandText(playerid, "/tutorial");
             case 7: OnPlayerCommandText(playerid, "/help");
+            case 8: OnPlayerCommandText(playerid, "/notifikasi");
+            case 9: OnPlayerCommandText(playerid, "/hud");
             default: return 1;
         }
         return 1;
