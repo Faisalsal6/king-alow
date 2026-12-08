@@ -1,0 +1,3 @@
+Deployment request marker.
+
+The Pawn build for this commit must pass before the deploy job runs. The deploy workflow backs up the current /gamemodes/republik.amx, uploads the verified artifact, and checks the uploaded file size. It does not restart the server.
