@@ -84,3 +84,18 @@ Referensi nama dan keberadaan bank:
 - [Fort Carson Bank](https://thegta.wiki/wiki/fort-carson-bank/)
 - [Palomino Creek Bank](https://thegta.wiki/wiki/palomino-creek-bank/)
 - [American Bank of Los Santos](https://thegta.wiki/wiki/american-bank-of-los-santos/)
+
+
+## Perbaikan GPS pekerjaan dan bank kota pedesaan
+
+Perintah `/gps off` sekarang memeriksa apakah pemain sedang shift. Jika tujuan GPS kota sedang menggantikan ikon checkpoint pekerjaan, perintah tersebut memulihkan ikon 51 ke checkpoint shift yang sedang aktif. Jika ikon memang sudah menunjukkan checkpoint shift, ikon dipertahankan. Ikon dispatch darurat 50 tidak disentuh.
+
+Alias bank tambahan pada source:
+
+| Perintah | Koordinat X, Y, Z | Referensi | Status |
+|---|---:|---|---|
+| `/gps bankfortcarson` | -180.5114, 1133.1048, 19.7421 | [Waypoint komunitas](https://pastebin.ca/118586) | Perlu uji akses/pintu |
+| `/gps banklasbarrancas` | -828.1237, 1503.1181, 19.6347 | [Waypoint komunitas](https://pastebin.ca/118586) | Perlu uji akses/pintu |
+| `/gps bankpalomino` | 2306.333984375, -15.3912973403931, 26.7495651245117 | [Daftar teleport komunitas](https://www.gta.ru/forums/gta_san_andreas/koordinati_dlya_teleportov-84820/) | Perlu uji akses/pintu |
+
+Koordinat di atas adalah referensi komunitas, bukan hasil ekstraksi IPL langsung. Credit and Commerce Bank di Rodeo belum diberi titik GPS karena sumber yang ditemukan hanya mengidentifikasi bangunannya berada di sebelah Grotti Dealership pada Mulholland Drive tanpa koordinat XYZ yang dapat dibuktikan. [Referensi bangunan bank](https://thegta.wiki/wiki/credit-and-commerce-bank-of-san-andreas/).
