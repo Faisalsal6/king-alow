@@ -5086,6 +5086,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mengurangi stok. Pembelian dibatalkan."), 1;
         }
         db_free_result(stockResult);
+        stockResult = db_query(gDatabase, "SELECT changes() AS affected");
+        if (stockResult == DBResult:0 || !db_num_rows(stockResult) || db_get_field_assoc_int(stockResult, "affected") != 1)
+        {
+            if (stockResult != DBResult:0) db_free_result(stockResult);
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Baris stok toko tidak berhasil diperbarui. Saldo tidak dipotong."), 1;
+        }
+        db_free_result(stockResult);
 
         new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][model];
         gCash[playerid] -= price * amount;
