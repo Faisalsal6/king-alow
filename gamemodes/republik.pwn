@@ -6266,25 +6266,41 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima hasil penjualan bisnis."), 1;
 
         SafeName(playerid, name, sizeof name);
+        format(query, sizeof query, "BEGIN IMMEDIATE");
+        new DBResult:transactionResult = db_query(gDatabase, query);
+        if (transactionResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mengunci transaksi penjualan. Coba lagi."), 1;
+        db_free_result(transactionResult);
+
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
         new DBResult:r = db_query(gDatabase, query);
         if (r == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kepemilikan bisnis."), 1;
+        }
         if (!db_num_rows(r))
         {
             db_free_result(r);
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan. Hubungi administrator."), 1;
         }
         db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strcmp(targetName, name, false))
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
+        }
 
         format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, name);
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memproses penjualan bisnis."), 1;
+        }
         db_free_result(r);
 
         targetName[0] = '\0';
@@ -6292,15 +6308,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
         {
-            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Bisnis tetap milikmu."), 1;
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi penjualan. Transaksi dibatalkan."), 1;
         }
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strlen(targetName))
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal. Saldo tidak berubah."), 1;
+        }
 
         new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
         gBank[playerid] += refund;
@@ -6309,14 +6326,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             gBank[playerid] = oldBank;
             gBusiness[playerid] = oldBusiness;
-            format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, businessId);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
+            db_query(gDatabase, "ROLLBACK");
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal disimpan. Transaksi dibatalkan dan saldo dipulihkan."), 1;
         }
+
+        format(query, sizeof query, "COMMIT");
+        transactionResult = db_query(gDatabase, query);
+        if (transactionResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            gBank[playerid] = oldBank;
+            gBusiness[playerid] = oldBusiness;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan transaksi. Saldo dan bisnis dipulihkan."), 1;
+        }
+        db_free_result(transactionResult);
 
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "BUSINESS_SOLD", "Bisnis dijual kembali dengan pengembalian 50 persen.");
