@@ -196,3 +196,6 @@ See [AI_ERROR_AUTOFIX.md](AI_ERROR_AUTOFIX.md) for the scheduled error monitor, 
 ### Aktivasi diagnostik jaringan terbaru
 
 Build diagnostik jaringan hanya boleh diaktifkan melalui deploy terverifikasi dan safe restart apabila API Br9lo melaporkan `running`, query publik mengidentifikasi REPUBLIK ROLEPLAY, dan jumlah pemain aktif nol. Setelah restart, status harus tetap `running` pada tiga pemeriksaan berturut-turut.
+
+
+Pemeriksaan lanjutan 8 Desember 2026: setelah diagnostik jaringan diunggah, verifikasi kembali status Br9lo dan log disconnect terbaru sebelum menyatakan masalah timeout selesai.
