@@ -73,6 +73,7 @@ new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 
 new bool:gHUDVisible[MAX_PLAYERS];
 new gHUDLayout[MAX_PLAYERS]; // 0=PC widescreen, 1=Android compact
 new gToastTimer[MAX_PLAYERS];
+new gToastColor[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new gNotificationHistory[MAX_PLAYERS][5][160];
 new gNotificationHistoryCount[MAX_PLAYERS], gNotificationHistoryNext[MAX_PLAYERS];
@@ -573,7 +574,8 @@ stock RP_SendClientMessage(playerid, color, const message[])
 
     // Tampilkan notifikasi terbaru saja agar panel tetap ringkas di layar HP.
     format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}NOTIFIKASI KOTA\n{FFFFFF}%s", message);
-    PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
+    gToastColor[playerid] = color;
+    PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
     PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
     if (gHUDVisible[playerid])
         PlayerTextDrawShow(playerid, gToastHUD[playerid]);
@@ -657,7 +659,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, 126.0);
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, (gHUDLayout[playerid] ? 108.0 : 126.0));
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 23.0, (gHUDLayout[playerid] ? 32.0 : 39.0), "{E8C477}IDENTITAS WARGA  {B8C9DC}|  LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
@@ -715,9 +717,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
-    // TextSize adalah koordinat sudut kanan-bawah, bukan lebar/tinggi.
-    // Gunakan koordinat kanan layar agar kotak tidak terbalik/tergambar di luar panel.
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, (gHUDLayout[playerid] ? 69.0 : 341.0));
+    // Layout alignment kiri memakai sudut kanan-bawah absolut.
+    // Panel memayungi judul dan keempat baris status pada kedua layout.
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, (gHUDLayout[playerid] ? 140.0 : 415.0));
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 70.0 : 342.0), "LAPAR  100%");
     gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 87.0 : 360.0), "MINUM  100%");
@@ -749,9 +751,11 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
+    PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
     PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF5);
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 54.0);
+    // Ukuran sudut kanan-bawah absolut memberi ruang bagi judul dan pesan multi-baris.
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, (gHUDLayout[playerid] ? 220.0 : 250.0));
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     // Bantuan cepat berada di bawah panel kebutuhan, dengan ruang aman dari batas bawah
@@ -858,7 +862,12 @@ stock UpdatePlayerHUD(playerid)
     for (new row; row < 4; row++)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
     if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\0')
+    {
+        // Layout dapat dibuat ulang; pulihkan isi dan warna notifikasi aktif.
+        PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
+        PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
         PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+    }
     }
     else HideCorePlayerHUD(playerid);
     return 1;
@@ -2905,6 +2914,7 @@ public OnPlayerConnect(playerid)
     gNeedsSaveClock[playerid] = 0;
     gCriticalNeedsClock[playerid] = 0;
     gToastTimer[playerid] = 0;
+    gToastColor[playerid] = COLOR_WHITE;
     gToastBuffer[playerid][0] = '\0';
     gNotificationHistoryCount[playerid] = 0;
     gNotificationHistoryNext[playerid] = 0;
