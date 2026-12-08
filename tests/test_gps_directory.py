@@ -47,6 +47,25 @@ class GPSDirectoryTests(unittest.TestCase):
         }
         self.assertTrue(required.issubset(aliases), sorted(required - aliases))
 
+    def test_emergency_and_civic_facilities_cover_all_city_aliases(self):
+        aliases = self.aliases()
+        required = {
+            "hospitalallsaints", "hospitaljefferson", "hospitalsf", "hospitallv",
+            "hospitalmontgomery", "hospitalfortcarson", "hospitalangelpine",
+            "hospitalelquebrados", "policels", "policesf", "policelv",
+            "firels", "firesf", "firelv", "fireairport",
+            "cityhallls", "cityhallsf", "banklv", "courtlv", "courtcomelot",
+        }
+        self.assertTrue(required.issubset(aliases), sorted(required - aliases))
+
+    def test_gps_help_lists_both_las_venturas_courthouses(self):
+        help_dialog = self.source[
+            self.source.index('if (!strcmp(cmdtext, "/gps", true))'):
+            self.source.index('if (strfind(cmdtext, "/gps ", true) == 0)')
+        ]
+        self.assertIn("/gps courtlv / courtcomelot", help_dialog)
+        self.assertIn("Las Venturas tidak memiliki City Hall", help_dialog)
+
     def test_las_venturas_mailbox_aliases_are_complete(self):
         aliases = self.aliases()
         required = {f"kotakposlv{i}" for i in range(1, 5)}
