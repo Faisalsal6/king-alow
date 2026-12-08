@@ -8409,8 +8409,29 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berjarak maksimal 5 meter."), 1;
         if (gInventory[playerid][3] <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "P3K EMS habis. Ambil perlengkapan dengan /fgear."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perawatan dibatalkan."), 1;
+        new DBResult:medicTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (medicTxn == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Perawatan belum diproses."), 1;
+        db_free_result(medicTxn);
         gInventory[playerid][3]--;
-        SaveInventoryItem(playerid, 3);
+        if (!SaveInventoryItem(playerid, 3))
+        {
+            medicTxn = db_query(gDatabase, "ROLLBACK");
+            if (medicTxn != DBResult:0) db_free_result(medicTxn);
+            gInventory[playerid][3]++;
+            return RP_SendClientMessage(playerid, COLOR_RED, "P3K gagal disimpan. Perawatan dibatalkan."), 1;
+        }
+        medicTxn = db_query(gDatabase, "COMMIT");
+        if (medicTxn == DBResult:0)
+        {
+            medicTxn = db_query(gDatabase, "ROLLBACK");
+            if (medicTxn != DBResult:0) db_free_result(medicTxn);
+            gInventory[playerid][3]++;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi perawatan gagal dikonfirmasi. P3K dikembalikan."), 1;
+        }
+        db_free_result(medicTxn);
         SetPlayerHealth(id, 75.0);
         gLastHealthPercent[id] = -1;
         RP_SendClientMessage(id, COLOR_GREEN, "EMS memberikan pertolongan. Kesehatan pulih menjadi 75%.");
