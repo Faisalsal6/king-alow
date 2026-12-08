@@ -7880,9 +7880,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/repair", true))
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DITOLAK | Layanan ini hanya tersedia untuk mekanik yang sedang bertugas."), 1;
         if (IsPlayerInAnyVehicle(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Turun dari kendaraan untuk melakukan perbaikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PROSEDUR BENGKEL | Turun dari kendaraan sebelum memulai perbaikan."), 1;
 
         new repairedVehicle = INVALID_VEHICLE_ID;
         new Float:nearestDistance = 5.0;
@@ -7901,18 +7901,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
             }
         }
         if (repairedVehicle == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tidak ada kendaraan dalam jarak 5 meter untuk diperbaiki."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AREA SERVIS | Tidak ditemukan kendaraan dalam radius 5 meter."), 1;
 
         for (new target; target < MAX_PLAYERS; target++)
         {
             if (IsPlayerConnected(target) && IsPlayerInVehicle(target, repairedVehicle))
-                return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan harus kosong sebelum diperbaiki."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "KESELAMATAN SERVIS | Pastikan seluruh penumpang keluar dari kendaraan."), 1;
         }
 
         new Float:currentVehicleHealth;
         GetVehicleHealth(repairedVehicle, currentVehicleHealth);
         if (currentVehicleHealth >= 999.0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kendaraan ini masih dalam kondisi sangat baik, tidak perlu diperbaiki."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "PEMERIKSAAN SELESAI | Kondisi kendaraan masih prima. Perbaikan belum diperlukan."), 1;
 
         new repairedOwner = INVALID_PLAYER_ID;
         for (new owner; owner < MAX_PLAYERS; owner++)
@@ -7932,20 +7932,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             new paymentMessage[144];
             format(paymentMessage, sizeof paymentMessage,
-                "Pemilik kendaraan membutuhkan uang tunai $%d untuk membayar perbaikan.", repairCost);
+                "PEMBAYARAN BENGKEL | Pemilik perlu menyiapkan uang tunai $%d untuk servis.", repairCost);
             return RP_SendClientMessage(playerid, COLOR_RED, paymentMessage), 1;
         }
 
         if (repairedOwner != INVALID_PLAYER_ID)
         {
             if (gDatabase == DB:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perbaikan kendaraan pribadi dibatalkan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "SISTEM BENGKEL | Database belum siap. Servis kendaraan pribadi dibatalkan demi keamanan transaksi."), 1;
 
             new oldCash = gCash[repairedOwner];
             new Float:oldStoredHealth = gVehicleStoredHealth[repairedOwner];
             new DBResult:repairResult = db_query(gDatabase, "BEGIN IMMEDIATE");
             if (repairResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Perbaikan kendaraan dibatalkan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "SISTEM BENGKEL | Database sedang sibuk. Silakan ulangi servis beberapa saat lagi."), 1;
             db_free_result(repairResult);
 
             RepairVehicle(repairedVehicle);
@@ -7959,7 +7959,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
                 SetVehicleHealth(repairedVehicle, currentVehicleHealth);
                 SyncMoney(repairedOwner);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Perbaikan gagal disimpan. Transaksi dibatalkan; uang dan kondisi kendaraan dipulihkan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Servis dibatalkan. Pembayaran dan kondisi kendaraan telah dipulihkan."), 1;
             }
 
             repairResult = db_query(gDatabase, "COMMIT");
@@ -7971,7 +7971,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 gVehicleStoredHealth[repairedOwner] = oldStoredHealth;
                 SetVehicleHealth(repairedVehicle, currentVehicleHealth);
                 SyncMoney(repairedOwner);
-                return RP_SendClientMessage(playerid, COLOR_RED, "Commit perbaikan gagal. Transaksi dibatalkan; uang dan kondisi kendaraan dipulihkan."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Penyelesaian servis gagal. Pembayaran dan kondisi kendaraan telah dipulihkan."), 1;
             }
             db_free_result(repairResult);
             SyncMoney(repairedOwner);
@@ -7988,12 +7988,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
             new receipt[192], ownerNotice[160], mechanicNotice[160];
             format(receipt, sizeof receipt,
-                "Biaya bengkel $%d berdasarkan kerusakan; kendaraan diperbaiki hingga kondisi 1000.", repairCost);
+                "NOTA SERVIS | Biaya $%d dihitung dari tingkat kerusakan. Kondisi kendaraan dipulihkan sepenuhnya.", repairCost);
             AuditLog(playerid, repairedOwner, "PERSONAL_VEHICLE_REPAIRED", receipt);
             format(ownerNotice, sizeof ownerNotice,
-                "Kendaraanmu selesai diperbaiki. Biaya $%d telah dipotong dari uang tunai.", repairCost);
+                "LAYANAN SELESAI | Kendaraanmu telah diperbaiki. Biaya $%d dipotong dari uang tunai.", repairCost);
             format(mechanicNotice, sizeof mechanicNotice,
-                "Perbaikan berhasil. Pemilik membayar $%d sesuai tingkat kerusakan.", repairCost);
+                "SERVIS BERHASIL | Kendaraan pelanggan telah pulih. Pembayaran diterima: $%d.", repairCost);
             RP_SendClientMessage(repairedOwner, COLOR_GREEN, ownerNotice);
             RP_SendClientMessage(playerid, COLOR_GREEN, mechanicNotice);
             if (!historySaved)
@@ -8006,7 +8006,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             RepairVehicle(repairedVehicle);
             AuditLog(playerid, -1, "FACTION_VEHICLE_REPAIRED", "Mekanik memperbaiki kendaraan non-pribadi tanpa biaya pemilik.");
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Kendaraan non-pribadi berhasil diperbaiki tanpa biaya pribadi mekanik.");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "SERVIS FASILITAS | Kendaraan non-pribadi berhasil diperbaiki tanpa membebankan biaya kepada mekanik.");
         }
         return 1;
     }
