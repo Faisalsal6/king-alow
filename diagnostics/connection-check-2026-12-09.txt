@@ -1,0 +1,1 @@
+Read-only diagnostic trigger for REPUBLIK ROLEPLAY connectivity and Br9lo startup/login logs. No server files, player data, or power state are changed by this marker.
