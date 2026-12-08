@@ -76,7 +76,7 @@ Hal berikut tetap membutuhkan pengujian langsung di server/game:
 
 ## Catatan audit bank di seluruh San Andreas
 
-Daftar bisnis GTA San Andreas mencantumkan beberapa bank fisik: Las Venturas Bank di Roca Escalante, Credit and Commerce Bank of San Andreas di Rodeo, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. American Bank of Los Santos disebut dalam iklan radio, tetapi tidak memiliki bangunan fisik yang dapat dituju pada peta. Saat ini source gamemode baru memiliki alias `/gps banklv`; titik untuk bank lain belum dimasukkan karena posisi model/pintu masuknya belum diverifikasi. Ini adalah pekerjaan GPS tersisa yang harus dituntaskan sebelum direktori fasilitas publik dapat dinyatakan lengkap.
+Daftar bisnis GTA San Andreas mencantumkan beberapa bank fisik: Las Venturas Bank di Roca Escalante, Credit and Commerce Bank of San Andreas di Rodeo, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. American Bank of Los Santos disebut dalam iklan radio, tetapi tidak memiliki bangunan fisik yang dapat dituju pada peta. Source kini menyediakan titik GPS untuk Bank Las Venturas, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. Tiga koordinat pedesaan berasal dari referensi waypoint komunitas dan belum diklaim sebagai hasil ekstraksi IPL langsung; semuanya masih perlu verifikasi akses/pintu di dalam game. Credit and Commerce Bank di Rodeo belum memiliki titik XYZ yang dapat dibuktikan sehingga alias khususnya belum ditambahkan.
 
 Referensi nama dan keberadaan bank:
 - [Daftar bisnis dan bank GTA San Andreas](https://thegta.wiki/wiki/businesses-in-gta-san-andreas/)
