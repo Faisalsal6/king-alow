@@ -2801,7 +2801,13 @@ stock SavePlayerData(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
 
     new DBResult:saveTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
-    if (saveTransaction == DBResult:0) return 0;
+    if (saveTransaction == DBResult:0)
+    {
+        new failedName[MAX_PLAYER_NAME + 1];
+        SafeName(playerid, failedName, sizeof failedName);
+        printf("[RP-SAVE] GAGAL memulai transaksi penyimpanan pemain %s.", failedName);
+        return 0;
+    }
     db_free_result(saveTransaction);
 
     new failed = 0;
@@ -3007,7 +3013,12 @@ public OnPlayerDisconnect(playerid, reason)
     if (gLoggedIn[playerid])
     {
         AuditLog(-1, playerid, "PLAYER_DISCONNECT", "Pemain keluar dari server.");
-        SavePlayerData(playerid);
+        if (!SavePlayerData(playerid))
+        {
+            new failedName[MAX_PLAYER_NAME + 1];
+            SafeName(playerid, failedName, sizeof failedName);
+            printf("[RP-SAVE] PERINGATAN: penyimpanan saat disconnect gagal untuk %s. Periksa error database di log.", failedName);
+        }
     }
     if (gToastTimer[playerid]) KillTimer(gToastTimer[playerid]);
     gToastTimer[playerid] = 0;
