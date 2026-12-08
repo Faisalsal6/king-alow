@@ -55,11 +55,13 @@ main()
 #define COLOR_YELLOW 0xF1C40FFF
 #define COLOR_BLUE 0x3498DBFF
 
-// Lapisan konsistensi tampilan dialog: judul diberi aksen emas REPUBLIK.
+// Lapisan konsistensi tampilan dialog REPUBLIK ROLEPLAY.
+// Identitas emas/navy mengikuti HUD dan panel login; isi dialog tetap utuh
+// agar seluruh menu lama tetap kompatibel dengan Android dan PC.
 stock RP_ShowPlayerDialog(playerid, dialogid, style, const caption[], const info[], const button1[], const button2[])
 {
-    new styledCaption[128];
-    format(styledCaption, sizeof styledCaption, "{F2C66D}%s", caption);
+    new styledCaption[192];
+    format(styledCaption, sizeof styledCaption, "{F2C66D}◆ REPUBLIK ROLEPLAY ◆ {FFFFFF}| %s", caption);
     return ShowPlayerDialog(playerid, dialogid, style, styledCaption, info, button1, button2);
 }
 
