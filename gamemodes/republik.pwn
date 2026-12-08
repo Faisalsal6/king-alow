@@ -6919,7 +6919,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/sellbiz", true))
     {
         if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "ASET BISNIS | Akunmu belum memiliki bisnis."), 1;
         if (gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
             return RP_SendClientMessage(playerid, COLOR_RED, "Data ID bisnis tidak valid. Hubungi administrator."), 1;
         if (gDatabase == DB:0)
@@ -7048,15 +7048,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/bizstock", true))
     {
         if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "ASET BISNIS | Akunmu belum memiliki bisnis."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Stok bisnis tidak dapat dibaca."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "INFORMASI STOK | Database belum siap. Data stok belum dapat ditampilkan."), 1;
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
         new DBResult:ownerResult = db_query(gDatabase, query);
         if (ownerResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pemilik bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "VERIFIKASI BISNIS | Gagal memeriksa data pemilik bisnis."), 1;
         if (!db_num_rows(ownerResult))
         {
             db_free_result(ownerResult);
@@ -7065,34 +7065,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
         db_free_result(ownerResult);
         if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DITOLAK | Bisnis ini tidak terdaftar atas namamu."), 1;
         new stockText[448], stockQuery[192], stockQty[3], businessBalance = 0;
         for (new itemid = 1; itemid <= 3; itemid++)
         {
             format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], itemid);
             new DBResult:stockResult = db_query(gDatabase, stockQuery);
             if (stockResult == DBResult:0)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca stok bisnis."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "INFORMASI STOK | Gagal membaca data persediaan bisnis."), 1;
             stockQty[itemid - 1] = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
             db_free_result(stockResult);
         }
         format(stockQuery, sizeof stockQuery, "SELECT balance FROM rp_business_wallet WHERE business_id=%d LIMIT 1", gBusiness[playerid]);
         new DBResult:walletResult = db_query(gDatabase, stockQuery);
         if (walletResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca kas bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KAS BISNIS | Gagal membaca saldo kas penjualan."), 1;
         if (db_num_rows(walletResult)) businessBalance = db_get_field_assoc_int(walletResult, "balance");
         db_free_result(walletResult);
         format(stockText, sizeof stockText,
-            "{FFFFFF}ROTI {E8C477}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| Stok: %d\n{FFFFFF}P3K {E8C477}| Stok: %d\n\n{49D8BA}KAS PENJUALAN: $%d\n\n{B8C9DC}Restok: /restockbiz ID JUMLAH | Ambil: /collectbiz",
+            "{49D8BA}RINGKASAN PERSEDIAAN\n\n{FFFFFF}01. Roti {E8C477}| %d unit\n{FFFFFF}02. Air Mineral {E8C477}| %d unit\n{FFFFFF}03. P3K {E8C477}| %d unit\n\n{49D8BA}SALDO KAS PENJUALAN\n{E8C477}$%d\n\n{B8C9DC}Kelola stok: /restockbiz ID JUMLAH\nAmbil pendapatan: /collectbiz",
             stockQty[0], stockQty[1], stockQty[2], businessBalance);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}INFORMASI STOK BISNIS", stockText, "TUTUP", "");
+            "{49D8BA}PUSAT BISNIS {E8C477}| {FFFFFF}DASHBOARD PERSEDIAAN", stockText, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/restockbiz", true) || strfind(cmdtext, "/restockbiz ", true) == 0)
     {
         if (!gBusiness[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "ASET BISNIS | Akunmu belum memiliki bisnis."), 1;
         if (gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
             return RP_SendClientMessage(playerid, COLOR_RED, "ID bisnis tidak valid. Hubungi administrator."), 1;
         if (gDatabase == DB:0)
@@ -7102,7 +7102,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
         new DBResult:ownerResult = db_query(gDatabase, query);
         if (ownerResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pemilik bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "VERIFIKASI BISNIS | Gagal memeriksa data pemilik bisnis."), 1;
         if (!db_num_rows(ownerResult))
         {
             db_free_result(ownerResult);
@@ -7111,19 +7111,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
         db_free_result(ownerResult);
         if (strcmp(targetName, name, false))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DITOLAK | Bisnis ini tidak terdaftar atas namamu."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 1 || id > 3 || amount < 1 || amount > 100)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /restockbiz ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 100)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "FORMAT RESTOK | /restockbiz ITEM JUMLAH\n01 = Roti | 02 = Air Mineral | 03 = P3K\nMaksimal 100 unit per transaksi."), 1;
         if (!gBusinessLocationConfigured[gBusiness[playerid]])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Lokasi bisnis belum diatur administrator. Restok belum tersedia."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "LOKASI BISNIS | Lokasi belum ditetapkan administrator. Restok belum tersedia."), 1;
         if (GetPlayerInterior(playerid) != gBusinessLocationInterior[gBusiness[playerid]] ||
             GetPlayerVirtualWorld(playerid) != gBusinessLocationWorld[gBusiness[playerid]] ||
             !IsPlayerInRangeOfPoint(playerid, 5.0, gBusinessLocationX[gBusiness[playerid]], gBusinessLocationY[gBusiness[playerid]], gBusinessLocationZ[gBusiness[playerid]]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari lokasi bisnismu untuk melakukan restok."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "RESTOK BISNIS | Datangi lokasi bisnismu dalam radius maksimal 5 meter."), 1;
         new wholesalePrice = id == 1 ? 40 : (id == 2 ? 20 : 200);
         new totalCost = wholesalePrice * amount;
         if (gBank[playerid] < totalCost)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli stok bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PEMBAYARAN RESTOK | Saldo bank tidak mencukupi untuk membeli persediaan."), 1;
         new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Stok bisnis sedang diproses. Coba lagi."), 1;
@@ -7141,7 +7141,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (currentStock < 0 || currentStock > 500 - amount)
         {
             db_query(gDatabase, "ROLLBACK");
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kapasitas stok bisnis maksimal 500 unit per barang."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KAPASITAS STOK | Maksimal 500 unit untuk setiap jenis barang."), 1;
         }
         format(stockQuery, sizeof stockQuery,
             "UPDATE rp_business_stock SET quantity=quantity+%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d",
@@ -7181,7 +7181,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(DBResult:transactionResult);
         SyncMoney(playerid);
-        format(msg, sizeof msg, "Stok bisnis bertambah %d unit. Biaya grosir $%d.", amount, totalCost);
+        format(msg, sizeof msg, "RESTOK BERHASIL | Persediaan bertambah %d unit. Total biaya grosir: $%d.", amount, totalCost);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "BUSINESS_STOCK_RESTOCKED", msg);
         return 1;
@@ -7223,7 +7223,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new businessId, itemId, buyAmount;
         if (ParseThreeInts(cmdtext, businessId, itemId, buyAmount) < 3 ||
             businessId < 1 || businessId > 2 || itemId < 1 || itemId > 3 || buyAmount < 1 || buyAmount > 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /buyfrombiz BISNIS ITEM JUMLAH | item 1=Roti, 2=Air, 3=P3K (maks. 10)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "FORMAT PEMBELIAN | /buyfrombiz BISNIS ITEM JUMLAH\nItem: 01=Roti, 02=Air Mineral, 03=P3K\nMaksimal 10 unit per transaksi."), 1;
         if (!gBusinessLocationConfigured[businessId])
             return RP_SendClientMessage(playerid, COLOR_RED, "Lokasi bisnis belum diatur administrator. Pembelian belum tersedia."), 1;
         if (GetPlayerInterior(playerid) != gBusinessLocationInterior[businessId] ||
@@ -7343,9 +7343,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/collectbiz", true))
     {
         if (!gBusiness[playerid] || gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum punya bisnis yang valid."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KAS BISNIS | Akunmu belum memiliki bisnis yang valid."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pendapatan tidak dapat diambil."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN PENDAPATAN | Database belum siap. Transaksi belum dapat diproses."), 1;
         SafeName(playerid, name, sizeof name);
         targetName[0] = '\0';
         format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
@@ -7365,13 +7365,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(incomeQuery, sizeof incomeQuery, "SELECT balance FROM rp_business_wallet WHERE business_id=%d LIMIT 1", gBusiness[playerid]);
         new DBResult:incomeResult = db_query(gDatabase, incomeQuery);
         if (incomeResult == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca kas bisnis."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KAS BISNIS | Gagal membaca saldo kas penjualan."), 1;
         if (db_num_rows(incomeResult)) balance = db_get_field_assoc_int(incomeResult, "balance");
         db_free_result(incomeResult);
         if (balance <= 0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KAS BISNIS | Belum ada pendapatan dari transaksi penjualan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "KAS BISNIS | Belum ada pendapatan yang dapat dicairkan."), 1;
         if (balance > 100000000 - gBank[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum untuk menerima pendapatan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN PENDAPATAN | Saldo bank mencapai batas maksimum."), 1;
         new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (transactionResult == DBResult:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kas bisnis sedang diproses. Coba lagi."), 1;
@@ -7402,7 +7402,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_query(gDatabase, "ROLLBACK");
             SyncMoney(playerid);
             SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pendapatan gagal disimpan. Kas bisnis dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN GAGAL | Pendapatan tidak tersimpan. Saldo dan kas bisnis dipulihkan."), 1;
         }
         transactionResult = db_query(gDatabase, "COMMIT");
         if (transactionResult == DBResult:0)
@@ -7411,7 +7411,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_query(gDatabase, "ROLLBACK");
             SyncMoney(playerid);
             SaveAccount(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengambilan kas gagal dikonfirmasi. Saldo dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN GAGAL | Konfirmasi transaksi gagal. Saldo dan kas bisnis dipulihkan."), 1;
         }
         db_free_result(DBResult:transactionResult);
         SyncMoney(playerid);
