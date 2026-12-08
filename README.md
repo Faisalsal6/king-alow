@@ -130,15 +130,14 @@ Untuk menerbitkan satu versi fitur yang sudah lengkap, buat GitHub Release berta
 Gamemode ini berjalan di sisi server dan tidak membedakan pemain berdasarkan perangkat. Pemain Android yang memakai client SA-MP kompatibel dapat bergabung ke server yang sama dengan pemain PC; tidak perlu membuat gamemode Android terpisah.
 
 ### Konfigurasi server untuk koneksi internet
-- `lanmode 0`, `port 7777`, dan `query 1` harus tetap aktif.
-- `announce 1` mengizinkan server diumumkan ke master list. Pengumuman tidak menjamin server terlihat jika jaringan atau firewall memblokir koneksi.
-- Izinkan aplikasi server pada Windows Firewall untuk jaringan yang sesuai.
-- Jika server berada di belakang router, lakukan port forwarding **UDP 7777** ke alamat IPv4 lokal komputer server. Pastikan alamat lokal server tidak berubah (gunakan DHCP reservation).
-- Jika hosting memakai panel/VPS, buka/izinkan **UDP 7777** pada firewall/security group penyedia hosting juga.
-- Berikan alamat **IP publik IPv4:7777** kepada pemain. Jangan berikan alamat seperti `127.0.0.1` atau IP lokal `192.168.x.x` kepada pemain di luar Wi-Fi yang sama.
-- Jika ISP menggunakan CGNAT, port forwarding di router biasanya tidak cukup. Minta IPv4 publik dari ISP atau gunakan layanan hosting yang menyediakan IPv4 publik.
-- Pemain Android membuka client SA-MP yang kompatibel, memilih tambah server, lalu memasukkan IP publik dan port `7777`. Pemain PC menggunakan alamat dan port yang sama.
-- Untuk tes satu Wi-Fi, pemain HP dapat mencoba IP lokal komputer server dan port `7777`.
+- `lanmode 0`, `port 7803`, dan `query 1` harus aktif. Port ini disamakan dengan alamat server Br9lo yang digunakan proyek: `45.154.98.154:7803`.
+- `announce 1` mengizinkan server diumumkan ke master list, tetapi koneksi langsung tetap bergantung pada IP publik, port UDP, firewall, dan status hosting.
+- Di panel Br9lo, pastikan alokasi port server benar-benar **UDP 7803**. Jika panel menetapkan port berbeda, gunakan port alokasi panel sebagai sumber kebenaran dan samakan `server.cfg`.
+- Pastikan firewall/security group hosting mengizinkan koneksi masuk **UDP 7803**. SA-MP menggunakan UDP; membuka TCP saja tidak cukup.
+- Berikan alamat `45.154.98.154:7803` kepada pemain. Jangan gunakan `127.0.0.1` atau IP lokal `192.168.x.x` untuk pemain dari jaringan luar.
+- **Android dengan data seluler:** aktifkan data seluler, matikan Wi-Fi untuk uji jaringan luar, buka client SA-MP Android yang kompatibel, tambahkan server, lalu masukkan IP `45.154.98.154` dan port `7803`.
+- **Android dan PC:** keduanya memakai alamat publik dan port UDP yang sama; gamemode tidak perlu versi terpisah untuk tiap perangkat.
+- Jika pemain masih gagal terhubung lewat data seluler, periksa status server, alokasi UDP 7803 di panel, firewall hosting, dan kemungkinan pembatasan jaringan operator. `announce 1` saja tidak menjamin koneksi berhasil.
 
 ### Catatan kompatibilitas
 - Gunakan client Android SA-MP yang kompatibel dengan protokol/runtime server yang dipasang (proyek ini menargetkan SA-MP 0.3.7-R2).
