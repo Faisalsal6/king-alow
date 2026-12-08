@@ -5294,14 +5294,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
         if (gJob[playerid] == 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki pekerjaan."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengunduran diri dibatalkan."), 1;
+        new DBResult:resignTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (resignTxn == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba berhenti kerja lagi."), 1;
+        db_free_result(resignTxn);
         new oldJob = gJob[playerid];
         gJob[playerid] = 0;
         if (!SaveAccount(playerid))
         {
+            resignTxn = db_query(gDatabase, "ROLLBACK");
+            if (resignTxn != DBResult:0) db_free_result(resignTxn);
             gJob[playerid] = oldJob;
-            SaveAccount(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Pengunduran diri gagal disimpan. Pekerjaan lama dipulihkan."), 1;
         }
+        resignTxn = db_query(gDatabase, "COMMIT");
+        if (resignTxn == DBResult:0)
+        {
+            resignTxn = db_query(gDatabase, "ROLLBACK");
+            if (resignTxn != DBResult:0) db_free_result(resignTxn);
+            gJob[playerid] = oldJob;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pengunduran diri gagal. Pekerjaan lama dipulihkan."), 1;
+        }
+        db_free_result(resignTxn);
         if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu berhasil berhenti dari pekerjaan. Pilih pekerjaan baru melalui /kerja.");
         AuditLog(playerid, playerid, "JOB_RESIGNED", "Pemain mengundurkan diri dari pekerjaan.");
