@@ -4432,11 +4432,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (dialogid == DIALOG_CHAR_AGE)
     {
-        new age = strval(inputtext);
-        if (age < 18 || age > 70 || !strlen(inputtext))
+        new age = strval(inputtext), ageLength = strlen(inputtext), ageValid = 1;
+        if (ageLength < 2 || ageLength > 2) ageValid = 0;
+        for (new i; i < ageLength; i++)
+        {
+            if (inputtext[i] < '0' || inputtext[i] > '9')
+            {
+                ageValid = 0;
+                break;
+            }
+        }
+        if (!ageValid || age < 18 || age > 70)
         {
             ShowPlayerDialog(playerid, DIALOG_CHAR_AGE, DIALOG_STYLE_INPUT, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DETAIL KARAKTER",
-                "Umur tidak valid. Masukkan angka antara 18 sampai 70 tahun.", "ULANGI", "KEMBALI");
+                "Umur tidak valid. Masukkan angka 18 sampai 70 tahun tanpa huruf atau simbol.", "ULANGI", "KEMBALI");
             return 1;
         }
         gCharacterAge[playerid] = age;
