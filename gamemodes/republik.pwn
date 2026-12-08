@@ -2337,7 +2337,7 @@ stock StartJobRoute(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
     if (gJob[playerid] < 1 || gJob[playerid] > 3)
-        return RP_SendClientMessage(playerid, COLOR_RED, "Pilih pekerjaan melalui /kerja terlebih dahulu."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "PUSAT KARIER | Pilih pekerjaan terlebih dahulu melalui /kerja."), 0;
     if (gJobStage[playerid] > 0)
         return RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja masih aktif. Selesaikan checkpoint atau gunakan /batalkerja."), 0;
 
@@ -2348,7 +2348,7 @@ stock StartJobRoute(playerid)
         GetPlayerFacingAngle(playerid, a);
         gJobVehicle[playerid] = CreateVehicle(431, x + 4.0, y, z, a, 1, 1, 600);
         if (gJobVehicle[playerid] == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Bus kerja gagal dibuat. Coba lagi."), 0;
+            return RP_SendClientMessage(playerid, COLOR_RED, "KENDARAAN DINAS | Bus kerja gagal disiapkan. Silakan mulai shift kembali."), 0;
         PutPlayerInVehicle(playerid, gJobVehicle[playerid], 0);
     }
 
@@ -2359,7 +2359,7 @@ stock StartJobRoute(playerid)
     else if (gJob[playerid] == 2)
         RP_SendClientMessage(playerid, COLOR_GREEN, "Shift SUPIR BUS dimulai. Tetap gunakan bus dinas dan kunjungi 4 halte.");
     else
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Shift PEKERJA UMUM dimulai. Selesaikan 4 titik pekerjaan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "SHIFT DIMULAI | Pekerja Umum. Selesaikan 4 titik tugas untuk menuntaskan pekerjaan.");
     AuditLog(playerid, -1, "JOB_ROUTE_START", "Pemain memulai rute pekerjaan.");
     return 1;
 }
@@ -2367,7 +2367,7 @@ stock StartJobRoute(playerid)
 stock CancelJobRoute(playerid)
 {
     if (gJobStage[playerid] == 0)
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "Tidak ada rute kerja yang sedang aktif."), 0;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS SHIFT | Tidak ada rute pekerjaan yang sedang berjalan."), 0;
     DisablePlayerCheckpoint(playerid);
     gJobStage[playerid] = 0;
     if (gJobVehicle[playerid])
@@ -2377,7 +2377,7 @@ stock CancelJobRoute(playerid)
         gJobVehicle[playerid] = 0;
     }
     AuditLog(playerid, -1, "JOB_ROUTE_CANCEL", "Pemain membatalkan rute pekerjaan.");
-    RP_SendClientMessage(playerid, COLOR_YELLOW, "Rute kerja dibatalkan. Tidak ada bonus penyelesaian.");
+    RP_SendClientMessage(playerid, COLOR_YELLOW, "SHIFT DIHENTIKAN | Rute pekerjaan dibatalkan. Bonus penyelesaian tidak diberikan.");
     return 1;
 }
 
@@ -4428,9 +4428,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi perubahan pekerjaan gagal. Data lama dipulihkan."), 1;
         }
         db_free_result(jobTransaction);
-        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Kurir dipilih. Upah dibayar per checkpoint.");
-        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Supir Bus dipilih. Bus dinas disediakan saat shift dimulai.");
-        else RP_SendClientMessage(playerid, COLOR_GREEN, "Pekerjaan Pekerja Umum dipilih. Upah dibayar per checkpoint.");
+        if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Kurir. Selesaikan checkpoint untuk menerima upah.");
+        else if (gJob[playerid] == 2) RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Supir Bus. Kendaraan dinas tersedia saat shift dimulai.");
+        else RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPILIH | Pekerja Umum. Selesaikan checkpoint untuk menerima upah.");
         StartJobRoute(playerid);
         return 1;
     }
@@ -5464,9 +5464,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT AKTIF | Checkpoint %d/4", jobName, gJobStage[playerid]);
         else
             format(statusLine, sizeof statusLine, "Pekerjaan: %s | SHIFT TIDAK AKTIF", jobName);
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== STATUS PEKERJAAN ===");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== PUSAT KARIER | STATUS PEKERJAAN ===");
         RP_SendClientMessage(playerid, COLOR_WHITE, statusLine);
-        RP_SendClientMessage(playerid, COLOR_WHITE, "Upah dibayar per checkpoint setelah berhasil disimpan ke database.");
+        RP_SendClientMessage(playerid, COLOR_WHITE, "SISTEM PENGUPAHAN | Upah diberikan setiap checkpoint setelah transaksi tersimpan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/berhentikerja", true))
@@ -5474,12 +5474,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan karakter terlebih dahulu."), 1;
         if (gJob[playerid] == 0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "Kamu belum memiliki pekerjaan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "STATUS KARIER | Kamu belum memilih pekerjaan. Gunakan /kerja untuk melihat lowongan."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pengunduran diri dibatalkan."), 1;
         new DBResult:resignTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (resignTxn == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Coba berhenti kerja lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SISTEM KARIER | Database sedang sibuk. Pengunduran diri belum diproses."), 1;
         db_free_result(resignTxn);
         new oldJob = gJob[playerid];
         gJob[playerid] = 0;
@@ -5488,7 +5488,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             resignTxn = db_query(gDatabase, "ROLLBACK");
             if (resignTxn != DBResult:0) db_free_result(resignTxn);
             gJob[playerid] = oldJob;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pengunduran diri gagal disimpan. Pekerjaan lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Pengunduran diri tidak tersimpan. Pekerjaan sebelumnya telah dipulihkan."), 1;
         }
         resignTxn = db_query(gDatabase, "COMMIT");
         if (resignTxn == DBResult:0)
@@ -5496,11 +5496,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             resignTxn = db_query(gDatabase, "ROLLBACK");
             if (resignTxn != DBResult:0) db_free_result(resignTxn);
             gJob[playerid] = oldJob;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pengunduran diri gagal. Pekerjaan lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "VERIFIKASI GAGAL | Perubahan karier dibatalkan dan pekerjaan sebelumnya dipulihkan."), 1;
         }
         db_free_result(resignTxn);
         if (gJobStage[playerid] > 0) CancelJobRoute(playerid);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu berhasil berhenti dari pekerjaan. Pilih pekerjaan baru melalui /kerja.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "KARIER DIPERBARUI | Kamu telah berhenti dari pekerjaan. Gunakan /kerja untuk memilih karier baru.");
         AuditLog(playerid, playerid, "JOB_RESIGNED", "Pemain mengundurkan diri dari pekerjaan.");
         return 1;
     }
