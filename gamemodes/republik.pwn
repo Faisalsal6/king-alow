@@ -5431,7 +5431,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota LS dan SF (titik acuan)\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps terminalbandarals - Bangunan utama bandara Los Santos\n/gps terminalbandarasf - Bangunan bandara San Fierro\n/gps kotakpossfd1-sf8 / kotakposlvd1-lv5 - Kotak pos model tambahan\n/gps kotakposlvd6-lvd11 - Kotak pos tambahan Prickle Pine Las Venturas\n/gps kotakposbayside1-bayside4 - Kotak pos Bayside\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposlv4 - Kotak pos Blackfield Chapel Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps kotakposls4-ls11 - Kotak pos tambahan area Rodeo Los Santos\n/gps posmerahls1-ls17 / posmerahsf1-sf5 - Kotak pos merah tambahan\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota LS dan SF (titik acuan)\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps terminalbandarals - Bangunan utama bandara Los Santos\n/gps terminalbandarasf - Bangunan bandara San Fierro\n/gps kotakpossfd1-sf8 / kotakposlvd1-lv5 - Kotak pos model tambahan\n/gps kotakposlvd6-lvd11 - Kotak pos tambahan Prickle Pine Las Venturas\n/gps kotakposbayside1-bayside4 - Kotak pos Bayside\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposlv4 - Kotak pos Blackfield Chapel Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps kotakposls4-ls11 - Kotak pos tambahan area Rodeo Los Santos\n/gps posmerahls1-ls17 / posmerahsf1-sf5 - Kotak pos merah tambahan\n/gps halte1-halte40 - Halte bus publik San Andreas\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
             "MENGERTI", "");
         return 1;
     }
@@ -5790,6 +5790,87 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return SetCityGPSPoint(playerid, -1978.74, 141.00, 27.2109, "Kotak Pos Merah San Fierro 4");
         if (!strcmp(cmdtext[5], "posmerahsf5", true))
             return SetCityGPSPoint(playerid, -2282.35, 802.51, 48.9922, "Kotak Pos Merah San Fierro 5");
+
+        if (!strcmp(cmdtext[5], "halte1", true))
+            return SetCityGPSPoint(playerid, -2292.98, 557.26, 35.0703, "Halte Bus King's San Fierro 1");
+        if (!strcmp(cmdtext[5], "halte2", true))
+            return SetCityGPSPoint(playerid, 1974.50, 627.23, 11.0781, "Halte Bus Last Dime Las Venturas 2");
+        if (!strcmp(cmdtext[5], "halte3", true))
+            return SetCityGPSPoint(playerid, 1893.67, 639.25, 11.0781, "Halte Bus Last Dime Las Venturas 3");
+        if (!strcmp(cmdtext[5], "halte4", true))
+            return SetCityGPSPoint(playerid, 2020.66, 665.80, 11.0781, "Halte Bus Last Dime Las Venturas 4");
+        if (!strcmp(cmdtext[5], "halte5", true))
+            return SetCityGPSPoint(playerid, 1885.19, 767.16, 11.0781, "Halte Bus Last Dime Las Venturas 5");
+        if (!strcmp(cmdtext[5], "halte6", true))
+            return SetCityGPSPoint(playerid, 1974.88, 779.28, 11.0781, "Halte Bus Last Dime Las Venturas 6");
+        if (!strcmp(cmdtext[5], "halte7", true))
+            return SetCityGPSPoint(playerid, 2019.91, 747.18, 11.0781, "Halte Bus Last Dime Las Venturas 7");
+        if (!strcmp(cmdtext[5], "halte8", true))
+            return SetCityGPSPoint(playerid, 2114.70, 679.34, 11.0781, "Halte Bus Last Dime Las Venturas 8");
+        if (!strcmp(cmdtext[5], "halte9", true))
+            return SetCityGPSPoint(playerid, 2114.86, 759.27, 11.0781, "Halte Bus Last Dime Las Venturas 9");
+        if (!strcmp(cmdtext[5], "halte10", true))
+            return SetCityGPSPoint(playerid, 2305.22, 2522.26, 10.7266, "Halte Bus Redsands West Las Venturas 10");
+        if (!strcmp(cmdtext[5], "halte11", true))
+            return SetCityGPSPoint(playerid, 2580.58, 2122.00, 11.0938, "Halte Bus Redsands West Las Venturas 11");
+        if (!strcmp(cmdtext[5], "halte12", true))
+            return SetCityGPSPoint(playerid, 2447.29, 2061.76, 11.0938, "Halte Bus Redsands West Las Venturas 12");
+        if (!strcmp(cmdtext[5], "halte13", true))
+            return SetCityGPSPoint(playerid, 2278.76, 2315.39, 11.0938, "Halte Bus Redsands West Las Venturas 13");
+        if (!strcmp(cmdtext[5], "halte14", true))
+            return SetCityGPSPoint(playerid, 2418.77, 2285.16, 11.0938, "Halte Bus Redsands West Las Venturas 14");
+        if (!strcmp(cmdtext[5], "halte15", true))
+            return SetCityGPSPoint(playerid, 2449.64, 2241.37, 11.0938, "Halte Bus Redsands West Las Venturas 15");
+        if (!strcmp(cmdtext[5], "halte16", true))
+            return SetCityGPSPoint(playerid, 2083.06, 2462.25, 10.7266, "Halte Bus Redsands West Las Venturas 16");
+        if (!strcmp(cmdtext[5], "halte17", true))
+            return SetCityGPSPoint(playerid, 2391.98, 2422.18, 11.0938, "Halte Bus Redsands West Las Venturas 17");
+        if (!strcmp(cmdtext[5], "halte18", true))
+            return SetCityGPSPoint(playerid, 1084.53, 1200.01, 11.0547, "Halte Bus Greenglass College Las Venturas 18");
+        if (!strcmp(cmdtext[5], "halte19", true))
+            return SetCityGPSPoint(playerid, 1324.59, 1186.66, 11.0391, "Halte Bus LVA Freight Depot Las Venturas 19");
+        if (!strcmp(cmdtext[5], "halte20", true))
+            return SetCityGPSPoint(playerid, 1016.47, 1411.68, 11.0391, "Halte Bus Blackfield Las Venturas 20");
+        if (!strcmp(cmdtext[5], "halte21", true))
+            return SetCityGPSPoint(playerid, 1603.67, 1124.66, 11.0391, "Halte Bus LVA Freight Depot Las Venturas 21");
+        if (!strcmp(cmdtext[5], "halte22", true))
+            return SetCityGPSPoint(playerid, 1544.36, 1141.63, 11.0391, "Halte Bus LVA Freight Depot Las Venturas 22");
+        if (!strcmp(cmdtext[5], "halte23", true))
+            return SetCityGPSPoint(playerid, 1718.60, 1363.21, 11.0391, "Halte Bus Bandara Las Venturas 23");
+        if (!strcmp(cmdtext[5], "halte24", true))
+            return SetCityGPSPoint(playerid, 1713.95, 1377.95, 11.0391, "Halte Bus Bandara Las Venturas 24");
+        if (!strcmp(cmdtext[5], "halte25", true))
+            return SetCityGPSPoint(playerid, 1721.13, 1422.05, 10.8750, "Halte Bus Bandara Las Venturas 25");
+        if (!strcmp(cmdtext[5], "halte26", true))
+            return SetCityGPSPoint(playerid, 1722.88, 1529.35, 11.0391, "Halte Bus Bandara Las Venturas 26");
+        if (!strcmp(cmdtext[5], "halte27", true))
+            return SetCityGPSPoint(playerid, 1732.72, 1479.75, 11.0469, "Halte Bus Bandara Las Venturas 27");
+        if (!strcmp(cmdtext[5], "halte28", true))
+            return SetCityGPSPoint(playerid, 1918.75, 2314.40, 11.0938, "Halte Bus Redsands West Las Venturas 28");
+        if (!strcmp(cmdtext[5], "halte29", true))
+            return SetCityGPSPoint(playerid, 1378.76, 1920.04, 11.0938, "Halte Bus Redsands West Las Venturas 29");
+        if (!strcmp(cmdtext[5], "halte30", true))
+            return SetCityGPSPoint(playerid, 1503.35, 2304.50, 11.0938, "Halte Bus Redsands West Las Venturas 30");
+        if (!strcmp(cmdtext[5], "halte31", true))
+            return SetCityGPSPoint(playerid, 1558.38, 2345.54, 11.0938, "Halte Bus Redsands West Las Venturas 31");
+        if (!strcmp(cmdtext[5], "halte32", true))
+            return SetCityGPSPoint(playerid, 1698.53, 1965.06, 11.0938, "Halte Bus Redsands West Las Venturas 32");
+        if (!strcmp(cmdtext[5], "halte33", true))
+            return SetCityGPSPoint(playerid, 1636.38, 2182.37, 11.0938, "Halte Bus Redsands West Las Venturas 33");
+        if (!strcmp(cmdtext[5], "halte34", true))
+            return SetCityGPSPoint(playerid, 1721.27, 2247.54, 11.0938, "Halte Bus Redsands West Las Venturas 34");
+        if (!strcmp(cmdtext[5], "halte35", true))
+            return SetCityGPSPoint(playerid, 1073.38, 2062.08, 11.0938, "Halte Bus Whitewood Estates Las Venturas 35");
+        if (!strcmp(cmdtext[5], "halte36", true))
+            return SetCityGPSPoint(playerid, 1335.31, 2061.49, 11.0938, "Halte Bus Redsands West Las Venturas 36");
+        if (!strcmp(cmdtext[5], "halte37", true))
+            return SetCityGPSPoint(playerid, 1501.78, 2061.77, 11.0938, "Halte Bus Redsands West Las Venturas 37");
+        if (!strcmp(cmdtext[5], "halte38", true))
+            return SetCityGPSPoint(playerid, 1558.17, 2200.34, 11.0938, "Halte Bus Redsands West Las Venturas 38");
+        if (!strcmp(cmdtext[5], "halte39", true))
+            return SetCityGPSPoint(playerid, 1918.87, 2115.72, 11.0938, "Halte Bus Redsands East Las Venturas 39");
+        if (!strcmp(cmdtext[5], "halte40", true))
+            return SetCityGPSPoint(playerid, 1894.53, 2181.98, 11.0938, "Halte Bus Redsands East Las Venturas 40");
 
         // Stasiun kereta Los Santos: posisi objek tiket asli pada IPL.
         if (!strcmp(cmdtext[5], "marketstation", true))
