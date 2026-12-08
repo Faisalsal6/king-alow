@@ -110,6 +110,8 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 
 ### GPS dan direktori lokasi kota
 
+- Direktori layanan utama mencakup alias rumah sakit, kepolisian, pemadam, balai kota yang memang ada pada peta, serta lokasi publik transportasi di tiga kota dan wilayah pedesaan.
+
 - GPS kota mendukung pusat distrik, fasilitas kesehatan, kepolisian, pemadam, gedung pemerintahan, pengadilan, bandara/terminal penerbangan, stasiun, halte bus, kotak pos, rumah, bisnis, dan checkpoint pekerjaan.
 - `/gps off` hanya menghapus ikon GPS kota (ID 51); ikon laporan darurat (ID 50) memiliki perintah terpisah.
 - Titik bangunan, ramp akses, dan pusat distrik diberi label berbeda. Koordinat yang tidak masuk batas dunia ditolak sebelum ikon dipasang.
