@@ -3190,14 +3190,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_OWNER_ASSET_TARGET)
     {
         if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses OWNER tidak valid."), 1;
-        new target = strval(inputtext), targetName[MAX_PLAYER_NAME + 1], title[64];
+        new target = strval(inputtext), targetName[MAX_PLAYER_NAME + 1], title[96];
         if (!strlen(inputtext) || target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !gLoggedIn[target])
             return RP_SendClientMessage(playerid, COLOR_RED, "ID pemain tidak valid atau belum login."), ShowOwnerPanel(playerid), 1;
         GetPlayerName(target, targetName, sizeof targetName);
         if (!strcmp(targetName, "Azamzuki", true))
             return RP_SendClientMessage(playerid, COLOR_RED, "Aset OWNER utama dilindungi."), ShowOwnerPanel(playerid), 1;
         gOwnerAssetTarget[playerid] = target;
-        format(title, sizeof title, "ASET PEMAIN | ID %d", target);
+        format(title, sizeof title, "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}ASET PEMAIN ID %d", target);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_ACTION, DIALOG_STYLE_LIST, title,
             "Hapus kendaraan pribadi\nAmbil kembali rumah\nAmbil kembali bisnis\nTambah kendaraan pribadi\nTambah rumah yang tersedia\nTambah bisnis yang tersedia", "JALANKAN", "KEMBALI");
         return 1;
