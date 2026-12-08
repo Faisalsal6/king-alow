@@ -2235,6 +2235,8 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS houses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY,price INTEGER NOT NULL,owner TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_business_stock (business_id INTEGER NOT NULL,item_id INTEGER NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(business_id,item_id))")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("INSERT OR IGNORE INTO rp_business_stock (business_id,item_id,quantity) VALUES (1,1,0),(1,2,0),(1,3,0),(2,1,0),(2,2,0),(2,3,0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_assets (name TEXT PRIMARY KEY,house_id INTEGER NOT NULL DEFAULT 0,business_id INTEGER NOT NULL DEFAULT 0,vehicle_model INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_owned_vehicles (owner TEXT PRIMARY KEY,model INTEGER NOT NULL,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,angle REAL NOT NULL,color1 INTEGER NOT NULL DEFAULT 1,color2 INTEGER NOT NULL DEFAULT 1,fuel REAL NOT NULL DEFAULT 100,health REAL NOT NULL DEFAULT 1000,locked INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_service_history (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,mechanic TEXT NOT NULL,model INTEGER NOT NULL,cost INTEGER NOT NULL,health_before INTEGER NOT NULL,serviced_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
@@ -6211,6 +6213,78 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, playerid, "BUSINESS_SOLD", "Bisnis dijual kembali dengan pengembalian 50 persen.");
         format(msg, sizeof msg, "Bisnis berhasil dijual. Pengembalian $%d masuk ke bank.", refund);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/bizstock", true))
+    {
+        if (!gBusiness[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Stok bisnis tidak dapat dibaca."), 1;
+        new stockText[320], stockQuery[192], stockQty[3];
+        for (new itemid = 1; itemid <= 3; itemid++)
+        {
+            format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], itemid);
+            new DBResult:stockResult = db_query(gDatabase, stockQuery);
+            if (stockResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca stok bisnis."), 1;
+            stockQty[itemid - 1] = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
+            db_free_result(stockResult);
+        }
+        format(stockText, sizeof stockText,
+            "{FFFFFF}ROTI {E8C477}| Stok: %d\n{FFFFFF}AIR MINERAL {E8C477}| Stok: %d\n{FFFFFF}P3K {E8C477}| Stok: %d\n\n{B8C9DC}Restok: /restockbiz ID JUMLAH",
+            stockQty[0], stockQty[1], stockQty[2]);
+        ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}STOK BISNIS", stockText, "TUTUP", "");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/restockbiz", true) || strfind(cmdtext, "/restockbiz ", true) == 0)
+    {
+        if (!gBusiness[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
+        if (gBusiness[playerid] < 1 || gBusiness[playerid] > 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "ID bisnis tidak valid. Hubungi administrator."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Restok dibatalkan."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || id < 1 || id > 3 || amount < 1 || amount > 100)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /restockbiz ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 100)."), 1;
+        new wholesalePrice = id == 1 ? 40 : (id == 2 ? 20 : 200);
+        new totalCost = wholesalePrice * amount;
+        if (gBank[playerid] < totalCost)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli stok bisnis."), 1;
+        new stockQuery[256], currentStock = 0;
+        format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], id);
+        new DBResult:stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa stok bisnis."), 1;
+        if (db_num_rows(stockResult)) currentStock = db_get_field_assoc_int(stockResult, "quantity");
+        db_free_result(stockResult);
+        if (currentStock < 0 || currentStock > 500 - amount)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kapasitas stok bisnis maksimal 500 unit per barang."), 1;
+        format(stockQuery, sizeof stockQuery,
+            "UPDATE rp_business_stock SET quantity=quantity+%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d",
+            amount, gBusiness[playerid], id);
+        stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menambahkan stok. Saldo belum berubah."), 1;
+        db_free_result(stockResult);
+        new oldBank = gBank[playerid];
+        gBank[playerid] -= totalCost;
+        if (!SaveAccount(playerid))
+        {
+            gBank[playerid] = oldBank;
+            format(stockQuery, sizeof stockQuery,
+                "UPDATE rp_business_stock SET quantity=quantity-%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d AND quantity>=%d",
+                amount, gBusiness[playerid], id, amount);
+            stockResult = db_query(gDatabase, stockQuery);
+            if (stockResult != DBResult:0) db_free_result(stockResult);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Restok gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
+        }
+        SyncMoney(playerid);
+        format(msg, sizeof msg, "Stok bisnis bertambah %d unit. Biaya grosir $%d.", amount, totalCost);
+        RP_SendClientMessage(playerid, COLOR_GREEN, msg);
+        AuditLog(playerid, playerid, "BUSINESS_STOCK_RESTOCKED", msg);
         return 1;
     }
     if (!strcmp(cmdtext, "/collectbiz", true))
