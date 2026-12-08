@@ -586,13 +586,16 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
-    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 610.0, 18.0, "{49D8BA}LIVE");
+    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 492.0, 20.0,
+        "{49D8BA}PUSAT KOTA  {E8C477}|  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
     PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.30, 1.20);
-    PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.17, 0.86);
+    PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xF2F6FCFF);
     PlayerTextDrawSetOutline(playerid, gHandIconHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gHandIconHUD[playerid], 0);
-    PlayerTextDrawAlignment(playerid, gHandIconHUD[playerid], 2);
+    PlayerTextDrawUseBox(playerid, gHandIconHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gHandIconHUD[playerid], 0x071321E8);
+    PlayerTextDrawTextSize(playerid, gHandIconHUD[playerid], 635.0, 54.0);
     PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
 
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KEBUTUHAN");
@@ -676,6 +679,11 @@ stock UpdatePlayerHUD(playerid)
     format(rowText[1], sizeof rowText[], "{35BDEB}HIDRASI {FFFFFF} %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "{F05A5A}KESEHATAN {FFFFFF} %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "{B8E35A}ENERGI {FFFFFF} %d%%", gStamina[playerid]);
+    new cityInfo[96];
+    format(cityInfo, sizeof cityInfo,
+        "{49D8BA}PUSAT KOTA  {E8C477}|  LOS SANTOS~n~{FFFFFF}ID WARGA: %d  {B8C9DC}|  PING: %d MS",
+        playerid, GetPlayerPing(playerid));
+    PlayerTextDrawSetString(playerid, gHandIconHUD[playerid], cityInfo);
     PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
     for (new row; row < 3; row++)
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
@@ -2643,7 +2651,11 @@ public OnPlayerConnect(playerid)
         gInventory[playerid][itemid] = 0;
         gVehicleTrunk[playerid][itemid] = 0;
     }
-    // Minimap dan HUD bawaan GTA dibiarkan tetap tampil.
+    // Sembunyikan elemen HUD GTA yang digantikan oleh panel warga REPUBLIK ROLEPLAY.
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_WEAPON, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_AMMO, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_HEALTH, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_MONEY, false);
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gFactionRank[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gCuffed[playerid] = false; gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
@@ -3165,6 +3177,10 @@ public OnPlayerDeath(playerid, killerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_WEAPON, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_AMMO, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_HEALTH, false);
+    ShowPlayerHudComponent(playerid, HUD_COMPONENT_MONEY, false);
     if (gSpawnPending[playerid])
     {
         gSpawnConfirmed[playerid] = true;
