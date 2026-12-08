@@ -1,0 +1,1 @@
+User approved a guarded Br9lo restart after verified AMX upload. Restart only if the workflow confirms the server is running, hostname is REPUBLIK ROLEPLAY | Indonesian Roleplay, and player count is zero. Otherwise skip safely.
