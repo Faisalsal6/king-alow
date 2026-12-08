@@ -212,7 +212,7 @@ stock ShowOwnerSecurityDashboard(playerid)
                 protectedAttempts = db_get_field_assoc_int(securityRows, "protected_attempts");
                 adminActions = db_get_field_assoc_int(securityRows, "admin_actions");
                 format(securityText, sizeof securityText,
-                    "PERIODE: 24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
+                    "DASHBOARD KEAMANAN  |  24 JAM TERAKHIR\n\nLogin gagal: %d\nPercobaan akses OWNER tanpa izin: %d\nPercobaan mengubah perlindungan OWNER: %d\nAktivitas admin: %d\n\nBuka Riwayat Audit OWNER untuk melihat waktu, pelaku, target, dan detail setiap aktivitas.",
                     failedLogins, deniedOwner, protectedAttempts, adminActions);
             }
             else
@@ -225,7 +225,7 @@ stock ShowOwnerSecurityDashboard(playerid)
 
     AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
     ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
-        "OWNER PANEL | DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
+        "RP PREMIUM | DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
     return 1;
 }
 
@@ -233,7 +233,7 @@ stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Azamzuki."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "REPUBLIK ROLEPLAY | OWNER PANEL",
+        "REPUBLIK ROLEPLAY | CONTROL CENTER OWNER",
         "Ringkasan Server\nDaftar Pemain Online\nKelola Pemain\nPengumuman Server\nAtur Level Admin\nAtur Waktu Server\nAtur Cuaca Server\nAtur Fraksi Pemain\nKelola Aset Pemain\nKelola Ekonomi Pemain\nRiwayat Audit OWNER\nDashboard Keamanan OWNER\nTutup Panel",
         "PILIH", "TUTUP");
     return 1;
@@ -722,10 +722,10 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "BARANG\tJUMLAH\tAKSI\n[ROTI]\t%d\tPILIH\n[AIR]\t%d\tPILIH\n[P3K]\t%d\tPILIH\n\nKAPASITAS: %d/30\nPilih baris barang untuk menggunakannya.",
+        "INVENTORY WARGA\tJUMLAH\tAKSI\n[ROTI]\t%d\tPILIH\n[AIR]\t%d\tPILIH\n[P3K]\t%d\tPILIH\n\nKAPASITAS: %d/30\nPilih baris barang untuk menggunakannya.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "REPUBLIK ROLEPLAY | INVENTORY", text, "GUNAKAN", "TUTUP");
+        "REPUBLIK ROLEPLAY | INVENTORY WARGA", text, "GUNAKAN", "TUTUP");
     return 1;
 }
 
@@ -793,7 +793,7 @@ stock ShowVehicleTrunk(playerid)
         "BAGASI KENDARAAN | KAPASITAS %d/50\n\nRoti: %d\nAir mineral: %d\nKotak P3K: %d\n\nSimpan: /putitem ID JUMLAH\nAmbil: /takeitem ID JUMLAH\nID: 1=Roti, 2=Air, 3=P3K",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "REPUBLIK ROLEPLAY | BAGASI", text, "TUTUP", "");
+        "REPUBLIK ROLEPLAY | MANAJEMEN BAGASI", text, "TUTUP", "");
     return 1;
 }
 
@@ -1548,14 +1548,14 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | PILIH LOKASI",
+            "REPUBLIK ROLEPLAY | PILIH SPAWN KOTA",
             "Bandara Los Santos\nLokasi terakhir saya",
             "SPAWN", "KELUAR");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "REPUBLIK ROLEPLAY | PILIH LOKASI",
+            "REPUBLIK ROLEPLAY | PILIH SPAWN KOTA",
             "Bandara Los Santos",
             "SPAWN", "KELUAR");
     }
@@ -1602,7 +1602,7 @@ stock ShowCharacterSetup(playerid)
     db_free_result(r);
     gCharacterReady[playerid] = false;
     ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT,
-        "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+        "REPUBLIK ROLEPLAY | REGISTRASI IDENTITAS",
         "LANGKAH 1 DARI 3\n\nMasukkan nama lengkap karakter IC.\nContoh: Budi Santoso\nGunakan 3-24 karakter, huruf dan spasi.",
         "LANJUT", "KELUAR");
     return 1;
@@ -1638,7 +1638,7 @@ stock ShowAccountDialog(playerid)
             "HALO, %s!\n\nAkun REPUBLIK ROLEPLAY kamu sudah terdaftar.\nMasukkan password akun untuk melanjutkan.\n\nKeamanan: jangan bagikan password kepada siapa pun.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | SELAMAT DATANG", loginText, "MASUK", "KELUAR");
+            "REPUBLIK ROLEPLAY | AKSES AKUN WARGA", loginText, "MASUK", "KELUAR");
     }
     else
     {
@@ -1647,7 +1647,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG, %s!\n\nAkun belum ditemukan. Buat akun baru untuk memulai perjalananmu.\n\nSYARAT PASSWORD:\n- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tanpa spasi\n\nGunakan password unik dan jangan bagikan kepada orang lain.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | BUAT AKUN", registerText, "LANJUT", "KELUAR");
+            "REPUBLIK ROLEPLAY | BUAT AKUN WARGA", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
     if (dialogResult)
@@ -2835,7 +2835,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     "KENDARAAN: %s\nSTATUS: %s\nBAHAN BAKAR: %.1f%%\nKONDISI: %.0f/1000\nKUNCI: %s\nMESIN: %s\n\nGunakan menu Garasi untuk memanggil atau memarkir kendaraan.",
                     vehicleName, garageStatus, gVehicleFuel[playerid], vehicleHealth, lockStatus, engineStatus);
                 ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_MSGBOX,
-                    "REPUBLIK ROLEPLAY | STATUS GARASI", statusText, "KEMBALI", "");
+                    "REPUBLIK ROLEPLAY | DETAIL KENDARAAN", statusText, "KEMBALI", "");
             }
             default: return 1;
         }
@@ -2941,14 +2941,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (dialogid == DIALOG_REGISTER_CONFIRM)
         {
             gPendingPassword[playerid][0] = '\0';
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN WARGA",
                 "Masukkan password baru (8-64 karakter, huruf dan angka, tanpa spasi).",
                 "LANJUT", "KELUAR");
             return 1;
         }
         if (dialogid == DIALOG_CHAR_AGE)
         {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | REGISTRASI IDENTITAS",
                 "Masukkan nama lengkap karakter IC (3-24 huruf dan spasi).", "LANJUT", "KELUAR");
             return 1;
         }
@@ -3838,7 +3838,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new len = strlen(inputtext);
         if (len < 3 || len > 24)
         {
-            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+            ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | REGISTRASI IDENTITAS",
                 "Nama harus 3-24 karakter. Gunakan huruf dan spasi saja.", "ULANGI", "KELUAR");
             return 1;
         }
@@ -3846,7 +3846,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             if (!((inputtext[i] >= 'a' && inputtext[i] <= 'z') || (inputtext[i] >= 'A' && inputtext[i] <= 'Z') || inputtext[i] == ' '))
             {
-                ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | IDENTITAS WARGA",
+                ShowPlayerDialog(playerid, DIALOG_CHAR_NAME, DIALOG_STYLE_INPUT, "REPUBLIK ROLEPLAY | REGISTRASI IDENTITAS",
                     "Nama hanya boleh berisi huruf dan spasi. Jangan gunakan angka atau simbol.", "ULANGI", "KELUAR");
                 return 1;
             }
@@ -3922,7 +3922,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if (!IsValidPassword(inputtext))
         {
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN WARGA",
                 "Password belum memenuhi syarat.\nGunakan 8-64 karakter, minimal satu huruf dan satu angka, tanpa spasi.",
                 "COBA LAGI", "KELUAR");
             return 1;
@@ -3939,7 +3939,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (strcmp(gPendingPassword[playerid], inputtext, false))
         {
             gPendingPassword[playerid][0] = '\0';
-            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN",
+            ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, "REPUBLIK ROLEPLAY | BUAT AKUN WARGA",
                 "Konfirmasi password tidak cocok. Silakan buat password kembali.",
                 "ULANGI", "KELUAR");
             return 1;
