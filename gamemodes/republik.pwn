@@ -7034,9 +7034,37 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (GetPlayerDistanceFromPoint(playerid, carX, carY, carZ) > 5.0)
                 return RP_SendClientMessage(playerid, COLOR_RED, "Dekati kendaraan pribadimu maksimal 5 meter untuk mengunci."), 1;
         }
-        gVehicleLocked[playerid] = !gVehicleLocked[playerid];
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Status kunci tidak diubah."), 1;
+
+        new bool:oldLockedState = gVehicleLocked[playerid];
+        new DBResult:lockResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (lockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Status kunci tidak diubah."), 1;
+        db_free_result(lockResult);
+
+        gVehicleLocked[playerid] = !oldLockedState;
         ApplyOwnedVehicleLock(playerid);
-        SaveVehicleData(playerid);
+        if (!SaveVehicleData(playerid))
+        {
+            lockResult = db_query(gDatabase, "ROLLBACK");
+            if (lockResult != DBResult:0) db_free_result(lockResult);
+            gVehicleLocked[playerid] = oldLockedState;
+            ApplyOwnedVehicleLock(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Status kunci gagal disimpan. Perubahan dibatalkan."), 1;
+        }
+
+        lockResult = db_query(gDatabase, "COMMIT");
+        if (lockResult == DBResult:0)
+        {
+            lockResult = db_query(gDatabase, "ROLLBACK");
+            if (lockResult != DBResult:0) db_free_result(lockResult);
+            gVehicleLocked[playerid] = oldLockedState;
+            ApplyOwnedVehicleLock(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Commit status kunci gagal. Perubahan dibatalkan."), 1;
+        }
+        db_free_result(lockResult);
+
         if (gVehicleLocked[playerid])
         {
             AuditLog(playerid, playerid, "VEHICLE_LOCKED", "Mengunci kendaraan pribadi.");
