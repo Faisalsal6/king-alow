@@ -8386,12 +8386,36 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /seize ID ITEM (1=Roti, 2=Air, 3=P3K)"), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter."), 1;
+        if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz) ||
+            GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
+            GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter dan berada di interior/world yang sama."), 1;
         if (gInventory[id][amount] <= 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Target tidak memiliki item tersebut."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Penyitaan dibatalkan."), 1;
+        new DBResult:seizeTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (seizeTxn == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Penyitaan belum diproses."), 1;
+        db_free_result(seizeTxn);
+        new oldQuantity = gInventory[id][amount];
         gInventory[id][amount] = 0;
-        SaveInventoryItem(id, amount);
+        if (!SaveInventoryItem(id, amount))
+        {
+            seizeTxn = db_query(gDatabase, "ROLLBACK");
+            if (seizeTxn != DBResult:0) db_free_result(seizeTxn);
+            gInventory[id][amount] = oldQuantity;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Penyitaan gagal disimpan. Item target dipulihkan."), 1;
+        }
+        seizeTxn = db_query(gDatabase, "COMMIT");
+        if (seizeTxn == DBResult:0)
+        {
+            seizeTxn = db_query(gDatabase, "ROLLBACK");
+            if (seizeTxn != DBResult:0) db_free_result(seizeTxn);
+            gInventory[id][amount] = oldQuantity;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi penyitaan gagal dikonfirmasi. Item dipulihkan."), 1;
+        }
+        db_free_result(seizeTxn);
         RP_SendClientMessage(id, COLOR_RED, "Polisi menyita seluruh stok item kategori tersebut.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Penyitaan berhasil.");
         AuditLog(playerid, id, "POLICE_SEIZE", "Seluruh stok satu kategori item disita.");
