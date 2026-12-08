@@ -277,8 +277,8 @@ stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak. Panel ini khusus OWNER Azamzuki."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}CONTROL CENTER OWNER",
-        "{FFFFFF}RINGKASAN SERVER\n{FFFFFF}MONITOR PEMAIN ONLINE\n{FFFFFF}KELOLA PEMAIN\n{FFFFFF}PENGUMUMAN SERVER\n{FFFFFF}MANAJEMEN ADMIN\n{FFFFFF}KONTROL WAKTU\n{FFFFFF}KONTROL CUACA\n{FFFFFF}MANAJEMEN FRAKSI\n{FFFFFF}MANAJEMEN ASET\n{FFFFFF}KONTROL EKONOMI\n{E8C477}RIWAYAT AUDIT OWNER\n{49D8BA}DASHBOARD KEAMANAN OWNER\n{F05A5A}TUTUP PANEL",
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}OWNER CONTROL CENTER",
+        "{49D8BA}01  {FFFFFF}RINGKASAN SERVER\n{49D8BA}02  {FFFFFF}MONITOR PEMAIN ONLINE\n{49D8BA}03  {FFFFFF}KELOLA PEMAIN\n{49D8BA}04  {FFFFFF}PENGUMUMAN SERVER\n{49D8BA}05  {FFFFFF}MANAJEMEN ADMIN\n{49D8BA}06  {FFFFFF}KONTROL WAKTU\n{49D8BA}07  {FFFFFF}KONTROL CUACA\n{49D8BA}08  {FFFFFF}MANAJEMEN FRAKSI\n{49D8BA}09  {FFFFFF}MANAJEMEN ASET\n{49D8BA}10  {FFFFFF}KONTROL EKONOMI\n{E8C477}11  RIWAYAT AUDIT OWNER\n{49D8BA}12  {FFFFFF}DASHBOARD KEAMANAN OWNER\n{F05A5A}13  TUTUP PANEL",
         "PILIH", "TUTUP");
     return 1;
 }
@@ -814,10 +814,10 @@ stock ShowInventory(playerid)
 {
     new text[512];
     format(text, sizeof text,
-        "{49D8BA}INVENTARIS\t{E8C477}JUMLAH\t{70C8F0}AKSI\n{FFFFFF}[ROTI]\t%d\t{72E0B0}PILIH\n{FFFFFF}[AIR]\t%d\t{72E0B0}PILIH\n{FFFFFF}[P3K]\t%d\t{72E0B0}PILIH\n\n{E8C477}KAPASITAS: {FFFFFF}%d/30\n{B8C9DC}Pilih barang untuk digunakan.",
+        "{49D8BA}BARANG\t{E8C477}STOK\t{70C8F0}AKSI\n{FFFFFF}ROTI\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}AIR MINERAL\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}KOTAK P3K\t%d\t{72E0B0}GUNAKAN\n\n{E8C477}KAPASITAS TAS  {FFFFFF}%d / 30\n{B8C9DC}Pilih item untuk digunakan.",
         gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INVENTARIS WARGA", text, "GUNAKAN", "TUTUP");
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}INVENTORY", text, "GUNAKAN", "TUTUP");
     return 1;
 }
 
@@ -893,10 +893,10 @@ stock ShowVehicleTrunk(playerid)
 {
     new text[256];
     format(text, sizeof text,
-        "{49D8BA}BAGASI KENDARAAN {E8C477}| {FFFFFF}KAPASITAS %d/50\n\n{FFFFFF}ROTI: {E8C477}%d\n{FFFFFF}AIR MINERAL: {70C8F0}%d\n{FFFFFF}KOTAK P3K: {72E0B0}%d\n\n{49D8BA}SIMPAN: {FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL: {FFFFFF}/takeitem ID JUMLAH\n{B8C9DC}ID: 1=Roti, 2=Air, 3=P3K",
+        "{49D8BA}VEHICLE STORAGE  {E8C477}|  {FFFFFF}%d / 50 SLOT\n\n{FFFFFF}ROTI             {E8C477}%d\n{FFFFFF}AIR MINERAL      {70C8F0}%d\n{FFFFFF}KOTAK P3K        {72E0B0}%d\n\n{49D8BA}SIMPAN ITEM  {FFFFFF}/putitem ID JUMLAH\n{49D8BA}AMBIL ITEM   {FFFFFF}/takeitem ID JUMLAH\n{B8C9DC}ITEM ID: 1 Roti  |  2 Air  |  3 P3K",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}MANAJEMEN BAGASI", text, "TUTUP", "");
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}VEHICLE STORAGE", text, "TUTUP", "");
     return 1;
 }
 
@@ -1808,7 +1808,7 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}PILIH SPAWN KOTA",
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}CHOOSE YOUR SPAWN",
             "{FFFFFF}BANDARA LOS SANTOS  {49D8BA}|  SPAWN UTAMA\n{FFFFFF}LOKASI TERAKHIR  {49D8BA}|  LANJUTKAN",
             "SPAWN", "KELUAR");
     }
@@ -1895,19 +1895,19 @@ stock ShowAccountDialog(playerid)
     {
         new loginText[256];
         format(loginText, sizeof loginText,
-            "HALO, %s!\n\nAkun REPUBLIK ROLEPLAY kamu sudah terdaftar.\nMasukkan password akun untuk melanjutkan.\n\nKeamanan: jangan bagikan password kepada siapa pun.",
+            "SELAMAT DATANG KEMBALI, %s\n\n{49D8BA}ACCOUNT SECURITY  {FFFFFF}|  AKTIF\n\nMasukkan password untuk membuka akses ke kota.\n\n{E8C477}CATATAN KEAMANAN\n{FFFFFF}Jangan pernah membagikan password kepada siapa pun.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}AKSES AKUN WARGA", loginText, "MASUK", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SECURE LOGIN", loginText, "MASUK", "KELUAR");
     }
     else
     {
         new registerText[320];
         format(registerText, sizeof registerText,
-            "SELAMAT DATANG, %s!\n\nAkun belum ditemukan. Buat akun baru untuk memulai perjalananmu.\n\nSYARAT PASSWORD:\n- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tanpa spasi\n\nGunakan password unik dan jangan bagikan kepada orang lain.",
+            "SELAMAT DATANG DI REPUBLIK, %s\n\nBuat identitas akun untuk memulai kehidupan barumu di kota.\n\n{49D8BA}PERSYARATAN PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tanpa spasi\n\n{E8C477}KEAMANAN AKUN\n{FFFFFF}Gunakan password unik dan rahasiakan.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}BUAT AKUN WARGA", registerText, "LANJUT", "KELUAR");
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}CREATE ACCOUNT", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
     if (dialogResult)
