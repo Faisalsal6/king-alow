@@ -88,6 +88,33 @@ jobs:
           print("SUSPENDED:", attrs.get("is_suspended", "unknown"))
           print("INSTALLING:", attrs.get("is_installing", "unknown"))
 
+          # Read-only network allocation check: confirm the game port is actually
+          # assigned to this Br9lo server, not merely answering a public query.
+          allocation_path = "/api/client/servers/" + server_id + "/network/allocations"
+          allocation_request = urllib.request.Request(base + allocation_path, headers=headers, method="GET")
+          try:
+              with urllib.request.urlopen(allocation_request, timeout=20) as response:
+                  allocation_payload = json.loads(response.read().decode("utf-8"))
+              allocations = allocation_payload.get("data", [])
+              print("ALLOCATIONS_API: OK")
+              for item in allocations:
+                  allocation = item.get("attributes", {})
+                  print(
+                      "ALLOCATION:",
+                      "ip=" + str(allocation.get("ip_alias") or allocation.get("ip") or "unknown"),
+                      "port=" + str(allocation.get("port", "unknown")),
+                      "default=" + str(allocation.get("is_default", "unknown")),
+                      "id=" + str(allocation.get("id", "unknown")),
+                  )
+              if not any(item.get("attributes", {}).get("port") == 7803 for item in allocations):
+                  print("PORT_7803_ALLOCATION: MISSING")
+              else:
+                  print("PORT_7803_ALLOCATION: PRESENT")
+          except urllib.error.HTTPError as error:
+              print("ALLOCATIONS_API: HTTP", error.code, "(could not verify assignment)")
+          except (urllib.error.URLError, json.JSONDecodeError, UnicodeDecodeError):
+              print("ALLOCATIONS_API: unavailable (could not verify assignment)")
+
           stats = get_json("/api/client/servers/" + server_id + "/resources")
           state = stats.get("attributes", {})
           resources = state.get("resources", {})
@@ -119,6 +146,7 @@ jobs:
           mkdir -p ./diagnostics
           cat > ./diagnostics/readback.batch <<'SFTP_BATCH'
           -get server_log.txt ./diagnostics/server_log.txt
+          -get server.cfg ./diagnostics/server.cfg
           -get scriptfiles/br9lo-startup-diagnostics.log ./diagnostics/br9lo-startup-diagnostics.log
           bye
           SFTP_BATCH
@@ -144,6 +172,23 @@ jobs:
               "spawn_events": "[RP-SPAWN]",
               "spawn_errors": "[RP-SPAWN][ERROR]",
           }
+
+          config_path = Path("./diagnostics/server.cfg")
+          if config_path.exists():
+              print("LIVE_SERVER_CFG: available")
+              allowed_keys = {"lanmode", "maxplayers", "port", "hostname", "gamemode0", "query", "announce", "bind", "plugins", "filterscripts", "language"}
+              for raw in config_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                  line = raw.strip()
+                  if not line or line.startswith("#") or line.startswith(";"):
+                      continue
+                  parts = line.split(None, 1)
+                  key = parts[0].lower()
+                  if key == "rcon_password":
+                      print("LIVE_CFG rcon_password: <redacted>")
+                  elif key in allowed_keys:
+                      print("LIVE_CFG " + key + ":", parts[1] if len(parts) > 1 else "(empty)")
+          else:
+              print("LIVE_SERVER_CFG: unavailable")
 
           for filename in ("server_log.txt", "br9lo-startup-diagnostics.log"):
               path = Path("./diagnostics") / filename
