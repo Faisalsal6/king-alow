@@ -2219,7 +2219,7 @@ stock SetDrivingTestCheckpoint(playerid)
 stock StartDrivingTest(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 0;
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES IDENTITAS] {FFFFFF}Login dan selesaikan pembuatan karakter sebelum menggunakan layanan ini."), 0;
     if (gDrivingLicense[playerid])
         return RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu sudah memiliki SIM kendaraan kelas C."), 0;
     if (gLicenseTestStage[playerid] > 0)
@@ -8545,7 +8545,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (ParseInts(cmdtext, id, amount) < 1 || id == playerid || !IsPlayerConnected(id) ||
             !gLoggedIn[id] || !gCharacterReady[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /lihat ID (pemain harus online dan karakter aktif)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PROFIL WARGA] {FFFFFF}Format: /lihat ID — pemain harus online dan karakternya aktif."), 1;
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan login dan pembuatan karakter terlebih dahulu."), 1;
 
@@ -8554,7 +8554,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerInRangeOfPoint(id, 5.0, viewerX, viewerY, viewerZ) ||
             GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
             GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pemain harus berada maksimal 5 meter di interior dan world yang sama."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[JANGKAUAN INTERAKSI] {FFFFFF}Warga harus berada maksimal 5 meter, di interior dan dunia yang sama."), 1;
 
         new profileText[640], accountName[MAX_PLAYER_NAME + 1], jobName[24], factionName[24];
         new genderName[16], statusName[24];
@@ -8590,7 +8590,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/id", true) || strfind(cmdtext, "/id ", true) == 0)
     {
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /id ID"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[CEK IDENTITAS] {FFFFFF}Format: /id ID_PEMAIN."), 1;
         new identity[180], genderName[12];
         if (gCharacterGender[id] == 0) format(genderName, sizeof genderName, "Pria");
         else format(genderName, sizeof genderName, "Wanita");
@@ -8604,7 +8604,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES KEPOLISIAN] {FFFFFF}Perintah ini hanya tersedia bagi petugas Polisi yang sedang bertugas."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KENDALI TAHANAN] {FFFFFF}Format: /cuff ID atau /uncuff ID."), 1;
         if (gJailMinutes[id] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah berada di penjara."), 1;
         new Float:px, Float:py, Float:pz;
@@ -8612,10 +8612,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerInRangeOfPoint(id, 3.0, px, py, pz) ||
             GetPlayerInterior(id) != GetPlayerInterior(playerid) ||
             GetPlayerVirtualWorld(id) != GetPlayerVirtualWorld(playerid))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Target harus berjarak maksimal 3 meter dan berada di interior/world yang sama."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[JANGKAUAN PETUGAS] {FFFFFF}Target harus berada maksimal 3 meter, di interior dan dunia yang sama."), 1;
         if (!strcmp(cmdtext, "/cuff", true))
         {
-            if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah diborgol."), 1;
+            if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS BORGOL] {FFFFFF}Target sudah dalam kondisi diborgol."), 1;
             gCuffed[id] = true;
             TogglePlayerControllable(id, 0);
             RP_SendClientMessage(id, COLOR_RED, "{E8C477}[PENEGAKAN HUKUM] {FFFFFF}Kamu telah diborgol oleh petugas Kepolisian.");
@@ -8623,13 +8623,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         else
         {
-            if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target tidak diborgol."), 1;
+            if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[STATUS BORGOL] {FFFFFF}Target tidak sedang diborgol."), 1;
             gCuffed[id] = false;
             TogglePlayerControllable(id, 1);
-            RP_SendClientMessage(id, COLOR_GREEN, "Borgol dilepas.");
+            RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[PENEGAKAN HUKUM] {FFFFFF}Borgol telah dilepas oleh petugas Kepolisian.");
             AuditLog(playerid, id, "POLICE_UNCUFF", "Borgol dilepas.");
         }
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah borgol selesai."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENEGAKAN HUKUM] {FFFFFF}Prosedur borgol berhasil dijalankan."), 1;
     }
     if (!strcmp(cmdtext, "/seize", true))
     {
