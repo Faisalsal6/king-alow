@@ -315,6 +315,12 @@ jobs:
               _, resources = api("GET", "/api/client/servers/" + server_id + "/resources")
               state = resources.get("attributes", {}).get("current_state", "unknown")
               print("BR9LO_STATE_BEFORE:", state)
+              if state != "running":
+                  print(
+                      "RESTART_SKIPPED: Br9lo reports state '" + str(state) +
+                      "'; refusing another restart until hosting startup state is healthy."
+                  )
+                  sys.exit(0)
               players, maximum, hostname = query_info()
               print("UDP_HOSTNAME_BEFORE:", hostname)
               print("UDP_PLAYERS_BEFORE:", str(players) + "/" + str(maximum))
