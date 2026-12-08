@@ -6948,13 +6948,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Jadilah pengemudi kendaraan pribadimu untuk memarkirkannya."), 1;
         if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan hanya dapat diparkir di dunia luar."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Kendaraan tidak diparkir."), 1;
+
         new bool:oldEngineState = gVehicleEngineOn[playerid];
+        new DBResult:parkResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (parkResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Kendaraan tidak diparkir."), 1;
+        db_free_result(parkResult);
+
         SetOwnedVehicleEngine(playerid, false);
         if (!SaveVehicleData(playerid))
         {
+            parkResult = db_query(gDatabase, "ROLLBACK");
+            if (parkResult != DBResult:0) db_free_result(parkResult);
             SetOwnedVehicleEngine(playerid, oldEngineState);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Kendaraan tetap berada di tempat dan tidak diparkir."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kendaraan gagal disimpan. Transaksi dibatalkan dan kendaraan tetap di tempat."), 1;
         }
+
+        parkResult = db_query(gDatabase, "COMMIT");
+        if (parkResult == DBResult:0)
+        {
+            parkResult = db_query(gDatabase, "ROLLBACK");
+            if (parkResult != DBResult:0) db_free_result(parkResult);
+            SetOwnedVehicleEngine(playerid, oldEngineState);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Commit parkir gagal. Transaksi dibatalkan dan kendaraan tetap di tempat."), 1;
+        }
+        db_free_result(parkResult);
+
         RemovePlayerFromVehicle(playerid);
         DestroyVehicle(gVehicle[playerid]);
         gVehicle[playerid] = INVALID_VEHICLE_ID;
