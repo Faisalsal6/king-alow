@@ -54,6 +54,7 @@ main()
 #define DIALOG_TUTORIAL 1036
 #define DIALOG_BANK_OVERVIEW 1037
 #define DIALOG_HELP 1038
+#define DIALOG_ADMIN_INFO 1039
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -8883,14 +8884,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/admin", true))
     {
-        new msgAdmin[128];
-        if (gAdminLevel[playerid] == 0) format(msgAdmin, sizeof msgAdmin, "Status: Player biasa | Tidak memiliki akses admin.");
-        else if (gAdminLevel[playerid] == 1) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 1/5 | Moderator");
-        else if (gAdminLevel[playerid] == 2) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 2/5 | Junior Admin");
-        else if (gAdminLevel[playerid] == 3) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 3/5 | Senior Admin");
-        else if (gAdminLevel[playerid] == 4) format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 4/5 | Head Admin");
-        else format(msgAdmin, sizeof msgAdmin, "Level admin kamu: 5/5 | Owner");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, msgAdmin);
+        new adminTitle[32], adminText[520];
+        if (gAdminLevel[playerid] == 0) format(adminTitle, sizeof adminTitle, "WARGA");
+        else if (gAdminLevel[playerid] == 1) format(adminTitle, sizeof adminTitle, "MODERATOR");
+        else if (gAdminLevel[playerid] == 2) format(adminTitle, sizeof adminTitle, "JUNIOR ADMIN");
+        else if (gAdminLevel[playerid] == 3) format(adminTitle, sizeof adminTitle, "SENIOR ADMIN");
+        else if (gAdminLevel[playerid] == 4) format(adminTitle, sizeof adminTitle, "HEAD ADMIN");
+        else format(adminTitle, sizeof adminTitle, "OWNER");
+
+        if (gAdminLevel[playerid] == 0)
+            format(adminText, sizeof adminText,
+                "{E8C477}STATUS AKUN\n{FFFFFF}Kamu terdaftar sebagai warga biasa.\n\n{49D8BA}PUSAT BANTUAN\n{FFFFFF}Gunakan /menu untuk fitur warga dan /help untuk daftar perintah.");
+        else
+            format(adminText, sizeof adminText,
+                "{49D8BA}STATUS AKSES\n{FFFFFF}Jabatan: {E8C477}%s\n{FFFFFF}Level: {E8C477}%d / 5\n\n{49D8BA}PERINTAH ADMINISTRASI\n{FFFFFF}/admins - Daftar petugas online\n/a PESAN - Chat internal admin\n/goto ID dan /gethere ID - Bantuan lokasi\n/freeze ID dan /unfreeze ID - Moderasi pemain\n\n{E8C477}AKSES TAMBAHAN SESUAI JABATAN\n{FFFFFF}Perintah senior, head admin, dan owner memiliki pembatasan level tersendiri.\nGunakan hanya kewenangan sesuai tugas dan ikuti prosedur server.",
+                adminTitle, gAdminLevel[playerid]);
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_INFO, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ADMINISTRASI", adminText, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
