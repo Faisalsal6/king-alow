@@ -113,6 +113,7 @@ Gunakan `/help` di dalam game untuk melihat panduan perintah yang ditampilkan ga
 - GPS kota mendukung pusat distrik, fasilitas kesehatan, kepolisian, pemadam, gedung pemerintahan, pengadilan, bandara/terminal penerbangan, stasiun, halte bus, kotak pos, rumah, bisnis, dan checkpoint pekerjaan.
 - `/gps off` hanya menghapus ikon GPS kota (ID 51); ikon laporan darurat (ID 50) memiliki perintah terpisah.
 - Titik bangunan, ramp akses, dan pusat distrik diberi label berbeda. Koordinat yang tidak masuk batas dunia ditolak sebelum ikon dipasang.
+- Panel kebutuhan dan bantuan cepat ditempatkan di dalam kanvas virtual 640×448 agar tidak melewati batas render standar pada HP maupun PC.
 - Las Venturas memiliki dua alias pengadilan: `/gps courtlv` dan `/gps courtcomelot`. Peta dasar tidak memiliki City Hall atau gedung kantor pos/terminal bus antarkota LV; jangan menukar fungsi City Planning Department, kotak pos, atau terminal bandara.
 - Lihat [audit GPS Las Venturas](docs/gps-audit-las-venturas.md) dan tes [direktori GPS](tests/test_gps_directory.py). Validasi statis tidak menggantikan uji lokasi pada client/server.
 
