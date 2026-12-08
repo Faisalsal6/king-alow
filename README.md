@@ -183,3 +183,11 @@ Bebas dimodifikasi untuk proyek REPUBLIK ROLEPLAY.
 ## AI error monitor
 
 See [AI_ERROR_AUTOFIX.md](AI_ERROR_AUTOFIX.md) for the scheduled error monitor, ChatGPT API setup, validation limits, and safe Br9lo deployment behavior.
+
+## Pemeriksaan koneksi Br9lo / SA-MP
+
+- Endpoint publik tetap `45.154.98.154:7803/UDP`.
+- Query SA-MP yang berhasil hanya membuktikan paket query dijawab; itu belum membuktikan sesi gameplay stabil.
+- Deploy gamemode melalui GitHub Actions tidak otomatis me-restart proses hosting kecuali workflow safe-restart diizinkan oleh pemeriksaan status dan jumlah pemain.
+- Saat pemain terputus, periksa `reason`, `[RP-NETWORK]`, statistik packet loss, durasi koneksi, dan resource state Br9lo.
+- Jangan menghapus database atau mengubah alokasi port ketika menelusuri timeout.
