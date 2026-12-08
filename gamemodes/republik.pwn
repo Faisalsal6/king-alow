@@ -53,6 +53,7 @@ main()
 #define DIALOG_MAIN_MENU 1035
 #define DIALOG_TUTORIAL 1036
 #define DIALOG_BANK_OVERVIEW 1037
+#define DIALOG_HELP 1038
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -5046,27 +5047,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (!strcmp(cmdtext, "/help", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN & PANDUAN");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[AKUN & KARAKTER] {FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KARIER & BANK] {FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Chat lokal 20m: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KEBUTUHAN] {FFFFFF}/makan ($50) /minum ($25) /pay ID JUMLAH (jarak 5m).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[INVENTARIS] {FFFFFF}/inv atau tombol N | /buyitem ID JUMLAH | /useitem ID | /giveitem ID ITEMID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[BAGASI KENDARAAN] {FFFFFF}/trunk /putitem ID JUMLAH /takeitem ID JUMLAH.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[ORGANISASI] {FFFFFF}/applypolice /applyems /applymechanic /faction /factionmembers /factionstatus /cancelfactionapp.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[RADIO ORGANISASI] {FFFFFF}/f PESAN (khusus anggota organisasi yang sama).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[LAYANAN DARURAT] {FFFFFF}/911 DESKRIPSI (Polisi) | /112 DESKRIPSI (EMS).");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PUSAT DISPATCH] {FFFFFF}/calls /callinfo TIKET /respond TIKET /closecall TIKET /callstatus /callhistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[GPS DISPATCH] {FFFFFF}/callgps untuk tampilkan | /stopcallgps untuk sembunyikan.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PETUGAS DISPATCH] {FFFFFF}/dispatchhistory (10 laporan terbaru) | /dispatchstats.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PROPERTI] {FFFFFF}/houseinfo /buyhouse ID /sellhouse /enter /exit /lockhouse.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[BISNIS] {FFFFFF}/businessinfo /buybiz ID /sellbiz /bizstock /restockbiz ID JUMLAH /buyfrombiz BISNIS ITEM JUMLAH /collectbiz.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[KENDARAAN] {FFFFFF}/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel LITER /carcolor WARNA1 WARNA2.");
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PETUGAS] {FFFFFF}/arrest ID MENIT /release ID /heal ID /repair /servicehistory.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ADMINISTRASI] {FFFFFF}/admin /admins /a PESAN /goto ID /gethere ID /freeze ID /unfreeze ID.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[SENIOR ADMIN] {FFFFFF}/setlevel ID LEVEL /setbank ID JUMLAH /setcash ID JUMLAH /setfaction ID 0-3.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[OTORITAS ADMIN] {FFFFFF}Head Admin: /announce PESAN | Owner: /setadmin ID LEVEL | RCON: /makeadmin ID LEVEL.");
-        RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN ORGANISASI] {FFFFFF}/factionapps /approvefaction ID /rejectfaction ID /setbizloc ID (level 3+).");
+        ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
+            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga.",
+            "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
