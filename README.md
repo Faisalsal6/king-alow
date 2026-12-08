@@ -191,3 +191,8 @@ See [AI_ERROR_AUTOFIX.md](AI_ERROR_AUTOFIX.md) for the scheduled error monitor, 
 - Deploy gamemode melalui GitHub Actions tidak otomatis me-restart proses hosting kecuali workflow safe-restart diizinkan oleh pemeriksaan status dan jumlah pemain.
 - Saat pemain terputus, periksa `reason`, `[RP-NETWORK]`, statistik packet loss, durasi koneksi, dan resource state Br9lo.
 - Jangan menghapus database atau mengubah alokasi port ketika menelusuri timeout.
+
+
+### Aktivasi diagnostik jaringan terbaru
+
+Build diagnostik jaringan hanya boleh diaktifkan melalui deploy terverifikasi dan safe restart apabila API Br9lo melaporkan `running`, query publik mengidentifikasi REPUBLIK ROLEPLAY, dan jumlah pemain aktif nol. Setelah restart, status harus tetap `running` pada tiga pemeriksaan berturut-turut.
