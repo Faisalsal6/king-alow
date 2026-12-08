@@ -2702,6 +2702,10 @@ stock SavePlayerData(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || gDatabase == DB:0) return 0;
 
+    new DBResult:saveTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (saveTransaction == DBResult:0) return 0;
+    db_free_result(saveTransaction);
+
     new failed = 0;
     if (!SaveAccount(playerid)) failed++;
     if (!SaveAssets(playerid)) failed++;
@@ -2723,12 +2727,23 @@ stock SavePlayerData(playerid)
 
     if (failed > 0)
     {
+        saveTransaction = db_query(gDatabase, "ROLLBACK");
+        if (saveTransaction != DBResult:0) db_free_result(saveTransaction);
         new name[MAX_PLAYER_NAME + 1];
         SafeName(playerid, name, sizeof name);
-        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s.", failed, name);
+        printf("[RP-SAVE] GAGAL menyimpan %d bagian data pemain %s. Seluruh transaksi dibatalkan.", failed, name);
         return 0;
     }
 
+    saveTransaction = db_query(gDatabase, "COMMIT");
+    if (saveTransaction == DBResult:0)
+    {
+        saveTransaction = db_query(gDatabase, "ROLLBACK");
+        if (saveTransaction != DBResult:0) db_free_result(saveTransaction);
+        printf("[RP-SAVE] COMMIT gagal untuk pemain ID %d; transaksi dibatalkan.", playerid);
+        return 0;
+    }
+    db_free_result(saveTransaction);
     return 1;
 }
 
