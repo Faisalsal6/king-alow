@@ -4721,39 +4721,67 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Tas penuh. Kapasitas maksimal 30 barang."), 1;
         if (gCash[playerid] < price * amount)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk membeli barang."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database toko belum siap."), 1;
         new stockQuery[192];
-        format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", model);
-        new DBResult:stockResult = db_query(gDatabase, stockQuery);
+        new DBResult:stockResult = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (stockResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pembelian dibatalkan; coba lagi."), 1;
+        db_free_result(stockResult);
+
+        format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_shop_stock WHERE item_id=%d LIMIT 1", model);
+        stockResult = db_query(gDatabase, stockQuery);
+        if (stockResult == DBResult:0)
+        {
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa stok toko."), 1;
+        }
         new availableStock = db_num_rows(stockResult) ? db_get_field_assoc_int(stockResult, "quantity") : 0;
         db_free_result(stockResult);
         if (availableStock < amount)
         {
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
             format(msg, sizeof msg, "Stok tidak mencukupi. Persediaan tersisa: %d.", availableStock);
             return RP_SendClientMessage(playerid, COLOR_RED, msg), 1;
         }
+
         format(stockQuery, sizeof stockQuery, "UPDATE rp_shop_stock SET quantity=quantity-%d,updated_at=CURRENT_TIMESTAMP WHERE item_id=%d AND quantity>=%d", amount, model, amount);
         stockResult = db_query(gDatabase, stockQuery);
         if (stockResult == DBResult:0)
+        {
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mengurangi stok. Pembelian dibatalkan."), 1;
+        }
         db_free_result(stockResult);
+
         new oldCash = gCash[playerid], oldQuantity = gInventory[playerid][model];
         gCash[playerid] -= price * amount;
         gInventory[playerid][model] += amount;
-        SyncMoney(playerid);
         if (!SaveAccount(playerid) || !SaveInventoryItem(playerid, model))
         {
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
             gCash[playerid] = oldCash;
             gInventory[playerid][model] = oldQuantity;
             SyncMoney(playerid);
-            SaveAccount(playerid);
-            SaveInventoryItem(playerid, model);
-            format(stockQuery, sizeof stockQuery, "UPDATE rp_shop_stock SET quantity=quantity+%d,updated_at=CURRENT_TIMESTAMP WHERE item_id=%d", amount, model);
-            stockResult = db_query(gDatabase, stockQuery);
-            if (stockResult != DBResult:0) db_free_result(stockResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Saldo, inventory, dan stok toko dipulihkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Transaksi dibatalkan dan saldo, inventory, serta stok dikembalikan."), 1;
         }
+
+        stockResult = db_query(gDatabase, "COMMIT");
+        if (stockResult == DBResult:0)
+        {
+            stockResult = db_query(gDatabase, "ROLLBACK");
+            if (stockResult != DBResult:0) db_free_result(stockResult);
+            gCash[playerid] = oldCash;
+            gInventory[playerid][model] = oldQuantity;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pembelian gagal. Transaksi dibatalkan dan data dikembalikan."), 1;
+        }
+        db_free_result(stockResult);
+        SyncMoney(playerid);
         format(msg, sizeof msg, "Pembelian berhasil: %d barang. Total biaya $%d.", amount, price * amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "INVENTORY_PURCHASE", msg);
