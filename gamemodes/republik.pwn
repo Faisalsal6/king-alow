@@ -62,7 +62,6 @@ new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
-new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
@@ -597,19 +596,6 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
-    // Panel informasi kota di kanan atas. HUD bawaan GTA tetap dikendalikan klien SA-MP.
-    gHandIconHUD[playerid] = CreatePlayerTextDraw(playerid, 438.0, 14.0,
-        "{49D8BA}REPUBLIK ROLEPLAY~n~{E8C477}PUSAT KOTA  |  LOS SANTOS~n~{FFFFFF}ID WARGA: 0  {B8C9DC}|  PING: 0 MS");
-    PlayerTextDrawFont(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gHandIconHUD[playerid], 0.17, 0.88);
-    PlayerTextDrawColor(playerid, gHandIconHUD[playerid], 0xF2F6FCFF);
-    PlayerTextDrawSetOutline(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gHandIconHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gHandIconHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gHandIconHUD[playerid], 0x071321FF);
-    PlayerTextDrawTextSize(playerid, gHandIconHUD[playerid], 638.0, 86.0);
-    PlayerTextDrawHide(playerid, gHandIconHUD[playerid]);
-
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 478.0, 345.0, "{49D8BA}STATUS KARAKTER {E8C477}| KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.17, 0.88);
@@ -705,11 +691,6 @@ stock UpdatePlayerHUD(playerid)
     format(rowText[1], sizeof rowText[], "{35BDEB}HIDRASI {FFFFFF} %d%%", gThirst[playerid]);
     format(rowText[2], sizeof rowText[], "{F05A5A}KESEHATAN {FFFFFF} %d%%", healthPercent);
     format(rowText[3], sizeof rowText[], "{B8E35A}ENERGI {FFFFFF} %d%%", gStamina[playerid]);
-    new cityInfo[96];
-    format(cityInfo, sizeof cityInfo,
-        "{49D8BA}PUSAT KOTA  {E8C477}|  LOS SANTOS~n~{FFFFFF}ID WARGA: %d  {B8C9DC}|  PING: %d MS",
-        playerid, GetPlayerPing(playerid));
-    PlayerTextDrawSetString(playerid, gHandIconHUD[playerid], cityInfo);
     PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
     for (new row; row < 3; row++)
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
@@ -721,7 +702,6 @@ stock UpdatePlayerHUD(playerid)
         PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
-    PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
     PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
@@ -3155,7 +3135,6 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gLoginStatus[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoSubHUD[playerid]);
-    PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
