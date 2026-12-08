@@ -5666,16 +5666,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gFaction[playerid] < 1 || gFaction[playerid] > 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES ORGANISASI] {FFFFFF}Karakter ini belum terdaftar sebagai anggota organisasi."), 1;
         if (gDatabase == DB:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat tidak tersedia."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[RIWAYAT ORGANISASI] {FFFFFF}Database riwayat belum tersedia. Silakan coba lagi nanti."), 1;
         new historyQuery[320], historyLine[190], actorName[MAX_PLAYER_NAME + 1], targetHistory[MAX_PLAYER_NAME + 1];
         format(historyQuery, sizeof historyQuery,
             "SELECT event_time,actor,target,action,details FROM server_audit WHERE action LIKE 'FACTION_%%' ORDER BY id DESC LIMIT 5");
         new DBResult:historyRows = db_query(gDatabase, historyQuery);
         if (historyRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Gagal membaca riwayat aktivitas fraksi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[RIWAYAT ORGANISASI] {FFFFFF}Aktivitas organisasi belum dapat dimuat."), 1;
         RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT ORGANISASI {E8C477}| {FFFFFF}RIWAYAT AKTIVITAS TERBARU");
         if (!db_num_rows(historyRows))
-            RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada aktivitas fraksi yang tercatat.");
+            RP_SendClientMessage(playerid, COLOR_WHITE, "{B8C9DC}Belum ada aktivitas organisasi yang tercatat.");
         else
         {
             do
@@ -5706,9 +5706,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gOnDuty[playerid]) format(dutyName, sizeof dutyName, "ON DUTY");
         else format(dutyName, sizeof dutyName, "OFF DUTY");
         if (gFaction[playerid] >= 1 && gFaction[playerid] <= 3)
-            format(msg, sizeof msg, "Fraksi: %s | Pangkat: %d/5 | %s", factionName, gFactionRank[playerid], dutyName);
+            format(msg, sizeof msg, "{49D8BA}[PROFIL ORGANISASI] {FFFFFF}%s | Pangkat %d/5 | %s", factionName, gFactionRank[playerid], dutyName);
         else
-            format(msg, sizeof msg, "Fraksi: %s | %s", factionName, dutyName);
+            format(msg, sizeof msg, "{49D8BA}[PROFIL WARGA] {FFFFFF}%s | %s", factionName, dutyName);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/factionmembers", true))
@@ -5734,7 +5734,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         if (!memberCount)
             RP_SendClientMessage(playerid, COLOR_WHITE, "{B8C9DC}Belum ada anggota organisasi yang online saat ini.");
-        format(memberLine, sizeof memberLine, "Total karakter online: %d | Anggota fraksi online: %d", onlineCount, memberCount);
+        format(memberLine, sizeof memberLine, "{49D8BA}[DIREKTORI ORGANISASI] {FFFFFF}Karakter online: %d | Anggota organisasi online: %d", onlineCount, memberCount);
         RP_SendClientMessage(playerid, COLOR_GREEN, memberLine);
         return 1;
     }
@@ -5788,19 +5788,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(line, sizeof line, "Tiket #%d | %s | %s", ticket, callTypeLabel, statusLabel);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         if (strlen(responderName))
-            format(line, sizeof line, "Pelapor: %s | Petugas: %s", callerName, responderName);
+            format(line, sizeof line, "{49D8BA}Pelapor: %s | Petugas: %s", callerName, responderName);
         else
-            format(line, sizeof line, "Pelapor: %s | Petugas: Belum ditugaskan", callerName);
+            format(line, sizeof line, "{E8C477}Pelapor: %s | Petugas: Belum ditugaskan", callerName);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         format(line, sizeof line, "Keterangan: %s", description);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
         format(line, sizeof line, "Lokasi: %.1f, %.1f, %.1f", callX, callY, callZ);
         RP_SendClientMessage(playerid, COLOR_WHITE, line);
-        format(line, sizeof line, "Dibuat: %s", createdAt);
+        format(line, sizeof line, "{B8C9DC}Waktu laporan: %s", createdAt);
         RP_SendClientMessage(playerid, COLOR_YELLOW, line);
         if (!status && strlen(closedAt))
         {
-            format(line, sizeof line, "Ditutup: %s", closedAt);
+            format(line, sizeof line, "{B8C9DC}Waktu penyelesaian: %s", closedAt);
             RP_SendClientMessage(playerid, COLOR_YELLOW, line);
         }
         return 1;
@@ -5880,7 +5880,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(responseQuery, sizeof responseQuery, "SELECT caller,responder,call_type,description,x,y,z,status FROM rp_emergency_calls WHERE ticket=%d LIMIT 1", ticket);
         new DBResult:callRow = db_query(gDatabase, responseQuery);
         if (callRow == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca tiket. Coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KOMANDO] {FFFFFF}Database gagal membaca laporan. Silakan coba kembali."), 1;
         if (!db_num_rows(callRow))
         {
             db_free_result(callRow);
