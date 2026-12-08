@@ -58,9 +58,7 @@ main()
 // Lapisan konsistensi tampilan dialog: judul diberi aksen emas REPUBLIK.
 stock RP_ShowPlayerDialog(playerid, dialogid, style, const caption[], const info[], const button1[], const button2[])
 {
-    new styledCaption[128];
-    format(styledCaption, sizeof styledCaption, "{F2C66D}%s", caption);
-    return ShowPlayerDialog(playerid, dialogid, style, styledCaption, info, button1, button2);
+    return ShowPlayerDialog(playerid, dialogid, style, caption, info, button1, button2);
 }
 
 new DB:gDatabase;
