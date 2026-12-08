@@ -3118,6 +3118,19 @@ public FactionPayday()
 
 forward AutoSavePlayers();
 // Lepas satu tiket darurat secara terverifikasi sebelum status lokal diberitahukan.
+stock ReleaseEmergencyTicketsForResponder(const responderName[])
+{
+    if (gDatabase == DB:0 || !strlen(responderName)) return 0;
+    new query[320];
+    format(query, sizeof query,
+        "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'",
+        responderName);
+    new DBResult:releaseResult = db_query(gDatabase, query);
+    if (releaseResult == DBResult:0) return 0;
+    db_free_result(releaseResult);
+    return 1;
+}
+
 stock ReleaseEmergencyTicketInDatabase(ticket)
 {
     if (gDatabase == DB:0 || ticket <= 0) return 0;
@@ -3216,11 +3229,10 @@ public OnPlayerDisconnect(playerid, reason)
     }
     if (gDatabase != DB:0 && gLoggedIn[playerid])
     {
-        new disconnectedResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
+        new disconnectedResponder[MAX_PLAYER_NAME + 1];
         SafeName(playerid, disconnectedResponder, sizeof disconnectedResponder);
-        format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", disconnectedResponder);
-        new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-        if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
+        if (!ReleaseEmergencyTicketsForResponder(disconnectedResponder))
+            printf("[RP-DISPATCH] Gagal melepas penugasan tersisa untuk petugas %s saat disconnect.", disconnectedResponder);
     }
     if (gLoggedIn[playerid])
     {
@@ -5855,11 +5867,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
             }
             if (gDatabase != DB:0)
             {
-                new offDutyResponder[MAX_PLAYER_NAME + 1], releaseOfflineQuery[256];
+                new offDutyResponder[MAX_PLAYER_NAME + 1];
                 SafeName(playerid, offDutyResponder, sizeof offDutyResponder);
-                format(releaseOfflineQuery, sizeof releaseOfflineQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE status=1 AND responder='%s'", offDutyResponder);
-                new DBResult:releaseOfflineResult = db_query(gDatabase, releaseOfflineQuery);
-                if (releaseOfflineResult != DBResult:0) db_free_result(releaseOfflineResult);
+                if (!ReleaseEmergencyTicketsForResponder(offDutyResponder))
+                    printf("[RP-DISPATCH] Gagal melepas penugasan tersisa untuk petugas %s saat OFF DUTY.", offDutyResponder);
             }
             RP_SendClientMessage(playerid, COLOR_GREEN, "{E8C477}[STATUS DINAS] {FFFFFF}Kamu sekarang OFF DUTY. Penugasan laporan darurat telah dilepas.");
         }
