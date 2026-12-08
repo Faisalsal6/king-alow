@@ -199,3 +199,8 @@ Build diagnostik jaringan hanya boleh diaktifkan melalui deploy terverifikasi da
 
 
 Pemeriksaan lanjutan 8 Desember 2026: setelah diagnostik jaringan diunggah, verifikasi kembali status Br9lo dan log disconnect terbaru sebelum menyatakan masalah timeout selesai.
+
+
+## Audit direktori GPS
+
+Inventaris fasilitas Las Venturas, koordinat yang sudah tercatat, serta kekurangan yang belum boleh dianggap selesai ada di [docs/gps-audit-las-venturas.md](docs/gps-audit-las-venturas.md). Dokumen ini membedakan bangunan, titik area, terminal bandara, dan kotak pos agar tidak salah diberi label sebagai kantor pos atau terminal bus.
