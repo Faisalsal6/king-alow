@@ -5283,7 +5283,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(id) ||
             GetPlayerInterior(playerid) != GetPlayerInterior(id) ||
             !IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Penerima harus berada dalam radius 5 meter."), 1;
         if (!MoveInventoryItem(playerid, id, model, 1))
             return RP_SendClientMessage(playerid, COLOR_RED, "Transfer barang gagal. Data dikembalikan; coba lagi."), 1;
         format(msg, sizeof msg, "Kamu memberikan 1 barang ID %d kepada pemain ID %d.", model, id);
@@ -5376,18 +5376,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         amount = ParseCommandInteger(cmdtext, 100);
         if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /deposit JUMLAH (default 100, maksimal 100000000)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN SETOR TUNAI | Format: /deposit JUMLAH. Setoran default $100, batas $100.000.000."), 1;
         if (gCash[playerid] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup untuk deposit sebesar itu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "SETORAN DITOLAK | Uang tunai tidak mencukupi untuk jumlah setoran tersebut."), 1;
         if (gBank[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank akan melewati batas maksimum $100000000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "BATAS REKENING | Setoran melebihi kapasitas maksimum saldo bank $100.000.000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
         gCash[playerid] -= amount;
         gBank[playerid] += amount;
         SyncMoney(playerid);
         if (!CommitMoneyChange(playerid, oldCash, oldBank))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Deposit gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Deposit sebesar $%d berhasil. Saldo bank sekarang $%d.", amount, gBank[playerid]);
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Setoran tidak tersimpan. Saldo telah dipulihkan; silakan coba kembali."), 1;
+        format(msg, sizeof msg, "SETORAN BERHASIL | Dana masuk: $%d. Saldo rekening sekarang: $%d.", amount, gBank[playerid]);
         AuditLog(playerid, playerid, "BANK_DEPOSIT", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         return 1;
@@ -5396,18 +5396,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         amount = ParseCommandInteger(cmdtext, 100);
         if (amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /withdraw JUMLAH (default 100, maksimal 100000000)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN TARIK TUNAI | Format: /withdraw JUMLAH. Penarikan default $100, batas $100.000.000."), 1;
         if (gBank[playerid] < amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk penarikan sebesar itu."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "PENARIKAN DITOLAK | Saldo rekening tidak mencukupi untuk jumlah tersebut."), 1;
         if (gCash[playerid] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai akan melewati batas maksimum $100000000."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "BATAS DOMPET | Penarikan melebihi kapasitas maksimum uang tunai $100.000.000."), 1;
         new oldCash = gCash[playerid], oldBank = gBank[playerid];
         gBank[playerid] -= amount;
         gCash[playerid] += amount;
         SyncMoney(playerid);
         if (!CommitMoneyChange(playerid, oldCash, oldBank))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penarikan gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Penarikan sebesar $%d berhasil. Uang tunai sekarang $%d.", amount, gCash[playerid]);
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Penarikan tidak tersimpan. Saldo telah dipulihkan; silakan coba kembali."), 1;
+        format(msg, sizeof msg, "PENARIKAN BERHASIL | Dana diterima: $%d. Uang tunai sekarang: $%d.", amount, gCash[playerid]);
         AuditLog(playerid, playerid, "BANK_WITHDRAW", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         return 1;
@@ -5417,22 +5417,22 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 2 || id < 0 || id >= MAX_PLAYERS ||
             !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] ||
             id == playerid || amount < 1 || amount > 100000000)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /pay ID JUMLAH (pemain harus online)."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "PANDUAN TRANSFER | Format: /pay ID JUMLAH. Penerima harus online dan berada di dekatmu."), 1;
         if (!gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "Selesaikan pembuatan karakter terlebih dahulu."), 1;
         if (amount > gCash[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai kamu tidak cukup."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Uang tunai kamu tidak mencukupi."), 1;
         if (gCash[id] > 100000000 - amount)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Saldo tunai penerima mencapai batas maksimum."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSFER DITOLAK | Dompet penerima sudah mencapai batas maksimum."), 1;
         new Float:px, Float:py, Float:pz;
         GetPlayerPos(playerid, px, py, pz);
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Penerima harus berada dalam jarak 5 meter."), 1;
         if (!TransferCashSafely(playerid, id, amount))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Transfer gagal disimpan. Saldo kedua pemain dipulihkan; coba lagi."), 1;
-        format(msg, sizeof msg, "Kamu memberikan uang tunai $%d kepada ID %d.", amount, id);
+            return RP_SendClientMessage(playerid, COLOR_RED, "TRANSAKSI GAGAL | Transfer dibatalkan. Saldo kedua pemain telah dipulihkan."), 1;
+        format(msg, sizeof msg, "TRANSFER BERHASIL | Kamu mengirim $%d kepada warga ID %d.", amount, id);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        format(msg, sizeof msg, "Kamu menerima uang tunai $%d dari ID %d.", amount, playerid);
+        format(msg, sizeof msg, "DANA DITERIMA | Kamu menerima $%d dari warga ID %d.", amount, playerid);
         RP_SendClientMessage(id, COLOR_GREEN, msg);
         format(msg, sizeof msg, "Transfer tunai $%d dari ID %d ke ID %d.", amount, playerid, id);
         AuditLog(playerid, id, "PLAYER_CASH_TRANSFER", msg);
