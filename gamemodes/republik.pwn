@@ -7596,16 +7596,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/fuel", true))
     {
         if (!gOwnedVehicleModel[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki kendaraan."), 1;
-        format(msg, sizeof msg, "Bahan bakar kendaraan: %.1f/100 | Kondisi mesin: %.0f/1000",
+        format(msg, sizeof msg, "{49D8BA}[STATUS KENDARAAN] {FFFFFF}BBM: %.1f/100 | Kondisi: %.0f/1000",
             gVehicleFuel[playerid], gVehicleStoredHealth[playerid] / 10.0);
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
         {
             new Float:health; GetVehicleHealth(gVehicle[playerid], health);
             if (gVehicleEngineOn[playerid])
-                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN HIDUP",
+                format(msg, sizeof msg, "{49D8BA}[STATUS KENDARAAN] {FFFFFF}BBM: %.1f/100 | Kondisi: %.0f%% | Mesin: {72E0B0}MENYALA",
                     gVehicleFuel[playerid], health / 10.0);
             else
-                format(msg, sizeof msg, "BBM: %.1f/100 | Kondisi: %.0f%% | Status: MESIN MATI",
+                format(msg, sizeof msg, "{49D8BA}[STATUS KENDARAAN] {FFFFFF}BBM: %.1f/100 | Kondisi: %.0f%% | Mesin: {E8C477}MATI",
                     gVehicleFuel[playerid], health / 10.0);
         }
         RP_SendClientMessage(playerid, COLOR_YELLOW, msg);
@@ -7667,7 +7667,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(refuelResult);
         SyncMoney(playerid);
-        format(msg, sizeof msg, "BBM bertambah %d liter. Biaya $%d | Tangki %.1f/100.", litres, cost, gVehicleFuel[playerid]);
+        format(msg, sizeof msg, "{49D8BA}[POM BENSIN] {FFFFFF}%d liter ditambahkan | Biaya: $%d | Isi tangki: %.1f/100.", litres, cost, gVehicleFuel[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_REFUELED", msg);
         return 1;
@@ -7717,7 +7717,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(colorResult);
         AuditLog(playerid, playerid, "VEHICLE_COLOR_CHANGED", "Mengubah warna kendaraan pribadi.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Warna kendaraan berhasil diubah dan disimpan.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN] {FFFFFF}Warna kendaraan berhasil diperbarui dan disimpan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/sellcar", true))
