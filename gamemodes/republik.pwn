@@ -4693,9 +4693,9 @@ public OnPlayerText(playerid, text[])
         return 0;
     }
     if (!strlen(text)) return 0;
-    new playerName[MAX_PLAYER_NAME + 1], chatLine[160];
-    GetPlayerName(playerid, playerName, sizeof playerName);
-    format(chatLine, sizeof chatLine, "%s berkata: %s", playerName, text);
+    new chatLine[160];
+    // Chat IC menampilkan nama karakter roleplay, bukan nickname akun SA-MP.
+    format(chatLine, sizeof chatLine, "%s berkata: %s", gCharacterName[playerid], text);
     SendNearbyRPMessage(playerid, COLOR_WHITE, chatLine, 20.0);
     return 0;
 }
@@ -4951,16 +4951,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (strfind(cmdtext, "/me ", true) == 0)
     {
         if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /me AKSI — jelaskan tindakan karakter kamu."), 1;
-        GetPlayerName(playerid, targetName, sizeof targetName);
-        format(msg, sizeof msg, "* %s %s", targetName, cmdtext[4]);
+        format(msg, sizeof msg, "* %s %s", gCharacterName[playerid], cmdtext[4]);
         SendNearbyRPMessage(playerid, 0x66CCFFFF, msg, 20.0);
         return 1;
     }
     if (strfind(cmdtext, "/do ", true) == 0)
     {
         if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /do KETERANGAN — jelaskan situasi atau keadaan sekitar."), 1;
-        GetPlayerName(playerid, targetName, sizeof targetName);
-        format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], targetName);
+        format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], gCharacterName[playerid]);
         SendNearbyRPMessage(playerid, COLOR_YELLOW, msg, 20.0);
         return 1;
     }
