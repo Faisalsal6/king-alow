@@ -61,6 +61,7 @@ new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
+new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gHandIconHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gToastTimer[MAX_PLAYERS];
@@ -652,6 +653,20 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF5);
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
+
+    // Bantuan cepat di bagian bawah layar, tetap ringkas untuk layar Android.
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 446.0,
+        "{49D8BA}/GPS  {FFFFFF}LOKASI   {E8C477}/STATS  {FFFFFF}STATUS   {49D8BA}/HELP  {FFFFFF}BANTUAN");
+    PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.16, 0.78);
+    PlayerTextDrawAlignment(playerid, gQuickHelpHUD[playerid], 2);
+    PlayerTextDrawColor(playerid, gQuickHelpHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gQuickHelpHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
+    PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 540.0, 18.0);
+    PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     return 1;
 }
 
@@ -708,6 +723,7 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawShow(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
         PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
     return 1;
@@ -3141,6 +3157,7 @@ public OnPlayerDisconnect(playerid, reason)
     PlayerTextDrawDestroy(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gHandIconHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++) PlayerTextDrawDestroy(playerid, gNeedRowHUD[playerid][row]);
     if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid])) DestroyVehicle(gVehicle[playerid]);
     if (gJobVehicle[playerid]) DestroyVehicle(gJobVehicle[playerid]);
