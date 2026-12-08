@@ -5868,14 +5868,15 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     RemovePlayerMapIcon(playerid, 50);
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-                    if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
+                    new bool:ticketReleased = ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]);
+                    if (!ticketReleased)
                     {
                         allTicketsReleased = false;
                         printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas mengakhiri duty.", gEmergencyTicket[caller]);
                     }
                     if (IsPlayerConnected(caller))
                     {
-                        if (allTicketsReleased)
+                        if (ticketReleased)
                             RP_SendClientMessage(caller, COLOR_YELLOW, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty. Laporan daruratmu tersedia bagi petugas lain.");
                         else
                             RP_SendClientMessage(caller, COLOR_RED, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty, tetapi status laporan masih disinkronkan. Hubungi admin bila belum berubah.");
