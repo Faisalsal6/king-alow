@@ -71,6 +71,7 @@ new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new bool:gHUDVisible[MAX_PLAYERS];
+new gHUDLayout[MAX_PLAYERS]; // 0=PC widescreen, 1=Android compact
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
 new gNotificationHistory[MAX_PLAYERS][5][160];
@@ -764,6 +765,49 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
     PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+    return 1;
+}
+
+stock ApplyPlayerHUDLayout(playerid)
+{
+    // PC: gunakan komposisi lebar yang sudah ada.
+    if (gHUDLayout[playerid] == 0)
+    {
+        PlayerTextDrawSetPos(playerid, gPlayerHUD[playerid], 15.0, 15.0);
+        PlayerTextDrawSetPos(playerid, gIdentityHUD[playerid], 23.0, 39.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][0], 23.0, 61.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][1], 23.0, 80.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][2], 23.0, 99.0);
+        PlayerTextDrawSetPos(playerid, gLogoHUD[playerid], 320.0, 10.0);
+        PlayerTextDrawSetPos(playerid, gLogoSubHUD[playerid], 320.0, 36.0);
+        PlayerTextDrawSetPos(playerid, gNeedsHUD[playerid], 426.0, 324.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][0], 434.0, 342.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][1], 434.0, 360.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][2], 434.0, 378.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][3], 434.0, 396.0);
+        PlayerTextDrawSetPos(playerid, gToastHUD[playerid], 15.0, 175.0);
+        PlayerTextDrawSetPos(playerid, gQuickHelpHUD[playerid], 320.0, 419.0);
+        PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
+    }
+    else
+    {
+        // Android landscape: seluruh informasi utama berada di tepi atas,
+        // menjauh dari joystick kiri dan tombol aksi kanan/bawah.
+        PlayerTextDrawSetPos(playerid, gPlayerHUD[playerid], 15.0, 12.0);
+        PlayerTextDrawSetPos(playerid, gIdentityHUD[playerid], 23.0, 32.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][0], 23.0, 51.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][1], 23.0, 68.0);
+        PlayerTextDrawSetPos(playerid, gMoneyRowHUD[playerid][2], 23.0, 85.0);
+        PlayerTextDrawSetPos(playerid, gLogoHUD[playerid], 320.0, 8.0);
+        PlayerTextDrawSetPos(playerid, gLogoSubHUD[playerid], 320.0, 29.0);
+        PlayerTextDrawSetPos(playerid, gNeedsHUD[playerid], 426.0, 52.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][0], 434.0, 70.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][1], 434.0, 87.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][2], 434.0, 104.0);
+        PlayerTextDrawSetPos(playerid, gNeedRowHUD[playerid][3], 434.0, 121.0);
+        PlayerTextDrawSetPos(playerid, gToastHUD[playerid], 15.0, 125.0);
+        PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+    }
     return 1;
 }
 
@@ -5413,7 +5457,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
         if (strfind(cmdtext, "/hud ", true) == 0)
         {
-            if (!strcmp(cmdtext[5], "on", true)) gHUDVisible[playerid] = true;
+            if (!strcmp(cmdtext[5], "android", true))
+            {
+                gHUDLayout[playerid] = 1;
+                ApplyPlayerHUDLayout(playerid);
+                if (gHUDVisible[playerid]) UpdatePlayerHUD(playerid);
+                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout Android aktif. Informasi dipadatkan di area atas."), 1;
+            }
+            else if (!strcmp(cmdtext[5], "pc", true))
+            {
+                gHUDLayout[playerid] = 0;
+                ApplyPlayerHUDLayout(playerid);
+                if (gHUDVisible[playerid]) UpdatePlayerHUD(playerid);
+                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout PC widescreen aktif."), 1;
+            }
+            else if (!strcmp(cmdtext[5], "on", true)) gHUDVisible[playerid] = true;
             else if (!strcmp(cmdtext[5], "off", true)) gHUDVisible[playerid] = false;
             else if (!strcmp(cmdtext[5], "status", true))
             {
@@ -5422,7 +5480,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Status: HUD kustom REPUBLIK sedang NONAKTIF."), 1;
             }
             else
-                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud on, /hud off, atau /hud status."), 1;
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud android, /hud pc, /hud on, /hud off, atau /hud status."), 1;
         }
         else gHUDVisible[playerid] = !gHUDVisible[playerid];
 
@@ -5444,7 +5502,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk fitur warga, /hud on/off/status untuk mengatur dan memeriksa HUD, /notifikasi untuk riwayat 5 pemberitahuan. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk fitur warga, /hud android atau /hud pc untuk memilih tata letak, /hud on/off/status untuk mengatur dan memeriksa HUD, /notifikasi untuk riwayat 5 pemberitahuan. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
