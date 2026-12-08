@@ -8190,7 +8190,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/warrants", true))
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Daftar surat hanya untuk polisi ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP KEPOLISIAN] {FFFFFF}Daftar surat penangkapan hanya dapat dibuka petugas Polisi yang sedang bertugas."), 1;
         new warrantQuery[256], warrantLine[160], suspectName[MAX_PLAYER_NAME + 1], officerName[MAX_PLAYER_NAME + 1], reason[72], issuedAt[32], rows;
         format(warrantQuery, sizeof warrantQuery, "SELECT id,suspect,officer,reason,status,issued_at FROM rp_police_warrants ORDER BY id DESC LIMIT 10");
         new DBResult:warrantRows = db_query(gDatabase, warrantQuery);
@@ -8392,7 +8392,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/arrest", true) || strfind(cmdtext, "/arrest ", true) == 0)
     {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi yang sedang duty."), 1;
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES KEPOLISIAN] {FFFFFF}Layanan ini khusus petugas Polisi yang sedang bertugas."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid || amount < 1 || amount > 60)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /arrest ID MENIT (1-60)"), 1;
         if (!gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_RED, "Borgol target terlebih dahulu dengan /cuff ID."), 1;
@@ -8485,7 +8485,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/release", true) || strfind(cmdtext, "/release ", true) == 0)
     {
-        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY yang dapat membebaskan tahanan."), 1;
+        if (gFaction[playerid] != 1 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN TAHANAN] {FFFFFF}Pembebasan tahanan hanya dapat dilakukan petugas Polisi yang sedang bertugas."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || gJailMinutes[id] <= 0)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /release ID"), 1;
         new Float:px, Float:py, Float:pz;
@@ -8602,7 +8602,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/cuff", true) || !strcmp(cmdtext, "/uncuff", true))
     {
         if (gFaction[playerid] != 1 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya polisi ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES KEPOLISIAN] {FFFFFF}Perintah ini hanya tersedia bagi petugas Polisi yang sedang bertugas."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id] || !gCharacterReady[id] || id == playerid)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /cuff ID atau /uncuff ID"), 1;
         if (gJailMinutes[id] > 0)
@@ -8618,7 +8618,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (gCuffed[id]) return RP_SendClientMessage(playerid, COLOR_YELLOW, "Target sudah diborgol."), 1;
             gCuffed[id] = true;
             TogglePlayerControllable(id, 0);
-            RP_SendClientMessage(id, COLOR_RED, "Kamu diborgol polisi.");
+            RP_SendClientMessage(id, COLOR_RED, "{E8C477}[PENEGAKAN HUKUM] {FFFFFF}Kamu telah diborgol oleh petugas Kepolisian.");
             AuditLog(playerid, id, "POLICE_CUFF", "Pemain diborgol.");
         }
         else
@@ -8669,7 +8669,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi penyitaan gagal dikonfirmasi. Item dipulihkan."), 1;
         }
         db_free_result(seizeTxn);
-        RP_SendClientMessage(id, COLOR_RED, "Polisi menyita seluruh stok item kategori tersebut.");
+        RP_SendClientMessage(id, COLOR_RED, "{E8C477}[PENYITAAN BARANG] {FFFFFF}Petugas Kepolisian telah menyita seluruh stok item dalam kategori tersebut.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Penyitaan berhasil.");
         AuditLog(playerid, id, "POLICE_SEIZE", "Seluruh stok satu kategori item disita.");
         return 1;
@@ -8827,7 +8827,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Head Admin (level 4)."), 1;
+        if (gAdminLevel[playerid] < 4) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Akses ini memerlukan jabatan Head Admin (level 4)."), 1;
         if (strlen(cmdtext) < 11) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /announce PESAN"), 1;
         format(msg, sizeof msg, "[PENGUMUMAN] %s", cmdtext[10]);
         RP_SendClientMessageToAll(COLOR_YELLOW, msg);
@@ -8836,7 +8836,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/setadmin", true) || strfind(cmdtext, "/setadmin ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 5) return RP_SendClientMessage(playerid, COLOR_RED, "Khusus Owner (level 5)."), 1;
+        if (gAdminLevel[playerid] < 5) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Perintah ini hanya dapat digunakan Owner (level 5)."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 4)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /setadmin ID LEVEL (0-4). Level 5 hanya melalui RCON."), 1;
         SafeName(id, targetName, sizeof targetName);
@@ -8856,7 +8856,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_YELLOW, "Level admin kamu telah diperbarui.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses admin akunmu telah diperbarui.");
         format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
         return 1;
@@ -8864,7 +8864,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/admins", true))
     {
         new count;
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== ADMIN ONLINE ===");
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT ADMINISTRASI {E8C477}| {FFFFFF}DAFTAR ADMIN ONLINE");
         for (new i; i < MAX_PLAYERS; i++)
         {
             if (IsPlayerConnected(i) && gLoggedIn[i] && gAdminLevel[i] > 0)
@@ -8876,7 +8876,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 count++;
             }
         }
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Tidak ada admin yang online.");
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "{B8C9DC}Belum ada petugas administrasi yang online.");
         return 1;
     }
     if (!strcmp(cmdtext, "/a", true) || strfind(cmdtext, "/a ", true) == 0)
