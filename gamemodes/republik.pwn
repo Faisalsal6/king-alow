@@ -5431,7 +5431,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota LS dan SF (titik acuan)\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood / glenpark / lascolinas / elcorona / littlemexico / commerce / market / mulholland - Distrik Los Santos\n/gps doherty / chinatown / financial / garcia / esplanade - Distrik San Fierro\n/gps strip / blackfield / caligula / comealot - Distrik Las Venturas\n/gps angelpine / bayside / fortcarson / montgomery / dillimore / blueberry - Kota pedesaan\n/gps willowfield / oceandocks / jefferson / temple / rodeo / richman / santamariabeach - Area LS tambahan\n/gps santaflora / caltonheights / juniperhollow / juniperhill / kings / fostervalley / easterbasin / esplanadeeast / oceanflats - Area SF tambahan\n/gps redsandswest / rocaescalante / pricklepine / creek / spinybed / oldventurasstrip / pilgrim - Area LV tambahan\n/gps hospitalallsaints / hospitaljefferson / hospitalsf / hospitallv / hospitalmontgomery / hospitalfortcarson / hospitalangelpine / hospitalelquebrados - Rumah sakit\n/gps policels / policesf / policelv - Kantor polisi utama\n/gps firels / firesf / firelv / fireairport - Pos pemadam kebakaran\n/gps cityhallls / cityhallsf - Balai kota LS dan SF (titik acuan)\n/gps courtlv - Pengadilan Las Venturas (titik area)\n/gps planninglv - Pintu luar City Planning Department LV\n/gps banklv - Bank Las Venturas (titik bangunan)\n/gps bandaralv - Bandara Las Venturas (titik area)\n/gps gerbanglv - Koridor akses gerbang bandara LV (bukan terminal)\n/gps terminallv - Bangunan terminal bandara Las Venturas\n/gps terminalbandarals - Bangunan utama bandara Los Santos\n/gps terminalbandarasf - Bangunan bandara San Fierro\n/gps kotakpossfd1-sf8 / kotakposlvd1-lv5 - Kotak pos model tambahan\n/gps freightlv - Depot kargo LVA (titik area)\n/gps kotakposlv1 / kotakposlv2 - Kotak pos di area LVA Freight Depot (bukan kantor pos)\n/gps kotakpossf1-sf9 - Kotak pos publik San Fierro\n/gps kotakposlv3 - Kotak pos Blackfield Las Venturas\n/gps kotakposls1 / kotakposls2 / kotakposls3 - Kotak pos Pershing Square (bukan kantor pos)\n/gps marketstation / unitystation - Stasiun kereta Los Santos\n/gps yellowbell / lindenstation / sobell - Stasiun kereta Las Venturas\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Penanda distrik adalah titik acuan area, bukan alamat pintu masuk layanan. Koordinat elevasi dan akses jalan tetap perlu verifikasi dalam game.\n/gps off hanya menghapus penanda kota (ikon 51); checkpoint kerja dan penanda dispatch darurat (ikon 50) tidak dihentikan.",
             "MENGERTI", "");
         return 1;
     }
@@ -5624,6 +5624,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return SetCityGPSPoint(playerid, 1695.99, 1445.79, 13.35, "Bandara Las Venturas (titik area)");
 
         // Koridor akses gerbang bandara LV: objek gatesB_lvS01 pada IPL asli.
+        if (!strcmp(cmdtext[5], "terminalbandarals", true))
+            return SetCityGPSPoint(playerid, 1474.41, -2286.80, 26.36, "Bangunan Utama Bandara Los Santos");
+        if (!strcmp(cmdtext[5], "terminalbandarasf", true))
+            return SetCityGPSPoint(playerid, -1735.23, -580.98, 32.73, "Bangunan Bandara San Fierro");
+
         if (!strcmp(cmdtext[5], "terminallv", true))
             return SetCityGPSPoint(playerid, 1291.28, 1610.55, 29.94, "Terminal Bandara Las Venturas");
 
@@ -5654,6 +5659,35 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return SetCityGPSPoint(playerid, -2247.07, 868.65, 66.34, "Kotak Pos Calton Heights SF 1");
         if (!strcmp(cmdtext[5], "kotakpossf9", true))
             return SetCityGPSPoint(playerid, -2243.89, 1163.73, 55.58, "Kotak Pos Calton Heights SF 2");
+
+        // Kotak pos tambahan model DYN_post_box (ID 1478), posisi IPL asli.
+        if (!strcmp(cmdtext[5], "kotakpossfd1", true))
+            return SetCityGPSPoint(playerid, -2741.24, 868.27, 65.19, "Kotak Pos Palisades SF D1");
+        if (!strcmp(cmdtext[5], "kotakpossfd2", true))
+            return SetCityGPSPoint(playerid, -2741.09, 895.70, 66.06, "Kotak Pos Palisades SF D2");
+        if (!strcmp(cmdtext[5], "kotakpossfd3", true))
+            return SetCityGPSPoint(playerid, -2717.25, 994.79, 54.45, "Kotak Pos Paradiso SF D3");
+        if (!strcmp(cmdtext[5], "kotakpossfd4", true))
+            return SetCityGPSPoint(playerid, -2689.77, 883.73, 79.41, "Kotak Pos Paradiso SF D4");
+        if (!strcmp(cmdtext[5], "kotakpossfd5", true))
+            return SetCityGPSPoint(playerid, -2667.80, 908.64, 79.33, "Kotak Pos Paradiso SF D5");
+        if (!strcmp(cmdtext[5], "kotakpossfd6", true))
+            return SetCityGPSPoint(playerid, -2659.38, 994.54, 64.59, "Kotak Pos Paradiso SF D6");
+        if (!strcmp(cmdtext[5], "kotakpossfd7", true))
+            return SetCityGPSPoint(playerid, -2658.84, 890.91, 79.26, "Kotak Pos Paradiso SF D7");
+        if (!strcmp(cmdtext[5], "kotakpossfd8", true))
+            return SetCityGPSPoint(playerid, -2634.53, 914.95, 70.55, "Kotak Pos Paradiso SF D8");
+
+        if (!strcmp(cmdtext[5], "kotakposlvd1", true))
+            return SetCityGPSPoint(playerid, 1933.31, 2732.24, 10.45, "Kotak Pos Prickle Pine LV D1");
+        if (!strcmp(cmdtext[5], "kotakposlvd2", true))
+            return SetCityGPSPoint(playerid, 1950.84, 2732.24, 10.45, "Kotak Pos Prickle Pine LV D2");
+        if (!strcmp(cmdtext[5], "kotakposlvd3", true))
+            return SetCityGPSPoint(playerid, 1954.25, 2752.20, 10.45, "Kotak Pos Prickle Pine LV D3");
+        if (!strcmp(cmdtext[5], "kotakposlvd4", true))
+            return SetCityGPSPoint(playerid, 1965.71, 2732.24, 10.45, "Kotak Pos Prickle Pine LV D4");
+        if (!strcmp(cmdtext[5], "kotakposlvd5", true))
+            return SetCityGPSPoint(playerid, 1996.12, 2752.20, 10.45, "Kotak Pos Prickle Pine LV D5");
 
         // Kotak pos publik di area LVA Freight Depot.
         if (!strcmp(cmdtext[5], "kotakposlv1", true))
