@@ -8160,9 +8160,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new reason[160], target, caseID, suspect[MAX_PLAYER_NAME + 1], officer[MAX_PLAYER_NAME + 1], safeReason[160], warrantQuery[512];
         if (ParsePlayerRemainder(cmdtext, target, reason, sizeof reason) < 2 ||
             !IsPlayerConnected(target) || !gLoggedIn[target] || !gCharacterReady[target] || target == playerid || !strlen(reason))
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}PENERBITAN SURAT PENANGKAPAN
-{FFFFFF}/warrant ID ALASAN
-{A4B7C1}Wajib sertakan alasan yang jelas dan dapat dipertanggungjawabkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}PENERBITAN SURAT PENANGKAPAN\n{FFFFFF}/warrant ID ALASAN\n{A4B7C1}Wajib sertakan alasan yang jelas dan dapat dipertanggungjawabkan."), 1;
         SafeName(target, suspect, sizeof suspect);
         SafeName(playerid, officer, sizeof officer);
         SQLSafeText(reason, safeReason, sizeof safeReason);
