@@ -3175,7 +3175,7 @@ public OnPlayerDisconnect(playerid, reason)
     {
         if (gEmergencyAssignedTo[playerid] != INVALID_PLAYER_ID && IsPlayerConnected(gEmergencyAssignedTo[playerid]))
         {
-            new responder = gEmergencyAssignedTo[playerid], releaseQuery[192];
+            new responder = gEmergencyAssignedTo[playerid];
             RemovePlayerMapIcon(responder, 50);
             gEmergencyGPSCaller[responder] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
@@ -3205,7 +3205,6 @@ public OnPlayerDisconnect(playerid, reason)
             RemovePlayerMapIcon(playerid, 50);
             gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
             gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-            new releaseQuery[192];
             if (gDatabase != DB:0)
             {
                 if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
@@ -5848,7 +5847,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     RemovePlayerMapIcon(playerid, 50);
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
-                    new releaseQuery[192];
                     if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
                         printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas mengakhiri duty.", gEmergencyTicket[caller]);
                     if (IsPlayerConnected(caller))
