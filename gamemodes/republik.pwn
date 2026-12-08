@@ -6192,10 +6192,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup."), 1;
 
         SafeName(playerid, name, sizeof name);
+        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (transactionResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis sedang diproses. Coba lagi."), 1;
+        db_free_result(DBResult:transactionResult);
         format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", name, id);
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyimpan kepemilikan bisnis."), 1;
+        }
         db_free_result(r);
 
         targetName[0] = '\0';
@@ -6203,15 +6210,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
         {
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            new DBResult:rollbackOwner = db_query(gDatabase, query);
-            if (rollbackOwner != DBResult:0) db_free_result(rollbackOwner);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Perubahan kepemilikan dibatalkan."), 1;
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pembelian. Transaksi dibatalkan."), 1;
         }
         if (db_num_rows(r)) db_get_field_assoc(r, "owner", targetName, sizeof targetName);
         db_free_result(r);
         if (strcmp(targetName, name, false))
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal: bisnis sudah dibeli pemain lain atau kepemilikan tidak berubah."), 1;
+        }
 
         new oldBank = gBank[playerid], oldBusiness = gBusiness[playerid];
         gBank[playerid] -= price;
@@ -6220,15 +6228,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             gBank[playerid] = oldBank;
             gBusiness[playerid] = oldBusiness;
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", id, name);
-            r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
+            db_query(gDatabase, "ROLLBACK");
             SaveAssets(playerid);
             SaveAccount(playerid);
             SyncMoney(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis gagal disimpan. Saldo dan kepemilikan dipulihkan; silakan coba lagi."), 1;
         }
-
+        transactionResult = db_query(gDatabase, "COMMIT");
+        if (transactionResult == DBResult:0)
+        {
+            gBank[playerid] = oldBank;
+            gBusiness[playerid] = oldBusiness;
+            db_query(gDatabase, "ROLLBACK");
+            SaveAssets(playerid);
+            SaveAccount(playerid);
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian bisnis gagal dikonfirmasi. Data pemain dipulihkan."), 1;
+        }
+        db_free_result(DBResult:transactionResult);
         SyncMoney(playerid);
         AuditLog(playerid, playerid, "BUSINESS_PURCHASED", "Membeli bisnis dan menyimpan kepemilikan.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Bisnis berhasil dibeli.");
