@@ -7085,7 +7085,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(ownerResult);
         if (strcmp(targetName, name, false))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES BISNIS] {FFFFFF}Kamu bukan pemilik terdaftar dari bisnis ini."), 1;
-        new stockText[448], stockQuery[192], stockQty[3], businessBalance = 0;
+        new stockText[640], stockQuery[192], stockQty[3], businessBalance = 0;
         for (new itemid = 1; itemid <= 3; itemid++)
         {
             format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], itemid);
@@ -7102,7 +7102,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (db_num_rows(walletResult)) businessBalance = db_get_field_assoc_int(walletResult, "balance");
         db_free_result(walletResult);
         format(stockText, sizeof stockText,
-            "{49D8BA}RINGKASAN PERSEDIAAN\n\n{FFFFFF}01. Roti {E8C477}| %d unit\n{FFFFFF}02. Air Mineral {E8C477}| %d unit\n{FFFFFF}03. P3K {E8C477}| %d unit\n\n{49D8BA}SALDO KAS PENJUALAN\n{E8C477}$%d\n\n{B8C9DC}Kelola stok: /restockbiz ID JUMLAH\nAmbil pendapatan: /collectbiz",
+            "{49D8BA}PANEL OPERASIONAL BISNIS\n{B8C9DC}Ringkasan persediaan dan keuangan usaha\n\n{49D8BA}01 | PERSEDIAAN BARANG\n{FFFFFF}ROTI                  {E8C477}%d UNIT\n{FFFFFF}AIR MINERAL      {70C8F0}%d UNIT\n{FFFFFF}KOTAK P3K         {72E0B0}%d UNIT\n\n{49D8BA}02 | KAS PENJUALAN\n{E8C477}$%d\n\n{49D8BA}03 | PERINTAH PEMILIK\n{FFFFFF}Restok barang: {E8C477}/restockbiz ID JUMLAH\n{FFFFFF}Ambil pendapatan: {E8C477}/collectbiz\n\n{B8C9DC}Pastikan stok tersedia agar layanan bisnis tetap berjalan.",
             stockQty[0], stockQty[1], stockQty[2], businessBalance);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL STOK & KAS", stockText, "TUTUP", "");
