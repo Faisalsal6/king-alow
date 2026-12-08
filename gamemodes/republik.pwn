@@ -6376,6 +6376,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 1 || id > 3 || amount < 1 || amount > 100)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /restockbiz ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 100)."), 1;
+        if (!gBusinessLocationConfigured[gBusiness[playerid]])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Lokasi bisnis belum diatur administrator. Restok belum tersedia."), 1;
+        if (GetPlayerInterior(playerid) != gBusinessLocationInterior[gBusiness[playerid]] ||
+            GetPlayerVirtualWorld(playerid) != gBusinessLocationWorld[gBusiness[playerid]] ||
+            !IsPlayerInRangeOfPoint(playerid, 5.0, gBusinessLocationX[gBusiness[playerid]], gBusinessLocationY[gBusiness[playerid]], gBusinessLocationZ[gBusiness[playerid]]))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus berada maksimal 5 meter dari lokasi bisnismu untuk melakukan restok."), 1;
         new wholesalePrice = id == 1 ? 40 : (id == 2 ? 20 : 200);
         new totalCost = wholesalePrice * amount;
         if (gBank[playerid] < totalCost)
