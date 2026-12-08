@@ -7830,13 +7830,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/heal", true))
     {
-        if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS yang sedang duty."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /heal ID"), 1;
+        if (gFaction[playerid] != 2 || !gOnDuty[playerid]) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN MEDIS] {FFFFFF}Akses khusus petugas EMS yang sedang bertugas."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id]) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PERAWATAN EMS] {FFFFFF}Format: /heal ID_PASIEN"), 1;
         if (!IsPlayerInRangeOfPoint(playerid, 5.0, 0.0, 0.0, 0.0) && !IsPlayerInRangeOfPoint(id, 5.0, 0.0, 0.0, 0.0))
         { /* Jarak diverifikasi di bawah menggunakan posisi aktual. */ }
         new Float:px, Float:py, Float:pz; GetPlayerPos(playerid, px, py, pz);
-        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berada dalam jarak 5 meter."), 1;
-        SetPlayerHealth(id, 100.0); RP_SendClientMessage(id, COLOR_GREEN, "EMS memulihkan kesehatanmu."); RP_SendClientMessage(playerid, COLOR_GREEN, "Pasien berhasil ditangani."); return 1;
+        if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[JANGKAUAN MEDIS] {FFFFFF}Pasien harus berada maksimal 5 meter dari petugas."), 1;
+        SetPlayerHealth(id, 100.0); RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[PERAWATAN EMS] {FFFFFF}Petugas medis telah memulihkan kesehatanmu hingga 100%."); RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN EMS] {FFFFFF}Perawatan berhasil. Kondisi pasien telah dipulihkan."); return 1;
     }
     if (!strcmp(cmdtext, "/servicehistory", true))
     {
