@@ -481,9 +481,26 @@ stock LoadEmergencyCall(playerid)
         }
         if (gEmergencyAssignedTo[playerid] == INVALID_PLAYER_ID)
         {
+            new bool:responderReset = false;
             format(query, sizeof query, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
             r = db_query(gDatabase, query);
-            if (r != DBResult:0) db_free_result(r);
+            if (r != DBResult:0)
+            {
+                db_free_result(r);
+                r = db_query(gDatabase, "SELECT changes() AS affected");
+                if (r != DBResult:0)
+                {
+                    if (db_num_rows(r) && db_get_field_assoc_int(r, "affected") == 1)
+                        responderReset = true;
+                    db_free_result(r);
+                }
+            }
+            if (!responderReset)
+            {
+                print("[EMERGENCY][WARNING] Gagal menyinkronkan petugas laporan aktif setelah pelapor login kembali.");
+                RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan darurat dipulihkan, tetapi status petugas belum tersinkron. Hubungi admin sebelum laporan diproses.");
+                return 1;
+            }
         }
     }
     RP_SendClientMessage(playerid, COLOR_YELLOW, "Laporan darurat aktif dari sesi sebelumnya berhasil dipulihkan.");
