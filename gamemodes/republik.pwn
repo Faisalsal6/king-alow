@@ -7312,6 +7312,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/servicehistory", true))
     {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Riwayat servis tidak dapat dibuka."), 1;
+
         new serviceOwnerName[MAX_PLAYER_NAME + 1], serviceQuery[256];
         SafeName(playerid, serviceOwnerName, sizeof serviceOwnerName);
         format(serviceQuery, sizeof serviceQuery,
