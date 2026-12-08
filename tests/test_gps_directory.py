@@ -82,6 +82,26 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("RemovePlayerMapIcon(playerid, 51)", connect)
         self.assertIn("gCityGPSMode[playerid] = 0", connect)
 
+
+    def test_needs_panel_and_quick_help_fit_virtual_canvas(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
+        self.assertIn("CreatePlayerTextDraw(playerid, 426.0, 324.0", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 88.0)", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, 342.0", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, 360.0", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, 378.0", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, 396.0", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, 419.0", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
+
+        # Bounding boxes use the SA-MP 640x448 virtual textdraw coordinate space.
+        self.assertLessEqual(324.0 + 88.0, 448.0)
+        self.assertLessEqual(396.0 + 16.0, 448.0)
+        self.assertLessEqual(419.0 + 20.0, 448.0)
+        self.assertLessEqual(426.0 + 204.0, 640.0)
+        self.assertLessEqual(320.0 + 520.0 / 2.0, 640.0)
+        self.assertGreaterEqual(320.0 - 520.0 / 2.0, 0.0)
+
     def test_verified_civic_access_points_are_used(self):
         self.assertIn(
             'SetCityGPSPoint(playerid, 2343.70, 2432.09, 11.39, '
