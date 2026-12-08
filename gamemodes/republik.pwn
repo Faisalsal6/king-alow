@@ -49,6 +49,7 @@ main()
 #define DIALOG_OWNER_ASSET_HOUSE 1031
 #define DIALOG_OWNER_ASSET_BUSINESS 1032
 #define DIALOG_PLAYER_PROFILE 1033
+#define DIALOG_CITIZEN_SHOP 1034
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -2792,6 +2793,17 @@ public OnPlayerSpawn(playerid)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     printf("[RP-LOGIN-DEBUG] Dialog response playerid=%d dialogid=%d response=%d input_length=%d", playerid, dialogid, response, strlen(inputtext));
+    if (dialogid == DIALOG_CITIZEN_SHOP)
+    {
+        if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        if (listitem < 0 || listitem > 2) return 1;
+        new buyCommand[32];
+        format(buyCommand, sizeof buyCommand, "/buyitem %d 1", listitem + 1);
+        OnPlayerCommandText(playerid, buyCommand);
+        return 1;
+    }
     if (dialogid == DIALOG_PLAYER_INVENTORY)
     {
         if (!response) return 1;
@@ -4516,6 +4528,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(msg, sizeof msg, "%d barang ID %d berhasil diambil dari bagasi.", amount, model);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
         AuditLog(playerid, playerid, "VEHICLE_TRUNK_TAKE", msg);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/shop", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
+        ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_LIST,
+            "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}TOKO KEBUTUHAN WARGA",
+            "{FFFFFF}ROTI {E8C477}| $50\n{FFFFFF}AIR MINERAL {E8C477}| $25\n{FFFFFF}P3K {E8C477}| $250",
+            "BELI 1", "TUTUP");
         return 1;
     }
     if (!strcmp(cmdtext, "/buyitem", true) || strfind(cmdtext, "/buyitem ", true) == 0)
