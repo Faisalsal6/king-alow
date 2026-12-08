@@ -5258,7 +5258,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. GPS kota: /gps bandara, /gps kerja, /gps off.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
@@ -5268,7 +5268,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Tandai Bandara Los Santos\n/gps kerja - Tandai tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
             "MENGERTI", "");
         return 1;
     }
@@ -5288,6 +5288,33 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 1;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda Bandara Los Santos dipasang di peta."), 1;
         }
+        if (!strcmp(cmdtext[5], "rumah", true) || !strcmp(cmdtext[5], "rumah1", true) ||
+            !strcmp(cmdtext[5], "rumah2", true) || !strcmp(cmdtext[5], "rumah3", true))
+        {
+            new houseId = gHouse[playerid];
+            if (!strcmp(cmdtext[5], "rumah1", true)) houseId = 1;
+            else if (!strcmp(cmdtext[5], "rumah2", true)) houseId = 2;
+            else if (!strcmp(cmdtext[5], "rumah3", true)) houseId = 3;
+            else if (houseId < 1 || houseId > 3)
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Kamu belum memiliki rumah. Gunakan /gps rumah1, rumah2, atau rumah3 untuk melihat lokasi rumah kota."), 1;
+            new Float:houseX, Float:houseY, Float:houseZ, Float:houseA;
+            if (!GetHouseExterior(houseId, houseX, houseY, houseZ, houseA))
+                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Koordinat rumah tidak tersedia."), 1;
+            SetPlayerMapIcon(playerid, 51, houseX, houseY, houseZ, 0, 0xE8C477FF);
+            gCityGPSMode[playerid] = 3;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda rumah dipasang di peta."), 1;
+        }
+        if (!strcmp(cmdtext[5], "bisnis1", true) || !strcmp(cmdtext[5], "bisnis2", true))
+        {
+            new businessId = (!strcmp(cmdtext[5], "bisnis1", true)) ? 1 : 2;
+            if (!gBusinessLocationConfigured[businessId])
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Lokasi bisnis ini belum ditetapkan admin. Penanda tidak dibuat."), 1;
+            if (gBusinessLocationInterior[businessId] != 0 || gBusinessLocationWorld[businessId] != 0)
+                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Bisnis ini berada di interior atau virtual world. Koordinatnya tidak dapat ditampilkan sebagai penanda kota."), 1;
+            SetPlayerMapIcon(playerid, 51, gBusinessLocationX[businessId], gBusinessLocationY[businessId], gBusinessLocationZ[businessId], 0, 0x49D8BAFF);
+            gCityGPSMode[playerid] = 4;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda bisnis dipasang di peta."), 1;
+        }
         if (!strcmp(cmdtext[5], "kerja", true))
         {
             new Float:jobX, Float:jobY, Float:jobZ;
@@ -5297,7 +5324,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps bandara | /gps kerja | /gps off."), 1;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps bandara | /gps rumah | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
