@@ -2615,18 +2615,33 @@ stock MoveInventoryItem(playerid, targetid, itemid, amount)
     new targetBefore = gInventory[targetid][itemid];
     if (sourceBefore < amount || InventoryTotal(targetid) + amount > 30) return 0;
 
+    new DBResult:moveResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (moveResult == DBResult:0) return 0;
+    db_free_result(moveResult);
+
     gInventory[playerid][itemid] -= amount;
     gInventory[targetid][itemid] += amount;
 
-    if (SaveInventoryItem(playerid, itemid) && SaveInventoryItem(targetid, itemid))
-        return 1;
+    if (!SaveInventoryItem(playerid, itemid) || !SaveInventoryItem(targetid, itemid))
+    {
+        moveResult = db_query(gDatabase, "ROLLBACK");
+        if (moveResult != DBResult:0) db_free_result(moveResult);
+        gInventory[playerid][itemid] = sourceBefore;
+        gInventory[targetid][itemid] = targetBefore;
+        return 0;
+    }
 
-    // Kompensasi jika salah satu penulisan database gagal.
-    gInventory[playerid][itemid] = sourceBefore;
-    gInventory[targetid][itemid] = targetBefore;
-    SaveInventoryItem(playerid, itemid);
-    SaveInventoryItem(targetid, itemid);
-    return 0;
+    moveResult = db_query(gDatabase, "COMMIT");
+    if (moveResult == DBResult:0)
+    {
+        moveResult = db_query(gDatabase, "ROLLBACK");
+        if (moveResult != DBResult:0) db_free_result(moveResult);
+        gInventory[playerid][itemid] = sourceBefore;
+        gInventory[targetid][itemid] = targetBefore;
+        return 0;
+    }
+    db_free_result(moveResult);
+    return 1;
 }
 
 stock MoveInventoryToTrunk(playerid, itemid, amount, bool:toTrunk)
@@ -2640,25 +2655,47 @@ stock MoveInventoryToTrunk(playerid, itemid, amount, bool:toTrunk)
     if (toTrunk)
     {
         if (inventoryBefore < amount || VehicleTrunkTotal(playerid) + amount > 50) return 0;
+    }
+    else
+    {
+        if (trunkBefore < amount || InventoryTotal(playerid) + amount > 30) return 0;
+    }
+
+    new DBResult:trunkResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (trunkResult == DBResult:0) return 0;
+    db_free_result(trunkResult);
+
+    if (toTrunk)
+    {
         gInventory[playerid][itemid] -= amount;
         gVehicleTrunk[playerid][itemid] += amount;
     }
     else
     {
-        if (trunkBefore < amount || InventoryTotal(playerid) + amount > 30) return 0;
         gVehicleTrunk[playerid][itemid] -= amount;
         gInventory[playerid][itemid] += amount;
     }
 
-    if (SaveInventoryItem(playerid, itemid) && SaveVehicleTrunkItem(playerid, itemid))
-        return 1;
+    if (!SaveInventoryItem(playerid, itemid) || !SaveVehicleTrunkItem(playerid, itemid))
+    {
+        trunkResult = db_query(gDatabase, "ROLLBACK");
+        if (trunkResult != DBResult:0) db_free_result(trunkResult);
+        gInventory[playerid][itemid] = inventoryBefore;
+        gVehicleTrunk[playerid][itemid] = trunkBefore;
+        return 0;
+    }
 
-    // Kembalikan nilai memori dan coba pulihkan kedua tabel.
-    gInventory[playerid][itemid] = inventoryBefore;
-    gVehicleTrunk[playerid][itemid] = trunkBefore;
-    SaveInventoryItem(playerid, itemid);
-    SaveVehicleTrunkItem(playerid, itemid);
-    return 0;
+    trunkResult = db_query(gDatabase, "COMMIT");
+    if (trunkResult == DBResult:0)
+    {
+        trunkResult = db_query(gDatabase, "ROLLBACK");
+        if (trunkResult != DBResult:0) db_free_result(trunkResult);
+        gInventory[playerid][itemid] = inventoryBefore;
+        gVehicleTrunk[playerid][itemid] = trunkBefore;
+        return 0;
+    }
+    db_free_result(trunkResult);
+    return 1;
 }
 
 stock SavePlayerData(playerid)
