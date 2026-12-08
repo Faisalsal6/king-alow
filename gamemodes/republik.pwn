@@ -773,6 +773,17 @@ stock SaveInventoryItem(playerid, itemid)
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
+    if (gInventory[playerid][itemid] > 0)
+    {
+        new DBResult:verify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (verify == DBResult:0 || !db_num_rows(verify) ||
+            db_get_field_assoc_int(verify, "affected") != 1)
+        {
+            if (verify != DBResult:0) db_free_result(verify);
+            return 0;
+        }
+        db_free_result(verify);
+    }
     return 1;
 }
 
@@ -828,6 +839,17 @@ stock SaveVehicleTrunkItem(playerid, itemid)
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
+    if (gVehicleTrunk[playerid][itemid] > 0)
+    {
+        new DBResult:verify = db_query(gDatabase, "SELECT changes() AS affected");
+        if (verify == DBResult:0 || !db_num_rows(verify) ||
+            db_get_field_assoc_int(verify, "affected") != 1)
+        {
+            if (verify != DBResult:0) db_free_result(verify);
+            return 0;
+        }
+        db_free_result(verify);
+    }
     return 1;
 }
 
