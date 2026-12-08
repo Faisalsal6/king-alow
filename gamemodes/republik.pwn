@@ -6141,7 +6141,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
-        new businessInfo[512], ownerName[MAX_PLAYER_NAME + 1], locationState[16], businessPrice;
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Informasi bisnis tidak tersedia."), 1;
+        new ownerName[MAX_PLAYER_NAME + 1], locationState[16], infoLine[192], businessPrice;
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "=== REPUBLIK ROLEPLAY | INFORMASI BISNIS ===");
         for (new businessId = 1; businessId <= 2; businessId++)
         {
             ownerName[0] = '\0';
@@ -6154,21 +6157,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_free_result(businessRow);
             if (gBusinessLocationConfigured[businessId]) format(locationState, sizeof locationState, "SIAP");
             else format(locationState, sizeof locationState, "BELUM DIATUR");
-            format(businessInfo, sizeof businessInfo,
-                "{49D8BA}BISNIS #%d {E8C477}| {FFFFFF}Harga $%d\\n{FFFFFF}Pemilik: %s\\nLokasi: %s\\n\\n",
+            format(infoLine, sizeof infoLine, "Bisnis #%d | Harga $%d | Pemilik: %s | Lokasi: %s",
                 businessId, businessPrice, strlen(ownerName) ? ownerName : "Belum dimiliki", locationState);
-            if (businessId == 1)
-                ShowPlayerDialog(playerid, DIALOG_BUSINESS_INFO, DIALOG_STYLE_MSGBOX,
-                    "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INFORMASI BISNIS", businessInfo, "LANJUT", "TUTUP");
-            else
-            {
-                new secondInfo[512];
-                format(secondInfo, sizeof secondInfo, "%s{49D8BA}BISNIS #%d {E8C477}| {FFFFFF}Harga $%d\\n{FFFFFF}Pemilik: %s\\nLokasi: %s\\n\\n{FFFFFF}Perintah: /buybiz ID | /bizstock | /restockbiz ID JUMLAH | /buyfrombiz BISNIS ITEM JUMLAH | /collectbiz | /sellbiz",
-                    businessInfo, businessId, businessPrice, strlen(ownerName) ? ownerName : "Belum dimiliki", locationState);
-                ShowPlayerDialog(playerid, DIALOG_BUSINESS_INFO, DIALOG_STYLE_MSGBOX,
-                    "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INFORMASI BISNIS", secondInfo, "TUTUP", "");
-            }
+            RP_SendClientMessage(playerid, COLOR_WHITE, infoLine);
         }
+        RP_SendClientMessage(playerid, COLOR_YELLOW, "/buybiz ID | /bizstock | /restockbiz ID JUMLAH | /buyfrombiz BISNIS ITEM JUMLAH | /collectbiz | /sellbiz");
         return 1;
     }
     if (!strcmp(cmdtext, "/buybiz", true))
