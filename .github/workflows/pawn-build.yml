@@ -40,6 +40,8 @@ permissions:
 
 jobs:
   build:
+    env:
+      SAMPCTL_GITHUB_TOKEN: ${{ github.token }}
     if: "github.event_name != 'workflow_dispatch' || github.event.inputs.operation != 'grant-admin'"
     name: Compile REPUBLIK ROLEPLAY
     runs-on: ubuntu-22.04
