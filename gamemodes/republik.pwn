@@ -5394,10 +5394,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gHUDVisible[playerid])
         {
             UpdatePlayerHUD(playerid);
-            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama aktif."), 1;
+            return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD kustom REPUBLIK aktif. HUD bawaan GTA tetap mengikuti pengaturan game."), 1;
         }
         HideCorePlayerHUD(playerid);
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD utama disembunyikan. Gunakan /hud on untuk menampilkannya kembali."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD kustom REPUBLIK disembunyikan. HUD bawaan GTA tidak terpengaruh. Gunakan /hud on untuk menampilkannya kembali."), 1;
     }
     if (!strcmp(cmdtext, "/notifikasi", true) || !strcmp(cmdtext, "/notif", true))
     {
