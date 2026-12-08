@@ -213,6 +213,9 @@ jobs:
                   ("password_rejected", "[RP-LOGIN-DEBUG] Password verification failed"),
                   ("account_loaded", "[RP-LOGIN-DEBUG] Account data loaded"),
                   ("spawn", "[RP-SPAWN]"),
+                  ("disconnect", "[RP-LOGIN-DEBUG] Disconnect playerid="),
+                  ("server_exit", "Server shutdown"),
+                  ("server_crash", "Runtime error"),
               ]
               recent_flow = []
               for line in lines:
