@@ -72,3 +72,15 @@ Hal berikut tetap membutuhkan pengujian langsung di server/game:
 3. Menguji `/gps off` saat shift pekerjaan dan dispatch darurat aktif. GPS kota memakai ikon 51, sedangkan dispatch memakai ikon 50.
 4. Memeriksa terminal bandara, koridor gerbang, dan halte agar tidak tertukar fungsi.
 5. Tidak menambahkan City Hall, kantor pos, atau terminal bus LV tanpa titik bangunan yang benar-benar dapat diverifikasi.
+
+
+## Catatan audit bank di seluruh San Andreas
+
+Daftar bisnis GTA San Andreas mencantumkan beberapa bank fisik: Las Venturas Bank di Roca Escalante, Credit and Commerce Bank of San Andreas di Rodeo, Fort Carson Bank, Las Barrancas Bank, dan Palomino Creek Bank. American Bank of Los Santos disebut dalam iklan radio, tetapi tidak memiliki bangunan fisik yang dapat dituju pada peta. Saat ini source gamemode baru memiliki alias `/gps banklv`; titik untuk bank lain belum dimasukkan karena posisi model/pintu masuknya belum diverifikasi. Ini adalah pekerjaan GPS tersisa yang harus dituntaskan sebelum direktori fasilitas publik dapat dinyatakan lengkap.
+
+Referensi nama dan keberadaan bank:
+- [Daftar bisnis dan bank GTA San Andreas](https://thegta.wiki/wiki/businesses-in-gta-san-andreas/)
+- [Credit and Commerce Bank of San Andreas](https://thegta.wiki/wiki/credit-and-commerce-bank-of-san-andreas/)
+- [Fort Carson Bank](https://thegta.wiki/wiki/fort-carson-bank/)
+- [Palomino Creek Bank](https://thegta.wiki/wiki/palomino-creek-bank/)
+- [American Bank of Los Santos](https://thegta.wiki/wiki/american-bank-of-los-santos/)
