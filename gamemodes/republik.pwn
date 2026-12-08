@@ -705,8 +705,8 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
-    // Panel kebutuhan kompak di sisi kanan untuk resolusi dasar 640x448.
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 426.0, 333.0, "{49D8BA}STATUS {E8C477}| KEBUTUHAN");
+    // Panel kebutuhan kanan dirapikan agar seluruh elemen berada dalam kanvas virtual 640x448.
+    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 426.0, 324.0, "{49D8BA}STATUS {E8C477}| KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], 0.145, 0.78);
     PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
@@ -714,12 +714,12 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 98.0);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 88.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, 351.0, "LAPAR  100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, 369.0, "MINUM  100%");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 434.0, 387.0, "DARAH  100%");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 434.0, 405.0, "ENERGI 100%");
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, 342.0, "LAPAR  100%");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, 360.0, "MINUM  100%");
+    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 434.0, 378.0, "DARAH  100%");
+    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 434.0, 396.0, "ENERGI 100%");
     for (new row; row < 4; row++)
     {
         PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
@@ -750,9 +750,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 54.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
-    // Bantuan cepat dinaikkan sedikit dan diperbesar agar tidak terlalu menempel
-    // pada tepi bawah layar, terutama pada tampilan Android.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 432.0,
+    // Bantuan cepat berada di bawah panel kebutuhan, dengan ruang aman dari batas bawah
+    // kanvas virtual 640x448 untuk menjaga tampilan pada client Android dan PC.
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 419.0,
         "{49D8BA}/MENU {FFFFFF}FITUR  {E8C477}/STATS {FFFFFF}STATUS  {49D8BA}/HELP {FFFFFF}BANTUAN");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.145, 0.72);
