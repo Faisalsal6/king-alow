@@ -1619,8 +1619,22 @@ stock LoadLastLocation(playerid)
         gLastPosA[playerid] = db_get_field_assoc_float(r, "a");
         gLastInterior[playerid] = db_get_field_assoc_int(r, "interior");
         gLastWorld[playerid] = db_get_field_assoc_int(r, "world");
-        if (gLastPosX[playerid] != 0.0 || gLastPosY[playerid] != 0.0)
+        // Tolak data lokasi rusak agar pemain tidak dikirim ke koordinat di luar dunia.
+        if ((gLastPosX[playerid] != 0.0 || gLastPosY[playerid] != 0.0) &&
+            gLastPosX[playerid] >= -6000.0 && gLastPosX[playerid] <= 6000.0 &&
+            gLastPosY[playerid] >= -6000.0 && gLastPosY[playerid] <= 6000.0 &&
+            gLastPosZ[playerid] >= -100.0 && gLastPosZ[playerid] <= 2000.0 &&
+            gLastPosA[playerid] >= 0.0 && gLastPosA[playerid] <= 360.0 &&
+            gLastInterior[playerid] >= 0 && gLastInterior[playerid] <= 255 &&
+            gLastWorld[playerid] >= 0)
+        {
             gHasLastLocation[playerid] = true;
+        }
+        else
+        {
+            gHasLastLocation[playerid] = false;
+            printf("[RP-SPAWN] Lokasi tersimpan tidak valid; pemain akan memilih lokasi spawn aman. playerid=%d", playerid);
+        }
     }
     db_free_result(r);
     return gHasLastLocation[playerid];
