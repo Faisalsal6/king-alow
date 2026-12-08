@@ -5814,7 +5814,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (requiredCallType == 911)
             RP_SendClientMessage(playerid, COLOR_YELLOW, "=== PUSAT KOMANDO POLISI | 911 AKTIF ===");
         else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== PUSAT KOMANDO EMS | 112 AKTIF ===");
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}PUSAT KOMANDO MEDIS {E8C477}| {FFFFFF}LAYANAN 112 AKTIF");
         new callsQuery[256];
         format(callsQuery, sizeof callsQuery, "SELECT ticket,caller,responder,call_type,description FROM rp_emergency_calls WHERE status=1 AND call_type=%d ORDER BY ticket DESC LIMIT 15", requiredCallType);
         new DBResult:callRows = db_query(gDatabase, callsQuery);
@@ -5846,7 +5846,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             while (db_next_row(callRows) && count < 15);
         }
         db_free_result(callRows);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "STATUS DISPATCH | Belum ada panggilan darurat aktif untuk unitmu.");
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}[DISPATCH MEDIS] {FFFFFF}Belum ada panggilan darurat aktif untuk unit EMS-mu.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "TINDAKAN PETUGAS | Gunakan /respond NOMOR_TIKET untuk menerima penugasan.");
         return 1;
     }
@@ -5902,7 +5902,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (callType == 911)
                 return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 911 hanya dapat ditangani petugas Polisi yang sedang duty."), 1;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Tiket 112 hanya dapat ditangani petugas EMS yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[RESPONS MEDIS] {FFFFFF}Tiket 112 hanya dapat ditangani petugas EMS yang sedang bertugas."), 1;
         }
         if (strlen(existingResponder))
             return RP_SendClientMessage(playerid, COLOR_RED, "PENUGASAN GAGAL | Tiket ini sudah diterima oleh petugas lain."), 1;
@@ -5964,11 +5964,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/dispatchstats", true))
     {
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Statistik dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATISTIK DISPATCH] {FFFFFF}Akses khusus petugas Polisi dan EMS yang sedang bertugas."), 1;
         new activeCount, closedCount, totalCount, dutyPolice, dutyEMS, statsLine[160];
         new DBResult:stats = db_query(gDatabase, "SELECT COUNT(*) AS total,SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN status=0 THEN 1 ELSE 0 END) AS closed FROM rp_emergency_calls");
         if (stats == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database statistik dispatch sedang bermasalah. Coba lagi nanti."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATISTIK DISPATCH] {FFFFFF}Data belum dapat dimuat. Silakan coba kembali."), 1;
         if (db_num_rows(stats))
         {
             totalCount = db_get_field_assoc_int(stats, "total");
@@ -5994,18 +5994,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/dispatchhistory", true))
     {
         if ((gFaction[playerid] != 1 && gFaction[playerid] != 2) || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat pusat dispatch hanya untuk Polisi dan EMS yang sedang duty."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP DISPATCH] {FFFFFF}Akses khusus petugas Polisi dan EMS yang sedang bertugas."), 1;
         new line[220], callerName[MAX_PLAYER_NAME + 1], responderName[MAX_PLAYER_NAME + 1], description[90], created[32], count;
         new requiredHistoryType = (gFaction[playerid] == 1) ? 911 : 112;
         new dispatchQuery[256];
         format(dispatchQuery, sizeof dispatchQuery, "SELECT ticket,caller,call_type,description,status,responder,created_at FROM rp_emergency_calls WHERE call_type=%d ORDER BY ticket DESC LIMIT 10", requiredHistoryType);
         new DBResult:dispatchRows = db_query(gDatabase, dispatchQuery);
         if (dispatchRows == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database riwayat dispatch sedang bermasalah. Coba lagi nanti."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ARSIP DISPATCH] {FFFFFF}Riwayat belum dapat dimuat. Silakan coba kembali."), 1;
         if (requiredHistoryType == 911)
             RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH POLISI | 911 ===");
         else
-            RP_SendClientMessage(playerid, COLOR_YELLOW, "=== RIWAYAT DISPATCH EMS | 112 ===");
+            RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}ARSIP PANGGILAN MEDIS {E8C477}| {FFFFFF}RIWAYAT 112");
         if (db_num_rows(dispatchRows))
         {
             do
@@ -6075,7 +6075,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             while (db_next_row(history) && count < 5);
         }
         db_free_result(history);
-        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "Belum ada riwayat laporan darurat.");
+        if (!count) RP_SendClientMessage(playerid, COLOR_WHITE, "{A4B7C1}Belum ada riwayat laporan darurat pada akunmu.");
         return 1;
     }
     if (!strcmp(cmdtext, "/callstatus", true))
@@ -8677,7 +8677,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/medic", true))
     {
         if (gFaction[playerid] != 2 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya EMS ON DUTY."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN MEDIS] {FFFFFF}Aksi ini hanya tersedia bagi petugas EMS yang sedang bertugas."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id) || !gLoggedIn[id])
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /medic ID"), 1;
         new Float:px, Float:py, Float:pz;
@@ -8685,7 +8685,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerInRangeOfPoint(id, 5.0, px, py, pz))
             return RP_SendClientMessage(playerid, COLOR_RED, "Pasien harus berjarak maksimal 5 meter."), 1;
         if (gInventory[playerid][3] <= 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "P3K EMS habis. Ambil perlengkapan dengan /fgear."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLENGKAPAN MEDIS] {FFFFFF}Stok P3K habis. Ambil perlengkapan dinas melalui /fgear."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Perawatan dibatalkan."), 1;
         new DBResult:medicTxn = db_query(gDatabase, "BEGIN IMMEDIATE");
@@ -8711,8 +8711,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(medicTxn);
         SetPlayerHealth(id, 75.0);
         gLastHealthPercent[id] = -1;
-        RP_SendClientMessage(id, COLOR_GREEN, "EMS memberikan pertolongan. Kesehatan pulih menjadi 75%.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Perawatan selesai; satu P3K digunakan.");
+        RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[PERTOLONGAN MEDIS] {FFFFFF}Petugas EMS memberikan perawatan. Kondisi kesehatan pulih menjadi 75%.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN EMS] {FFFFFF}Pertolongan selesai. Satu kotak P3K telah digunakan.");
         AuditLog(playerid, id, "EMS_TREATMENT", "Perawatan medis diberikan.");
         return 1;
     }
