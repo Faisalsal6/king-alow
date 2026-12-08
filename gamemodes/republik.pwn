@@ -3117,6 +3117,24 @@ public FactionPayday()
 }
 
 forward AutoSavePlayers();
+// Lepas satu tiket darurat secara terverifikasi sebelum status lokal diberitahukan.
+stock ReleaseEmergencyTicketInDatabase(ticket)
+{
+    if (gDatabase == DB:0 || ticket <= 0) return 0;
+    new query[224];
+    format(query, sizeof query,
+        "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", ticket);
+    new DBResult:releaseResult = db_query(gDatabase, query);
+    if (releaseResult == DBResult:0) return 0;
+    db_free_result(releaseResult);
+    new DBResult:changedRows = db_query(gDatabase, "SELECT changes() AS affected");
+    if (changedRows == DBResult:0) return 0;
+    new affected;
+    if (db_num_rows(changedRows)) affected = db_get_field_assoc_int(changedRows, "affected");
+    db_free_result(changedRows);
+    return affected == 1;
+}
+
 public AutoSavePlayers()
 {
     if (gDatabase == DB:0) return 0;
@@ -3163,9 +3181,8 @@ public OnPlayerDisconnect(playerid, reason)
             gEmergencyAssignedTo[playerid] = INVALID_PLAYER_ID;
             if (gDatabase != DB:0)
             {
-                format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[playerid]);
-                new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-                if (releaseResult != DBResult:0) db_free_result(releaseResult);
+                if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[playerid]))
+                    printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat pelapor disconnect.", gEmergencyTicket[playerid]);
             }
             RP_SendClientMessage(responder, COLOR_YELLOW, "Pelapor terputus. Penugasan dilepas dan laporan menunggu pelapor login kembali.");
         }
@@ -3191,9 +3208,8 @@ public OnPlayerDisconnect(playerid, reason)
             new releaseQuery[192];
             if (gDatabase != DB:0)
             {
-                format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
-                new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-                if (releaseResult != DBResult:0) db_free_result(releaseResult);
+                if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
+                    printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas disconnect.", gEmergencyTicket[caller]);
             }
             if (IsPlayerConnected(caller))
                 RP_SendClientMessage(caller, COLOR_YELLOW, "Petugas yang menangani laporanmu terputus. Laporan kembali tersedia.");
@@ -5818,6 +5834,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[ORGANISASI] {FFFFFF}Karakter ini belum terdaftar sebagai anggota fraksi."), 1;
         if (!gOnDuty[playerid] && (gJailMinutes[playerid] > 0 || gLicenseTestStage[playerid] > 0 || gJobStage[playerid] > 0))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERSIAPAN DINAS] {FFFFFF}Selesaikan status tahanan, ujian SIM, atau shift pekerjaan sebelum bertugas."), 1;
+        if (gOnDuty[playerid] && gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[STATUS DINAS] {FFFFFF}Database tidak tersedia. Tetap ON DUTY sampai pelepasan penugasan dapat disimpan."), 1;
         gOnDuty[playerid] = !gOnDuty[playerid];
         if (gOnDuty[playerid])
             RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[STATUS DINAS] {FFFFFF}Kamu sekarang ON DUTY. Tugas organisasi telah aktif.");
@@ -5831,9 +5849,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
                     gEmergencyGPSCaller[playerid] = INVALID_PLAYER_ID;
                     gEmergencyAssignedTo[caller] = INVALID_PLAYER_ID;
                     new releaseQuery[192];
-                    format(releaseQuery, sizeof releaseQuery, "UPDATE rp_emergency_calls SET responder='',updated_at=datetime('now','localtime') WHERE ticket=%d AND status=1", gEmergencyTicket[caller]);
-                    new DBResult:releaseResult = db_query(gDatabase, releaseQuery);
-                    if (releaseResult != DBResult:0) db_free_result(releaseResult);
+                    if (!ReleaseEmergencyTicketInDatabase(gEmergencyTicket[caller]))
+                        printf("[RP-DISPATCH] Gagal memverifikasi pelepasan tiket %d saat petugas mengakhiri duty.", gEmergencyTicket[caller]);
                     if (IsPlayerConnected(caller))
                         RP_SendClientMessage(caller, COLOR_YELLOW, "{E8C477}[DISPATCH] {FFFFFF}Petugas mengakhiri duty. Laporan daruratmu kini tersedia bagi petugas lain.");
                 }
