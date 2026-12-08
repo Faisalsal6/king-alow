@@ -123,6 +123,7 @@ Untuk menerbitkan satu versi fitur yang sudah lengkap, buat GitHub Release berta
 - Workflow menjalankan regresi login/spawn, compile seluruh gamemode menjadi `gamemodes/republik.amx`, lalu mengunggah hasil build ke `/gamemodes/republik.amx` di Br9lo setelah verifikasi ukuran file.
 - Restart graceful hanya diminta jika query SA-MP mengonfirmasi nama server REPUBLIK ROLEPLAY dan jumlah pemain **0**. Jika pemain masih online, mereka tidak diputus; file AMX sudah diperbarui dan akan dipakai saat server mengalami restart normal berikutnya.
 - Push biasa ke `main` tetap hanya build dan membuat artifact; itu tidak menerbitkan atau memasang versi ke server.
+- Untuk deployment terkontrol dari `main`, commit dapat memakai penanda `[safe-restart]`: workflow hanya mengunggah AMX hasil build sukses, lalu meminta graceful restart jika query publik mengonfirmasi server REPUBLIK ROLEPLAY dan jumlah pemain 0. Jika ada pemain, restart dilewati.
 - Pastikan GitHub Actions secret `BR9LO_API_KEY` tersedia sebelum menerbitkan release.
 
 ## Koneksi pemain Android dan PC
