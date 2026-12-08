@@ -5441,6 +5441,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         if (!strcmp(cmdtext[5], "off", true))
         {
+            new Float:jobOffX, Float:jobOffY, Float:jobOffZ;
+            // Ikon 51 juga dipakai untuk tujuan shift aktif; jangan hapus penanda rute kerja.
+            if (gCityGPSMode[playerid] == 2 &&
+                GetJobCheckpointPosition(playerid, jobOffX, jobOffY, jobOffZ))
+                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda lokasi kota dihapus. Tujuan kerja aktif tetap ditampilkan."), 1;
             if (gCityGPSMode[playerid] > 0) RemovePlayerMapIcon(playerid, 51);
             gCityGPSMode[playerid] = 0;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda lokasi kota dihapus."), 1;
