@@ -234,6 +234,7 @@ jobs:
               event_markers = (
                   "[RP-LOGIN-DEBUG] Connect playerid=",
                   "[RP-LOGIN-DEBUG] Disconnect playerid=",
+                  "[RP-NETWORK] Disconnect playerid=",
                   "[RP-LOGIN-DEBUG] Password valid",
                   "[RP-LOGIN-DEBUG] Account data loaded",
                   "[RP-SPAWN]",
