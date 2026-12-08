@@ -8719,7 +8719,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/medcall", true) || !strcmp(cmdtext, "/mechaniccall", true) || !strcmp(cmdtext, "/towcall", true))
     {
         if (strlen(cmdtext) < 10)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan /medcall DESKRIPSI, /mechaniccall DESKRIPSI, atau /towcall DESKRIPSI."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PANGGILAN LAYANAN] {FFFFFF}Format: /medcall DESKRIPSI, /mechaniccall DESKRIPSI, atau /towcall DESKRIPSI."), 1;
         new Float:cx, Float:cy, Float:cz, serviceMsg[220], serviceKind[16], requiredFaction;
         GetPlayerPos(playerid, cx, cy, cz);
         if (!strcmp(cmdtext, "/medcall", true)) { format(serviceKind, sizeof serviceKind, "EMS"); requiredFaction = 2; }
@@ -8727,7 +8727,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else { format(serviceKind, sizeof serviceKind, "MEKANIK"); requiredFaction = 3; }
         new description[128];
         if (strfind(cmdtext, " ", true) == -1)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "Tambahkan deskripsi panggilan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{E8C477}[PANGGILAN LAYANAN] {FFFFFF}Masukkan deskripsi agar petugas memahami kebutuhanmu."), 1;
         format(description, sizeof description, "%s", cmdtext[strfind(cmdtext, " ", true) + 1]);
         format(serviceMsg, sizeof serviceMsg, "[PANGGILAN %s] %s (ID %d): %s | Lokasi %.1f %.1f %.1f", serviceKind, gCharacterName[playerid], playerid, description, cx, cy, cz);
         new receivers;
@@ -8737,20 +8737,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
             RP_SendClientMessage(receiver, COLOR_YELLOW, serviceMsg);
             receivers++;
         }
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Panggilan layanan telah disiarkan kepada petugas duty.");
-        if (!receivers) RP_SendClientMessage(playerid, COLOR_YELLOW, "Saat ini belum ada petugas terkait yang sedang duty.");
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PANGGILAN LAYANAN] {FFFFFF}Panggilan berhasil dikirim kepada petugas yang sedang bertugas.");
+        if (!receivers) RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PANGGILAN LAYANAN] {FFFFFF}Belum ada petugas terkait yang sedang bertugas. Coba kembali nanti.");
         AuditLog(playerid, -1, "SERVICE_CALL", serviceMsg);
         return 1;
     }
     if (!strcmp(cmdtext, "/tow", true))
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "Hanya mekanik ON DUTY yang dapat menderek."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN DEREK] {FFFFFF}Fitur derek hanya dapat digunakan mekanik yang sedang ON DUTY."), 1;
         if (!IsPlayerInAnyVehicle(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN DEREK] {FFFFFF}Masuk ke kendaraan derek terlebih dahulu."), 1;
         new truck = GetPlayerVehicleID(playerid);
         if (GetVehicleModel(truck) != 525 || GetPlayerVehicleSeat(playerid) != 0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Kamu harus menjadi pengemudi Towtruck."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[LAYANAN DEREK] {FFFFFF}Kamu harus berada di kursi pengemudi kendaraan Towtruck."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || id < 1 || id >= MAX_VEHICLES || !IsValidVehicle(id) || id == truck)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[LAYANAN DEREK] {FFFFFF}Format: /tow ID_KENDARAAN"), 1;
         for (new occupant; occupant < MAX_PLAYERS; occupant++)
@@ -8764,7 +8764,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[JANGKAUAN DEREK] {FFFFFF}Dekati kendaraan target dalam radius maksimal 10 meter."), 1;
         AttachTrailerToVehicle(id, truck);
         AuditLog(playerid, -1, "MECHANIC_TOW", "Kendaraan berhasil dipasang pada Towtruck.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN DEREK] {FFFFFF}Kendaraan berhasil dikaitkan. Bawa ke lokasi tujuan."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LAYANAN DEREK] {FFFFFF}{49D8BA}[LAYANAN DEREK] {FFFFFF}Kendaraan berhasil dikaitkan. Antar ke bengkel atau lokasi tujuan."), 1;
     }
     if (!strcmp(cmdtext, "/fgear", true))
     {
@@ -8781,8 +8781,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             SaveInventoryItem(playerid, 3);
         }
         else GivePlayerWeapon(playerid, 41, 100);
-        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "{49D8BA}[PERLENGKAPAN DINAS] {FFFFFF}Perlengkapan organisasi berhasil diberikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan organisasi berhasil diberikan."), 1;
+        AuditLog(playerid, playerid, "FACTION_EQUIPMENT", "{49D8BA}[PERLENGKAPAN DINAS] {FFFFFF}{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan dinas berhasil diberikan.");
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}{49D8BA}[PERLENGKAPAN FRAKSI] {FFFFFF}Perlengkapan dinas berhasil diberikan."), 1;
     }
     if (!strcmp(cmdtext, "/fvehicle", true))
     {
@@ -8801,17 +8801,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Kendaraan gagal dikeluarkan. Periksa ketersediaan slot kendaraan."), 1;
         PutPlayerInVehicle(playerid, gFactionVehicle[playerid], 0);
         AuditLog(playerid, playerid, "FACTION_VEHICLE_SPAWN", "Kendaraan dinas dikeluarkan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikeluarkan."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikeluarkan. Gunakan dengan tanggung jawab."), 1;
     }
     if (!strcmp(cmdtext, "/fvehiclepark", true))
     {
         if (gFactionVehicle[playerid] == INVALID_VEHICLE_ID || !IsValidVehicle(gFactionVehicle[playerid]))
-            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}Tidak ada kendaraan dinas aktif untuk dikembalikan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KENDARAAN DINAS] {FFFFFF}{E8C477}[KENDARAAN DINAS] {FFFFFF}Tidak ada kendaraan dinas aktif yang perlu dikembalikan."), 1;
         if (IsPlayerInVehicle(playerid, gFactionVehicle[playerid])) RemovePlayerFromVehicle(playerid);
         DestroyVehicle(gFactionVehicle[playerid]);
         gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
         AuditLog(playerid, playerid, "FACTION_VEHICLE_PARK", "Kendaraan dinas dikembalikan.");
-        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikembalikan."), 1;
+        return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KENDARAAN DINAS] {FFFFFF}{49D8BA}[KENDARAAN DINAS] {FFFFFF}Kendaraan dinas berhasil dikembalikan ke garasi organisasi."), 1;
     }
     if (!strcmp(cmdtext, "/admin", true))
     {
@@ -8843,7 +8843,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(targetName, "Azamzuki", true))
         {
             AuditLog(playerid, id, "OWNER_PROTECTION_BLOCK", "Percobaan mengubah level admin akun OWNER Azamzuki.");
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER Azamzuki dilindungi dan level adminnya tidak dapat diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Akun Owner dilindungi. Level aksesnya tidak dapat diubah melalui perintah ini."), 1;
         }
         if (amount == 0) format(query, sizeof query, "DELETE FROM admin_levels WHERE name='%s'", targetName);
         else format(query, sizeof query, "INSERT OR REPLACE INTO admin_levels (name,level,granted_by) VALUES ('%s',%d,'OWNER')", targetName, amount);
@@ -8856,7 +8856,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         gAdminLevel[id] = amount;
         format(msg, sizeof msg, "Level admin %s diperbarui menjadi %d.", targetName, amount);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
-        RP_SendClientMessage(id, COLOR_YELLOW, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses admin akunmu telah diperbarui.");
+        RP_SendClientMessage(id, COLOR_YELLOW, "{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}{49D8BA}[MANAJEMEN ADMIN] {FFFFFF}Level akses administrasimu telah diperbarui.");
         format(msg, sizeof msg, "Level admin diubah menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_LEVEL", msg);
         return 1;
@@ -8882,7 +8882,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/a", true) || strfind(cmdtext, "/a ", true) == 0)
     {
         if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Perintah ini khusus petugas administrasi."), 1;
-        if (strlen(cmdtext) < 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /a PESAN"), 1;
+        if (strlen(cmdtext) < 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[CHAT ADMIN] {FFFFFF}Format: /a PESAN"), 1;
         new sender[MAX_PLAYER_NAME + 1], adminChat[180];
         GetPlayerName(playerid, sender, sizeof sender);
         format(adminChat, sizeof adminChat, "[ADMIN] %s (L%d): %s", sender, gAdminLevel[playerid], cmdtext[3]);
@@ -8895,7 +8895,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /goto ID_PEMAIN"), 1;
         new Float:x, Float:y, Float:z; GetPlayerPos(id, x, y, z); SetPlayerInterior(playerid, GetPlayerInterior(id)); SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(id)); SetPlayerPos(playerid, x + 1.0, y, z);
         AuditLog(playerid, id, "ADMIN_GOTO", "Admin teleport ke lokasi pemain.");
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu teleport ke pemain."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Kamu berhasil berpindah ke lokasi pemain."); return 1;
     }
     if (!strcmp(cmdtext, "/gethere", true) || strfind(cmdtext, "/gethere ", true) == 0)
     {
@@ -8909,20 +8909,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         !strcmp(cmdtext, "/unfreeze", true) || strfind(cmdtext, "/unfreeze ", true) == 0)
     {
         if (gAdminLevel[playerid] < 1) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Perintah ini hanya dapat digunakan petugas administrasi."), 1;
-        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /freeze ID atau /unfreeze ID"), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /freeze ID atau /unfreeze ID"), 1;
         if (strfind(cmdtext, "/freeze", true) == 0)
         {
             TogglePlayerControllable(id, 0);
             AuditLog(playerid, id, "ADMIN_FREEZE", "Admin membekukan pemain.");
-            RP_SendClientMessage(id, COLOR_RED, "{E8C477}[MODERASI ADMIN] {FFFFFF}Akun karaktermu sementara dibekukan oleh petugas administrasi.");
+            RP_SendClientMessage(id, COLOR_RED, "{E8C477}[MODERASI ADMIN] {FFFFFF}{E8C477}[MODERASI ADMIN] {FFFFFF}Karakter kamu sementara dibekukan oleh petugas administrasi.");
         }
         else
         {
             TogglePlayerControllable(id, 1);
             AuditLog(playerid, id, "ADMIN_UNFREEZE", "Admin membebaskan pemain.");
-            RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Karakter kamu telah dibebaskan oleh petugas administrasi.");
+            RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}{49D8BA}[MODERASI ADMIN] {FFFFFF}Karakter kamu telah dibebaskan dari status freeze.");
         }
-        RP_SendClientMessage(playerid, COLOR_GREEN, "Perintah berhasil dijalankan."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Perintah berhasil dijalankan."); return 1;
     }
     if (!strcmp(cmdtext, "/setlevel", true) || strfind(cmdtext, "/setlevel ", true) == 0)
     {
@@ -8933,21 +8933,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new bool:oldOnDuty = gOnDuty[id];
         gLevel[id] = amount; SetPlayerScore(id, amount);
         if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan level gagal disimpan; data dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN KARAKTER] {FFFFFF}Perubahan level gagal disimpan. Data pemain telah dipulihkan."), 1;
         format(msg, sizeof msg, "Level roleplay diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_PLAYER_LEVEL", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PROFIL WARGA] {FFFFFF}Level roleplay pemain berhasil diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "{E8C477}[PROFIL WARGA] {FFFFFF}Level roleplay karaktermu telah diperbarui admin."); return 1;
     }
     if (!strcmp(cmdtext, "/setbank", true) || strfind(cmdtext, "/setbank ", true) == 0)
     {
-        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "Minimal Senior Admin (level 3)."), 1;
+        if (gAdminLevel[playerid] < 3) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Senior Admin (level 3) atau lebih tinggi."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN BANK] {FFFFFF}Format: /setbank ID JUMLAH"), 1;
         new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
         new bool:oldOnDuty = gOnDuty[id];
         gBank[id] = amount;
         if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-            return RP_SendClientMessage(playerid, COLOR_RED, "Perubahan saldo bank gagal disimpan; data dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN BANK] {FFFFFF}Perubahan saldo gagal disimpan. Data pemain telah dipulihkan."), 1;
         format(msg, sizeof msg, "Saldo bank diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN BANK] {FFFFFF}Saldo bank pemain berhasil diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "{E8C477}[MANAJEMEN BANK] {FFFFFF}Saldo rekeningmu telah diperbarui oleh admin."); return 1;
@@ -8959,10 +8959,10 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
         if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
         {
-            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /kick ID"), 1;
+            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /kick ID_PEMAIN"), 1;
             GetPlayerName(id, targetName, sizeof targetName);
             if (!strcmp(targetName, "Azamzuki", true) && gAdminLevel[playerid] < 5)
-                return RP_SendClientMessage(playerid, COLOR_RED, "Akun OWNER tidak dapat di-kick oleh admin lain."), 1;
+                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Akun Owner tidak dapat dikeluarkan oleh petugas administrasi lain."), 1;
             AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
             Kick(id); return 1;
         }
