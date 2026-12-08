@@ -5464,7 +5464,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gJobStage[playerid] > 0)
             return RP_SendClientMessage(playerid, COLOR_YELLOW, "Shift masih aktif. Selesaikan atau gunakan /batalkerja sebelum mengganti pekerjaan."), 1;
         ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KARIER",
-            "{49D8BA}01  {FFFFFF}KURIR              {6FE1A5}|  $350\n{70C8F0}02  {FFFFFF}SUPIR BUS          {6FE1A5}|  $400\n{E8C477}03  {FFFFFF}PEKERJA UMUM       {6FE1A5}|  $250", "PILIH", "BATAL");
+            "{49D8BA}01  {FFFFFF}KURIR              {6FE1A5}|  UPAH $350\n{70C8F0}02  {FFFFFF}SUPIR BUS          {6FE1A5}|  UPAH $400\n{E8C477}03  {FFFFFF}PEKERJA UMUM       {6FE1A5}|  UPAH $250", "PILIH", "BATAL");
         return 1;
     }
     if (!strcmp(cmdtext, "/kerjastatus", true))
