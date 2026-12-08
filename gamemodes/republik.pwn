@@ -3027,7 +3027,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new Float:oldFuel = gVehicleFuel[playerid], Float:oldStoredHealth = gVehicleStoredHealth[playerid];
         new oldColor1 = gVehicleColor1[playerid], oldColor2 = gVehicleColor2[playerid];
         new bool:oldLocked = gVehicleLocked[playerid];
-        new vehicleNameForQuery[MAX_PLAYER_NAME + 1], deleteQuery[192];
+        if (gDatabase == DB:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Pembelian kendaraan dibatalkan."), 1;
+        new DBResult:purchaseResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (purchaseResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database tidak dapat memulai pembelian kendaraan. Coba lagi."), 1;
+        db_free_result(purchaseResult);
 
         gVehicleX[playerid] = 1680.0; gVehicleY[playerid] = -2245.0; gVehicleZ[playerid] = 13.3; gVehicleAngle[playerid] = 90.0;
         gVehicleFuel[playerid] = 100.0; gVehicleStoredHealth[playerid] = 1000.0;
@@ -3036,6 +3041,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gOwnedVehicleModel[playerid] = model;
         if (!SpawnOwnedVehicle(playerid))
         {
+            purchaseResult = db_query(gDatabase, "ROLLBACK");
+            if (purchaseResult != DBResult:0) db_free_result(purchaseResult);
             gOwnedVehicleModel[playerid] = oldModel;
             gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
             gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
@@ -3047,6 +3054,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         gBank[playerid] -= price;
         if (!SaveVehicleData(playerid) || !SaveAssets(playerid) || !SaveAccount(playerid))
         {
+            purchaseResult = db_query(gDatabase, "ROLLBACK");
+            if (purchaseResult != DBResult:0) db_free_result(purchaseResult);
             if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
                 DestroyVehicle(gVehicle[playerid]);
             gVehicle[playerid] = INVALID_VEHICLE_ID;
@@ -3056,15 +3065,28 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
             gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
             gVehicleLocked[playerid] = oldLocked;
-            SafeName(playerid, vehicleNameForQuery, sizeof vehicleNameForQuery);
-            format(deleteQuery, sizeof deleteQuery, "DELETE FROM rp_owned_vehicles WHERE owner='%s'", vehicleNameForQuery);
-            new DBResult:cleanupResult = db_query(gDatabase, deleteQuery);
-            if (cleanupResult != DBResult:0) db_free_result(cleanupResult);
-            SaveAssets(playerid);
-            SaveAccount(playerid);
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Kendaraan dan saldo dipulihkan; silakan coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Pembelian gagal disimpan. Transaksi dibatalkan; kendaraan dan saldo dipulihkan."), 1;
         }
+
+        purchaseResult = db_query(gDatabase, "COMMIT");
+        if (purchaseResult == DBResult:0)
+        {
+            purchaseResult = db_query(gDatabase, "ROLLBACK");
+            if (purchaseResult != DBResult:0) db_free_result(purchaseResult);
+            if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
+                DestroyVehicle(gVehicle[playerid]);
+            gVehicle[playerid] = INVALID_VEHICLE_ID;
+            gBank[playerid] = oldBank;
+            gOwnedVehicleModel[playerid] = oldModel;
+            gVehicleX[playerid] = oldX; gVehicleY[playerid] = oldY; gVehicleZ[playerid] = oldZ; gVehicleAngle[playerid] = oldAngle;
+            gVehicleFuel[playerid] = oldFuel; gVehicleStoredHealth[playerid] = oldStoredHealth;
+            gVehicleColor1[playerid] = oldColor1; gVehicleColor2[playerid] = oldColor2;
+            gVehicleLocked[playerid] = oldLocked;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pembelian gagal. Transaksi dibatalkan; kendaraan dan saldo dipulihkan."), 1;
+        }
+        db_free_result(purchaseResult);
 
         SyncMoney(playerid);
         PutPlayerInVehicle(playerid, gVehicle[playerid], 0);
