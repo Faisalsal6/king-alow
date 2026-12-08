@@ -3736,21 +3736,45 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (strcmp(businessOwner, targetName, false))
                 return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan bisnis tidak cocok. Tidak ada perubahan dilakukan."), 1;
 
-            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, targetName);
-            new DBResult:bizResult = db_query(gDatabase, query);
+            new DBResult:bizResult = db_query(gDatabase, "BEGIN IMMEDIATE");
             if (bizResult == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database sibuk. Pencabutan bisnis dibatalkan."), 1;
+            db_free_result(bizResult);
+            format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, targetName);
+            bizResult = db_query(gDatabase, query);
+            if (bizResult == DBResult:0)
+            {
+                bizResult = db_query(gDatabase, "ROLLBACK");
+                if (bizResult != DBResult:0) db_free_result(bizResult);
                 return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal mencabut kepemilikan bisnis."), 1;
+            }
+            db_free_result(bizResult);
+            bizResult = db_query(gDatabase, "SELECT changes() AS affected");
+            if (bizResult == DBResult:0 || !db_num_rows(bizResult) || db_get_field_assoc_int(bizResult, "affected") != 1)
+            {
+                if (bizResult != DBResult:0) db_free_result(bizResult);
+                bizResult = db_query(gDatabase, "ROLLBACK");
+                if (bizResult != DBResult:0) db_free_result(bizResult);
+                return RP_SendClientMessage(playerid, COLOR_RED, "Kepemilikan bisnis berubah. Pencabutan dibatalkan."), 1;
+            }
             db_free_result(bizResult);
             gBusiness[target] = 0;
             if (!SaveAssets(target))
             {
-                gBusiness[target] = businessId;
-                format(query, sizeof query, "UPDATE businesses SET owner='%s' WHERE id=%d AND owner=''", targetName, businessId);
-                bizResult = db_query(gDatabase, query);
+                bizResult = db_query(gDatabase, "ROLLBACK");
                 if (bizResult != DBResult:0) db_free_result(bizResult);
-                SaveAssets(target);
+                gBusiness[target] = businessId;
                 return RP_SendClientMessage(playerid, COLOR_RED, "Pencabutan bisnis gagal disimpan. Kepemilikan dipulihkan."), 1;
             }
+            bizResult = db_query(gDatabase, "COMMIT");
+            if (bizResult == DBResult:0)
+            {
+                bizResult = db_query(gDatabase, "ROLLBACK");
+                if (bizResult != DBResult:0) db_free_result(bizResult);
+                gBusiness[target] = businessId;
+                return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi pencabutan bisnis gagal. Kepemilikan dipulihkan."), 1;
+            }
+            db_free_result(bizResult);
             RP_SendClientMessage(target, COLOR_YELLOW, "Bisnis kamu diambil kembali oleh OWNER.");
         }
         new assetDetail[96];
