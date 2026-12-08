@@ -4409,7 +4409,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new oldJob = gJob[playerid];
         new DBResult:jobTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
         if (jobTransaction == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pekerjaan belum diubah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Database sedang sibuk. Pilihan pekerjaan belum diterapkan."), 1;
         db_free_result(jobTransaction);
         gJob[playerid] = listitem + 1;
         if (!SaveAccount(playerid))
@@ -4417,7 +4417,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             jobTransaction = db_query(gDatabase, "ROLLBACK");
             if (jobTransaction != DBResult:0) db_free_result(jobTransaction);
             gJob[playerid] = oldJob;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Pekerjaan gagal disimpan. Data lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Penyimpanan pekerjaan gagal. Data sebelumnya telah dipulihkan."), 1;
         }
         jobTransaction = db_query(gDatabase, "COMMIT");
         if (jobTransaction == DBResult:0)
@@ -4425,7 +4425,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             jobTransaction = db_query(gDatabase, "ROLLBACK");
             if (jobTransaction != DBResult:0) db_free_result(jobTransaction);
             gJob[playerid] = oldJob;
-            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi perubahan pekerjaan gagal. Data lama dipulihkan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KARIER] {FFFFFF}Konfirmasi perubahan gagal. Pekerjaan sebelumnya tetap digunakan."), 1;
         }
         db_free_result(jobTransaction);
         if (gJob[playerid] == 1) RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[KARIER DIPILIH] {FFFFFF}Kurir. Selesaikan checkpoint untuk menerima upah.");
@@ -4468,7 +4468,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (r == DBResult:0)
         {
             gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membuat akun. Silakan coba kembali nanti.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[REGISTRASI AKUN] {FFFFFF}Akun belum dapat dibuat karena database bermasalah. Silakan coba kembali nanti.");
             Kick(playerid);
             return 1;
         }
@@ -4478,7 +4478,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (r == DBResult:0)
         {
             gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi akun baru. Login dibatalkan.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[REGISTRASI AKUN] {FFFFFF}Verifikasi akun baru gagal. Proses dihentikan untuk melindungi data.");
             Kick(playerid);
             return 1;
         }
@@ -4488,7 +4488,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (strcmp(hash, stored, false))
         {
             gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Pembuatan akun gagal atau nickname sudah digunakan. Hubungi admin jika masalah berlanjut.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[REGISTRASI AKUN] {FFFFFF}Akun gagal dibuat atau nickname sudah terdaftar. Periksa nickname dan hubungi admin jika perlu.");
             Kick(playerid);
             return 1;
         }
@@ -4497,7 +4497,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (r == DBResult:0)
         {
             gPendingPassword[playerid][0] = '\0';
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyiapkan profil akun. Hubungi administrator.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PROFIL AKUN] {FFFFFF}Database belum dapat menyiapkan profil. Hubungi administrator.");
             Kick(playerid);
             return 1;
         }
@@ -4526,7 +4526,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         stored[0] = '\0';
         if (gDatabase == DB:0)
         {
-            RP_SendClientMessage(playerid, COLOR_RED, "Database tidak tersedia. Login dibatalkan.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KEAMANAN AKUN] {FFFFFF}Database tidak tersedia. Login dihentikan sementara.");
             Kick(playerid);
             return 1;
         }
@@ -4536,7 +4536,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new DBResult:r = db_query(gDatabase, query);
         if (r == DBResult:0)
         {
-            RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi password. Coba lagi nanti.");
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KEAMANAN AKUN] {FFFFFF}Verifikasi password gagal karena gangguan database. Silakan coba lagi nanti.");
             Kick(playerid);
             return 1;
         }
@@ -4569,7 +4569,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             LoadEmergencyCall(playerid);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "Login berhasil. Selamat datang kembali!");
+            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[LOGIN BERHASIL] {FFFFFF}Selamat datang kembali di Republik Roleplay!");
             ShowCharacterSetup(playerid);
         }
         else
@@ -4582,7 +4582,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (gLoginAttempts[playerid] >= 5)
             {
                 AuditLog(playerid, -1, "ACCOUNT_LOGIN_LOCKOUT", "Akun/koneksi ditutup setelah 5 password salah.");
-                RP_SendClientMessage(playerid, COLOR_RED, "Terlalu banyak password salah. Koneksi kamu akan diputus.");
+                RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Batas percobaan password tercapai. Koneksi akan diputus demi keamanan akun.");
                 Kick(playerid);
                 return 1;
             }
@@ -5001,12 +5001,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/stats", true))
     {
-        format(msg, sizeof msg, "Level %d | Cash $%d | Bank $%d | Jail %d menit", gLevel[playerid], gCash[playerid], gBank[playerid], gJailMinutes[playerid]);
+        format(msg, sizeof msg, "{49D8BA}LEVEL %d | TUNAI $%d | BANK $%d | TAHANAN %d MENIT", gLevel[playerid], gCash[playerid], gBank[playerid], gJailMinutes[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/bank", true))
     {
-        format(msg, sizeof msg, "Saldo bank: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
+        format(msg, sizeof msg, "{49D8BA}[KEUANGAN WARGA] {FFFFFF}Saldo rekening: $%d | Uang tunai: $%d", gBank[playerid], gCash[playerid]);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
 
