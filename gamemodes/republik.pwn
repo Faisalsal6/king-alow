@@ -4316,17 +4316,41 @@ public OnPlayerEnterCheckpoint(playerid)
         return RP_SendClientMessage(playerid, COLOR_RED, "Upah ditahan: saldo tunai akan melewati batas maksimum. Kosongkan saldo lalu coba lagi."), 1;
     }
 
-    // Bayar dahulu ke database; checkpoint baru dipindah setelah penyimpanan berhasil.
+    // Upah dan seluruh data akun disimpan dalam satu transaksi SQLite.
+    // Checkpoint hanya berpindah setelah COMMIT berhasil.
     new oldCash = gCash[playerid];
+    new DBResult:jobPayResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (jobPayResult == DBResult:0)
+    {
+        SetJobCheckpoint(playerid);
+        return RP_SendClientMessage(playerid, COLOR_RED, "Database belum dapat memproses upah. Checkpoint tetap aktif; coba lagi."), 1;
+    }
+    db_free_result(jobPayResult);
+
     gCash[playerid] += totalReward;
     if (!SaveAccount(playerid))
     {
         gCash[playerid] = oldCash;
+        jobPayResult = db_query(gDatabase, "ROLLBACK");
+        if (jobPayResult != DBResult:0) db_free_result(jobPayResult);
         SyncMoney(playerid);
         SaveAccount(playerid);
         SetJobCheckpoint(playerid);
         return RP_SendClientMessage(playerid, COLOR_RED, "Upah gagal disimpan. Saldo dipulihkan dan checkpoint tetap aktif; coba lagi."), 1;
     }
+
+    jobPayResult = db_query(gDatabase, "COMMIT");
+    if (jobPayResult == DBResult:0)
+    {
+        jobPayResult = db_query(gDatabase, "ROLLBACK");
+        if (jobPayResult != DBResult:0) db_free_result(jobPayResult);
+        gCash[playerid] = oldCash;
+        SyncMoney(playerid);
+        SaveAccount(playerid);
+        SetJobCheckpoint(playerid);
+        return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi upah gagal. Saldo dipulihkan dan checkpoint tetap aktif."), 1;
+    }
+    db_free_result(jobPayResult);
     SyncMoney(playerid);
 
     if (bonus > 0)
