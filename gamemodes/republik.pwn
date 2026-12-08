@@ -5120,18 +5120,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gCash[playerid] < 50)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga makanan $50."), 1;
         new oldCash = gCash[playerid], oldHunger = gHunger[playerid];
+        new DBResult:foodTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (foodTransaction == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pembelian makanan belum diproses."), 1;
+        db_free_result(foodTransaction);
         gCash[playerid] -= 50;
         gHunger[playerid] += 35;
         if (gHunger[playerid] > 100) gHunger[playerid] = 100;
-        SyncMoney(playerid);
         if (!SaveAccount(playerid))
         {
+            foodTransaction = db_query(gDatabase, "ROLLBACK");
+            if (foodTransaction != DBResult:0) db_free_result(foodTransaction);
             gCash[playerid] = oldCash;
             gHunger[playerid] = oldHunger;
             SyncMoney(playerid);
-            SaveAccount(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
         }
+        foodTransaction = db_query(gDatabase, "COMMIT");
+        if (foodTransaction == DBResult:0)
+        {
+            foodTransaction = db_query(gDatabase, "ROLLBACK");
+            if (foodTransaction != DBResult:0) db_free_result(foodTransaction);
+            gCash[playerid] = oldCash;
+            gHunger[playerid] = oldHunger;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pembelian gagal. Uang dan kondisi dipulihkan."), 1;
+        }
+        db_free_result(foodTransaction);
+        SyncMoney(playerid);
         AuditLog(playerid, playerid, "NEEDS_EAT", "Membeli makanan seharga 50.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu makan. Rasa lapar berkurang.");
         return 1;
@@ -5143,18 +5159,34 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gCash[playerid] < 25)
             return RP_SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak cukup. Harga minuman $25."), 1;
         new oldCash = gCash[playerid], oldThirst = gThirst[playerid];
+        new DBResult:drinkTransaction = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (drinkTransaction == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database sedang sibuk. Pembelian minuman belum diproses."), 1;
+        db_free_result(drinkTransaction);
         gCash[playerid] -= 25;
         gThirst[playerid] += 35;
         if (gThirst[playerid] > 100) gThirst[playerid] = 100;
-        SyncMoney(playerid);
         if (!SaveAccount(playerid))
         {
+            drinkTransaction = db_query(gDatabase, "ROLLBACK");
+            if (drinkTransaction != DBResult:0) db_free_result(drinkTransaction);
             gCash[playerid] = oldCash;
             gThirst[playerid] = oldThirst;
             SyncMoney(playerid);
-            SaveAccount(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Uang dan kondisi dipulihkan; coba lagi."), 1;
         }
+        drinkTransaction = db_query(gDatabase, "COMMIT");
+        if (drinkTransaction == DBResult:0)
+        {
+            drinkTransaction = db_query(gDatabase, "ROLLBACK");
+            if (drinkTransaction != DBResult:0) db_free_result(drinkTransaction);
+            gCash[playerid] = oldCash;
+            gThirst[playerid] = oldThirst;
+            SyncMoney(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Konfirmasi pembelian gagal. Uang dan kondisi dipulihkan."), 1;
+        }
+        db_free_result(drinkTransaction);
+        SyncMoney(playerid);
         AuditLog(playerid, playerid, "NEEDS_DRINK", "Membeli minuman seharga 25.");
         RP_SendClientMessage(playerid, COLOR_GREEN, "Kamu minum. Rasa haus berkurang.");
         return 1;
