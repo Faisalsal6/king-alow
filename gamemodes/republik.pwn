@@ -905,28 +905,50 @@ stock CommitMoneyChange(playerid, oldCash, oldBank)
 stock TransferCashSafely(playerid, targetid, amount)
 {
     if (!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid) ||
-        !gLoggedIn[playerid] || !gLoggedIn[targetid] || amount < 1) return 0;
+        !gLoggedIn[playerid] || !gLoggedIn[targetid] || amount < 1 || gDatabase == DB:0) return 0;
 
     new senderCash = gCash[playerid];
     new receiverCash = gCash[targetid];
     if (senderCash < amount || receiverCash > 100000000 - amount) return 0;
 
+    // Kedua akun disimpan dalam satu transaksi SQLite agar transfer tidak
+    // pernah tersimpan hanya pada salah satu sisi.
+    new DBResult:transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+    if (transactionResult == DBResult:0) return 0;
+    db_free_result(transactionResult);
+
     gCash[playerid] -= amount;
     gCash[targetid] += amount;
-    if (SaveAccount(playerid) && SaveAccount(targetid))
+    if (!SaveAccount(playerid) || !SaveAccount(targetid))
     {
+        gCash[playerid] = senderCash;
+        gCash[targetid] = receiverCash;
+        transactionResult = db_query(gDatabase, "ROLLBACK");
+        if (transactionResult != DBResult:0) db_free_result(transactionResult);
         SyncMoney(playerid);
         SyncMoney(targetid);
-        return 1;
+        SaveAccount(playerid);
+        SaveAccount(targetid);
+        return 0;
     }
 
-    gCash[playerid] = senderCash;
-    gCash[targetid] = receiverCash;
+    transactionResult = db_query(gDatabase, "COMMIT");
+    if (transactionResult == DBResult:0)
+    {
+        transactionResult = db_query(gDatabase, "ROLLBACK");
+        if (transactionResult != DBResult:0) db_free_result(transactionResult);
+        gCash[playerid] = senderCash;
+        gCash[targetid] = receiverCash;
+        SyncMoney(playerid);
+        SyncMoney(targetid);
+        SaveAccount(playerid);
+        SaveAccount(targetid);
+        return 0;
+    }
+    db_free_result(transactionResult);
     SyncMoney(playerid);
     SyncMoney(targetid);
-    SaveAccount(playerid);
-    SaveAccount(targetid);
-    return 0;
+    return 1;
 }
 
 stock LoadAdminLevel(playerid)
