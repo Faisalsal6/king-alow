@@ -626,7 +626,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 430.0);
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 98.0);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, 351.0, "LAPAR  100%");
     gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, 369.0, "MINUM  100%");
@@ -642,10 +642,10 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x103047F5);
         PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     }
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 196.0, 367.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 196.0, 385.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 196.0, 403.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 196.0, 421.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 196.0, 16.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 196.0, 16.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 196.0, 16.0);
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 196.0, 16.0);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
@@ -659,7 +659,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF5);
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 270.0);
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, 54.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     // Bantuan cepat dinaikkan sedikit dan diperbesar agar tidak terlalu menempel
