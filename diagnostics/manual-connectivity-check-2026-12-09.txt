@@ -1,0 +1,1 @@
+Read-only manual connectivity check request. Collect current Br9lo API state, allocations, startup/login/spawn logs, and independent public SA-MP UDP response. Do not restart the server or modify server files/database/player data.
