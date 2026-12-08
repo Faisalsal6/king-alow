@@ -156,7 +156,7 @@ stock RefreshBusinessLocation(businessid)
     if (gBusinessLocationLabelCreated[businessid])
         Delete3DTextLabel(gBusinessLocationLabel[businessid]);
     new labelText[96];
-    format(labelText, sizeof labelText, "{49D8BA}REPUBLIK ROLEPLAY\\n{E8C477}BISNIS #%d\\n{FFFFFF}/businessinfo | /buyfrombiz", businessid);
+    format(labelText, sizeof labelText, "{49D8BA}REPUBLIK ROLEPLAY\n{E8C477}BISNIS #%d\n{FFFFFF}/businessinfo | /buyfrombiz", businessid);
     gBusinessLocationLabel[businessid] = Create3DTextLabel(labelText, 0xFFFFFFFF,
         gBusinessLocationX[businessid], gBusinessLocationY[businessid], gBusinessLocationZ[businessid] + 0.7,
         18.0, gBusinessLocationWorld[businessid], 1);
@@ -5037,7 +5037,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(vehicleName, sizeof vehicleName, "Tidak ada");
 
         format(statsText, sizeof statsText,
-            "{49D8BA}PROFIL WARGA  {E8C477}|  {FFFFFF}RINGKASAN AKUN\\n{B8C9DC}IDENTITAS\\n{FFFFFF}Nama: %s\\nUsia: %d tahun  |  Gender: %s\\n\\n{E8C477}KARIER & ORGANISASI\\n{FFFFFF}Level: %d  |  Pekerjaan: %s\\nOrganisasi: %s  |  Admin: %d/5\\nSIM mobil: %s\\n\\n{E8C477}KEUANGAN\\n{72E0B0}Uang tunai: {FFFFFF}$%d\\n{70C8F0}Saldo bank: {FFFFFF}$%d\\n\\n{E8C477}KONDISI KARAKTER\\n{F5A623}Lapar: {FFFFFF}%d/100  |  {35BDEB}Haus: {FFFFFF}%d/100\\n{B8E35A}Energi: {FFFFFF}%d/100\\n\\n{E8C477}ASET PRIBADI\\n{FFFFFF}Rumah: %s  |  Usaha: %s\\nKendaraan: %s",
+            "{49D8BA}PROFIL WARGA  {E8C477}|  {FFFFFF}RINGKASAN AKUN\n{B8C9DC}IDENTITAS\n{FFFFFF}Nama: %s\nUsia: %d tahun  |  Gender: %s\n\n{E8C477}KARIER & ORGANISASI\n{FFFFFF}Level: %d  |  Pekerjaan: %s\nOrganisasi: %s  |  Admin: %d/5\nSIM mobil: %s\n\n{E8C477}KEUANGAN\n{72E0B0}Uang tunai: {FFFFFF}$%d\n{70C8F0}Saldo bank: {FFFFFF}$%d\n\n{E8C477}KONDISI KARAKTER\n{F5A623}Lapar: {FFFFFF}%d/100  |  {35BDEB}Haus: {FFFFFF}%d/100\n{B8E35A}Energi: {FFFFFF}%d/100\n\n{E8C477}ASET PRIBADI\n{FFFFFF}Rumah: %s  |  Usaha: %s\nKendaraan: %s",
             gCharacterName[playerid], gCharacterAge[playerid], genderName,
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
@@ -5054,11 +5054,6 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga.",
             "TUTUP", "");
         return 1;
-    }
-    if (!strcmp(cmdtext, "/stats", true))
-    {
-        format(msg, sizeof msg, "{49D8BA}LEVEL %d | TUNAI $%d | BANK $%d | TAHANAN %d MENIT", gLevel[playerid], gCash[playerid], gBank[playerid], gJailMinutes[playerid]);
-        RP_SendClientMessage(playerid, COLOR_GREEN, msg); return 1;
     }
     if (!strcmp(cmdtext, "/bank", true))
     {
@@ -8649,7 +8644,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         else format(statusName, sizeof statusName, "Online");
 
         format(profileText, sizeof profileText,
-            "{49D8BA}IDENTITAS WARGA\\n{FFFFFF}Nama karakter : %s\\n{A4B7C1}Nama akun     : @%s\\n{E9C879}ID warga      : %d  {FFFFFF}|  Level: %d\\n{A4B7C1}Usia          : %d tahun  |  Gender: %s\\n\\n{49D8BA}PEKERJAAN\\n{FFFFFF}%s\\n{49D8BA}ORGANISASI\\n{FFFFFF}%s\\n{49D8BA}STATUS ONLINE\\n{FFFFFF}%s\\n\\n{8297A5}Informasi ini merupakan profil publik warga.",
+            "{49D8BA}IDENTITAS WARGA\n{FFFFFF}Nama karakter : %s\n{A4B7C1}Nama akun     : @%s\n{E9C879}ID warga      : %d  {FFFFFF}|  Level: %d\n{A4B7C1}Usia          : %d tahun  |  Gender: %s\n\n{49D8BA}PEKERJAAN\n{FFFFFF}%s\n{49D8BA}ORGANISASI\n{FFFFFF}%s\n{49D8BA}STATUS ONLINE\n{FFFFFF}%s\n\n{8297A5}Informasi ini merupakan profil publik warga.",
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
         ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
