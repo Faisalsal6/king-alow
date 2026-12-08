@@ -6141,7 +6141,35 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/businessinfo", true))
     {
-        RP_SendClientMessage(playerid, COLOR_YELLOW, "Bisnis #1 $75.000, #2 $120.000. Beli: /buybiz ID | Stok: /bizstock | Restok: /restockbiz ID JUMLAH | Beli barang: /buyfrombiz BISNIS ITEM JUMLAH | Ambil kas penjualan: /collectbiz | Jual: /sellbiz."); return 1;
+        new businessInfo[512], ownerName[MAX_PLAYER_NAME + 1], locationState[16], businessPrice;
+        for (new businessId = 1; businessId <= 2; businessId++)
+        {
+            ownerName[0] = '\0';
+            businessPrice = businessId == 1 ? 75000 : 120000;
+            format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", businessId);
+            new DBResult:businessRow = db_query(gDatabase, query);
+            if (businessRow == DBResult:0)
+                return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal membaca informasi bisnis."), 1;
+            if (db_num_rows(businessRow)) db_get_field_assoc(businessRow, "owner", ownerName, sizeof ownerName);
+            db_free_result(businessRow);
+            if (gBusinessLocationConfigured[businessId]) format(locationState, sizeof locationState, "SIAP");
+            else format(locationState, sizeof locationState, "BELUM DIATUR");
+            format(businessInfo, sizeof businessInfo,
+                "{49D8BA}BISNIS #%d {E8C477}| {FFFFFF}Harga $%d\\n{FFFFFF}Pemilik: %s\\nLokasi: %s\\n\\n",
+                businessId, businessPrice, strlen(ownerName) ? ownerName : "Belum dimiliki", locationState);
+            if (businessId == 1)
+                ShowPlayerDialog(playerid, DIALOG_BUSINESS_INFO, DIALOG_STYLE_MSGBOX,
+                    "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INFORMASI BISNIS", businessInfo, "LANJUT", "TUTUP");
+            else
+            {
+                new secondInfo[512];
+                format(secondInfo, sizeof secondInfo, "%s{49D8BA}BISNIS #%d {E8C477}| {FFFFFF}Harga $%d\\n{FFFFFF}Pemilik: %s\\nLokasi: %s\\n\\n{FFFFFF}Perintah: /buybiz ID | /bizstock | /restockbiz ID JUMLAH | /buyfrombiz BISNIS ITEM JUMLAH | /collectbiz | /sellbiz",
+                    businessInfo, businessId, businessPrice, strlen(ownerName) ? ownerName : "Belum dimiliki", locationState);
+                ShowPlayerDialog(playerid, DIALOG_BUSINESS_INFO, DIALOG_STYLE_MSGBOX,
+                    "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}INFORMASI BISNIS", secondInfo, "TUTUP", "");
+            }
+        }
+        return 1;
     }
     if (!strcmp(cmdtext, "/buybiz", true))
     {
