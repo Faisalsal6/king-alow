@@ -7755,7 +7755,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal menghapus data kendaraan. Tidak ada perubahan saldo."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENJUALAN DIBATALKAN] {FFFFFF}Data kendaraan gagal dihapus. Saldo bank tidak berubah."), 1;
         }
         db_free_result(sellResult);
 
@@ -7767,7 +7767,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (sellResult != DBResult:0) db_free_result(sellResult);
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Data kendaraan tidak cocok. Penjualan dibatalkan tanpa mengubah saldo."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[VERIFIKASI PENJUALAN] {FFFFFF}Data kendaraan tidak sesuai. Transaksi dibatalkan tanpa mengubah saldo."), 1;
         }
         db_free_result(sellResult);
 
@@ -7779,7 +7779,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui aset. Kendaraan dan saldo tetap aman."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENJUALAN DIBATALKAN] {FFFFFF}Pembaruan aset gagal. Kendaraan dan saldo tetap aman."), 1;
         }
         db_free_result(sellResult);
 
@@ -7789,7 +7789,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan gagal memperbarui saldo bank. Kendaraan tetap aman."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENJUALAN DIBATALKAN] {FFFFFF}Saldo bank gagal diperbarui. Kendaraan tetap aman."), 1;
         }
         db_free_result(sellResult);
 
@@ -7799,7 +7799,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (sellResult != DBResult:0) db_free_result(sellResult);
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Akun bank tidak ditemukan. Penjualan dibatalkan dan kendaraan tetap aman."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[VERIFIKASI BANK] {FFFFFF}Rekening tidak ditemukan. Penjualan dibatalkan dan kendaraan tetap aman."), 1;
         }
         db_free_result(sellResult);
 
@@ -7808,7 +7808,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             sellResult = db_query(gDatabase, "ROLLBACK");
             if (sellResult != DBResult:0) db_free_result(sellResult);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan penjualan. Periksa kembali garasi dan saldo sebelum mencoba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PENJUALAN BELUM TERKONFIRMASI] {FFFFFF}Database gagal mengonfirmasi transaksi. Periksa garasi dan saldo sebelum mencoba kembali."), 1;
         }
         db_free_result(sellResult);
 
@@ -7852,9 +7852,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
             serviceOwnerName);
         new DBResult:history = db_query(gDatabase, serviceQuery);
         new historyText[1024], mechanicName[MAX_PLAYER_NAME + 1], servicedAt[32], rowCount;
-        format(historyText, sizeof historyText, "{49D8BA}PETUGAS\t{E8C477}BIAYA SERVIS\t{70C8F0}KONDISI AWAL\t{B8C9DC}WAKTU\n");
+        format(historyText, sizeof historyText, "{49D8BA}MEKANIK\t{E8C477}BIAYA\t{70C8F0}KONDISI AWAL\t{B8C9DC}WAKTU SERVIS\n");
         if (history == DBResult:0)
-            return RP_SendClientMessage(playerid, COLOR_RED, "Riwayat servis gagal dibaca dari database."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[RIWAYAT SERVIS] {FFFFFF}Data perawatan gagal dimuat. Silakan coba kembali."), 1;
         if (db_num_rows(history) == 0)
             strcat(historyText, "{B8C9DC}Belum ada catatan perawatan.\t-\t-\t-");
         else
@@ -7880,7 +7880,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/repair", true))
     {
         if (gFaction[playerid] != 3 || !gOnDuty[playerid])
-            return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DITOLAK | Layanan ini hanya tersedia untuk mekanik yang sedang bertugas."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BENGKEL REPUBLIK] {FFFFFF}Perintah ini khusus mekanik yang sedang aktif bertugas."), 1;
         if (IsPlayerInAnyVehicle(playerid))
             return RP_SendClientMessage(playerid, COLOR_RED, "PROSEDUR BENGKEL | Turun dari kendaraan sebelum memulai perbaikan."), 1;
 
@@ -7901,7 +7901,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             }
         }
         if (repairedVehicle == INVALID_VEHICLE_ID)
-            return RP_SendClientMessage(playerid, COLOR_RED, "AREA SERVIS | Tidak ditemukan kendaraan dalam radius 5 meter."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AREA BENGKEL] {FFFFFF}Tidak ada kendaraan dalam jangkauan 5 meter."), 1;
 
         for (new target; target < MAX_PLAYERS; target++)
         {
@@ -7912,7 +7912,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new Float:currentVehicleHealth;
         GetVehicleHealth(repairedVehicle, currentVehicleHealth);
         if (currentVehicleHealth >= 999.0)
-            return RP_SendClientMessage(playerid, COLOR_YELLOW, "PEMERIKSAAN SELESAI | Kondisi kendaraan masih prima. Perbaikan belum diperlukan."), 1;
+            return RP_SendClientMessage(playerid, COLOR_YELLOW, "{49D8BA}[PEMERIKSAAN BENGKEL] {FFFFFF}Kendaraan masih dalam kondisi prima. Servis belum diperlukan."), 1;
 
         new repairedOwner = INVALID_PLAYER_ID;
         for (new owner; owner < MAX_PLAYERS; owner++)
