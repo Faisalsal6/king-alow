@@ -3889,7 +3889,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             RP_SendClientMessage(playerid, COLOR_RED, "Identitas karakter gagal disimpan. Silakan pilih jenis kelamin kembali.");
             ShowPlayerDialog(playerid, DIALOG_CHAR_GENDER, DIALOG_STYLE_LIST,
-                "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}IDENTITAS GENDER", "Laki-laki\nPerempuan", "PILIH", "KEMBALI");
+                "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}IDENTITAS GENDER", "{70C8F0}LAKI-LAKI\n{E8C477}PEREMPUAN", "PILIH", "KEMBALI");
             return 1;
         }
         db_free_result(r);
