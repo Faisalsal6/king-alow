@@ -6911,6 +6911,27 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Bisnis ini tidak lagi terdaftar atas namamu. Tidak ada uang yang dikembalikan."), 1;
         }
 
+        format(query, sizeof query, "SELECT balance FROM rp_business_wallet WHERE business_id=%d LIMIT 1", businessId);
+        r = db_query(gDatabase, query);
+        if (r == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa kas bisnis. Penjualan dibatalkan."), 1;
+        }
+        if (!db_num_rows(r))
+        {
+            db_free_result(r);
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data kas bisnis tidak ditemukan. Hubungi administrator."), 1;
+        }
+        new businessBalance = db_get_field_assoc_int(r, "balance");
+        db_free_result(r);
+        if (businessBalance > 0)
+        {
+            db_query(gDatabase, "ROLLBACK");
+            return RP_SendClientMessage(playerid, COLOR_RED, "Ambil seluruh uang kas bisnis dengan /collectbiz sebelum menjual bisnis."), 1;
+        }
+
         format(query, sizeof query, "UPDATE businesses SET owner='' WHERE id=%d AND owner='%s'", businessId, name);
         r = db_query(gDatabase, query);
         if (r == DBResult:0)
