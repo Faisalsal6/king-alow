@@ -6221,6 +6221,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Kamu belum memiliki bisnis."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Stok bisnis tidak dapat dibaca."), 1;
+        SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:ownerResult = db_query(gDatabase, query);
+        if (ownerResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pemilik bisnis."), 1;
+        if (!db_num_rows(ownerResult))
+        {
+            db_free_result(ownerResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1;
+        }
+        db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
+        db_free_result(ownerResult);
+        if (strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
         new stockText[320], stockQuery[192], stockQty[3];
         for (new itemid = 1; itemid <= 3; itemid++)
         {
@@ -6246,6 +6261,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "ID bisnis tidak valid. Hubungi administrator."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Restok dibatalkan."), 1;
+        SafeName(playerid, name, sizeof name);
+        targetName[0] = '\0';
+        format(query, sizeof query, "SELECT owner FROM businesses WHERE id=%d LIMIT 1", gBusiness[playerid]);
+        new DBResult:ownerResult = db_query(gDatabase, query);
+        if (ownerResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memverifikasi pemilik bisnis."), 1;
+        if (!db_num_rows(ownerResult))
+        {
+            db_free_result(ownerResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data bisnis tidak ditemukan."), 1;
+        }
+        db_get_field_assoc(ownerResult, "owner", targetName, sizeof targetName);
+        db_free_result(ownerResult);
+        if (strcmp(targetName, name, false))
+            return RP_SendClientMessage(playerid, COLOR_RED, "Akses ditolak: bisnis tidak terdaftar atas namamu."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || id < 1 || id > 3 || amount < 1 || amount > 100)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "Gunakan: /restockbiz ID JUMLAH | 1=Roti, 2=Air, 3=P3K (maks. 100)."), 1;
         new wholesalePrice = id == 1 ? 40 : (id == 2 ? 20 : 200);
