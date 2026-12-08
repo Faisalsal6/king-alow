@@ -1743,6 +1743,13 @@ stock SaveLastLocation(playerid)
         interior = GetPlayerInterior(playerid);
         world = GetPlayerVirtualWorld(playerid);
     }
+    if (gDatabase == DB:0 || x < -6000.0 || x > 6000.0 ||
+        y < -6000.0 || y > 6000.0 || z < -100.0 || z > 2000.0 ||
+        a < 0.0 || a > 360.0 || interior < 0 || interior > 255 || world < 0)
+    {
+        printf("[RP-SPAWN] Lokasi pemain tidak disimpan karena koordinat atau dimensi tidak valid. playerid=%d", playerid);
+        return 0;
+    }
     SafeName(playerid, name, sizeof name);
     format(query, sizeof query,
         "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
