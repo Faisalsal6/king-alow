@@ -599,7 +599,7 @@ stock ShowNotificationHistory(playerid)
     {
         SafeName(playerid, owner, sizeof owner);
         format(query, sizeof query,
-            "SELECT message,created_at FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
+            "SELECT message,datetime(created_at,'localtime') FROM rp_notification_history WHERE owner='%s' ORDER BY id DESC LIMIT 5",
             owner);
         new DBResult:history = db_query(gDatabase, query);
         if (history != DBResult:0)
