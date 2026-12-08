@@ -7643,6 +7643,18 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         db_free_result(sellResult);
 
+        // Pastikan tepat satu kendaraan benar-benar terhapus sebelum refund diberikan.
+        // Jika baris kendaraan hilang/tidak cocok, batalkan agar tidak terjadi refund gratis.
+        sellResult = db_query(gDatabase, "SELECT changes() AS affected");
+        if (sellResult == DBResult:0 || !db_num_rows(sellResult) || db_get_field_assoc_int(sellResult, "affected") != 1)
+        {
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            sellResult = db_query(gDatabase, "ROLLBACK");
+            if (sellResult != DBResult:0) db_free_result(sellResult);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Data kendaraan tidak cocok. Penjualan dibatalkan tanpa mengubah saldo."), 1;
+        }
+        db_free_result(sellResult);
+
         format(query, sizeof query,
             "INSERT OR REPLACE INTO rp_assets (name,house_id,business_id,vehicle_model) VALUES ('%s',%d,%d,0)",
             name, gHouse[playerid], gBusiness[playerid]);
