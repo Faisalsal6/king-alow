@@ -8914,13 +8914,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             TogglePlayerControllable(id, 0);
             AuditLog(playerid, id, "ADMIN_FREEZE", "Admin membekukan pemain.");
-            RP_SendClientMessage(id, COLOR_RED, "{E8C477}[MODERASI ADMIN] {FFFFFF}{E8C477}[MODERASI ADMIN] {FFFFFF}Karakter kamu sementara dibekukan oleh petugas administrasi.");
+            RP_SendClientMessage(id, COLOR_RED, "{E8C477}[MODERASI ADMIN] {FFFFFF}Karakter kamu sementara dibekukan oleh petugas administrasi.");
         }
         else
         {
             TogglePlayerControllable(id, 1);
             AuditLog(playerid, id, "ADMIN_UNFREEZE", "Admin membebaskan pemain.");
-            RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}{49D8BA}[MODERASI ADMIN] {FFFFFF}Karakter kamu telah dibebaskan dari status freeze.");
+            RP_SendClientMessage(id, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Karakter kamu telah dibebaskan dari status freeze.");
         }
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Perintah berhasil dijalankan."); return 1;
     }
