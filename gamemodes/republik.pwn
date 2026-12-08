@@ -6374,35 +6374,54 @@ public OnPlayerCommandText(playerid, cmdtext[])
         new totalCost = wholesalePrice * amount;
         if (gBank[playerid] < totalCost)
             return RP_SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak cukup untuk membeli stok bisnis."), 1;
+        new transactionResult = db_query(gDatabase, "BEGIN IMMEDIATE");
+        if (transactionResult == DBResult:0)
+            return RP_SendClientMessage(playerid, COLOR_RED, "Stok bisnis sedang diproses. Coba lagi."), 1;
+        db_free_result(DBResult:transactionResult);
         new stockQuery[256], currentStock = 0;
         format(stockQuery, sizeof stockQuery, "SELECT quantity FROM rp_business_stock WHERE business_id=%d AND item_id=%d LIMIT 1", gBusiness[playerid], id);
         new DBResult:stockResult = db_query(gDatabase, stockQuery);
         if (stockResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal memeriksa stok bisnis."), 1;
+        }
         if (db_num_rows(stockResult)) currentStock = db_get_field_assoc_int(stockResult, "quantity");
         db_free_result(stockResult);
         if (currentStock < 0 || currentStock > 500 - amount)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Kapasitas stok bisnis maksimal 500 unit per barang."), 1;
+        }
         format(stockQuery, sizeof stockQuery,
             "UPDATE rp_business_stock SET quantity=quantity+%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d",
             amount, gBusiness[playerid], id);
         stockResult = db_query(gDatabase, stockQuery);
         if (stockResult == DBResult:0)
+        {
+            db_query(gDatabase, "ROLLBACK");
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menambahkan stok. Saldo belum berubah."), 1;
+        }
         db_free_result(stockResult);
         new oldBank = gBank[playerid];
         gBank[playerid] -= totalCost;
         if (!SaveAccount(playerid))
         {
             gBank[playerid] = oldBank;
-            format(stockQuery, sizeof stockQuery,
-                "UPDATE rp_business_stock SET quantity=quantity-%d,updated_at=CURRENT_TIMESTAMP WHERE business_id=%d AND item_id=%d AND quantity>=%d",
-                amount, gBusiness[playerid], id, amount);
-            stockResult = db_query(gDatabase, stockQuery);
-            if (stockResult != DBResult:0) db_free_result(stockResult);
+            db_query(gDatabase, "ROLLBACK");
             SyncMoney(playerid);
-            return RP_SendClientMessage(playerid, COLOR_RED, "Restok gagal disimpan. Saldo dipulihkan; coba lagi."), 1;
+            return RP_SendClientMessage(playerid, COLOR_RED, "Restok gagal disimpan. Saldo dan stok dipulihkan; coba lagi."), 1;
         }
+        transactionResult = db_query(gDatabase, "COMMIT");
+        if (transactionResult == DBResult:0)
+        {
+            gBank[playerid] = oldBank;
+            db_query(gDatabase, "ROLLBACK");
+            SyncMoney(playerid);
+            SaveAccount(playerid);
+            return RP_SendClientMessage(playerid, COLOR_RED, "Restok gagal dikonfirmasi. Saldo dan stok dipulihkan."), 1;
+        }
+        db_free_result(DBResult:transactionResult);
         SyncMoney(playerid);
         format(msg, sizeof msg, "Stok bisnis bertambah %d unit. Biaya grosir $%d.", amount, totalCost);
         RP_SendClientMessage(playerid, COLOR_GREEN, msg);
