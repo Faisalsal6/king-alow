@@ -171,6 +171,10 @@ jobs:
               "account_loaded": "[RP-LOGIN-DEBUG] Account data loaded",
               "spawn_events": "[RP-SPAWN]",
               "spawn_errors": "[RP-SPAWN][ERROR]",
+              "player_disconnects": "[RP-LOGIN-DEBUG] Disconnect playerid=",
+              "runtime_errors": "Runtime error",
+              "server_crash": "Server crashed",
+              "server_exit": "Server shutdown",
           }
 
           config_path = Path("./diagnostics/server.cfg")
@@ -225,7 +229,24 @@ jobs:
                           recent_flow.append((match.group(1) if match else "time?") + ":" + label)
                           break
               if recent_flow:
-                  print("RECENT_LOGIN_SPAWN_FLOW:", " > ".join(recent_flow[-20:]))
+                  print("RECENT_LOGIN_SPAWN_FLOW:", " > ".join(recent_flow[-30:]))
+
+              event_markers = (
+                  "[RP-LOGIN-DEBUG] Connect playerid=",
+                  "[RP-LOGIN-DEBUG] Disconnect playerid=",
+                  "[RP-LOGIN-DEBUG] Password valid",
+                  "[RP-LOGIN-DEBUG] Account data loaded",
+                  "[RP-SPAWN]",
+                  "[RP-SPAWN][ERROR]",
+                  "[DATABASE][ERROR]",
+                  "[DATABASE][FATAL]",
+                  "Runtime error",
+                  "Server crashed",
+                  "Server shutdown",
+              )
+              recent_events = [line for line in lines if any(marker in line for marker in event_markers)]
+              for event_line in recent_events[-40:]:
+                  print("SERVER_EVENT:", event_line[:400])
 
               for line in lines:
                   if "[RP-SPAWN]" in line and "[ERROR]" not in line:
