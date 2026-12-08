@@ -5638,7 +5638,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (!strcmp(cmdtext[5], "kotakposlv2", true))
             return SetCityGPSPoint(playerid, 1559.28, 1041.86, 10.41, "Kotak Pos LVA Freight Depot 2");
 
-        // Kotak pos model Mpostbox1 (ID 1258), posisi IPL asli Pershing Square.\n        if (!strcmp(cmdtext[5], "kotakposls1", true))\n            return SetCityGPSPoint(playerid, 1445.01, -1704.77, 13.70, "Kotak Pos Pershing Square 1");\n        if (!strcmp(cmdtext[5], "kotakposls2", true))\n            return SetCityGPSPoint(playerid, 1445.01, -1692.23, 13.70, "Kotak Pos Pershing Square 2");\n        if (!strcmp(cmdtext[5], "kotakposls3", true))\n            return SetCityGPSPoint(playerid, 1510.89, -1607.31, 13.70, "Kotak Pos Pershing Square 3");\n\n        // Stasiun kereta Los Santos: posisi objek tiket asli pada IPL.\n        if (!strcmp(cmdtext[5], "marketstation", true))\n            return SetCityGPSPoint(playerid, 825.05, -1356.88, 13.60, "Market Station Los Santos");\n        if (!strcmp(cmdtext[5], "unitystation", true))\n            return SetCityGPSPoint(playerid, 1757.15, -1942.66, 13.61, "Unity Station Los Santos");\n\n        // Stasiun kereta Las Venturas: titik objek tiket resmi pada data peta game.
+        // Kotak pos model Mpostbox1 (ID 1258), posisi IPL asli Pershing Square.
+        if (!strcmp(cmdtext[5], "kotakposls1", true))
+            return SetCityGPSPoint(playerid, 1445.01, -1704.77, 13.70, "Kotak Pos Pershing Square 1");
+        if (!strcmp(cmdtext[5], "kotakposls2", true))
+            return SetCityGPSPoint(playerid, 1445.01, -1692.23, 13.70, "Kotak Pos Pershing Square 2");
+        if (!strcmp(cmdtext[5], "kotakposls3", true))
+            return SetCityGPSPoint(playerid, 1510.89, -1607.31, 13.70, "Kotak Pos Pershing Square 3");
+
+        // Stasiun kereta Los Santos: posisi objek tiket asli pada IPL.
+        if (!strcmp(cmdtext[5], "marketstation", true))
+            return SetCityGPSPoint(playerid, 825.05, -1356.88, 13.60, "Market Station Los Santos");
+        if (!strcmp(cmdtext[5], "unitystation", true))
+            return SetCityGPSPoint(playerid, 1757.15, -1942.66, 13.61, "Unity Station Los Santos");
+
+        // Stasiun kereta Las Venturas: titik objek tiket resmi pada data peta game.
         if (!strcmp(cmdtext[5], "yellowbell", true))
             return SetCityGPSPoint(playerid, 1438.09, 2656.82, 11.45, "Yellow Bell Station (titik stasiun)");
         if (!strcmp(cmdtext[5], "lindenstation", true))
