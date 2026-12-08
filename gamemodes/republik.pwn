@@ -225,7 +225,7 @@ stock ShowOwnerSecurityDashboard(playerid)
 
     AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
     ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
-        "RP PREMIUM | DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
+        "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
     return 1;
 }
 
@@ -3687,9 +3687,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return ShowOwnerPanel(playerid), 1;
         }
         gOwnerTarget[playerid] = target;
-        new targetName[MAX_PLAYER_NAME + 1], actionTitle[64];
+        new targetName[MAX_PLAYER_NAME + 1], actionTitle[96];
         GetPlayerName(target, targetName, sizeof targetName);
-        format(actionTitle, sizeof actionTitle, "KELOLA PEMAIN | ID %d - %s", target, targetName);
+        format(actionTitle, sizeof actionTitle, "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}KELOLA PEMAIN ID %d - %s", target, targetName);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ACTIONS, DIALOG_STYLE_LIST, actionTitle,
             "Teleport ke pemain\nPindahkan pemain ke lokasiku\nBekukan pemain\nBebaskan pemain\nKick pemain",
             "JALANKAN", "KEMBALI");
