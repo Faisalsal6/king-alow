@@ -715,7 +715,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 204.0, 88.0);
+    // TextSize adalah koordinat sudut kanan-bawah, bukan lebar/tinggi.
+    // Gunakan koordinat kanan layar agar kotak tidak terbalik/tergambar di luar panel.
+    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, (gHUDLayout[playerid] ? 69.0 : 341.0));
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 70.0 : 342.0), "LAPAR  100%");
     gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 87.0 : 360.0), "MINUM  100%");
@@ -731,10 +733,11 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawBoxColor(playerid, gNeedRowHUD[playerid][row], 0x103047F5);
         PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
     }
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 196.0, 16.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 196.0, 16.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 196.0, 16.0);
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 196.0, 16.0);
+    // Setiap baris memakai batas kanan yang sama dan tinggi kotak 14px.
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], 625.0, (gHUDLayout[playerid] ? 84.0 : 356.0));
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], 625.0, (gHUDLayout[playerid] ? 101.0 : 374.0));
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], 625.0, (gHUDLayout[playerid] ? 118.0 : 392.0));
+    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 625.0, (gHUDLayout[playerid] ? 135.0 : 410.0));
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
