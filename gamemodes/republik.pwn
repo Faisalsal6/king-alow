@@ -2651,11 +2651,7 @@ public OnPlayerConnect(playerid)
         gInventory[playerid][itemid] = 0;
         gVehicleTrunk[playerid][itemid] = 0;
     }
-    // Sembunyikan elemen HUD GTA yang digantikan oleh panel warga REPUBLIK ROLEPLAY.
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_WEAPON, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_AMMO, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_HEALTH, false);
-    ShowPlayerHudComponent(playerid, HUD_COMPONENT_MONEY, false);
+    // HUD bawaan SA-MP tidak menyediakan native hide component pada gamemode standar.
     gCash[playerid] = 500; gBank[playerid] = 5000; gLevel[playerid] = 1; gJob[playerid] = 0; gAdminLevel[playerid] = 0;
     gFaction[playerid] = 0; gFactionRank[playerid] = 0; gOnDuty[playerid] = false; gLastPayday[playerid] = 0;
     gCuffed[playerid] = false; gFactionVehicle[playerid] = INVALID_VEHICLE_ID;
