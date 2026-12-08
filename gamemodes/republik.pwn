@@ -6324,16 +6324,16 @@ public OnPlayerCommandText(playerid, cmdtext[])
             else if (appFaction == 2) format(factionLabel, sizeof factionLabel, "EMS");
             else format(factionLabel, sizeof factionLabel, "Mekanik");
             if (applicantId == INVALID_PLAYER_ID)
-                format(appLine, sizeof appLine, "%s | %s | OFFLINE\n", applicant, factionLabel);
+                format(appLine, sizeof appLine, "%02d | %s | %s | OFFLINE\n", count + 1, applicant, factionLabel);
             else
-                format(appLine, sizeof appLine, "%s | %s | ID %d\n", applicant, factionLabel, applicantId);
+                format(appLine, sizeof appLine, "%02d | %s | %s | ID %d\n", count + 1, applicant, factionLabel, applicantId);
             if (strlen(appList) + strlen(appLine) < sizeof appList - 1) strcat(appList, appLine);
             count++;
             if (!db_next_row(appRows)) break;
         }
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "Belum ada permohonan fraksi yang menunggu.");
-        else strcat(appList, "\nID hanya tersedia untuk anggota yang sedang online. Gunakan /approvefaction ID atau /rejectfaction ID.");
+        else strcat(appList, "\nFORMAT: NO. | NAMA WARGA | ORGANISASI | STATUS\nTinjau status online sebelum memakai /approvefaction ID atau /rejectfaction ID.");
         ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ORGANISASI", appList, "TUTUP", "");
         return 1;
     }
