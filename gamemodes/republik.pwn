@@ -2513,8 +2513,12 @@ public OnGameModeExit()
     SaveWorldSettings();
     for (new i; i < MAX_PLAYERS; i++)
     {
-        SaveAccount(i);
-        SaveVehicleData(i);
+        if (IsPlayerConnected(i) && gLoggedIn[i] && !SavePlayerData(i))
+        {
+            new failedName[MAX_PLAYER_NAME + 1];
+            SafeName(i, failedName, sizeof failedName);
+            printf("[RP-SAVE] PERINGATAN: penyimpanan saat gamemode berhenti gagal untuk %s.", failedName);
+        }
         if (gVehicle[i] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[i])) DestroyVehicle(gVehicle[i]);
     }
     if (gDatabase != DB:0) db_close(gDatabase);
@@ -2686,7 +2690,7 @@ public OnVehicleDeath(vehicleid, killerid)
         gVehicleEngineOn[owner] = false;
         gVehicle[owner] = INVALID_VEHICLE_ID;
 
-        SaveVehicleData(owner);
+        if (!SaveVehicleData(owner)) ReportVehicleSaveFailure(owner, "kendaraan hancur");
 
         new deathDetails[96];
         format(deathDetails, sizeof deathDetails, "Kendaraan hancur. Killer ID: %d | Model: %d",
@@ -3079,7 +3083,7 @@ public OnPlayerDeath(playerid, killerid, reason)
         if (gVehicle[playerid] != INVALID_VEHICLE_ID && IsValidVehicle(gVehicle[playerid]))
         {
             SetOwnedVehicleEngine(playerid, false);
-            SaveVehicleData(playerid);
+            if (!SaveVehicleData(playerid)) ReportVehicleSaveFailure(playerid, "pemilik kendaraan tewas");
             AuditLog(playerid, playerid, "VEHICLE_ENGINE_DEATH_SHUTDOWN", "Mesin kendaraan pribadi dimatikan saat pemilik tewas.");
         }
     }
