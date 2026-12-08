@@ -55,6 +55,7 @@ main()
 #define DIALOG_BANK_OVERVIEW 1037
 #define DIALOG_HELP 1038
 #define DIALOG_ADMIN_INFO 1039
+#define DIALOG_NOTIFICATION_HISTORY 1040
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -71,6 +72,8 @@ new PlayerText:gToastHUD[MAX_PLAYERS];
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new gToastTimer[MAX_PLAYERS];
 new gToastBuffer[MAX_PLAYERS][1024];
+new gNotificationHistory[MAX_PLAYERS][5][160];
+new gNotificationHistoryCount[MAX_PLAYERS], gNotificationHistoryNext[MAX_PLAYERS];
 new PlayerText:gLoginPanel[MAX_PLAYERS], PlayerText:gLoginInfoPanel[MAX_PLAYERS];
 new PlayerText:gLoginAccent[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
@@ -537,6 +540,11 @@ stock RP_SendClientMessage(playerid, color, const message[])
 {
     if (!IsPlayerConnected(playerid)) return 0;
 
+    // Arsipkan lima pemberitahuan terakhir selama sesi pemain berlangsung.
+    format(gNotificationHistory[playerid][gNotificationHistoryNext[playerid]], 160, "%s", message);
+    gNotificationHistoryNext[playerid] = (gNotificationHistoryNext[playerid] + 1) % 5;
+    if (gNotificationHistoryCount[playerid] < 5) gNotificationHistoryCount[playerid]++;
+
     // Tampilkan notifikasi terbaru saja agar panel tetap ringkas di layar HP.
     format(gToastBuffer[playerid], sizeof gToastBuffer[], "{49D8BA}NOTIFIKASI KOTA\n{FFFFFF}%s", message);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], color);
@@ -555,6 +563,27 @@ stock RP_SendClientMessageToAll(color, const message[])
 {
     for (new i; i < MAX_PLAYERS; i++)
         if (IsPlayerConnected(i)) RP_SendClientMessage(i, color, message);
+    return 1;
+}
+
+stock ShowNotificationHistory(playerid)
+{
+    new historyText[1024], rowText[192], index;
+    if (gNotificationHistoryCount[playerid] == 0)
+        format(historyText, sizeof historyText, "{B8C9DC}Belum ada pemberitahuan pada sesi ini.");
+    else
+    {
+        format(historyText, sizeof historyText, "{49D8BA}ARSIP 5 NOTIFIKASI TERAKHIR\n\n");
+        for (new offset; offset < gNotificationHistoryCount[playerid]; offset++)
+        {
+            index = (gNotificationHistoryNext[playerid] - 1 - offset + 5) % 5;
+            format(rowText, sizeof rowText, "{FFFFFF}%d. %s\n\n", offset + 1, gNotificationHistory[playerid][index]);
+            if (strlen(historyText) + strlen(rowText) < sizeof historyText)
+                strcat(historyText, rowText);
+        }
+    }
+    ShowPlayerDialog(playerid, DIALOG_NOTIFICATION_HISTORY, DIALOG_STYLE_MSGBOX,
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT NOTIFIKASI", historyText, "TUTUP", "");
     return 1;
 }
 
@@ -2751,6 +2780,10 @@ public OnPlayerConnect(playerid)
     gCriticalNeedsClock[playerid] = 0;
     gToastTimer[playerid] = 0;
     gToastBuffer[playerid][0] = '\0';
+    gNotificationHistoryCount[playerid] = 0;
+    gNotificationHistoryNext[playerid] = 0;
+    for (new notificationIndex; notificationIndex < 5; notificationIndex++)
+        gNotificationHistory[playerid][notificationIndex][0] = '\0';
     gJobStage[playerid] = 0;
     gJobVehicle[playerid] = 0;
     gCityGPSMode[playerid] = 0;
@@ -3199,6 +3232,8 @@ public OnPlayerDisconnect(playerid, reason)
     printf("[RP-LOGIN-DEBUG] Disconnect playerid=%d reason=%d logged=%d character=%d", playerid, reason, gLoggedIn[playerid], gCharacterReady[playerid]);
     if (gCityGPSMode[playerid] > 0) RemovePlayerMapIcon(playerid, 51);
     gCityGPSMode[playerid] = 0;
+    gNotificationHistoryCount[playerid] = 0;
+    gNotificationHistoryNext[playerid] = 0;
     if (gSpawnTimer[playerid]) KillTimer(gSpawnTimer[playerid]);
     gSpawnTimer[playerid] = 0;
     gSpawnPending[playerid] = false;
@@ -5264,11 +5299,17 @@ public OnPlayerCommandText(playerid, cmdtext[])
         return 1;
     }
 
+    if (!strcmp(cmdtext, "/notifikasi", true) || !strcmp(cmdtext, "/notif", true))
+    {
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT NOTIFIKASI] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
+        return ShowNotificationHistory(playerid);
+    }
     if (!strcmp(cmdtext, "/help", true))
     {
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT BANTUAN",
-            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
+            "{49D8BA}AKUN & KARAKTER\n{FFFFFF}/menu /tutorial /spawn /stats /id ID /lihat ID /sim /simtest\n\n{49D8BA}KARIER & KEUANGAN\n{FFFFFF}/kerja /kerjastatus /berhentikerja /ambilgaji /batalkerja /bank /deposit JUMLAH /withdraw JUMLAH\n\n{49D8BA}ROLEPLAY & KEBUTUHAN\n{FFFFFF}Chat lokal: ketik biasa | /me AKSI | /do KETERANGAN | /b PESAN OOC\n/makan /minum /pay ID JUMLAH\n\n{49D8BA}INVENTARIS & KENDARAAN\n{FFFFFF}/inv /buyitem /useitem /giveitem /trunk /putitem /takeitem\n/dealer /buycar /garage /mycar /parkcar /sellcar /engine /vlock /fuel /refuel\n\n{49D8BA}ORGANISASI & PROPERTI\n{FFFFFF}/faction /factionmembers /factionstatus /applypolice /applyems /applymechanic\n/houseinfo /buyhouse /sellhouse /businessinfo /buybiz /sellbiz\n\n{49D8BA}LAYANAN DARURAT & DISPATCH\n{FFFFFF}/911 DESKRIPSI /112 DESKRIPSI /calls /callinfo /respond /closecall /callstatus /callhistory\n/callgps /stopcallgps /dispatchhistory /dispatchstats\n\n{49D8BA}PETUGAS & ADMINISTRASI\n{FFFFFF}/arrest /release /heal /repair /servicehistory /admin /admins /a PESAN\n/goto /gethere /freeze /unfreeze /setlevel /setbank /setcash /setfaction\n\n{E8C477}Gunakan /menu untuk membuka seluruh akses fitur warga. /notifikasi untuk melihat 5 pemberitahuan terakhir. GPS kota: /gps bandara, /gps rumah, /gps bisnis1/2, /gps kerja, /gps off.",
             "TUTUP", "");
         return 1;
     }
