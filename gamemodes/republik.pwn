@@ -6327,6 +6327,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gBank[playerid] = oldBank;
             gBusiness[playerid] = oldBusiness;
             db_query(gDatabase, "ROLLBACK");
+            SaveAssets(playerid);
+            SaveAccount(playerid);
             SyncMoney(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Penjualan bisnis gagal disimpan. Transaksi dibatalkan dan saldo dipulihkan."), 1;
         }
@@ -6338,6 +6340,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_query(gDatabase, "ROLLBACK");
             gBank[playerid] = oldBank;
             gBusiness[playerid] = oldBusiness;
+            SaveAssets(playerid);
+            SaveAccount(playerid);
             SyncMoney(playerid);
             return RP_SendClientMessage(playerid, COLOR_RED, "Database gagal menyelesaikan transaksi. Saldo dan bisnis dipulihkan."), 1;
         }
