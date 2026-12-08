@@ -2032,10 +2032,12 @@ public DelayedCharacterSpawn(playerid)
     SetSpawnInfo(playerid, 0, gCharacterSkin[playerid],
         gPendingSpawnX[playerid], gPendingSpawnY[playerid], gPendingSpawnZ[playerid],
         gPendingSpawnAngle[playerid], 0, 0, 0, 0, 0, 0);
+    new stateBeforeSpawn = GetPlayerState(playerid);
     new spawnResult = SpawnPlayer(playerid);
-    printf("[RP-SPAWN] playerid=%d attempt=%d result=%d confirmed=%d interior=%d world=%d",
+    new stateAfterSpawn = GetPlayerState(playerid);
+    printf("[RP-SPAWN] playerid=%d attempt=%d result=%d confirmed=%d state_before=%d state_after=%d interior=%d world=%d",
         playerid, gSpawnAttempts[playerid], spawnResult, gSpawnConfirmed[playerid],
-        gPendingSpawnInterior[playerid], gPendingSpawnWorld[playerid]);
+        stateBeforeSpawn, stateAfterSpawn, gPendingSpawnInterior[playerid], gPendingSpawnWorld[playerid]);
     if (gSpawnConfirmed[playerid])
     {
         SetPlayerInterior(playerid, gPendingSpawnInterior[playerid]);
@@ -3525,6 +3527,9 @@ public OnPlayerDeath(playerid, killerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
+    printf("[RP-SPAWN][CALLBACK] playerid=%d pending=%d logged=%d character=%d state=%d",
+        playerid, gSpawnPending[playerid], gLoggedIn[playerid], gCharacterReady[playerid],
+        GetPlayerState(playerid));
     if (gSpawnPending[playerid])
     {
         gSpawnConfirmed[playerid] = true;
