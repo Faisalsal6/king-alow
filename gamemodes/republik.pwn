@@ -270,7 +270,7 @@ stock ShowOwnerSecurityDashboard(playerid)
 
     AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
     ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DASHBOARD KEAMANAN", securityText, "KEMBALI", "");
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KEAMANAN SERVER", securityText, "KEMBALI", "");
     return 1;
 }
 
@@ -278,7 +278,7 @@ stock ShowOwnerPanel(playerid)
 {
     if (!IsOwner(playerid)) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PUSAT KENDALI OWNER] {FFFFFF}Akses ditolak. Panel ini hanya tersedia untuk akun Owner terverifikasi."), 0;
     ShowPlayerDialog(playerid, DIALOG_OWNER_PANEL, DIALOG_STYLE_LIST,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KENDALI OWNER",
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DASHBOARD OWNER",
         "{49D8BA}01  {FFFFFF}IKHTISAR SERVER\n{49D8BA}02  {FFFFFF}MONITOR WARGA ONLINE\n{49D8BA}03  {FFFFFF}DATA WARGA\n{49D8BA}04  {FFFFFF}SIARAN KOTA\n{49D8BA}05  {FFFFFF}AKSES ADMIN\n{49D8BA}06  {FFFFFF}WAKTU DUNIA\n{49D8BA}07  {FFFFFF}CUACA KOTA\n{49D8BA}08  {FFFFFF}ORGANISASI\n{49D8BA}09  {FFFFFF}ASET WARGA\n{49D8BA}10  {FFFFFF}EKONOMI KOTA\n{E8C477}11  AUDIT OWNER\n{49D8BA}12  {FFFFFF}KEAMANAN SERVER\n{F05A5A}13  KELUAR DARI PANEL",
         "PILIH", "TUTUP");
     return 1;
@@ -3443,19 +3443,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else if (listitem == 2)
         {
             ShowPlayerDialog(playerid, DIALOG_OWNER_TARGET, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN WARGA",
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONTROL AKUN WARGA",
                 "Masukkan ID pemain online yang ingin dikelola:", "LANJUT", "BATAL");
         }
         else if (listitem == 3)
         {
             ShowPlayerDialog(playerid, DIALOG_OWNER_ANNOUNCE, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGUMUMAN SERVER",
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SIARAN KOTA",
                 "Masukkan pesan pengumuman untuk seluruh pemain:", "KIRIM", "BATAL");
         }
         else if (listitem == 4)
         {
             ShowPlayerDialog(playerid, DIALOG_OWNER_ADMIN, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN ADMIN",
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}OTORISASI ADMIN",
                 "Masukkan ID pemain dan level admin dipisahkan spasi.\nContoh: 3 2\nLevel yang dapat diberikan: 0-4.",
                 "SIMPAN", "BATAL");
         }
@@ -3467,13 +3467,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONTROL CUACA", "Masukkan ID cuaca (0-255):", "SIMPAN", "BATAL");
         else if (listitem == 7)
             ShowPlayerDialog(playerid, DIALOG_OWNER_FACTION, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN FRAKSI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONFIGURASI ORGANISASI", "Masukkan ID pemain dan fraksi (0-3), contoh: 4 2", "SIMPAN", "BATAL");
         else if (listitem == 8)
             ShowPlayerDialog(playerid, DIALOG_OWNER_ASSET_TARGET, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MANAJEMEN ASET", "Masukkan ID pemain online:", "LANJUT", "BATAL");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGELOLAAN ASET WARGA", "Masukkan ID pemain online:", "LANJUT", "BATAL");
         else if (listitem == 9)
             ShowPlayerDialog(playerid, DIALOG_OWNER_ECONOMY, DIALOG_STYLE_INPUT,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}KONTROL EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENGATURAN EKONOMI", "Masukkan ID pemain dan jumlah uang tunai baru.\nContoh: 4 50000", "SIMPAN", "BATAL");
         else if (listitem == 10)
         {
             new auditList[4096], row[320], eventTime[32], actor[32], target[32], action[40], details[112], query[128];
@@ -3503,7 +3503,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 db_free_result(auditRows);
             }
             ShowPlayerDialog(playerid, DIALOG_OWNER_AUDIT, DIALOG_STYLE_MSGBOX,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}LOG AUDIT SISTEM", auditList, "KEMBALI", "");
+                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT AUDIT SISTEM", auditList, "KEMBALI", "");
         }
         else if (listitem == 11)
         {
@@ -6344,7 +6344,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "{B8C9DC}Belum ada permohonan organisasi yang menunggu peninjauan.");
         else strcat(appList, "\nFORMAT: NO. | NAMA WARGA | ORGANISASI | STATUS\nTinjau status online sebelum memakai /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ORGANISASI", appList, "TUTUP", "");
+        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT ORGANISASI WARGA", appList, "TUTUP", "");
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
