@@ -1,0 +1,2 @@
+Read-only diagnostic trigger for REPUBLIK ROLEPLAY SA-MP.
+No server files, AMX, database, configuration, or power state are changed by this marker.
