@@ -3691,7 +3691,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         GetPlayerName(target, targetName, sizeof targetName);
         format(actionTitle, sizeof actionTitle, "{49D8BA}REPUBLIK {E8C477}| {FFFFFF}KELOLA PEMAIN ID %d - %s", target, targetName);
         ShowPlayerDialog(playerid, DIALOG_OWNER_ACTIONS, DIALOG_STYLE_LIST, actionTitle,
-            "Teleport ke pemain\nPindahkan pemain ke lokasiku\nBekukan pemain\nBebaskan pemain\nKick pemain",
+            "{FFFFFF}TELEPORT KE PEMAIN\n{FFFFFF}PINDAHKAN KE LOKASIKU\n{E8C477}BEKUKAN PEMAIN\n{72E0B0}BEBASKAN PEMAIN\n{F05A5A}KICK PEMAIN",
             "JALANKAN", "KEMBALI");
         return 1;
     }
