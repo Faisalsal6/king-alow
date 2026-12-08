@@ -50,3 +50,8 @@ Pemeriksaan ini membuktikan query SA-MP publik menjawab dari runner GitHub pada 
 <badge>Source dan build terverifikasi</badge> <badge>AMX berhasil diunggah</badge> <badge>Restart ditahan aman</badge>
 
 **Belum production-ready.** File AMX baru sudah berada pada path server dan ukurannya cocok, tetapi status hosting `starting` menyebabkan restart sengaja dilewati. Muatan AMX baru belum dapat dikonfirmasi aktif di dalam proses server. Pengujian visual/gameplay Android dan PC juga belum dilakukan.
+
+
+## Permintaan aktivasi pembaruan
+
+Pada 8 Desember 2026, pengguna meminta pembaruan dipasang ke file server. Deployment terkontrol berikutnya akan mengompilasi ulang source `main`, mengunggah `gamemodes/republik.amx`, lalu hanya meminta graceful restart jika pemeriksaan otomatis memastikan Br9lo berstatus `running`, identitas UDP cocok, dan jumlah pemain 0. Jika salah satu prasyarat gagal, restart harus dilewati; tidak boleh memaksa restart.
