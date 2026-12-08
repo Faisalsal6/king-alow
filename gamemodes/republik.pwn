@@ -1691,6 +1691,16 @@ stock LoadLastLocation(playerid)
     return gHasLastLocation[playerid];
 }
 
+stock SetCityGPSPoint(playerid, Float:x, Float:y, Float:z, const locationName[])
+{
+    SetPlayerMapIcon(playerid, 51, x, y, z, 0, 0x49D8BAFF);
+    gCityGPSMode[playerid] = 5;
+    new message[144];
+    format(message, sizeof message, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda area %s dipasang di peta.", locationName);
+    RP_SendClientMessage(playerid, COLOR_GREEN, message);
+    return 1;
+}
+
 stock GetHouseExterior(houseid, &Float:x, &Float:y, &Float:z, &Float:a)
 {
     switch (houseid)
@@ -5268,7 +5278,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[GPS KOTA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GPS & NAVIGASI",
-            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton (koordinat peta terverifikasi)\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
+            "{49D8BA}PENANDA LOKASI KOTA\n{FFFFFF}/gps bandara - Bandara Los Santos\n/gps ganton - Ganton\n/gps losantos / sanfierro / lasventuras - Pusat kota\n/gps redcounty / flintcounty / whetstone / bonecounty / tierrarobada - Wilayah\n/gps downtownls / idlewood / eastbeach / vinewood - Distrik Los Santos\n/gps doherty / chinatown / strip - Distrik kota lain\n/gps angelpine / bayside / fortcarson - Kota pedesaan\n/gps rumah - Rumah milikmu\n/gps rumah1/2/3 - Lokasi rumah kota\n/gps bisnis1/2 - Lokasi bisnis yang sudah diatur admin\n/gps kerja - Tujuan shift kerja aktif\n/gps off - Hapus penanda GPS kota\n\n{49D8BA}LAYANAN KHUSUS\n{FFFFFF}/callgps - Arahkan GPS ke laporan darurat yang kamu tangani\n/stopcallgps - Hentikan GPS laporan darurat\n/simtest - Mulai ujian SIM dengan checkpoint rute resmi\n\n{E8C477}GPS KOTA\n{B8C9DC}Hanya lokasi dengan koordinat yang tersedia di data server yang ditampilkan. Daftar lokasi akan diperluas setelah titik resmi diverifikasi.",
             "MENGERTI", "");
         return 1;
     }
@@ -5289,6 +5299,42 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 5;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda Ganton dipasang di peta."), 1;
         }
+        if (!strcmp(cmdtext[5], "losantos", true))
+            return SetCityGPSPoint(playerid, 1520.0, -1830.0, 20.0, "Los Santos (pusat wilayah)");
+        if (!strcmp(cmdtext[5], "sanfierro", true))
+            return SetCityGPSPoint(playerid, -1900.0, 500.0, 20.0, "San Fierro (pusat wilayah)");
+        if (!strcmp(cmdtext[5], "lasventuras", true))
+            return SetCityGPSPoint(playerid, 1900.0, 1700.0, 20.0, "Las Venturas (pusat wilayah)");
+        if (!strcmp(cmdtext[5], "redcounty", true))
+            return SetCityGPSPoint(playerid, 890.0, -85.0, 20.0, "Red County");
+        if (!strcmp(cmdtext[5], "flintcounty", true))
+            return SetCityGPSPoint(playerid, -585.0, -1830.0, 20.0, "Flint County");
+        if (!strcmp(cmdtext[5], "whetstone", true))
+            return SetCityGPSPoint(playerid, -2100.0, -2000.0, 20.0, "Whetstone");
+        if (!strcmp(cmdtext[5], "bonecounty", true))
+            return SetCityGPSPoint(playerid, 195.0, 1795.0, 20.0, "Bone County");
+        if (!strcmp(cmdtext[5], "tierrarobada", true))
+            return SetCityGPSPoint(playerid, -1735.0, 2325.0, 20.0, "Tierra Robada");
+        if (!strcmp(cmdtext[5], "downtownls", true))
+            return SetCityGPSPoint(playerid, 1588.0, -1290.0, 20.0, "Downtown Los Santos");
+        if (!strcmp(cmdtext[5], "idlewood", true))
+            return SetCityGPSPoint(playerid, 1882.0, -1672.0, 20.0, "Idlewood");
+        if (!strcmp(cmdtext[5], "eastbeach", true))
+            return SetCityGPSPoint(playerid, 2795.0, -1590.0, 20.0, "East Beach");
+        if (!strcmp(cmdtext[5], "vinewood", true))
+            return SetCityGPSPoint(playerid, 1250.0, -900.0, 20.0, "Vinewood");
+        if (!strcmp(cmdtext[5], "doherty", true))
+            return SetCityGPSPoint(playerid, -2032.0, -30.0, 20.0, "Doherty");
+        if (!strcmp(cmdtext[5], "chinatown", true))
+            return SetCityGPSPoint(playerid, -2176.0, 660.0, 20.0, "Chinatown");
+        if (!strcmp(cmdtext[5], "strip", true))
+            return SetCityGPSPoint(playerid, 2100.0, 1950.0, 20.0, "The Strip");
+        if (!strcmp(cmdtext[5], "angelpine", true))
+            return SetCityGPSPoint(playerid, -2100.0, -2300.0, 20.0, "Angel Pine");
+        if (!strcmp(cmdtext[5], "bayside", true))
+            return SetCityGPSPoint(playerid, -2550.0, 2450.0, 20.0, "Bayside");
+        if (!strcmp(cmdtext[5], "fortcarson", true))
+            return SetCityGPSPoint(playerid, -125.0, 1023.0, 20.0, "Fort Carson");
         if (!strcmp(cmdtext[5], "bandara", true))
         {
             SetPlayerMapIcon(playerid, 51, 1685.0, -2240.0, 13.5, 0, 0x49D8BAFF);
@@ -5331,7 +5377,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gCityGPSMode[playerid] = 2;
             return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[GPS KOTA] {FFFFFF}Penanda tujuan shift aktif dipasang. Checkpoint pekerjaan tetap berjalan."), 1;
         }
-        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps ganton | /gps bandara | /gps rumah | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
+        return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[GPS KOTA] {FFFFFF}Format: /gps | /gps losantos/sanfierro/lasventuras | /gps redcounty/flintcounty/whetstone/bonecounty/tierrarobada | /gps downtownls/idlewood/eastbeach/vinewood/doherty/chinatown/strip/angelpine/bayside/fortcarson | /gps ganton | /gps bandara | /gps rumah1-3 | /gps bisnis1-2 | /gps kerja | /gps off."), 1;
     }
 
     if (!strcmp(cmdtext, "/bank", true))
