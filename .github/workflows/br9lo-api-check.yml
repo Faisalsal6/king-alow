@@ -192,35 +192,74 @@ jobs:
                               "world=" + values.group(5),
                           )
           PY
-
-
-      - name: Probe public SA-MP UDP query
-        if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[diagnose-login]')"
+  
+  probe-public-samp-udp:
+    name: Probe public SA-MP UDP independently
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    steps:
+      - name: Retry SA-MP UDP info query and report server identity
         run: |
           python3 - <<'PY'
           import socket
           import struct
           import sys
+          import time
 
           host = "45.154.98.154"
           port = 7803
-          request = b"SAMP" + socket.inet_aton(host) + struct.pack("<H", port) + b"i"
-          with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-              sock.settimeout(6)
-              sock.sendto(request, (host, port))
-              try:
-                  data, peer = sock.recvfrom(4096)
-              except socket.timeout:
-                  print(f"UDP_QUERY: no response from {host}:{port}")
+          header = b"SAMP" + socket.inet_aton(host) + struct.pack("<H", port)
+          request = header + b"i"
+          last_error = None
+
+          for attempt in range(1, 4):
+              print(f"UDP_QUERY_ATTEMPT: {attempt}/3")
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                  sock.settimeout(4)
+                  try:
+                      sock.sendto(request, (host, port))
+                      data, peer = sock.recvfrom(4096)
+                  except socket.timeout:
+                      last_error = "timeout"
+                      print("UDP_QUERY_RESULT: no response on this attempt")
+                      if attempt < 3:
+                          time.sleep(1)
+                      continue
+                  except OSError as error:
+                      print("UDP_QUERY_RESULT: socket error:", error)
+                      sys.exit(1)
+
+              if len(data) < 20 or data[:11] != request:
+                  print("UDP_QUERY_RESULT: response received but it is not a valid SA-MP info packet")
+                  print("RESPONDED_FROM:", f"{peer[0]}:{peer[1]}")
+                  print("RESPONSE_BYTES:", len(data))
+                  print("PACKET_PREFIX_HEX:", data[:32].hex())
                   sys.exit(1)
 
-          print("UDP_PACKET_HEX:", data[:48].hex())
-          if len(data) < 11 or data[:11] != request:
-              print(f"UDP_QUERY: received {len(data)} bytes from {peer}, but the SA-MP query header does not match")
-              sys.exit(1)
+              passworded = data[11]
+              players, maximum = struct.unpack_from("<HH", data, 12)
+              name_length = struct.unpack_from("<I", data, 16)[0]
+              if name_length > 1024 or 20 + name_length > len(data):
+                  print("UDP_QUERY_RESULT: malformed hostname length in SA-MP response")
+                  sys.exit(1)
 
-          print("UDP_QUERY: SA-MP response received")
-          print("ENDPOINT:", f"{host}:{port}")
-          print("RESPONDED_FROM:", f"{peer[0]}:{peer[1]}")
-          print("RESPONSE_BYTES:", len(data))
+              hostname = data[20:20 + name_length].decode("utf-8", errors="replace")
+              print("UDP_QUERY_RESULT: SA-MP response received")
+              print("ENDPOINT:", f"{host}:{port}")
+              print("RESPONDED_FROM:", f"{peer[0]}:{peer[1]}")
+              print("HOSTNAME:", hostname)
+              print("PLAYERS:", f"{players}/{maximum}")
+              print("PASSWORD_PROTECTED:", bool(passworded))
+              print("RESPONSE_BYTES:", len(data))
+              if "REPUBLIK ROLEPLAY" not in hostname.upper():
+                  print("DIAGNOSIS: UDP is reachable, but the responding server name does not match REPUBLIK ROLEPLAY.")
+                  sys.exit(1)
+              print("DIAGNOSIS: Public IPv4 UDP query reached the expected REPUBLIK ROLEPLAY server.")
+              print("LIMITATION: This probe checks connectivity from GitHub's runner, not every mobile operator.")
+              sys.exit(0)
+
+          print(f"UDP_QUERY_RESULT: no response from {host}:{port} after 3 attempts")
+          print("DIAGNOSIS: Check that the SA-MP process is running and Br9lo allocates UDP 7803 to this server.")
+          print("Also ask Br9lo to verify its inbound UDP firewall/security rules. This probe cannot identify which mobile carrier path is blocked.")
+          sys.exit(1)
           PY
