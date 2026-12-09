@@ -2216,6 +2216,7 @@ stock ShowCharacterSetup(playerid)
     return 1;
 }
 
+// Pertahankan dialog login/register versi REPUBLIK ROLEPLAY yang telah digunakan sebelumnya.
 stock ShowAccountDialog(playerid)
 {
     if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) return 0;
