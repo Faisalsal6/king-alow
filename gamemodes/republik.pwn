@@ -699,7 +699,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
     // Tag LIVE di bawah logo agar identitas server terlihat seperti konsep UI utama.
-    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 29.0 : 36.0), "{F05A5A}● LIVE  {FFFFFF}|  {49D8BA}ROLEPLAY INDONESIA");
+    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 29.0 : 36.0), "{F05A5A}* LIVE  {FFFFFF}|  {49D8BA}ROLEPLAY INDONESIA");
     PlayerTextDrawFont(playerid, gLogoSubHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.16, 0.82);
     PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);
@@ -998,12 +998,15 @@ stock LoadInventory(playerid)
 
 stock ShowInventory(playerid)
 {
-    new text[640];
+    new text[256], title[96];
+    format(title, sizeof title, "{49D8BA}INVENTARIS WARGA {E8C477}| {FFFFFF}%d/30 SLOT", InventoryTotal(playerid));
+    // TABLIST hanya boleh berisi header dan baris data yang dipisahkan newline.
+    // Teks petunjuk/kapasitas tambahan di sini akan dianggap sebagai baris tabel rusak.
     format(text, sizeof text,
-        "{49D8BA}DAFTAR PERLENGKAPAN\t{E8C477}STOK\t{70C8F0}TINDAKAN\n{FFFFFF}ROTI\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}AIR MINERAL\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}KOTAK P3K\t%d\t{72E0B0}GUNAKAN\n\n{49D8BA}KAPASITAS INVENTARIS\n{FFFFFF}%d {B8C9DC}/ 30 SLOT TERPAKAI\n\n{E8C477}PETUNJUK WARGA\n{B8C9DC}Pilih perlengkapan pada daftar, lalu tekan GUNAKAN.\nBarang yang digunakan akan mengurangi stok inventaris.",
-        gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3], InventoryTotal(playerid));
+        "{49D8BA}PERLENGKAPAN\t{E8C477}STOK\t{70C8F0}AKSI\n{FFFFFF}ROTI\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}AIR MINERAL\t%d\t{72E0B0}GUNAKAN\n{FFFFFF}KOTAK P3K\t%d\t{72E0B0}GUNAKAN",
+        gInventory[playerid][1], gInventory[playerid][2], gInventory[playerid][3]);
     ShowPlayerDialog(playerid, DIALOG_PLAYER_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}INVENTARIS WARGA", text, "GUNAKAN", "TUTUP");
+        title, text, "GUNAKAN", "TUTUP");
     return 1;
 }
 
@@ -5371,21 +5374,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
     if (strfind(cmdtext, "/me ", true) == 0)
     {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /me AKSI — jelaskan tindakan karakter kamu."), 1;
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /me AKSI - jelaskan tindakan karakter kamu."), 1;
         format(msg, sizeof msg, "* %s %s", gCharacterName[playerid], cmdtext[4]);
         SendNearbyRPMessage(playerid, 0x66CCFFFF, msg, 20.0);
         return 1;
     }
     if (strfind(cmdtext, "/do ", true) == 0)
     {
-        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /do KETERANGAN — jelaskan situasi atau keadaan sekitar."), 1;
+        if (strlen(cmdtext) <= 4) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[ROLEPLAY] {FFFFFF}Format: /do KETERANGAN - jelaskan situasi atau keadaan sekitar."), 1;
         format(msg, sizeof msg, "* %s (( %s ))", cmdtext[4], gCharacterName[playerid]);
         SendNearbyRPMessage(playerid, COLOR_YELLOW, msg, 20.0);
         return 1;
     }
     if (strfind(cmdtext, "/b ", true) == 0)
     {
-        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[CHAT OOC] {FFFFFF}Format: /b PESAN OOC — komunikasi di luar karakter."), 1;
+        if (strlen(cmdtext) <= 3) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[CHAT OOC] {FFFFFF}Format: /b PESAN OOC - komunikasi di luar karakter."), 1;
         GetPlayerName(playerid, targetName, sizeof targetName);
         format(msg, sizeof msg, "(( %s: %s ))", targetName, cmdtext[3]);
         SendNearbyRPMessage(playerid, 0xB8B8B8FF, msg, 20.0);
@@ -8297,7 +8300,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         if (gAdminLevel[playerid] < 3)
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Senior Admin (level 3) atau lebih tinggi."), 1;
         if (ParseInts(cmdtext, id, amount) < 1 || id < 1 || id > 2)
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENGATURAN BISNIS] {FFFFFF}Format: /setbizloc ID — berdiri di lokasi bisnis sebelum menjalankan perintah."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PENGATURAN BISNIS] {FFFFFF}Format: /setbizloc ID - berdiri di lokasi bisnis sebelum menjalankan perintah."), 1;
         if (gDatabase == DB:0)
             return RP_SendClientMessage(playerid, COLOR_RED, "Database belum siap. Lokasi tidak disimpan."), 1;
         new Float:locX, Float:locY, Float:locZ;
@@ -9651,7 +9654,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     {
         if (ParseInts(cmdtext, id, amount) < 1 || id == playerid || !IsPlayerConnected(id) ||
             !gLoggedIn[id] || !gCharacterReady[id])
-            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PROFIL WARGA] {FFFFFF}Format: /lihat ID — pemain harus online dan karakternya aktif."), 1;
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[PROFIL WARGA] {FFFFFF}Format: /lihat ID - pemain harus online dan karakternya aktif."), 1;
         if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PROFIL WARGA] {FFFFFF}Selesaikan login dan pembuatan karakter untuk menggunakan fitur ini."), 1;
 
