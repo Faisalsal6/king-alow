@@ -18,7 +18,7 @@ Merombak komposisi HUD pemain menjadi lima zona visual yang terpisah dan konsist
 | Android compact | 264 | 284 | 14 | 339 |
 | PC widescreen | 324 | 341 | 20 | 425 |
 
-Label, progress bar dan persentase menggunakan rumus posisi vertikal yang sama. Lebar isi progress bar dibatasi agar tidak keluar dari latar.
+Label, progress bar dan persentase memakai satu grid per preset. Pada Android, panel berakhir di y=339 untuk menyisakan area tombol sentuh kanan-bawah; preset PC memakai panel yang lebih rendah. Lebar isi progress bar dibatasi agar tidak keluar dari latar.
 
 ## Siklus hidup
 - CreatePlayerHUD membuat semua elemen tersembunyi.
