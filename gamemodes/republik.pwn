@@ -1665,6 +1665,24 @@ stock LoadAccount(playerid)
     db_free_result(result);
     if (!LoadVehicleData(playerid)) return 0;
     if (!LoadNeeds(playerid)) return 0;
+    // Preferensi layout HUD disimpan berdasarkan nama akun, bukan slot playerid.
+    format(query, sizeof query, "SELECT layout FROM rp_hud_settings WHERE name='%s' LIMIT 1", name);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    gHUDLayout[playerid] = 0;
+    if (db_num_rows(result))
+    {
+        new savedLayout = db_get_field_assoc_int(result, "layout");
+        if (savedLayout < 0 || savedLayout > 1)
+        {
+            db_free_result(result);
+            printf("[RP-LOAD] Preferensi HUD tidak valid untuk %s; login dihentikan.", name);
+            return 0;
+        }
+        gHUDLayout[playerid] = savedLayout;
+    }
+    db_free_result(result);
+    ApplyPlayerHUDLayout(playerid);
     return 1;
 }
 
@@ -2796,6 +2814,7 @@ public OnGameModeInit()
     if (gDatabase == DB:0) { print("[DATABASE] Gagal membuka republic.db"); SendRconCommand("exit"); return 1; }
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_profiles (name TEXT PRIMARY KEY,faction INTEGER NOT NULL DEFAULT 0,jail INTEGER NOT NULL DEFAULT 0)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_hud_settings (name TEXT PRIMARY KEY,layout INTEGER NOT NULL DEFAULT 0 CHECK(layout IN (0,1)))")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_jail_state (name TEXT PRIMARY KEY,release_at TEXT NOT NULL)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_criminal_records (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,minutes INTEGER NOT NULL,reason TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,arrested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,released_by TEXT NOT NULL DEFAULT '',released_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_police_cases (id INTEGER PRIMARY KEY AUTOINCREMENT,suspect TEXT NOT NULL,officer TEXT NOT NULL,case_type TEXT NOT NULL,summary TEXT NOT NULL,status INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,closed_by TEXT NOT NULL DEFAULT '',closed_at TEXT NOT NULL DEFAULT '')")) return AbortDatabaseStartup();
@@ -5455,17 +5474,31 @@ public OnPlayerCommandText(playerid, cmdtext[])
         {
             if (!strcmp(cmdtext[5], "android", true))
             {
+                new hudName[MAX_PLAYER_NAME + 1], hudQuery[192];
+                SafeName(playerid, hudName, sizeof hudName);
+                format(hudQuery, sizeof hudQuery, "INSERT OR REPLACE INTO rp_hud_settings (name,layout) VALUES ('%s',1)", hudName);
+                new DBResult:hudSave = db_query(gDatabase, hudQuery);
+                if (hudSave == DBResult:0)
+                    return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[HUD] {FFFFFF}Gagal menyimpan layout Android. Pengaturan lama dipertahankan."), 1;
+                db_free_result(hudSave);
                 gHUDLayout[playerid] = 1;
                 ApplyPlayerHUDLayout(playerid);
                 if (gHUDVisible[playerid]) UpdatePlayerHUD(playerid);
-                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout Android aktif. Informasi dipadatkan di area atas."), 1;
+                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout Android aktif dan tersimpan untuk akun ini."), 1;
             }
             else if (!strcmp(cmdtext[5], "pc", true))
             {
+                new hudName[MAX_PLAYER_NAME + 1], hudQuery[192];
+                SafeName(playerid, hudName, sizeof hudName);
+                format(hudQuery, sizeof hudQuery, "INSERT OR REPLACE INTO rp_hud_settings (name,layout) VALUES ('%s',0)", hudName);
+                new DBResult:hudSave = db_query(gDatabase, hudQuery);
+                if (hudSave == DBResult:0)
+                    return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[HUD] {FFFFFF}Gagal menyimpan layout PC. Pengaturan lama dipertahankan."), 1;
+                db_free_result(hudSave);
                 gHUDLayout[playerid] = 0;
                 ApplyPlayerHUDLayout(playerid);
                 if (gHUDVisible[playerid]) UpdatePlayerHUD(playerid);
-                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout PC widescreen aktif."), 1;
+                return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[HUD] {FFFFFF}Layout PC widescreen aktif dan tersimpan untuk akun ini."), 1;
             }
             else if (!strcmp(cmdtext[5], "on", true)) gHUDVisible[playerid] = true;
             else if (!strcmp(cmdtext[5], "off", true)) gHUDVisible[playerid] = false;
