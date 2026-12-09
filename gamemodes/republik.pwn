@@ -809,10 +809,10 @@ stock CreatePlayerHUD(playerid)
 
     gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, headerY, right, headerY + (gHUDLayout[playerid] ? 22.0 : 16.0), 0x1767B8F2);
     gLogoHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 2.0, "REPUBLIK ROLEPLAY", gHUDLayout[playerid] ? 0.20 : 0.16, gHUDLayout[playerid] ? 0.85 : 0.66, 2, 0xFFFFFFFF, 2);
-    gLogoSubHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 13.0, "PLAYER PROFILE", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.55 : 0.43, 2, 0xD9ECFFFF, 1);
+    gLogoSubHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 13.0, "PROFIL WARGA", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.55 : 0.43, 2, 0xD9ECFFFF, 1);
     gIdentityHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, bodyY, right, bodyBottom, 0x071522E8);
 
-    new const labels[7][] = {"NAMA", "LEVEL", "ROLE", "UANG", "BANK", "PING", "FPS"};
+    new const labels[7][] = {"NAMA", "LEVEL", "PEKERJAAN", "UANG", "BANK", "PING", "STATUS"};
     for (new row; row < 7; row++)
     {
         new Float:y = rowStart + (float(row) * rowStep);
@@ -822,7 +822,7 @@ stock CreatePlayerHUD(playerid)
 
     gProfileFooterHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, footerY, right, footerY + (gHUDLayout[playerid] ? 14.0 : 10.0), 0x102B40F2);
     gNeedsHUD[playerid] = PlayerText:CreateHUDText(playerid, center, footerY + 3.0,
-        "REPUBLIK ROLEPLAY  //  CITIZEN HUD", gHUDLayout[playerid] ? 0.105 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xE8C477FF, 1);
+        "REPUBLIK ROLEPLAY  //  HUD WARGA", gHUDLayout[playerid] ? 0.105 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xE8C477FF, 1);
 
     // Informasi server: jumlah warga online dan ping pemain selalu aktual.
     gServerInfoHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, serverY, right, gHUDLayout[playerid] ? serverBottom : (serverY + 62.0), 0x071522F2);
@@ -862,7 +862,7 @@ stock CreatePlayerHUD(playerid)
     new Float:toastX = gHUDLayout[playerid] ? 15.0 : 15.0;
     new Float:toastY = gHUDLayout[playerid] ? 135.0 : 270.0;
     new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 179.0;
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, toastX, toastY, "CITY FEED  |  NOTIFIKASI");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, toastX, toastY, "INFO KOTA  |  NOTIFIKASI");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.13, 0.66);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
@@ -874,7 +874,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0,
-        "/MENU     /STATS     /HELP", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
+        "PERINTAH: /menu  /stats  /help", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
     PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
@@ -978,7 +978,7 @@ stock UpdatePlayerHUD(playerid)
     format(values[3], sizeof values[], "$%d", gCash[playerid]);
     format(values[4], sizeof values[], "$%d", gBank[playerid]);
     format(values[5], sizeof values[], "%d ms", GetPlayerPing(playerid));
-    format(values[6], sizeof values[], "N/A"); // SA-MP tidak menyediakan native FPS client-side.
+    format(values[6], sizeof values[], "Online");
 
     new needValue[4];
     needValue[0] = gHunger[playerid];
@@ -1950,7 +1950,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "PC & ANDROID ROLEPLAY SERVER");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "SERVER ROLEPLAY PC & ANDROID");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.17, 0.78);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
@@ -1959,7 +1959,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "INFO KOTA  |  BONUS WARGA  |  EVENT HARI INI");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "INFO KOTA  |  BONUS WARGA  |  ACARA HARI INI");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
