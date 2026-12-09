@@ -290,8 +290,7 @@ stock ShowOwnerSecurityDashboard(playerid)
     }
 
     AuditLog(playerid, -1, "OWNER_OPEN_SECURITY_DASHBOARD", "OWNER membuka dashboard keamanan.");
-    ShowPlayerDialog(playerid, DIALOG_OWNER_SECURITY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT KEAMANAN SERVER", securityText, "KEMBALI", "");
+    ShowRPInfoPanel(playerid, "PUSAT KEAMANAN SERVER", securityText);
     return 1;
 }
 
@@ -4238,8 +4237,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             format(overview, sizeof overview,
                 "OWNER: %s\nLevel akses: %d/5\nWaktu dunia: %d:00\nID cuaca: %d\nPemain online: %d/%d\nAdmin online: %d\nDatabase: %s\n\nPanel kontrol REPUBLIK ROLEPLAY.",
                 ownerName, gAdminLevel[playerid], gServerWorldTime, gServerWeather, online, MAX_PLAYERS, admins, dbStatus);
-            ShowPlayerDialog(playerid, DIALOG_OWNER_OVERVIEW, DIALOG_STYLE_MSGBOX,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RINGKASAN OWNER", overview, "KEMBALI", "");
+            ShowRPInfoPanel(playerid, "RINGKASAN OWNER", overview);
         }
         else if (listitem == 1)
         {
@@ -4257,8 +4255,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
             }
             if (!count) format(list, sizeof list, "Tidak ada pemain online.");
-            ShowPlayerDialog(playerid, DIALOG_OWNER_PLAYERS, DIALOG_STYLE_MSGBOX,
-                "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}DAFTAR WARGA ONLINE", list, "KEMBALI", "");
+            ShowRPInfoPanel(playerid, "DAFTAR WARGA ONLINE", list);
         }
         else if (listitem == 2)
         {
@@ -7842,7 +7839,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         db_free_result(appRows);
         if (!count) format(appList, sizeof appList, "{B8C9DC}Belum ada permohonan organisasi yang menunggu peninjauan.");
         else strcat(appList, "\nFORMAT: NO. | NAMA WARGA | ORGANISASI | STATUS\nTinjau status online sebelum memakai /approvefaction ID atau /rejectfaction ID.");
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX, "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENERIMAAN ORGANISASI", appList, "TUTUP", "");
+        ShowRPInfoPanel(playerid, "PENERIMAAN ORGANISASI", appList);
         return 1;
     }
     if (!strcmp(cmdtext, "/approvefaction", true))
