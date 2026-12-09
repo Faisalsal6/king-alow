@@ -1,7 +1,7 @@
 # REPUBLIK ROLEPLAY — HUD Layout v2
 
 ## Tujuan
-Merombak komposisi HUD pemain menjadi zona visual yang terpisah dan konsisten untuk preset PC widescreen serta Android compact. Koordinat mengacu pada bidang TextDraw SA-MP 640 × 480.
+Merombak komposisi HUD pemain menjadi lima zona visual yang terpisah dan konsisten untuk preset PC widescreen serta Android compact. Koordinat mengacu pada bidang TextDraw SA-MP 640 × 480.
 
 ## Peta zona
 | Zona | Area | Isi |
@@ -15,8 +15,8 @@ Merombak komposisi HUD pemain menjadi zona visual yang terpisah dan konsisten un
 ## Grid Vital Status
 | Preset | Atas panel | Baris pertama | Jarak baris | Bawah panel |
 |---|---:|---:|---:|---:|
-| Android compact | 296 | 319 | 20 | 420 |
-| PC widescreen | 315 | 338 | 20 | 440 |
+| Android compact | 264 | 284 | 14 | 339 |
+| PC widescreen | 324 | 341 | 20 | 425 |
 
 Label, progress bar dan persentase menggunakan rumus posisi vertikal yang sama. Lebar isi progress bar dibatasi agar tidak keluar dari latar.
 
