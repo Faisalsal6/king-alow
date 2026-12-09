@@ -3560,12 +3560,33 @@ public OnPlayerDisconnect(playerid, reason)
 public OnPlayerRequestClass(playerid, classid)
 {
     #pragma unused classid
-    // Utamakan dialog setelah layar pemilihan kelas siap; timer fallback dari
-    // OnPlayerConnect tetap menjadi pengaman jika callback ini tidak terpanggil.
+    // Tampilkan dialog langsung ketika class-selection siap. Jangan bergantung
+    // pada timer saja: beberapa klien Android tetap berada di layar Spawn.
     if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
     {
-        ScheduleAccountDialog(playerid, 1500);
-        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d", playerid, classid);
+        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d database=%d",
+            playerid, classid, _:gDatabase);
+        if (!ShowAccountDialog(playerid))
+            ScheduleAccountDialog(playerid, 1500);
+    }
+    return 1;
+}
+
+public OnPlayerRequestSpawn(playerid)
+{
+    // Autentikasi wajib selesai sebelum pemain boleh melewati layar pemilihan kelas.
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+    {
+        if (!gAccountDialogShown[playerid])
+        {
+            if (!ShowAccountDialog(playerid))
+                ScheduleAccountDialog(playerid, 1000);
+        }
+        RP_SendClientMessage(playerid, COLOR_RED,
+            "Silakan login atau daftar terlebih dahulu sebelum Spawn.");
+        printf("[RP-LOGIN-WARN] Spawn ditolak sebelum login; playerid=%d logged=%d character=%d",
+            playerid, gLoggedIn[playerid], gCharacterReady[playerid]);
+        return 0;
     }
     return 1;
 }
