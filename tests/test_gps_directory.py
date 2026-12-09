@@ -146,10 +146,10 @@ class GPSDirectoryTests(unittest.TestCase):
 
     def test_needs_panel_and_quick_help_fit_virtual_canvas(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 354.0 : 324.0)", hud)
+        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 346.0 : 324.0)", hud)
         # Left-aligned PlayerTextDraw boxes use absolute right/bottom coordinates.
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0), (gHUDLayout[playerid] ? 430.0 : 425.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 475.0 : 580.0), (gHUDLayout[playerid] ? 429.0 : 415.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0), (gHUDLayout[playerid] ? 422.0 : 425.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 475.0 : 580.0), (gHUDLayout[playerid] ? 421.0 : 415.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 285.0), (gHUDLayout[playerid] ? 160.0 : 250.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0), (gHUDLayout[playerid] ? 36.0 : 126.0))", hud)
         self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, \"100%\")", hud)
@@ -165,6 +165,7 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertGreaterEqual(485.0, 400.0)
         self.assertLessEqual(270.0, 640.0)
         self.assertLessEqual(116.0, 448.0)
+        self.assertLessEqual(422.0, 448.0)
         self.assertLessEqual(425.0, 448.0)
         self.assertLessEqual(250.0, 448.0)
         self.assertLessEqual(419.0 + 20.0, 448.0)
