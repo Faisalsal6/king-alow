@@ -942,7 +942,21 @@ stock UpdatePlayerHUD(playerid)
         PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
         PlayerTextDrawSetString(playerid, gNeedPercentHUD[playerid][row], percentText[row]);
         new Float:barRight = 400.0 + (1.80 * float(needValue[row]));
+        new barColor;
+        if (needValue[row] <= 20) barColor = 0xF05A5AFF;
+        else if (needValue[row] <= 45) barColor = 0xE8C477FF;
+        else
+        {
+            switch (row)
+            {
+                case 0: barColor = 0xF5A623FF;
+                case 1: barColor = 0x35BDEBFF;
+                case 2: barColor = 0x49D8BAFF;
+                default: barColor = 0xB8E35AFF;
+            }
+        }
         if (barRight < 420.0) barRight = 420.0;
+        PlayerTextDrawBoxColor(playerid, gNeedBarFillHUD[playerid][row], barColor);
         PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], barRight,
             (gHUDLayout[playerid] ? (45.0 + (row * 20.0)) : (355.0 + (row * 20.0))));
     }
@@ -955,8 +969,8 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
-    if (gHUDLayout[playerid] == 0) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
-    else PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+    // Bantuan cepat tetap tampil pada Android dan PC agar perintah utama mudah ditemukan.
+    PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
     {
         PlayerTextDrawShow(playerid, gNeedBarBGHUD[playerid][row]);
