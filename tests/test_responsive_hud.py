@@ -39,9 +39,9 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_android_vital_rows_are_vertical_and_avoid_bottom_touch_zone(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn("new Float:needRowY = 284.0 + (float(row) * 14.0);", hud)
-        self.assertIn("CreateHUDText(playerid, 412.0, needRowY", hud)
-        self.assertIn("CreateHUDText(playerid, 625.0, needRowY", hud)
-        self.assertIn("CreateHUDBox(playerid, 485.0, needRowY + 6.0, 580.0, needRowY + 11.0", hud)
+        self.assertIn("CreateHUDText(playerid, 197.0, needRowY", hud)
+        self.assertIn("CreateHUDText(playerid, 440.0, needRowY", hud)
+        self.assertIn("CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0, needRowY + 11.0", hud)
         self.assertIn("gNeedsPanelBG[playerid]", hud)
 
     def test_pc_vital_status_remains_four_horizontal_draft_one_cards(self):
@@ -52,9 +52,9 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_vital_bars_are_clamped_and_fill_from_left(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn("new Float:barRight = 485.0 + (0.90 * float(needValue[row]));", update)
-        self.assertIn("if (barRight < 487.0) barRight = 487.0;", update)
-        self.assertIn("if (barRight > 580.0) barRight = 580.0;", update)
+        self.assertIn("new Float:barRight = 270.0 + (1.18 * float(needValue[row]));", update)
+        self.assertIn("if (barRight < 272.0) barRight = 272.0;", update)
+        self.assertIn("if (barRight > 390.0) barRight = 390.0;", update)
         self.assertIn("new Float:fillRight = left + 2.0 + (0.30 * float(needValue[row]));", update)
 
     def test_server_card_displays_online_count_and_live_player_ping(self):
