@@ -19,6 +19,7 @@ on:
         options:
           - build
           - grant-admin
+          - deploy
         default: build
       target_account:
         description: "SA-MP login nickname (grant-admin only)"
@@ -101,7 +102,7 @@ jobs:
   deploy-br9lo:
     needs: build
     name: Upload verified AMX to Br9lo
-    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))) }}
+    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[deploy-br9lo]') || contains(github.event.head_commit.message, '[safe-restart]'))) || (github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'deploy') }}
     runs-on: ubuntu-22.04
     permissions:
       actions: read
@@ -305,7 +306,7 @@ jobs:
   safe-restart-br9lo:
     name: Restart Br9lo only when the server is confirmed empty
     needs: deploy-br9lo
-    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[safe-restart]')) }}
+    if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[safe-restart]')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'deploy') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     permissions:
