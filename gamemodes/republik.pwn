@@ -773,12 +773,12 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawTextSize(playerid, gNeedBarBGHUD[playerid][row], 600.0, needY + 14.0);
         PlayerTextDrawHide(playerid, gNeedBarBGHUD[playerid][row]);
 
-        gNeedBarFillHUD[playerid][row] = CreatePlayerTextDraw(playerid, 434.0, needY + 9.0, " ");
+        gNeedBarFillHUD[playerid][row] = CreatePlayerTextDraw(playerid, 408.0, needY + 9.0, " ");
         PlayerTextDrawFont(playerid, gNeedBarFillHUD[playerid][row], 1);
         PlayerTextDrawLetterSize(playerid, gNeedBarFillHUD[playerid][row], 0.0, 0.0);
         PlayerTextDrawUseBox(playerid, gNeedBarFillHUD[playerid][row], 1);
         PlayerTextDrawBoxColor(playerid, gNeedBarFillHUD[playerid][row], 0x49D8BAFF);
-        PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], 435.0, needY + 14.0);
+        PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], 409.0, needY + 14.0);
         PlayerTextDrawHide(playerid, gNeedBarFillHUD[playerid][row]);
 
         gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 615.0, needY, "100%");
