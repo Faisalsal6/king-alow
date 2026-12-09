@@ -839,7 +839,7 @@ stock UpdatePlayerHUD(playerid)
     format(moneyText[0], sizeof moneyText[], "{72E0B0}DOMPET {FFFFFF} $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "{70C8F0}BANK {FFFFFF} $%d", gBank[playerid]);
     format(moneyText[2], sizeof moneyText[], "{75D9C4}PROFESI {FFFFFF} %s", jobName);
-    // HUD kebutuhan dibuat ringkas: tanpa angka dan simbol yang tidak perlu.
+    // HUD kebutuhan dibuat ringkas: tanpa angka dan simbol yang tidak perlu. [Br9lo deployment]
     format(rowText[0], sizeof rowText[], "{F5A623}LAPAR");
     format(rowText[1], sizeof rowText[], "{35BDEB}HAUS");
     format(rowText[2], sizeof rowText[], "{F05A5A}DARAH");
