@@ -887,6 +887,7 @@ stock HideCorePlayerHUD(playerid)
     for (new row; row < 3; row++) PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
+    PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
