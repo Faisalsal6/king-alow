@@ -146,15 +146,15 @@ class GPSDirectoryTests(unittest.TestCase):
 
     def test_needs_panel_and_quick_help_fit_virtual_canvas(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 468.0;", hud)
-        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;", hud)
-        self.assertIn("new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 468.0;", hud)
-        self.assertIn("new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 632.0;", hud)
+        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 15.0;", hud)
+        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;", hud)
+        self.assertIn("new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;", hud)
+        self.assertIn("new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;", hud)
         self.assertIn("gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox", hud)
         self.assertIn("new Float:needRowY = 284.0 + (float(row) * 14.0);", hud)
         self.assertIn("CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0", hud)
-        self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 285.0;", hud)
-        self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 150.0;", hud)
+        self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 179.0;", hud)
+        self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 270.0;", hud)
         self.assertIn("gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
 
