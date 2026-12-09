@@ -146,30 +146,30 @@ class GPSDirectoryTests(unittest.TestCase):
 
     def test_needs_panel_and_quick_help_fit_virtual_canvas(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 385.0 : 400.0), (gHUDLayout[playerid] ? 285.0 : 324.0)", hud)
+        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)", hud)
         # Left-aligned PlayerTextDraw boxes use absolute right/bottom coordinates.
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 565.0 : 635.0), (gHUDLayout[playerid] ? 390.0 : 425.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 540.0 : 580.0), (gHUDLayout[playerid] ? 378.0 : 415.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 285.0, 250.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 260.0, (gHUDLayout[playerid] ? 123.0 : 126.0))", hud)
-        self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, \"100%\")", hud)
-        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 470.0 : 635.0), (gHUDLayout[playerid] ? 400.0 : 425.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 445.0 : 580.0), (gHUDLayout[playerid] ? 384.0 : 415.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 620.0 : 285.0), (gHUDLayout[playerid] ? 112.0 : 250.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0), (gHUDLayout[playerid] ? 112.0 : 126.0))", hud)
+        self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, \"100%\")", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], (gHUDLayout[playerid] ? 300.0 : 520.0), 20.0)", hud)
 
         # All left-aligned panels remain inside SA-MP's 640x448 virtual canvas.
         self.assertLessEqual(635.0, 640.0)
         self.assertLessEqual(260.0, 640.0)
-        self.assertLessEqual(470.0 + 70.0, 565.0)
+        self.assertLessEqual(390.0 + 55.0, 445.0)
         self.assertLessEqual(485.0 + 95.0, 635.0)
-        self.assertGreaterEqual(470.0, 395.0)
+        self.assertGreaterEqual(390.0, 310.0)
         self.assertGreaterEqual(485.0, 400.0)
-        self.assertLessEqual(285.0, 640.0)
+        self.assertLessEqual(620.0, 640.0)
         self.assertLessEqual(116.0, 448.0)
         self.assertLessEqual(425.0, 448.0)
         self.assertLessEqual(250.0, 448.0)
         self.assertLessEqual(419.0 + 20.0, 448.0)
-        self.assertLessEqual(320.0 + 520.0 / 2.0, 640.0)
-        self.assertGreaterEqual(320.0 - 520.0 / 2.0, 0.0)
+        self.assertLessEqual(320.0 + 300.0 / 2.0, 640.0)
+        self.assertGreaterEqual(320.0 - 300.0 / 2.0, 0.0)
 
     def test_verified_civic_access_points_are_used(self):
         self.assertIn(
