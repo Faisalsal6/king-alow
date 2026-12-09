@@ -2245,7 +2245,8 @@ stock ShowAccountDialog(playerid)
         format(loginText, sizeof loginText,
             "SELAMAT DATANG, %s\n\nAKUN TERDAFTAR\nMasukkan password untuk masuk ke kota.\n\nKEAMANAN AKUN\nJangan bagikan password kepada siapa pun.",
             name);
-        dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+        printf("[RP-LOGIN-DEBUG] Mengirim dialog LOGIN playerid=%d", playerid);
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
             "REPUBLIK ROLEPLAY | MASUK KE KOTA", loginText, "MASUK", "KELUAR");
     }
     else
@@ -2254,7 +2255,8 @@ stock ShowAccountDialog(playerid)
         format(registerText, sizeof registerText,
             "SELAMAT DATANG, %s\n\nBuat akun untuk memulai perjalananmu.\n\nSYARAT PASSWORD\n- 8 sampai 64 karakter\n- Minimal 1 huruf dan 1 angka\n- Tanpa spasi\n\nJAGA AKUNMU\nGunakan password pribadi.",
             name);
-        dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
+        printf("[RP-LOGIN-DEBUG] Mengirim dialog REGISTER playerid=%d", playerid);
+        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
             "REPUBLIK ROLEPLAY | PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
@@ -2984,6 +2986,9 @@ public OnGameModeExit()
 public OnPlayerConnect(playerid)
 {
     gLoggedIn[playerid] = false;
+    // Tahan pemain di spectator agar layar pemilihan kelas/Spawn tidak menimpa dialog akun.
+    TogglePlayerSpectating(playerid, true);
+    printf("[RP-LOGIN-DEBUG] Spectator login diaktifkan playerid=%d", playerid);
     gSpawnTimer[playerid] = 0;
     gSpawnAttempts[playerid] = 0;
     gSpawnPending[playerid] = false;
@@ -3584,14 +3589,14 @@ public OnPlayerDisconnect(playerid, reason)
 public OnPlayerRequestClass(playerid, classid)
 {
     #pragma unused classid
-    // Tampilkan dialog langsung ketika class-selection siap. Jangan bergantung
-    // pada timer saja: beberapa klien Android tetap berada di layar Spawn.
+    // Jangan tampilkan dialog di callback class-selection karena UI Spawn Android
+    // dapat menimpa dialog yang dikirim pada frame yang sama. Spectator aktif;
+    // tampilkan setelah jeda singkat melalui timer/watchdog.
     if (!gLoggedIn[playerid] && !gAccountDialogShown[playerid])
     {
-        printf("[RP-LOGIN-DEBUG] RequestClass playerid=%d classid=%d database=%d",
+        printf("[RP-LOGIN-DEBUG] RequestClass diterima playerid=%d classid=%d database=%d",
             playerid, classid, _:gDatabase);
-        if (!ShowAccountDialog(playerid))
-            ScheduleAccountDialog(playerid, 1500);
+        if (!gAccountDialogTimer[playerid]) ScheduleAccountDialog(playerid, 2500);
     }
     return 1;
 }
@@ -5094,6 +5099,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         HideLoginBrand(playerid);
         RP_SendClientMessage(playerid, COLOR_GREEN, "Akun REPUBLIK ROLEPLAY berhasil dibuat dan tersimpan!");
         RP_SendClientMessage(playerid, COLOR_YELLOW, "Sekarang buat identitas karakter roleplay kamu.");
+        TogglePlayerSpectating(playerid, false);
+        printf("[RP-LOGIN-DEBUG] Spectator login dimatikan setelah registrasi playerid=%d", playerid);
         ShowCharacterSetup(playerid);
         return 1;
     }
@@ -5148,6 +5155,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_SUCCESS", "Pemain berhasil login.");
             HideLoginBrand(playerid);
             RP_SendClientMessage(playerid, COLOR_GREEN, "[LOGIN BERHASIL] Selamat datang kembali di Republik Roleplay!");
+            TogglePlayerSpectating(playerid, false);
+            printf("[RP-LOGIN-DEBUG] Spectator login dimatikan setelah login playerid=%d", playerid);
             ShowCharacterSetup(playerid);
         }
         else
