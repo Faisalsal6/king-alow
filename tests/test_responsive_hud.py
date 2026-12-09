@@ -102,7 +102,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], (gHUDLayout[playerid] ? 300.0 : 520.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0", hud)
         self.assertLessEqual(560.0, 570.0)
         self.assertLessEqual(570.0, 640.0)
         self.assertGreaterEqual(100.0, 95.0)
