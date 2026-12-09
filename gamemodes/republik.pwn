@@ -2241,23 +2241,19 @@ stock ShowAccountDialog(playerid)
     printf("[RP-LOGIN-DEBUG] Database siap playerid=%d account_exists=%d", playerid, db_num_rows(result) > 0);
     if (db_num_rows(result))
     {
-        new loginText[224];
-        format(loginText, sizeof loginText,
-            "SELAMAT DATANG, %s\n\nAKUN TERDAFTAR\nMasukkan password untuk masuk ke kota.\n\nKEAMANAN AKUN\nJangan bagikan password kepada siapa pun.",
-            name);
         printf("[RP-LOGIN-DEBUG] Mengirim dialog LOGIN playerid=%d", playerid);
         dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | MASUK KE KOTA", loginText, "MASUK", "KELUAR");
+            "REPUBLIK ROLEPLAY | LOGIN",
+            "SELAMAT DATANG KEMBALI!\n\nAkun kamu sudah terdaftar.\nMasukkan password untuk melanjutkan ke kota.",
+            "MASUK", "KELUAR");
     }
     else
     {
-        new registerText[256];
-        format(registerText, sizeof registerText,
-            "SELAMAT DATANG, %s\n\nBuat akun untuk memulai perjalananmu.\n\nSYARAT PASSWORD\n- 8 sampai 64 karakter\n- Minimal 1 huruf dan 1 angka\n- Tanpa spasi\n\nJAGA AKUNMU\nGunakan password pribadi.",
-            name);
         printf("[RP-LOGIN-DEBUG] Mengirim dialog REGISTER playerid=%d", playerid);
         dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
-            "REPUBLIK ROLEPLAY | PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
+            "REPUBLIK ROLEPLAY | BUAT AKUN",
+            "SELAMAT DATANG DI REPUBLIK ROLEPLAY!\n\nNama karakter mengikuti nickname SA-MP kamu.\nBuat password 8-64 karakter, wajib mengandung huruf dan angka.\nJangan gunakan password akun lain.",
+            "LANJUT", "KELUAR");
     }
     db_free_result(result);
     if (dialogResult)
