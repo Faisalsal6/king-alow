@@ -67,7 +67,7 @@ new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
-new PlayerText:gQuickHelpHUD[MAX_PLAYERS];
+new PlayerText:gQuickHelpHUD[MAX_PLAYERS], PlayerText:gServerInfoHUD[MAX_PLAYERS];
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new bool:gHUDVisible[MAX_PLAYERS];
@@ -748,6 +748,16 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
+    // Informasi koneksi aktual ditempatkan di kanan atas, tidak menutupi area bermain.
+    gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0, (gHUDLayout[playerid] ? 28.0 : 18.0), "ONLINE 0/1000  |  PING 0ms");
+    PlayerTextDrawFont(playerid, gServerInfoHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gServerInfoHUD[playerid], 0.12, 0.62);
+    PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 3);
+    PlayerTextDrawColor(playerid, gServerInfoHUD[playerid], 0x8DEB91FF);
+    PlayerTextDrawSetOutline(playerid, gServerInfoHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gServerInfoHUD[playerid], 0);
+    PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);
+
     // Panel kebutuhan kanan dirapikan agar seluruh elemen berada dalam kanvas virtual 640x448.
     gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 385.0 : 400.0), (gHUDLayout[playerid] ? 285.0 : 324.0), "VITAL STATUS  |  KEBUTUHAN");
     PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
@@ -853,6 +863,7 @@ stock ApplyPlayerHUDLayout(playerid)
     for (new row; row < 3; row++) PlayerTextDrawDestroy(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawDestroy(playerid, gLogoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gLogoSubHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
     for (new row; row < 4; row++)
     {
@@ -891,7 +902,7 @@ stock HideCorePlayerHUD(playerid)
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new moneyText[3][48], rowText[4][32], percentText[4][8], identityText[64], jobName[24], Float:health;
+    new moneyText[3][48], rowText[4][32], percentText[4][8], identityText[64], jobName[24], serverInfoText[48], Float:health;
     new needValue[4];
     GetPlayerHealth(playerid, health);
     new healthPercent = floatround(health);
@@ -920,6 +931,10 @@ stock UpdatePlayerHUD(playerid)
     format(moneyText[0], sizeof moneyText[], "DOMPET $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "BANK $%d", gBank[playerid]);
     format(moneyText[2], sizeof moneyText[], "PROFESI %s", jobName);
+    new onlineCount;
+    for (new i; i < MAX_PLAYERS; i++)
+        if (IsPlayerConnected(i)) onlineCount++;
+    format(serverInfoText, sizeof serverInfoText, "ONLINE %d/%d  |  PING %dms", onlineCount, MAX_PLAYERS, GetPlayerPing(playerid));
     needValue[0] = gHunger[playerid];
     needValue[1] = gThirst[playerid];
     needValue[2] = healthPercent;
@@ -935,6 +950,7 @@ stock UpdatePlayerHUD(playerid)
     format(rowText[2], sizeof rowText[], "03  |  KESEHATAN");
     format(rowText[3], sizeof rowText[], "04  |  STAMINA");
     PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
+    PlayerTextDrawSetString(playerid, gServerInfoHUD[playerid], serverInfoText);
     for (new row; row < 3; row++)
         PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
     for (new row; row < 4; row++)
@@ -968,6 +984,7 @@ stock UpdatePlayerHUD(playerid)
         PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][row]);
     PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
     PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
+    PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
     // Bantuan cepat tetap tampil pada Android dan PC agar perintah utama mudah ditemukan.
     PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
