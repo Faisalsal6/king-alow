@@ -26,3 +26,5 @@ class UIColorCompatibilityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+# Deployment gate: test suite now validates the restored original UI color tags.
