@@ -773,7 +773,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawTextSize(playerid, gNeedBarBGHUD[playerid][row], 580.0, needY + 14.0);
         PlayerTextDrawHide(playerid, gNeedBarBGHUD[playerid][row]);
 
-        gNeedBarFillHUD[playerid][row] = CreatePlayerTextDraw(playerid, 408.0, needY + 9.0, " ");
+        gNeedBarFillHUD[playerid][row] = CreatePlayerTextDraw(playerid, 400.0, needY + 9.0, " ");
         PlayerTextDrawFont(playerid, gNeedBarFillHUD[playerid][row], 1);
         PlayerTextDrawLetterSize(playerid, gNeedBarFillHUD[playerid][row], 0.0, 0.0);
         PlayerTextDrawUseBox(playerid, gNeedBarFillHUD[playerid][row], 1);
