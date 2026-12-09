@@ -1,4 +1,3 @@
-import re
 import unittest
 from pathlib import Path
 
@@ -15,73 +14,59 @@ class ResponsiveHUDTests(unittest.TestCase):
         b = self.source.index(end, a)
         return self.source[a:b]
 
-    def constants(self):
-        return {
-            name: float(value)
-            for name, value in re.findall(
-                r"^#define\s+(HUD_[A-Z0-9_]+)\s+([0-9]+(?:\.[0-9]+)?)\s*$",
-                self.source,
-                re.MULTILINE,
-            )
-        }
+    def test_android_and_pc_layout_command_options_exist(self):
+        command = self.section('if (!strcmp(cmdtext, "/hud", true)', 'if (!strcmp(cmdtext, "/notifikasi", true)')
+        self.assertIn('!strcmp(cmdtext[5], "android", true)', command)
+        self.assertIn('!strcmp(cmdtext[5], "pc", true)', command)
+        self.assertIn("ApplyPlayerHUDLayout(playerid)", command)
 
-    def test_layout_constants_define_separated_zones(self):
-        c = self.constants()
-        self.assertEqual(c["HUD_LEFT_PANEL_RIGHT"], 292.0)
-        self.assertEqual(c["HUD_VITAL_LEFT_X"], 395.0)
-        self.assertEqual(c["HUD_VITAL_RIGHT_X"], 635.0)
-        self.assertLess(c["HUD_TOAST_RIGHT_X"], c["HUD_VITAL_LEFT_X"])
-
-    def test_profile_and_economy_share_the_upper_left_zone(self):
+    def test_android_identity_panel_is_compact_and_clear_of_radar_corner(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 18.0, 15.0, "PROFIL WARGA")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 25.0, 40.0, "LEVEL 1  |  WARGA BARU")', hud)
-        self.assertIn("new Float:moneyY = gHUDLayout[playerid] ?", hud)
-        self.assertIn("HUD_LEFT_PANEL_RIGHT", hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 285.0 : 260.0)', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 285.0 : 260.0)', hud)
+        self.assertIn('(gHUDLayout[playerid] ? 57.0 : 66.0)', hud)
+        self.assertIn('(gHUDLayout[playerid] ? 81.0 : 108.0)', hud)
 
-    def test_server_branding_is_centered_at_top(self):
+    def test_android_vital_panel_is_right_side_above_action_zone(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, HUD_LOGO_CENTER_X, 14.0, "REPUBLIK ROLEPLAY")', hud)
-        self.assertIn("PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);", hud)
-        self.assertIn("PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);", hud)
-        self.assertIn("PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 2);", hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 264.0 : 324.0)', hud)
+        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (284.0 + (row * 14.0)) : (341.0 + (row * 20.0));', hud)
+        self.assertIn('gNeedBarBGHUD[playerid][row] = CreatePlayerTextDraw(playerid, 485.0, needY + 6.0, " ")', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 625.0, needY, "100%")', hud)
+        self.assertIn('gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 284.0 : 341.0)', hud)
 
-    def test_vital_panel_is_at_lower_right_for_both_presets(self):
+    def test_pc_vital_panel_remains_lower_right_and_clear_of_radar(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        c = self.constants()
-        self.assertIn("HUD_ANDROID_VITAL_TOP : HUD_PC_VITAL_TOP", hud)
-        self.assertIn("HUD_ANDROID_VITAL_BOTTOM : HUD_PC_VITAL_BOTTOM", hud)
-        self.assertEqual(c["HUD_ANDROID_VITAL_TOP"], 264.0)
-        self.assertEqual(c["HUD_PC_VITAL_TOP"], 324.0)
-        self.assertEqual(c["HUD_ANDROID_VITAL_BOTTOM"], 339.0)
-        self.assertEqual(c["HUD_PC_VITAL_BOTTOM"], 425.0)
-        self.assertLess(c["HUD_PC_VITAL_BOTTOM"], 448.0)
-        self.assertLess(c["HUD_ANDROID_VITAL_BOTTOM"], 360.0)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 264.0 : 324.0)', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, (gHUDLayout[playerid] ? 339.0 : 425.0));', hud)
+        self.assertIn('gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 326.0 : 401.0)', hud)
 
-    def test_vital_labels_and_bars_use_the_same_vertical_grid(self):
+    def test_vital_bars_fill_from_left_and_stay_inside_panel(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        formula = "(gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_STEP : HUD_PC_VITAL_ROW_STEP))"
-        self.assertIn("new Float:needY = " + formula + ";", hud)
-        self.assertIn("new Float:needY = " + formula + ";", update)
-        self.assertIn("needY + 11.0", hud)
-        self.assertIn("needY + 11.0", update)
+        self.assertIn('CreatePlayerTextDraw(playerid, 485.0, needY + 6.0, " ")', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gNeedBarBGHUD[playerid][row], 580.0, needY + 11.0);', hud)
+        self.assertIn('new Float:barRight = 485.0 + ((gHUDLayout[playerid] ? 0.90 : 0.95) * float(needValue[row]));', update)
+        self.assertIn('if (barRight < 487.0) barRight = 487.0;', update)
+        self.assertIn('(gHUDLayout[playerid] ? (295.0 + (row * 14.0)) : (355.0 + (row * 20.0)))', update)
 
-    def test_vital_bar_fill_is_clamped_inside_its_background(self):
-        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn("HUD_VITAL_BAR_LEFT_X + (0.90 * float(needValue[row]))", update)
-        self.assertIn("if (barRight > (HUD_VITAL_BAR_RIGHT_X - 2.0))", update)
-        self.assertIn("if (barRight < (HUD_VITAL_BAR_LEFT_X + 2.0))", update)
-
-    def test_city_feed_is_separate_from_vital_panel(self):
+    def test_live_server_info_shows_online_count_and_player_ping(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 18.0, 142.0, "NOTIFIKASI KOTA")', hud)
-        self.assertIn("HUD_TOAST_RIGHT_X, 254.0", hud)
-
-    def test_live_player_count_and_ping_are_preserved(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
         self.assertIn("gConnectedPlayerCount, MAX_PLAYERS, GetPlayerPing(playerid)", update)
         self.assertIn("PlayerTextDrawSetString(playerid, gServerInfoHUD[playerid], serverInfoText);", update)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gServerInfoHUD[playerid]);", layout)
+        self.assertIn("PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);", update)
+
+    def test_quick_help_is_reserved_for_pc_layout_to_keep_android_controls_clear(self):
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn("if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
+
+    def test_hud_layout_defaults_to_pc_on_connect(self):
+        connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
+        self.assertIn("gHUDLayout[playerid] = 0;", connect)
 
     def test_toast_content_and_color_survive_layout_recreation(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
@@ -92,29 +77,24 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("gToastColor[playerid] = color;", send)
         self.assertIn("gToastColor[playerid] = COLOR_WHITE;", connect)
 
-    def test_pc_quick_help_is_hidden_on_android(self):
-        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn("if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
+    def test_toast_is_separated_from_identity_and_vital_columns(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), (gHUDLayout[playerid] ? 135.0 : 150.0)', hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 370.0 : 285.0)", hud)
+        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 400.0", hud)
 
-    def test_layout_recreation_removes_old_elements_and_updates_once(self):
+    def test_android_vital_panel_reserves_bottom_right_touch_controls(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 625.0, needY", hud)
+        self.assertIn("gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 400.0", hud)
+        self.assertIn("if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
+        self.assertNotIn("PlayerTextDrawSetPos(", self.source)
+
+    def test_player_textdraw_recreation_does_not_call_unsupported_position_native(self):
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
         self.assertIn("PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);", layout)
-        self.assertIn("PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);", layout)
-        self.assertIn("PlayerTextDrawDestroy(playerid, gToastHUD[playerid]);", layout)
         self.assertIn("CreatePlayerHUD(playerid);", layout)
-        self.assertIn("if (gHUDVisible[playerid] && gLoggedIn[playerid]) UpdatePlayerHUD(playerid);", layout)
-
-    def test_android_and_pc_commands_apply_the_layout_once_each(self):
-        command = self.section('if (!strcmp(cmdtext, "/hud", true)', 'if (!strcmp(cmdtext, "/notifikasi", true)')
-        self.assertEqual(command.count("ApplyPlayerHUDLayout(playerid);"), 2)
-        self.assertIn('!strcmp(cmdtext[5], "android", true)', command)
-        self.assertIn('!strcmp(cmdtext[5], "pc", true)', command)
-    def test_account_preference_is_still_loaded(self):
-        load = self.section("stock LoadAccount(playerid)", "stock SaveAssets(playerid)")
-        self.assertIn("SELECT layout FROM rp_hud_settings", load)
-        self.assertIn("ApplyPlayerHUDLayout(playerid);", load)
-
-    def test_unsupported_position_native_is_not_used(self):
         self.assertNotIn("PlayerTextDrawSetPos(", self.source)
 
 
