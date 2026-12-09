@@ -66,6 +66,8 @@ main()
 
 new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
+new PlayerText:gRPMenuTD[MAX_PLAYERS][13];
+new bool:gRPMenuOpen[MAX_PLAYERS], gRPMenuMode[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS], PlayerText:gServerInfoHUD[MAX_PLAYERS];
@@ -2245,28 +2247,103 @@ stock ShowSpawnSelection(playerid)
     return 1;
 }
 
-stock ShowMainMenu(playerid)
+stock DestroyRPTextMenu(playerid)
+{
+    if (!gRPMenuOpen[playerid]) return 0;
+    PlayerTextDrawDestroy(playerid, gRPMenuTD[playerid][0]);
+    PlayerTextDrawDestroy(playerid, gRPMenuTD[playerid][1]);
+    new itemCount = gRPMenuMode[playerid] ? 9 : 10;
+    for (new item; item < itemCount; item++)
+        PlayerTextDrawDestroy(playerid, gRPMenuTD[playerid][item + 2]);
+    PlayerTextDrawDestroy(playerid, gRPMenuTD[playerid][12]);
+    gRPMenuOpen[playerid] = false;
+    CancelSelectTextDraw(playerid);
+    return 1;
+}
+
+stock ShowRPTextMenu(playerid, menumode)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MENU WARGA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 0;
 
-    ShowPlayerDialog(playerid, DIALOG_MAIN_MENU, DIALOG_STYLE_LIST,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MENU UTAMA WARGA",
-        "{49D8BA}01  {FFFFFF}PROFIL & STATISTIK\n{49D8BA}02  {FFFFFF}INVENTARIS BARANG\n{49D8BA}03  {FFFFFF}PEKERJAAN & AKTIVITAS\n{49D8BA}04  {FFFFFF}KENDARAAN & GARASI\n{49D8BA}05  {FFFFFF}BANK & KEUANGAN\n{49D8BA}06  {FFFFFF}ORGANISASI / FRAKSI\n{E8C477}07  {FFFFFF}PANDUAN PEMAIN BARU\n{70C8F0}08  {FFFFFF}BANTUAN & PERINTAH\n{49D8BA}09  {FFFFFF}PUSAT NOTIFIKASI\n{E8C477}10  {FFFFFF}PENGATURAN TAMPILAN HUD",
-        "BUKA", "TUTUP");
+    if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
+    gRPMenuMode[playerid] = menumode;
+
+    new const mainLabels[10][] = {
+        "01  |  PROFIL & STATISTIK", "02  |  INVENTARIS BARANG",
+        "03  |  PEKERJAAN & AKTIVITAS", "04  |  KENDARAAN & GARASI",
+        "05  |  BANK & KEUANGAN", "06  |  ORGANISASI / FRAKSI",
+        "07  |  PANDUAN PEMAIN BARU", "08  |  BANTUAN & PERINTAH",
+        "09  |  PUSAT NOTIFIKASI", "10  |  PENGATURAN TAMPILAN HUD"
+    };
+    new const quickLabels[9][] = {
+        "01  |  PROFIL & STATUS WARGA", "02  |  INVENTARIS",
+        "03  |  PEKERJAAN", "04  |  KENDARAAN & GARASI",
+        "05  |  BANK & KEUANGAN", "06  |  ORGANISASI / FRAKSI",
+        "07  |  GPS & LOKASI KOTA", "08  |  NOTIFIKASI",
+        "09  |  PUSAT BANTUAN"
+    };
+    new Float:top = (gHUDLayout[playerid] ? 72.0 : 68.0);
+    new Float:left = 146.0;
+
+    gRPMenuTD[playerid][0] = CreatePlayerTextDraw(playerid, left, top, " ");
+    PlayerTextDrawFont(playerid, gRPMenuTD[playerid][0], 1);
+    PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][0], 0.0, 0.0);
+    PlayerTextDrawUseBox(playerid, gRPMenuTD[playerid][0], 1);
+    PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][0], 0x071522F5);
+    PlayerTextDrawTextSize(playerid, gRPMenuTD[playerid][0], 494.0, 430.0);
+    PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][0], false);
+    PlayerTextDrawShow(playerid, gRPMenuTD[playerid][0]);
+
+    gRPMenuTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, top + 12.0, "REPUBLIK ROLEPLAY  |  MENU WARGA");
+    PlayerTextDrawFont(playerid, gRPMenuTD[playerid][1], 2);
+    PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][1], 0.20, 0.90);
+    PlayerTextDrawAlignment(playerid, gRPMenuTD[playerid][1], 2);
+    PlayerTextDrawColor(playerid, gRPMenuTD[playerid][1], 0xE8C477FF);
+    PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][1], 1);
+    PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][1], false);
+    PlayerTextDrawShow(playerid, gRPMenuTD[playerid][1]);
+
+    new itemCount = menumode ? 9 : 10;
+    for (new item; item < itemCount; item++)
+    {
+        new label[64];
+        if (menumode) format(label, sizeof label, "%s", quickLabels[item]);
+        else format(label, sizeof label, "%s", mainLabels[item]);
+        gRPMenuTD[playerid][item + 2] = CreatePlayerTextDraw(playerid, left + 18.0, top + 48.0 + (item * 29.0), label);
+        PlayerTextDrawFont(playerid, gRPMenuTD[playerid][item + 2], 1);
+        PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][item + 2], 0.16, 0.72);
+        PlayerTextDrawColor(playerid, gRPMenuTD[playerid][item + 2], 0xF2F6FCFF);
+        PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][item + 2], 1);
+        PlayerTextDrawUseBox(playerid, gRPMenuTD[playerid][item + 2], 1);
+        PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][item + 2], 0x153047F2);
+        PlayerTextDrawTextSize(playerid, gRPMenuTD[playerid][item + 2], 476.0, top + 69.0 + (item * 29.0));
+        PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][item + 2], true);
+        PlayerTextDrawShow(playerid, gRPMenuTD[playerid][item + 2]);
+    }
+
+    gRPMenuTD[playerid][12] = CreatePlayerTextDraw(playerid, 320.0, 405.0, "TUTUP MENU  |  KLIK DI SINI");
+    PlayerTextDrawFont(playerid, gRPMenuTD[playerid][12], 1);
+    PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][12], 0.14, 0.68);
+    PlayerTextDrawAlignment(playerid, gRPMenuTD[playerid][12], 2);
+    PlayerTextDrawColor(playerid, gRPMenuTD[playerid][12], 0xF08B8BFF);
+    PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][12], 1);
+    PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][12], true);
+    PlayerTextDrawShow(playerid, gRPMenuTD[playerid][12]);
+
+    gRPMenuOpen[playerid] = true;
+    SelectTextDraw(playerid, 0x49D8BAFF);
     return 1;
+}
+
+stock ShowMainMenu(playerid)
+{
+    return ShowRPTextMenu(playerid, 0);
 }
 
 stock ShowQuickPanel(playerid)
 {
-    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
-        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PANEL CEPAT] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 0;
-
-    ShowPlayerDialog(playerid, DIALOG_QUICK_PANEL, DIALOG_STYLE_LIST,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL CEPAT",
-        "{49D8BA}01  {FFFFFF}PROFIL & STATUS WARGA\n{49D8BA}02  {FFFFFF}INVENTARIS\n{49D8BA}03  {FFFFFF}PEKERJAAN\n{49D8BA}04  {FFFFFF}KENDARAAN & GARASI\n{49D8BA}05  {FFFFFF}BANK & KEUANGAN\n{49D8BA}06  {FFFFFF}ORGANISASI / FRAKSI\n{70C8F0}07  {FFFFFF}GPS & LOKASI KOTA\n{49D8BA}08  {FFFFFF}NOTIFIKASI\n{E8C477}09  {FFFFFF}PUSAT BANTUAN",
-        "BUKA", "TUTUP");
-    return 1;
+    return ShowRPTextMenu(playerid, 1);
 }
 
 stock ShowNewPlayerTutorial(playerid)
@@ -3553,6 +3630,7 @@ public AutoSavePlayers()
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
     if (gConnectedPlayerCount > 0) gConnectedPlayerCount--;
     new disconnectStats[512], Float:disconnectPacketLoss;
     GetPlayerNetworkStats(playerid, disconnectStats, sizeof disconnectStats);
@@ -3752,6 +3830,66 @@ public OnPlayerSpawn(playerid)
     {
         gSpawnShowTutorial[playerid] = false;
         ShowNewPlayerTutorial(playerid);
+    }
+    return 1;
+}
+
+public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    if (!gRPMenuOpen[playerid]) return 0;
+    if (playertextid == gRPMenuTD[playerid][12])
+    {
+        DestroyRPTextMenu(playerid);
+        return 1;
+    }
+
+    new selected = -1;
+    new itemCount = gRPMenuMode[playerid] ? 9 : 10;
+    for (new item; item < itemCount; item++)
+    {
+        if (playertextid == gRPMenuTD[playerid][item + 2])
+        {
+            selected = item;
+            break;
+        }
+    }
+    if (selected < 0) return 0;
+
+    new menuMode = gRPMenuMode[playerid];
+    DestroyRPTextMenu(playerid);
+    if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MENU WARGA] {FFFFFF}Sesi login tidak aktif."), 1;
+
+    if (menuMode)
+    {
+        switch (selected)
+        {
+            case 0: OnPlayerCommandText(playerid, "/stats");
+            case 1: OnPlayerCommandText(playerid, "/inv");
+            case 2: OnPlayerCommandText(playerid, "/kerja");
+            case 3: OnPlayerCommandText(playerid, "/garage");
+            case 4: OnPlayerCommandText(playerid, "/bank");
+            case 5: OnPlayerCommandText(playerid, "/faction");
+            case 6: OnPlayerCommandText(playerid, "/gps");
+            case 7: OnPlayerCommandText(playerid, "/notifikasi");
+            case 8: OnPlayerCommandText(playerid, "/help");
+        }
+    }
+    else
+    {
+        switch (selected)
+        {
+            case 0: OnPlayerCommandText(playerid, "/stats");
+            case 1: OnPlayerCommandText(playerid, "/inv");
+            case 2: OnPlayerCommandText(playerid, "/kerja");
+            case 3: OnPlayerCommandText(playerid, "/garage");
+            case 4: OnPlayerCommandText(playerid, "/bank");
+            case 5: OnPlayerCommandText(playerid, "/faction");
+            case 6: OnPlayerCommandText(playerid, "/tutorial");
+            case 7: OnPlayerCommandText(playerid, "/help");
+            case 8: OnPlayerCommandText(playerid, "/notifikasi");
+            case 9: OnPlayerCommandText(playerid, "/hud");
+        }
     }
     return 1;
 }
