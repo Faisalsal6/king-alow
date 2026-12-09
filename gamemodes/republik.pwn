@@ -79,13 +79,14 @@ new PlayerText:gToastHUD[MAX_PLAYERS];
 #define HUD_VITAL_BAR_LEFT_X 485.0
 #define HUD_VITAL_BAR_RIGHT_X 580.0
 #define HUD_VITAL_VALUE_X 625.0
-#define HUD_ANDROID_VITAL_TOP 296.0
+#define HUD_ANDROID_VITAL_TOP 264.0
 #define HUD_PC_VITAL_TOP 315.0
-#define HUD_ANDROID_VITAL_BOTTOM 420.0
-#define HUD_PC_VITAL_BOTTOM 440.0
-#define HUD_ANDROID_VITAL_ROW_Y 319.0
-#define HUD_PC_VITAL_ROW_Y 338.0
-#define HUD_VITAL_ROW_STEP 20.0
+#define HUD_ANDROID_VITAL_BOTTOM 339.0
+#define HUD_PC_VITAL_BOTTOM 425.0
+#define HUD_ANDROID_VITAL_ROW_Y 284.0
+#define HUD_PC_VITAL_ROW_Y 341.0
+#define HUD_ANDROID_VITAL_ROW_STEP 14.0
+#define HUD_PC_VITAL_ROW_STEP 20.0
 
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new bool:gHUDVisible[MAX_PLAYERS];
@@ -794,7 +795,7 @@ stock CreatePlayerHUD(playerid)
 
     for (new row; row < 4; row++)
     {
-        new Float:needY = (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * HUD_VITAL_ROW_STEP);
+        new Float:needY = (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_STEP : HUD_PC_VITAL_ROW_STEP));
         gNeedBarBGHUD[playerid][row] = CreatePlayerTextDraw(playerid, HUD_VITAL_BAR_LEFT_X, needY + 6.0, " ");
         PlayerTextDrawFont(playerid, gNeedBarBGHUD[playerid][row], 1);
         PlayerTextDrawLetterSize(playerid, gNeedBarBGHUD[playerid][row], 0.0, 0.0);
