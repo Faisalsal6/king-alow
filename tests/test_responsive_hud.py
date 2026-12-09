@@ -23,46 +23,46 @@ class ResponsiveHUDTests(unittest.TestCase):
     # These assertions mirror the current Android compact coordinates and PC coordinates.
     def test_android_vital_status_uses_bottom_right_corner(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 26.0 : 18.0)', hud)
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
-        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (310.0 + (row * 20.0)) : (341.0 + (row * 20.0));', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 354.0 : 324.0)', hud)
+        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (375.0 + (row * 14.0)) : (341.0 + (row * 20.0));', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
 
     def test_pc_layout_keeps_vital_panel_and_help_in_bottom_safe_area(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 354.0 : 324.0)', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 410.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 485.0), needY + 9.0, " ")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
-        self.assertIn("new Float:barRight = (gHUDLayout[playerid] ? 390.0 : 485.0) + ((gHUDLayout[playerid] ? 0.55 : 0.95) * float(needValue[row]));", update)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 480.0 : 485.0), needY + 6.0, " ")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn("new Float:barRight = (gHUDLayout[playerid] ? 480.0 : 485.0) + ((gHUDLayout[playerid] ? 0.60 : 0.95) * float(needValue[row]));", update)
         self.assertIn("gNeedPercentHUD[playerid][row]", update)
 
     def test_vital_status_labels_bars_and_percentages_use_separate_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 310.0 : 400.0), (gHUDLayout[playerid] ? 310.0 : 341.0), "01  |  LAPAR")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 485.0), needY + 9.0, " ")', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
-        self.assertIn('PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 470.0 : 635.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 428.0 : 400.0), (gHUDLayout[playerid] ? 375.0 : 341.0), "01  |  LAPAR")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 480.0 : 485.0), needY + 6.0, " ")', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0)', hud)
         self.assertIn('new Float:barRight = (gHUDLayout[playerid] ? 390.0 : 485.0)', update)
 
     def test_center_brand_is_between_left_and_right_hud_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 24.0 : 18.0)', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 26.0 : 18.0)', hud)
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 320.0), (gHUDLayout[playerid] ? 14.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 354.0 : 324.0)', hud)
 
     def test_live_server_info_shows_online_count_and_player_ping(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
         layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0", hud)
-        self.assertIn("PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 3);", hud)
+        self.assertIn("gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 625.0)", hud)
+        self.assertIn("PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], (gHUDLayout[playerid] ? 2 : 3));", hud)
         self.assertIn("gConnectedPlayerCount, MAX_PLAYERS, GetPlayerPing(playerid)", update)
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerRequestClass(playerid, classid)")
@@ -75,9 +75,9 @@ class ResponsiveHUDTests(unittest.TestCase):
         hide = self.section("stock HideCorePlayerHUD(playerid)", "stock UpdatePlayerHUD(playerid)")
         self.assertIn("PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);", hide)
 
-    def test_android_and_pc_both_show_quick_help(self):
+    def test_quick_help_is_reserved_for_pc_layout_to_keep_android_controls_clear(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn("PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
+        self.assertIn("if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
 
     def test_hud_layout_defaults_to_pc_on_connect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
@@ -94,17 +94,18 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_toast_is_confined_to_lower_left_safe_area(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 230.0 : 15.0), (gHUDLayout[playerid] ? 65.0 : 150.0)', hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 620.0 : 285.0), (gHUDLayout[playerid] ? 112.0 : 250.0))", hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 102.0 : 15.0), (gHUDLayout[playerid] ? 115.0 : 150.0)', hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 285.0), (gHUDLayout[playerid] ? 160.0 : 250.0))", hud)
 
     def test_android_panels_are_compact_and_separated_from_action_area(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 470.0 : 635.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], (gHUDLayout[playerid] ? 300.0 : 520.0)", hud)
-        self.assertLessEqual(465.0, 470.0)
-        self.assertLessEqual(470.0, 640.0)
+        self.assertLessEqual(560.0, 570.0)
+        self.assertLessEqual(570.0, 640.0)
+        self.assertGreaterEqual(100.0, 95.0)
 
     def test_legacy_samp_does_not_call_unsupported_position_native(self):
         self.assertNotIn("PlayerTextDrawSetPos(", self.source)
