@@ -53,14 +53,15 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("HUD_ANDROID_VITAL_BOTTOM : HUD_PC_VITAL_BOTTOM", hud)
         self.assertEqual(c["HUD_ANDROID_VITAL_TOP"], 296.0)
         self.assertEqual(c["HUD_PC_VITAL_TOP"], 315.0)
-        self.assertEqual(c["HUD_ANDROID_VITAL_BOTTOM"], 420.0)
-        self.assertEqual(c["HUD_PC_VITAL_BOTTOM"], 440.0)
-        self.assertLess(c["HUD_PC_VITAL_BOTTOM"], 480.0)
+        self.assertEqual(c["HUD_ANDROID_VITAL_BOTTOM"], 339.0)
+        self.assertEqual(c["HUD_PC_VITAL_BOTTOM"], 425.0)
+        self.assertLess(c["HUD_PC_VITAL_BOTTOM"], 448.0)
+        self.assertLess(c["HUD_ANDROID_VITAL_BOTTOM"], 360.0)
 
     def test_vital_labels_and_bars_use_the_same_vertical_grid(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        formula = "(gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * HUD_VITAL_ROW_STEP)"
+        formula = "(gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_STEP : HUD_PC_VITAL_ROW_STEP))"
         self.assertIn("new Float:needY = " + formula + ";", hud)
         self.assertIn("new Float:needY = " + formula + ";", update)
         self.assertIn("needY + 11.0", hud)
@@ -106,7 +107,7 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_android_and_pc_commands_apply_the_layout_once_each(self):
         command = self.section('if (!strcmp(cmdtext, "/hud", true)', 'if (!strcmp(cmdtext, "/notifikasi", true)')
         self.assertEqual(command.count("ApplyPlayerHUDLayout(playerid);"), 2)
-        self.assertNotIn("if (gHUDVisible[playerid]) UpdatePlayerHUD(playerid);", command)
+        android = command.split('if (!strcmp(cmdtext[5], "android", true)')[1].split('else if (!strcmp(cmdtext[5], "pc", true)')[0]\n        pc = command.split('else if (!strcmp(cmdtext[5], "pc", true)')[1].split('else if (!strcmp(cmdtext[5], "on", true)')[0]\n        self.assertNotIn("UpdatePlayerHUD(playerid);", android)\n        self.assertNotIn("UpdatePlayerHUD(playerid);", pc)
 
     def test_account_preference_is_still_loaded(self):
         load = self.section("stock LoadAccount(playerid)", "stock SaveAssets(playerid)")
