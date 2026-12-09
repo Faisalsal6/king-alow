@@ -5,6 +5,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Minimal .env loader so "npm start" works without an extra dependency.
+const envPath = path.join(__dirname, ".env");
+if (fs.existsSync(envPath)) {
+  for (const rawLine of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const separator = line.indexOf("=");
+    if (separator < 1) continue;
+    const key = line.slice(0, separator).trim();
+    const value = line.slice(separator + 1).trim().replace(/^["']|["']$/g, "");
+    if (!(key in process.env)) process.env[key] = value;
+  }
+}
 const publicDir = path.join(__dirname, "public");
 const PORT = Number(process.env.PORT || 3000);
 const SAMP_HOST = process.env.SAMP_HOST || "127.0.0.1";
