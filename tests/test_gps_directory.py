@@ -151,7 +151,7 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, (gHUDLayout[playerid] ? 116.0 : 425.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 580.0, (gHUDLayout[playerid] ? 105.0 : 415.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 285.0, 250.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 245.0, (gHUDLayout[playerid] ? 110.0 : 126.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 260.0, (gHUDLayout[playerid] ? 110.0 : 126.0))", hud)
         self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 615.0, needY, \"100%\")", hud)
         self.assertIn("CreatePlayerTextDraw(playerid, 320.0, 419.0", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
