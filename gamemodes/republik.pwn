@@ -967,7 +967,7 @@ stock UpdatePlayerHUD(playerid)
     {
         PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
         PlayerTextDrawSetString(playerid, gNeedPercentHUD[playerid][row], percentText[row]);
-        new Float:needY = (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * HUD_VITAL_ROW_STEP);
+        new Float:needY = (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_Y : HUD_PC_VITAL_ROW_Y) + (row * (gHUDLayout[playerid] ? HUD_ANDROID_VITAL_ROW_STEP : HUD_PC_VITAL_ROW_STEP));
         new Float:barRight = HUD_VITAL_BAR_LEFT_X + (0.90 * float(needValue[row]));
         new barColor;
         if (needValue[row] <= 20) barColor = 0xF05A5AFF;
