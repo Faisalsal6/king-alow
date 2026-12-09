@@ -32,7 +32,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 346.0 : 324.0)', hud)
         self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 410.0 : 419.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
