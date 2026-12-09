@@ -4097,8 +4097,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (strlen(houseOwnerName)) continue;
                 gOwnerAssetHouseOptions[playerid][houseCount] = houseId;
                 new housePrice = houseId == 1 ? 25000 : (houseId == 2 ? 40000 : 65000);
-                format(houseLine, sizeof houseLine, "{FFFFFF}RUMAH #%d  {E8C477}|  {FFFFFF}$%d\n", houseId, housePrice);
-                if (strlen(houseList) + strlen(houseLine) < sizeof houseList - 1) strcat(houseList, houseLine);
+                format(houseLine, sizeof houseLine, "%s{FFFFFF}RUMAH #%d  {E8C477}|  {FFFFFF}$%d",
+                    houseCount ? ("\\n") : (""), houseId, housePrice);
+                if (strlen(houseList) + strlen(houseLine) >= sizeof houseList - 1)
+                    return RP_SendClientMessage(playerid, COLOR_RED, "Daftar rumah melebihi kapasitas dialog. Tidak ada aset yang diubah."), 1;
+                strcat(houseList, houseLine);
                 houseCount++;
             }
             if (!houseCount)
@@ -4125,8 +4128,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 if (strlen(businessOwnerName)) continue;
                 gOwnerAssetBusinessOptions[playerid][businessCount] = businessId;
                 new businessPrice = businessId == 1 ? 75000 : 120000;
-                format(businessLine, sizeof businessLine, "{FFFFFF}BISNIS #%d  {E8C477}|  {FFFFFF}$%d\n", businessId, businessPrice);
-                if (strlen(businessList) + strlen(businessLine) < sizeof businessList - 1) strcat(businessList, businessLine);
+                format(businessLine, sizeof businessLine, "%s{FFFFFF}BISNIS #%d  {E8C477}|  {FFFFFF}$%d",
+                    businessCount ? ("\\n") : (""), businessId, businessPrice);
+                if (strlen(businessList) + strlen(businessLine) >= sizeof businessList - 1)
+                    return RP_SendClientMessage(playerid, COLOR_RED, "Daftar bisnis melebihi kapasitas dialog. Tidak ada aset yang diubah."), 1;
+                strcat(businessList, businessLine);
                 businessCount++;
             }
             if (!businessCount)
@@ -8975,8 +8981,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new cost = db_get_field_int(history, 1);
                 new healthBefore = db_get_field_int(history, 2);
                 new rowText[192];
-                format(rowText, sizeof rowText, "{FFFFFF}%s\t{E8C477}$%d\t{70C8F0}%d/1000\t{B8C9DC}%s\n", mechanicName, cost, healthBefore, servicedAt);
-                if (strlen(historyText) + strlen(rowText) < sizeof historyText) strcat(historyText, rowText);
+                format(rowText, sizeof rowText, "%s{FFFFFF}%s\\t{E8C477}$%d\\t{70C8F0}%d/1000\\t{B8C9DC}%s",
+                    rowCount ? ("\\n") : (""), mechanicName, cost, healthBefore, servicedAt);
+                if (strlen(historyText) + strlen(rowText) >= sizeof historyText)
+                    break;
+                strcat(historyText, rowText);
                 rowCount++;
             }
             while (db_next_row(history) && rowCount < 5);
