@@ -699,7 +699,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071522FA);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 245.0, (gHUDLayout[playerid] ? 110.0 : 126.0));
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 260.0, (gHUDLayout[playerid] ? 110.0 : 126.0));
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 35.0 : 42.0), "PROFIL WARGA  |  LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
@@ -709,11 +709,11 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gIdentityHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gIdentityHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gIdentityHUD[playerid], 0x102B40FA);
-    PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], 245.0, (gHUDLayout[playerid] ? 55.0 : 62.0));
+    PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], 260.0, (gHUDLayout[playerid] ? 55.0 : 62.0));
     PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 54.0 : 64.0), "WALLET  |  $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 71.0 : 83.0), "BANK  |  $0");
-    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 88.0 : 102.0), "PROFESI  |  Warga Sipil");
+    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 56.0 : 66.0), "WALLET  |  $0");
+    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 75.0 : 87.0), "BANK  |  $0");
+    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 94.0 : 108.0), "PROFESI  |  Warga Sipil");
     for (new row; row < 3; row++)
     {
         PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
@@ -722,7 +722,7 @@ stock CreatePlayerHUD(playerid)
         PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][row], 0);
         PlayerTextDrawUseBox(playerid, gMoneyRowHUD[playerid][row], 1);
         PlayerTextDrawBoxColor(playerid, gMoneyRowHUD[playerid][row], 0x0B1F31F7);
-        PlayerTextDrawTextSize(playerid, gMoneyRowHUD[playerid][row], 245.0, (gHUDLayout[playerid] ? 69.0 : 79.0) + (row * (gHUDLayout[playerid] ? 17.0 : 19.0)));
+        PlayerTextDrawTextSize(playerid, gMoneyRowHUD[playerid][row], 260.0, (gHUDLayout[playerid] ? 71.0 : 81.0) + (row * (gHUDLayout[playerid] ? 19.0 : 21.0)));
         PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
     }
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x72E0B0FF);
@@ -731,7 +731,7 @@ stock CreatePlayerHUD(playerid)
 
     gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 15.0 : 18.0), "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.25, 1.05);
+    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.23, 0.98);
     PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xE8C477FF);
     PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
@@ -741,7 +741,7 @@ stock CreatePlayerHUD(playerid)
     // Tag LIVE di bawah logo agar identitas server terlihat seperti konsep UI utama.
     gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 33.0 : 37.0), "* SERVER ONLINE  |  INDONESIA ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoSubHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.135, 0.70);
+    PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.12, 0.64);
     PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);
     PlayerTextDrawColor(playerid, gLogoSubHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gLogoSubHUD[playerid], 1);
