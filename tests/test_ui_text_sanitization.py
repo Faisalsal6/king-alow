@@ -14,6 +14,12 @@ class UIColorCompatibilityTests(unittest.TestCase):
         self.assertIn("{FFFFFF}", self.source)
         self.assertIn("{E8C477}", self.source)
 
+    def test_player_textdraw_color_markup_is_sanitized(self):
+        self.assertIn("stock StripSAMPColorTags(", self.source)
+        self.assertIn("StripSAMPColorTags(message, cleanMessage", self.source)
+        self.assertIn('"PUSAT NOTIFIKASI | AKTIVITAS"', self.source)
+        self.assertIn('"REPUBLIK ROLEPLAY | PANEL WARGA"', self.source)
+
     def test_original_dialog_api_is_present(self):
         self.assertIn("ShowPlayerDialog(", self.source)
         self.assertIn("DIALOG_STYLE_PASSWORD", self.source)
@@ -27,4 +33,4 @@ class UIColorCompatibilityTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
-# Deployment gate: test suite now validates the restored original UI color tags.
+# Deployment gate: native dialogs retain color tags while PlayerTextDraw UI uses clean text.
