@@ -20,6 +20,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn('!strcmp(cmdtext[5], "pc", true)', command)
         self.assertIn("ApplyPlayerHUDLayout(playerid)", command)
 
+    # These assertions mirror the current Android compact coordinates and PC coordinates.
     def test_android_vital_status_uses_bottom_right_corner(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
