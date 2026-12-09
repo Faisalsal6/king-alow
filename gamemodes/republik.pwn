@@ -5471,9 +5471,13 @@ public OnPlayerCommandText(playerid, cmdtext[])
             else if (!strcmp(cmdtext[5], "off", true)) gHUDVisible[playerid] = false;
             else if (!strcmp(cmdtext[5], "status", true))
             {
-                if (gHUDVisible[playerid])
-                    return RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[PENGATURAN HUD] {FFFFFF}Status: HUD kustom REPUBLIK sedang AKTIF."), 1;
-                return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Status: HUD kustom REPUBLIK sedang NONAKTIF."), 1;
+                new hudStatus[192];
+                format(hudStatus, sizeof hudStatus,
+                    "{49D8BA}[PENGATURAN HUD] {FFFFFF}HUD: %s  |  Layout: %s",
+                    gHUDVisible[playerid] ? ("AKTIF") : ("NONAKTIF"),
+                    gHUDLayout[playerid] ? ("ANDROID") : ("PC WIDESCREEN"));
+                return RP_SendClientMessage(playerid,
+                    gHUDVisible[playerid] ? COLOR_GREEN : COLOR_YELLOW, hudStatus), 1;
             }
             else
                 return RP_SendClientMessage(playerid, COLOR_YELLOW, "{E8C477}[PENGATURAN HUD] {FFFFFF}Gunakan /hud, /hud android, /hud pc, /hud on, /hud off, atau /hud status."), 1;
