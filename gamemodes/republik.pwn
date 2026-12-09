@@ -3890,6 +3890,13 @@ public OnPlayerSpawn(playerid)
     return 1;
 }
 
+public OnPlayerClickTextDraw(playerid, Text:clickedid)
+{
+    if (gRPInfoOpen[playerid]) DestroyRPInfoPanel(playerid);
+    if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
+    return 1;
+}
+
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
     if (gRPInfoOpen[playerid] && playertextid == gRPInfoTD[playerid][3])
@@ -4058,8 +4065,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 format(statusText, sizeof statusText,
                     "{49D8BA}RINGKASAN KENDARAAN\n{FFFFFF}Model       : {E8C477}%s\n{FFFFFF}Lokasi     : {E8C477}%s\n{FFFFFF}Bahan bakar: {E8C477}%.1f%%\n{FFFFFF}Kondisi    : {E8C477}%.0f / 1000\n{FFFFFF}Kunci      : {E8C477}%s\n{FFFFFF}Mesin      : {E8C477}%s\n\n{70C8F0}Gunakan menu garasi untuk memanggil atau memarkir kendaraan.",
                     vehicleName, garageStatus, gVehicleFuel[playerid], vehicleHealth, lockStatus, engineStatus);
-                ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_MSGBOX,
-                    "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}STATUS KENDARAAN", statusText, "KEMBALI", "");
+                ShowRPInfoPanel(playerid, "STATUS KENDARAAN", statusText);
             }
             default: return 1;
         }
@@ -8593,8 +8599,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(stockText, sizeof stockText,
             "{49D8BA}PANEL OPERASIONAL BISNIS\n{B8C9DC}Ringkasan persediaan dan keuangan usaha\n\n{49D8BA}01 | PERSEDIAAN BARANG\n{FFFFFF}ROTI                  {E8C477}%d UNIT\n{FFFFFF}AIR MINERAL      {70C8F0}%d UNIT\n{FFFFFF}KOTAK P3K         {72E0B0}%d UNIT\n\n{49D8BA}02 | KAS PENJUALAN\n{E8C477}$%d\n\n{49D8BA}03 | PERINTAH PEMILIK\n{FFFFFF}Restok barang: {E8C477}/restockbiz ID JUMLAH\n{FFFFFF}Ambil pendapatan: {E8C477}/collectbiz\n\n{B8C9DC}Pastikan stok tersedia agar layanan bisnis tetap berjalan.",
             stockQty[0], stockQty[1], stockQty[2], businessBalance);
-        ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL STOK & KAS", stockText, "TUTUP", "");
+        ShowRPInfoPanel(playerid, "PANEL STOK & KAS", stockText);
         return 1;
     }
     if (!strcmp(cmdtext, "/restockbiz", true) || strfind(cmdtext, "/restockbiz ", true) == 0)
