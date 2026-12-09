@@ -37,10 +37,19 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 395.0 : 400.0), needY + 9.0, " ")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 470.0 : 485.0), needY + 9.0, " ")', hud)
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
-        self.assertIn("new Float:barRight = (gHUDLayout[playerid] ? 395.0 : 400.0) + ((gHUDLayout[playerid] ? 1.35 : 1.80) * float(needValue[row]));", update)
+        self.assertIn("new Float:barRight = (gHUDLayout[playerid] ? 470.0 : 485.0) + ((gHUDLayout[playerid] ? 0.70 : 0.95) * float(needValue[row]));", update)
         self.assertIn("gNeedPercentHUD[playerid][row]", update)
+
+    def test_vital_status_labels_bars_and_percentages_use_separate_columns(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 395.0 : 400.0), (gHUDLayout[playerid] ? 304.0 : 341.0), "01  |  LAPAR")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 470.0 : 485.0), needY + 9.0, " ")', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 565.0 : 635.0)', hud)
+        self.assertIn('new Float:barRight = (gHUDLayout[playerid] ? 470.0 : 485.0)', update)
 
     def test_center_brand_is_between_left_and_right_hud_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
