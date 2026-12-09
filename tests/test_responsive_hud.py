@@ -56,7 +56,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 3);", hud)
         self.assertIn("gConnectedPlayerCount, MAX_PLAYERS, GetPlayerPing(playerid)", update)
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
-        disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnVehicleDeath")
+        disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerRequestClass(playerid, classid)")
         self.assertIn("gConnectedPlayerCount++;", connect)
         self.assertIn("if (gConnectedPlayerCount > 0) gConnectedPlayerCount--;", disconnect)
         self.assertIn("GetPlayerPing(playerid)", update)
