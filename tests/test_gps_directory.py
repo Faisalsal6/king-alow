@@ -155,7 +155,7 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0", hud)
         self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 285.0;", hud)
         self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 150.0;", hud)
-        self.assertIn("gQuickHelpHUD[playerid] = CreateHUDText(playerid, 520.0, 419.0", hud)
+        self.assertIn("gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
 
         # Draft 1 PC and Android compact layout both remain within 640x448.
