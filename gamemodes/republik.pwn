@@ -1021,7 +1021,7 @@ stock UpdatePlayerHUD(playerid)
             new Float:left = 468.0 + (float(row) * 42.0);
             new Float:fillRight = left + 2.0 + (0.30 * float(needValue[row]));
             if (fillRight > left + 34.0) fillRight = left + 34.0;
-            PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], fillRight, needsY + 31.0);
+            PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], fillRight, 255.0);
         }
     }
 
