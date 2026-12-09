@@ -63,6 +63,8 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawSetString(playerid, gServerInfoHUD[playerid], serverInfoText);", update)
         self.assertIn("PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);", update)
         self.assertIn("PlayerTextDrawDestroy(playerid, gServerInfoHUD[playerid]);", layout)
+        hide = self.section("stock HideCorePlayerHUD(playerid)", "stock UpdatePlayerHUD(playerid)")
+        self.assertIn("PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);", hide)
 
     def test_android_and_pc_both_show_quick_help(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
