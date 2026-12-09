@@ -1,0 +1,12 @@
+{
+  "name": "republik-roleplay-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REPUBLIK ROLEPLAY SA-MP monitoring dashboard with ChatGPT and GitHub integration",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=20" }
+}
