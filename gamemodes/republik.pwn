@@ -749,7 +749,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
-    // Informasi koneksi aktual ditempatkan di kanan atas, tidak menutupi area bermain.
+    // Informasi koneksi aktual berada tepat di bawah branding tengah pada Android.
     gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 625.0), (gHUDLayout[playerid] ? 51.0 : 18.0), "ONLINE 0/1000  |  PING 0ms");
     PlayerTextDrawFont(playerid, gServerInfoHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gServerInfoHUD[playerid], (gHUDLayout[playerid] ? 0.10 : 0.12), (gHUDLayout[playerid] ? 0.52 : 0.62));
@@ -985,7 +985,7 @@ stock UpdatePlayerHUD(playerid)
     PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
-    // Bantuan cepat tetap tampil pada Android dan PC agar perintah utama mudah ditemukan.
+    // Tombol bantuan cepat hanya tampil pada PC; Android memakai kontrol sentuh bawaan.
     if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
     {
