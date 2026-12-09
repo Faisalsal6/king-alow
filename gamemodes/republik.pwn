@@ -692,7 +692,7 @@ stock ShowNotificationHistory(playerid)
 }
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0), "REPUBLIK ROLEPLAY  //  CITIZEN HUD");
+    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 26.0 : 18.0), "REPUBLIK ROLEPLAY  //  CITIZEN HUD");
     PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], 0.17, 0.86);
     PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FCFF);
@@ -702,7 +702,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071522FA);
     PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0), (gHUDLayout[playerid] ? 112.0 : 126.0));
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 48.0 : 42.0), "PROFIL WARGA  |  LEVEL 1");
+    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 20.0 : 22.0), (gHUDLayout[playerid] ? 44.0 : 42.0), "PROFIL WARGA  |  LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gIdentityHUD[playerid], 0.14, 0.70);
     PlayerTextDrawColor(playerid, gIdentityHUD[playerid], 0xB8C9DCFF);
@@ -712,9 +712,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawBoxColor(playerid, gIdentityHUD[playerid], 0x102B40FA);
     PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0), (gHUDLayout[playerid] ? 61.0 : 62.0));
     PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 69.0 : 66.0), "WALLET  |  $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 88.0 : 87.0), "BANK  |  $0");
-    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 22.0, (gHUDLayout[playerid] ? 107.0 : 108.0), "PROFESI  |  Warga Sipil");
+    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 20.0 : 22.0), (gHUDLayout[playerid] ? 63.0 : 66.0), "WALLET  |  $0");
+    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 20.0 : 22.0), (gHUDLayout[playerid] ? 80.0 : 87.0), "BANK  |  $0");
+    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 20.0 : 22.0), (gHUDLayout[playerid] ? 97.0 : 108.0), "PROFESI  |  Warga Sipil");
     for (new row; row < 3; row++)
     {
         PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
@@ -730,7 +730,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x70C8F0FF);
     PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][2], 0x75D9C4FF);
 
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 28.0 : 18.0), "REPUBLIK ROLEPLAY");
+    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 24.0 : 18.0), "REPUBLIK ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], 0.23, 0.98);
     PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xE8C477FF);
@@ -740,7 +740,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
 
     // Tag LIVE di bawah logo agar identitas server terlihat seperti konsep UI utama.
-    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 46.0 : 37.0), "* SERVER ONLINE  |  INDONESIA ROLEPLAY");
+    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 42.0 : 37.0), "* SERVER ONLINE  |  INDONESIA ROLEPLAY");
     PlayerTextDrawFont(playerid, gLogoSubHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.12, 0.64);
     PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);
@@ -750,7 +750,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
 
     // Informasi koneksi aktual ditempatkan di kanan atas, tidak menutupi area bermain.
-    gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0, (gHUDLayout[playerid] ? 28.0 : 18.0), "ONLINE 0/1000  |  PING 0ms");
+    gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0, (gHUDLayout[playerid] ? 24.0 : 18.0), "ONLINE 0/1000  |  PING 0ms");
     PlayerTextDrawFont(playerid, gServerInfoHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gServerInfoHUD[playerid], 0.12, 0.62);
     PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 3);
