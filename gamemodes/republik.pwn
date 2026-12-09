@@ -2246,7 +2246,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG, %s\n\nAKUN TERDAFTAR\nMasukkan password untuk masuk ke kota.\n\nKEAMANAN AKUN\nJangan bagikan password kepada siapa pun.",
             name);
         printf("[RP-LOGIN-DEBUG] Mengirim dialog LOGIN playerid=%d", playerid);
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
+        dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
             "REPUBLIK ROLEPLAY | MASUK KE KOTA", loginText, "MASUK", "KELUAR");
     }
     else
@@ -2256,7 +2256,7 @@ stock ShowAccountDialog(playerid)
             "SELAMAT DATANG, %s\n\nBuat akun untuk memulai perjalananmu.\n\nSYARAT PASSWORD\n- 8 sampai 64 karakter\n- Minimal 1 huruf dan 1 angka\n- Tanpa spasi\n\nJAGA AKUNMU\nGunakan password pribadi.",
             name);
         printf("[RP-LOGIN-DEBUG] Mengirim dialog REGISTER playerid=%d", playerid);
-        dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
+        dialogResult = RP_ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
             "REPUBLIK ROLEPLAY | PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
     }
     db_free_result(result);
