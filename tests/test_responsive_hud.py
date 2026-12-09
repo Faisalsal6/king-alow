@@ -29,7 +29,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("new Float:bodyY = 42.0;", hud)
         self.assertIn("new Float:serverY = gHUDLayout[playerid] ? 150.0 : 151.0;", hud)
         self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;", hud)
-        self.assertIn('"REPUBLIK ROLEPLAY  //  CITIZEN HUD"', hud)
+        self.assertIn('"REPUBLIK ROLEPLAY  //  HUD WARGA"', hud)
 
     def test_android_profile_and_server_cards_use_compact_right_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
@@ -111,6 +111,22 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;", hud)
         self.assertIn("new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;", hud)
         self.assertIn("fillRight, 255.0", update)
+
+
+    def test_visible_hud_labels_use_indonesian_and_no_fake_fps_value(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn('"PROFIL WARGA"', hud)
+        self.assertIn('"PEKERJAAN", "UANG"', hud)
+        self.assertIn('"STATUS"};', hud)
+        self.assertIn('"Online");', update)
+        self.assertNotIn('"FPS"};', hud)
+        self.assertNotIn('"N/A"); // SA-MP tidak menyediakan native FPS client-side.', update)
+
+    def test_hud_toast_and_quick_help_are_localized(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('"INFO KOTA  |  NOTIFIKASI"', hud)
+        self.assertIn('"PERINTAH: /menu  /stats  /help"', hud)
 
 
 if __name__ == "__main__":
