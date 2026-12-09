@@ -56,6 +56,7 @@ main()
 #define DIALOG_HELP 1038
 #define DIALOG_ADMIN_INFO 1039
 #define DIALOG_NOTIFICATION_HISTORY 1040
+#define DIALOG_QUICK_PANEL 1041
 #define COLOR_WHITE 0xFFFFFFFF
 #define COLOR_GREEN 0x33CC66FF
 #define COLOR_RED 0xE74C3CFF
@@ -2256,6 +2257,18 @@ stock ShowMainMenu(playerid)
     return 1;
 }
 
+stock ShowQuickPanel(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
+        return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PANEL CEPAT] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 0;
+
+    ShowPlayerDialog(playerid, DIALOG_QUICK_PANEL, DIALOG_STYLE_LIST,
+        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL CEPAT",
+        "{49D8BA}01  {FFFFFF}PROFIL & STATUS WARGA\n{49D8BA}02  {FFFFFF}INVENTARIS\n{49D8BA}03  {FFFFFF}PEKERJAAN\n{49D8BA}04  {FFFFFF}KENDARAAN & GARASI\n{49D8BA}05  {FFFFFF}BANK & KEUANGAN\n{49D8BA}06  {FFFFFF}ORGANISASI / FRAKSI\n{70C8F0}07  {FFFFFF}GPS & LOKASI KOTA\n{49D8BA}08  {FFFFFF}NOTIFIKASI\n{E8C477}09  {FFFFFF}PUSAT BANTUAN",
+        "BUKA", "TUTUP");
+    return 1;
+}
+
 stock ShowNewPlayerTutorial(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
@@ -3746,6 +3759,26 @@ public OnPlayerSpawn(playerid)
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     printf("[RP-LOGIN-DEBUG] Dialog response playerid=%d dialogid=%d response=%d input_length=%d", playerid, dialogid, response, strlen(inputtext));
+    if (dialogid == DIALOG_QUICK_PANEL)
+    {
+        if (!response) return 1;
+        if (!gLoggedIn[playerid] || !gCharacterReady[playerid])
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PANEL CEPAT] {FFFFFF}Sesi login tidak aktif."), 1;
+        switch (listitem)
+        {
+            case 0: OnPlayerCommandText(playerid, "/stats");
+            case 1: OnPlayerCommandText(playerid, "/inv");
+            case 2: OnPlayerCommandText(playerid, "/kerja");
+            case 3: OnPlayerCommandText(playerid, "/garage");
+            case 4: OnPlayerCommandText(playerid, "/bank");
+            case 5: OnPlayerCommandText(playerid, "/faction");
+            case 6: OnPlayerCommandText(playerid, "/gps");
+            case 7: OnPlayerCommandText(playerid, "/notifikasi");
+            case 8: OnPlayerCommandText(playerid, "/help");
+            default: return 1;
+        }
+        return 1;
+    }
     if (dialogid == DIALOG_MAIN_MENU)
     {
         if (!response) return 1;
@@ -5535,6 +5568,9 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!gLoggedIn[playerid]) { RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[AKSES AKUN] {FFFFFF}Silakan login terlebih dahulu untuk menggunakan layanan ini."); return 1; }
     if (!gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[IDENTITAS WARGA] {FFFFFF}Selesaikan pembuatan karakter terlebih dahulu untuk mengakses layanan ini."), 1;
+
+    if (!strcmp(cmdtext, "/panel", true) || !strcmp(cmdtext, "/quick", true))
+        return ShowQuickPanel(playerid);
 
     if (!strcmp(cmdtext, "/menu", true) || !strcmp(cmdtext, "/mainmenu", true))
         return ShowMainMenu(playerid);
