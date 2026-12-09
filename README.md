@@ -243,3 +243,11 @@ The Android landscape HUD uses a compact identity panel, centered server brandin
 - Vital Status is compact in the lower-right safe area, with separate label, bar, and percentage columns. Its right edge stops before the native run control, and its vertical position clears the flex/action controls and footer.
 - Android quick-help text is hidden so it cannot overlap the bottom footer or mobile controls. The PC quick-help layout remains available.
 - PC HUD coordinates remain separately selected; login, spawn, GPS, account, and character state logic are unchanged.
+
+## HUD layout refresh (Android + PC)
+
+- Android: keep the identity block to the right of the top-left minimap, place notifications below the identity block, and move the compact Vital Status panel to the lower-left safe area. This avoids the right-side native touch controls and keeps the center play area clearer.
+- Android Vital Status uses separate label, bar, and percentage columns within the 640x448 SA-MP textdraw canvas; its panel is bounded at x=250 and y=401.
+- PC: retain the separate wide layout, with Vital Status in the lower-right and the native radar in the lower-left.
+- The selected layout is loaded from the account's `rp_hud_settings` row and recreated on login. SA-MP Pawn does not expose the connected client's screen resolution or device class, so true device auto-detection cannot be guaranteed server-side; players can select `/hud android` or `/hud pc` once and the choice is persisted.
+- Login, spawn, character persistence, and GPS behavior are unchanged by this HUD-only refresh.
