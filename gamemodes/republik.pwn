@@ -792,20 +792,20 @@ stock CreateHUDText(playerid, Float:x, Float:y, const value[], Float:letterX, Fl
 stock CreatePlayerHUD(playerid)
 {
     // Layout PC mempertahankan koordinat Draft 1; Android memakai kolom kompak.
-    new Float:left = gHUDLayout[playerid] ? 400.0 : 468.0;
-    new Float:right = 632.0;
-    new Float:center = gHUDLayout[playerid] ? 516.0 : 550.0;
-    new Float:headerY = gHUDLayout[playerid] ? 18.0 : 125.0;
-    new Float:bodyY = gHUDLayout[playerid] ? 42.0 : 150.0;
-    new Float:bodyBottom = gHUDLayout[playerid] ? 137.0 : 237.0;
-    new Float:rowStart = gHUDLayout[playerid] ? 46.0 : 154.0;
+    new Float:left = gHUDLayout[playerid] ? 400.0 : 15.0;
+    new Float:right = gHUDLayout[playerid] ? 632.0 : 179.0;
+    new Float:center = gHUDLayout[playerid] ? 516.0 : 97.0;
+    new Float:headerY = 18.0;
+    new Float:bodyY = 42.0;
+    new Float:bodyBottom = gHUDLayout[playerid] ? 137.0 : 129.0;
+    new Float:rowStart = 46.0;
     new Float:rowStep = gHUDLayout[playerid] ? 12.5 : 11.5;
-    new Float:footerY = gHUDLayout[playerid] ? 140.0 : 240.0;
-    new Float:serverY = gHUDLayout[playerid] ? 150.0 : 285.0;
-    new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 354.0;
-    new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;
-    new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 468.0;
-    new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 632.0;
+    new Float:footerY = gHUDLayout[playerid] ? 140.0 : 132.0;
+    new Float:serverY = gHUDLayout[playerid] ? 150.0 : 151.0;
+    new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 213.0;
+    new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;
+    new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;
+    new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;
 
     gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, headerY, right, headerY + (gHUDLayout[playerid] ? 22.0 : 16.0), 0x1767B8F2);
     gLogoHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 2.0, "REPUBLIK ROLEPLAY", gHUDLayout[playerid] ? 0.20 : 0.16, gHUDLayout[playerid] ? 0.85 : 0.66, 2, 0xFFFFFFFF, 2);
@@ -846,7 +846,7 @@ stock CreatePlayerHUD(playerid)
         }
         else
         {
-            new Float:needLeft = 468.0 + (float(row) * 42.0);
+            new Float:needLeft = 15.0 + (float(row) * 42.0);
             new Float:needCenter = needLeft + 18.0;
             gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, needLeft, needsY, needLeft + 36.0, needsY + 33.0, 0x102B40F2);
             gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48, 2, 0xB8C9DCFF, 1);
@@ -860,8 +860,8 @@ stock CreatePlayerHUD(playerid)
         gMoneyRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
 
     new Float:toastX = gHUDLayout[playerid] ? 15.0 : 15.0;
-    new Float:toastY = gHUDLayout[playerid] ? 135.0 : 150.0;
-    new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 285.0;
+    new Float:toastY = gHUDLayout[playerid] ? 135.0 : 270.0;
+    new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 179.0;
     gToastHUD[playerid] = CreatePlayerTextDraw(playerid, toastX, toastY, "CITY FEED  |  NOTIFIKASI");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.13, 0.66);
@@ -870,7 +870,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF7);
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], toastRight, 250.0);
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], toastRight, gHUDLayout[playerid] ? 250.0 : 310.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0,
@@ -1021,7 +1021,7 @@ stock UpdatePlayerHUD(playerid)
             new Float:left = 468.0 + (float(row) * 42.0);
             new Float:fillRight = left + 2.0 + (0.30 * float(needValue[row]));
             if (fillRight > left + 34.0) fillRight = left + 34.0;
-            PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], fillRight, 403.0);
+            PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], fillRight, needsY + 31.0);
         }
     }
 
