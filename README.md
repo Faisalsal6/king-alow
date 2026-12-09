@@ -234,3 +234,12 @@ Pembaruan deployment 9 Desember 2026: AMX hasil build commit `6f7b4ec` telah diu
 ## Android HUD redesign
 
 The Android landscape HUD uses a compact identity panel, centered server branding, a separate connection indicator, a centered notification feed, and a reduced Vital Status panel in the lower-right gameplay-safe area. Vital Status labels, bars, and percentages use separate columns to avoid the right-side action controls. PC coordinates remain in their separate conditional layout. Login, spawn, GPS, and account data logic are not changed by this HUD-only layout pass.
+
+## Android landscape HUD safe-area layout
+
+- Player identity, level, wallet, bank, and profession are arranged to the right of the minimap rather than across it.
+- Server branding and online/ping information are grouped at the top center.
+- Notification feed is placed below the identity block.
+- Vital Status is compact in the lower-right safe area, with separate label, bar, and percentage columns. Its right edge stops before the native run control, and its vertical position clears the flex/action controls and footer.
+- Android quick-help text is hidden so it cannot overlap the bottom footer or mobile controls. The PC quick-help layout remains available.
+- PC HUD coordinates remain separately selected; login, spawn, GPS, account, and character state logic are unchanged.
