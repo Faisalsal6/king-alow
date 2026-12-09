@@ -68,6 +68,8 @@ new DB:gDatabase;
 new PlayerText:gPlayerHUD[MAX_PLAYERS], PlayerText:gIdentityHUD[MAX_PLAYERS];
 new PlayerText:gRPMenuTD[MAX_PLAYERS][13];
 new bool:gRPMenuOpen[MAX_PLAYERS], gRPMenuMode[MAX_PLAYERS];
+new PlayerText:gRPInfoTD[MAX_PLAYERS][4];
+new bool:gRPInfoOpen[MAX_PLAYERS];
 new PlayerText:gMoneyRowHUD[MAX_PLAYERS][3];
 new PlayerText:gLogoHUD[MAX_PLAYERS], PlayerText:gLogoSubHUD[MAX_PLAYERS], PlayerText:gNeedsHUD[MAX_PLAYERS];
 new PlayerText:gQuickHelpHUD[MAX_PLAYERS], PlayerText:gServerInfoHUD[MAX_PLAYERS];
@@ -639,6 +641,63 @@ stock RP_SendClientMessageToAll(color, const message[])
     return 1;
 }
 
+stock DestroyRPInfoPanel(playerid)
+{
+    if (!gRPInfoOpen[playerid]) return 0;
+    for (new index; index < 4; index++)
+        PlayerTextDrawDestroy(playerid, gRPInfoTD[playerid][index]);
+    gRPInfoOpen[playerid] = false;
+    CancelSelectTextDraw(playerid);
+    return 1;
+}
+
+stock ShowRPInfoPanel(playerid, const title[], const body[])
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
+    if (gRPInfoOpen[playerid]) DestroyRPInfoPanel(playerid);
+
+    gRPInfoTD[playerid][0] = CreatePlayerTextDraw(playerid, 76.0, 66.0, " ");
+    PlayerTextDrawFont(playerid, gRPInfoTD[playerid][0], 1);
+    PlayerTextDrawUseBox(playerid, gRPInfoTD[playerid][0], 1);
+    PlayerTextDrawBoxColor(playerid, gRPInfoTD[playerid][0], 0x071522F5);
+    PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][0], 564.0, 430.0);
+    PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][0], false);
+    PlayerTextDrawShow(playerid, gRPInfoTD[playerid][0]);
+
+    gRPInfoTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 82.0, title);
+    PlayerTextDrawFont(playerid, gRPInfoTD[playerid][1], 2);
+    PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][1], 0.19, 0.88);
+    PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][1], 2);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][1], 0xE8C477FF);
+    PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][1], 1);
+    PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][1], false);
+    PlayerTextDrawShow(playerid, gRPInfoTD[playerid][1]);
+
+    gRPInfoTD[playerid][2] = CreatePlayerTextDraw(playerid, 96.0, 112.0, body);
+    PlayerTextDrawFont(playerid, gRPInfoTD[playerid][2], 1);
+    PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][2], 0.15, 0.72);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xF2F6FCFF);
+    PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][2], 1);
+    PlayerTextDrawSetShadow(playerid, gRPInfoTD[playerid][2], 0);
+    PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][2], 540.0, 382.0);
+    PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][2], false);
+    PlayerTextDrawShow(playerid, gRPInfoTD[playerid][2]);
+
+    gRPInfoTD[playerid][3] = CreatePlayerTextDraw(playerid, 320.0, 407.0, "TUTUP  |  KLIK DI SINI");
+    PlayerTextDrawFont(playerid, gRPInfoTD[playerid][3], 1);
+    PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][3], 0.15, 0.72);
+    PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][3], 2);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x72E0B0FF);
+    PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][3], 1);
+    PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][3], true);
+    PlayerTextDrawShow(playerid, gRPInfoTD[playerid][3]);
+
+    gRPInfoOpen[playerid] = true;
+    SelectTextDraw(playerid, 0x49D8BAFF);
+    return 1;
+}
+
 stock ShowNotificationHistory(playerid)
 {
     new historyText[1024], rowText[224], owner[MAX_PLAYER_NAME + 1], query[256], rowCount;
@@ -689,8 +748,7 @@ stock ShowNotificationHistory(playerid)
             }
         }
     }
-    ShowPlayerDialog(playerid, DIALOG_NOTIFICATION_HISTORY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RIWAYAT NOTIFIKASI", historyText, "TUTUP", "");
+    ShowRPInfoPanel(playerid, "RIWAYAT NOTIFIKASI", historyText);
     return 1;
 }
 stock CreatePlayerHUD(playerid)
@@ -1222,8 +1280,7 @@ stock ShowVehicleTrunk(playerid)
     format(text, sizeof text,
         "{49D8BA}RUANG PENYIMPANAN KENDARAAN\n{FFFFFF}Kapasitas terpakai: {E8C477}%d / 50 SLOT\n\n{49D8BA}ISI BAGASI\n{FFFFFF}ROTI                         {E8C477}%d\n{FFFFFF}AIR MINERAL          {70C8F0}%d\n{FFFFFF}KOTAK P3K               {72E0B0}%d\n\n{49D8BA}KELOLA BARANG\n{FFFFFF}Simpan: {E8C477}/putitem ID JUMLAH\n{FFFFFF}Ambil:  {E8C477}/takeitem ID JUMLAH\n\n{B8C9DC}KODE ITEM: 1 Roti  |  2 Air  |  3 Kotak P3K\n{B8C9DC}Gunakan perintah saat berada dekat kendaraan.",
         VehicleTrunkTotal(playerid), gVehicleTrunk[playerid][1], gVehicleTrunk[playerid][2], gVehicleTrunk[playerid][3]);
-    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BAGASI KENDARAAN", text, "TUTUP", "");
+    ShowRPInfoPanel(playerid, "BAGASI KENDARAAN", text);
     return 1;
 }
 
@@ -2351,10 +2408,8 @@ stock ShowNewPlayerTutorial(playerid)
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid] || !gCharacterReady[playerid])
         return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PANDUAN WARGA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 0;
 
-    ShowPlayerDialog(playerid, DIALOG_TUTORIAL, DIALOG_STYLE_MSGBOX,
-        "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANDUAN PEMAIN BARU",
-        "{E8C477}IDENTITAS\n{FFFFFF}/stats - Profil dan status karakter.\n\n{49D8BA}PEKERJAAN\n{FFFFFF}/kerja - Pilih pekerjaan.\n/ambilgaji - Mulai atau lanjutkan shift.\n\n{70C8F0}KEUANGAN\n{FFFFFF}/bank - Lihat saldo.\n/deposit dan /withdraw - Kelola uang.\n\n{E8C477}FITUR KOTA\n{FFFFFF}/garage - Kendaraan.\n/inv - Inventaris.\n/gps - Lokasi dan layanan.\n\n{49D8BA}BANTUAN\n{FFFFFF}/help - Daftar perintah. Selamat bermain roleplay!",
-        "MENGERTI", "");
+    ShowRPInfoPanel(playerid, "PANDUAN PEMAIN BARU",
+        "{E8C477}IDENTITAS\n{FFFFFF}/stats - Profil dan status karakter.\n\n{49D8BA}PEKERJAAN\n{FFFFFF}/kerja - Pilih pekerjaan.\n/ambilgaji - Mulai atau lanjutkan shift.\n\n{70C8F0}KEUANGAN\n{FFFFFF}/bank - Lihat saldo.\n/deposit dan /withdraw - Kelola uang.\n\n{E8C477}FITUR KOTA\n{FFFFFF}/garage - Kendaraan.\n/inv - Inventaris.\n/gps - Lokasi dan layanan.\n\n{49D8BA}BANTUAN\n{FFFFFF}/help - Daftar perintah. Selamat bermain roleplay!");
     return 1;
 }
 
@@ -3631,6 +3686,7 @@ public AutoSavePlayers()
 public OnPlayerDisconnect(playerid, reason)
 {
     if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
+    if (gRPInfoOpen[playerid]) DestroyRPInfoPanel(playerid);
     if (gConnectedPlayerCount > 0) gConnectedPlayerCount--;
     new disconnectStats[512], Float:disconnectPacketLoss;
     GetPlayerNetworkStats(playerid, disconnectStats, sizeof disconnectStats);
@@ -3836,6 +3892,11 @@ public OnPlayerSpawn(playerid)
 
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if (gRPInfoOpen[playerid] && playertextid == gRPInfoTD[playerid][3])
+    {
+        DestroyRPInfoPanel(playerid);
+        return 1;
+    }
     if (!gRPMenuOpen[playerid]) return 0;
     if (playertextid == gRPMenuTD[playerid][12])
     {
@@ -5805,8 +5866,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             gLevel[playerid], jobName, factionName, gAdminLevel[playerid], licenseName,
             gCash[playerid], gBank[playerid], gHunger[playerid], gThirst[playerid], gStamina[playerid],
             houseName, businessName, vehicleName);
-        ShowPlayerDialog(playerid, DIALOG_PLAYER_STATS, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}RINGKASAN KARAKTER", statsText, "TUTUP", "");
+        ShowRPInfoPanel(playerid, "RINGKASAN KARAKTER", statsText);
         return 1;
     }
 
@@ -6424,8 +6484,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         format(bankText, sizeof bankText,
             "{49D8BA}RINGKASAN KEUANGAN\n\n{FFFFFF}DOMPET\n{72E0B0}$%d\n\n{FFFFFF}REKENING BANK\n{70C8F0}$%d\n\n{E8C477}TRANSAKSI\n{FFFFFF}/deposit JUMLAH - Simpan uang\n/withdraw JUMLAH - Tarik uang\n\n{B8C9DC}Periksa jumlah sebelum transaksi.",
             gCash[playerid], gBank[playerid]);
-        ShowPlayerDialog(playerid, DIALOG_BANK_OVERVIEW, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BANK WARGA", bankText, "SELESAI", "");
+        ShowRPInfoPanel(playerid, "BANK WARGA", bankText);
         return 1;
     }
 
@@ -7148,8 +7207,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(factionText, sizeof factionText,
                 "{49D8BA}STATUS WARGA\n{FFFFFF}Keanggotaan: {E8C477}%s\n\n{49D8BA}PILIHAN ORGANISASI\n{FFFFFF}/applypolice - Ajukan ke Kepolisian\n/applyems - Ajukan ke EMS\n/applymechanic - Ajukan ke Mekanik\n\n{49D8BA}STATUS PENGAJUAN\n{FFFFFF}/factionstatus - Periksa permohonan\n/cancelfactionapp - Batalkan permohonan\n\n{B8C9DC}Penerimaan anggota mengikuti peninjauan petugas.",
                 factionName);
-        ShowPlayerDialog(playerid, DIALOG_FACTION_APPS, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PUSAT ORGANISASI", factionText, "SELESAI", "");
+        ShowRPInfoPanel(playerid, "PUSAT ORGANISASI", factionText);
         return 1;
     }
     if (!strcmp(cmdtext, "/factionmembers", true))
@@ -10035,8 +10093,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             "{49D8BA}IDENTITAS WARGA\n{FFFFFF}Nama karakter : %s\n{A4B7C1}Nama akun     : @%s\n{E9C879}ID warga      : %d  {FFFFFF}|  Level: %d\n{A4B7C1}Usia          : %d tahun  |  Gender: %s\n\n{49D8BA}PEKERJAAN\n{FFFFFF}%s\n{49D8BA}ORGANISASI\n{FFFFFF}%s\n{49D8BA}STATUS ONLINE\n{FFFFFF}%s\n\n{8297A5}Informasi ini merupakan profil publik warga.",
             gCharacterName[id], accountName, id, gLevel[id], gCharacterAge[id], genderName,
             jobName, factionName, statusName);
-        ShowPlayerDialog(playerid, DIALOG_PLAYER_PROFILE, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}IDENTITAS PUBLIK WARGA", profileText, "TUTUP", "");
+        ShowRPInfoPanel(playerid, "IDENTITAS PUBLIK WARGA", profileText);
         AuditLog(playerid, id, "PLAYER_PROFILE_VIEW", "Melihat profil publik pemain di sekitar.");
         return 1;
     }
@@ -10283,8 +10340,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             format(adminText, sizeof adminText,
                 "{49D8BA}STATUS AKSES\n{FFFFFF}Jabatan: {E8C477}%s\n{FFFFFF}Level: {E8C477}%d / 5\n\n{49D8BA}PERINTAH ADMINISTRASI\n{FFFFFF}/admins - Daftar petugas online\n/a PESAN - Chat internal admin\n/goto ID dan /gethere ID - Bantuan lokasi\n/freeze ID dan /unfreeze ID - Moderasi pemain\n\n{E8C477}AKSES TAMBAHAN SESUAI JABATAN\n{FFFFFF}Perintah senior, head admin, dan owner memiliki pembatasan level tersendiri.\nGunakan hanya kewenangan sesuai tugas dan ikuti prosedur server.",
                 adminTitle, gAdminLevel[playerid]);
-        ShowPlayerDialog(playerid, DIALOG_ADMIN_INFO, DIALOG_STYLE_MSGBOX,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANEL ADMINISTRASI", adminText, "TUTUP", "");
+        ShowRPInfoPanel(playerid, "PANEL ADMINISTRASI", adminText);
         return 1;
     }
     if (!strcmp(cmdtext, "/announce", true) || strfind(cmdtext, "/announce ", true) == 0)
