@@ -837,8 +837,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 285.0), (gHUDLayout[playerid] ? 160.0 : 250.0));
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
-    // Bantuan cepat berada di bawah panel kebutuhan, dengan ruang aman dari batas bawah
-    // kanvas virtual 640x448 untuk menjaga tampilan pada client Android dan PC.
+    // Bantuan cepat PC tetap di area bawah; Android mengandalkan tombol kontrol bawaan.
     gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0),
         "/MENU     /STATS     /HELP");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
@@ -849,7 +848,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], (gHUDLayout[playerid] ? 300.0 : 520.0), 20.0);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     return 1;
 }
