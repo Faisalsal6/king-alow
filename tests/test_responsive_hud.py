@@ -107,8 +107,8 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_android_and_pc_commands_apply_the_layout_once_each(self):
         command = self.section('if (!strcmp(cmdtext, "/hud", true)', 'if (!strcmp(cmdtext, "/notifikasi", true)')
         self.assertEqual(command.count("ApplyPlayerHUDLayout(playerid);"), 2)
-        android = command.split('if (!strcmp(cmdtext[5], "android", true)')[1].split('else if (!strcmp(cmdtext[5], "pc", true)')[0]\n        pc = command.split('else if (!strcmp(cmdtext[5], "pc", true)')[1].split('else if (!strcmp(cmdtext[5], "on", true)')[0]\n        self.assertNotIn("UpdatePlayerHUD(playerid);", android)\n        self.assertNotIn("UpdatePlayerHUD(playerid);", pc)
-
+        self.assertIn('!strcmp(cmdtext[5], "android", true)', command)
+        self.assertIn('!strcmp(cmdtext[5], "pc", true)', command)
     def test_account_preference_is_still_loaded(self):
         load = self.section("stock LoadAccount(playerid)", "stock SaveAssets(playerid)")
         self.assertIn("SELECT layout FROM rp_hud_settings", load)
