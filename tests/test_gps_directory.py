@@ -153,7 +153,7 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 285.0), (gHUDLayout[playerid] ? 160.0 : 250.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0), (gHUDLayout[playerid] ? 36.0 : 126.0))", hud)
         self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, \"100%\")", hud)
-        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 410.0 : 419.0)", hud)
+        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
 
         # All left-aligned panels remain inside SA-MP's 640x448 virtual canvas.
