@@ -71,6 +71,7 @@ new PlayerText:gQuickHelpHUD[MAX_PLAYERS], PlayerText:gServerInfoHUD[MAX_PLAYERS
 new PlayerText:gToastHUD[MAX_PLAYERS];
 new gCityGPSMode[MAX_PLAYERS]; // 0=off, 1=bandara, 2=kerja, 3=rumah, 4=bisnis, 5=lokasi kota
 new bool:gHUDVisible[MAX_PLAYERS];
+new gConnectedPlayerCount;
 new gHUDLayout[MAX_PLAYERS]; // 0=PC widescreen, 1=Android compact
 new gToastTimer[MAX_PLAYERS];
 new gToastColor[MAX_PLAYERS];
@@ -931,10 +932,7 @@ stock UpdatePlayerHUD(playerid)
     format(moneyText[0], sizeof moneyText[], "DOMPET $%d", gCash[playerid]);
     format(moneyText[1], sizeof moneyText[], "BANK $%d", gBank[playerid]);
     format(moneyText[2], sizeof moneyText[], "PROFESI %s", jobName);
-    new onlineCount;
-    for (new i; i < MAX_PLAYERS; i++)
-        if (IsPlayerConnected(i)) onlineCount++;
-    format(serverInfoText, sizeof serverInfoText, "ONLINE %d/%d  |  PING %dms", onlineCount, MAX_PLAYERS, GetPlayerPing(playerid));
+    format(serverInfoText, sizeof serverInfoText, "ONLINE %d/%d  |  PING %dms", gConnectedPlayerCount, MAX_PLAYERS, GetPlayerPing(playerid));
     needValue[0] = gHunger[playerid];
     needValue[1] = gThirst[playerid];
     needValue[2] = healthPercent;
@@ -3071,6 +3069,7 @@ public OnGameModeExit()
 
 public OnPlayerConnect(playerid)
 {
+    gConnectedPlayerCount++;
     gLoggedIn[playerid] = false;
     gSpawnTimer[playerid] = 0;
     gSpawnAttempts[playerid] = 0;
@@ -3541,6 +3540,7 @@ public AutoSavePlayers()
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    if (gConnectedPlayerCount > 0) gConnectedPlayerCount--;
     new disconnectStats[512], Float:disconnectPacketLoss;
     GetPlayerNetworkStats(playerid, disconnectStats, sizeof disconnectStats);
     disconnectPacketLoss = NetStats_PacketLossPercent(playerid);
