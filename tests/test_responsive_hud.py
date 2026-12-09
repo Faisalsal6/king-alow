@@ -33,9 +33,9 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_android_profile_and_server_cards_use_compact_right_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 468.0;", hud)
-        self.assertIn("new Float:bodyBottom = gHUDLayout[playerid] ? 137.0 : 237.0;", hud)
-        self.assertIn("new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 354.0;", hud)
+        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 15.0;", hud)
+        self.assertIn("new Float:bodyBottom = gHUDLayout[playerid] ? 137.0 : 129.0;", hud)
+        self.assertIn("new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 213.0;", hud)
         self.assertIn("gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox", hud)
 
     def test_android_vital_rows_are_vertical_and_avoid_bottom_touch_zone(self):
