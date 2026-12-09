@@ -721,10 +721,10 @@ stock CreatePlayerHUD(playerid)
     // Panel memayungi judul dan keempat baris status pada kedua layout.
     PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 625.0, (gHUDLayout[playerid] ? 140.0 : 415.0));
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 70.0 : 342.0), "LAPAR  100%");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 87.0 : 360.0), "MINUM  100%");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 104.0 : 378.0), "DARAH  100%");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0), "ENERGI 100%");
+    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 70.0 : 342.0), "{F5A623}LAPAR");
+    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 87.0 : 360.0), "{35BDEB}HAUS");
+    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 104.0 : 378.0), "{F05A5A}DARAH");
+    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0), "{B8E35A}STAMINA");
     for (new row; row < 4; row++)
     {
         PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
