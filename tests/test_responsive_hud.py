@@ -25,7 +25,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0', hud)
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 346.0 : 324.0)', hud)
-        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (375.0 + (row * 14.0)) : (341.0 + (row * 20.0));', hud)
+        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (367.0 + (row * 14.0)) : (341.0 + (row * 20.0));', hud)
         self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
 
     def test_pc_layout_keeps_vital_panel_and_help_in_bottom_safe_area(self):
