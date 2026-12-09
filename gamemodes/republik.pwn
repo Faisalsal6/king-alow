@@ -2097,14 +2097,14 @@ stock ShowSpawnSelection(playerid)
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Area kedatangan | titik awal kota\n\n{49D8BA}02  {FFFFFF}LOKASI TERAKHIR\n{B8C9DC}    Lanjutkan perjalanan sebelumnya\n\n{E8C477}PILIH TITIK SPAWN UNTUK MELANJUTKAN",
+            "{49D8BA}BANDARA LOS SANTOS\n{E8C477}LOKASI TERAKHIR",
             "MASUK KOTA", "KEMBALI");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
-            "{49D8BA}01  {FFFFFF}BANDARA LOS SANTOS\n{B8C9DC}    Area kedatangan | titik awal kota\n\n{E8C477}KARAKTER BARU  {FFFFFF}|  MULAI PETUALANGANMU",
+            "{49D8BA}BANDARA LOS SANTOS",
             "MASUK KOTA", "KEMBALI");
     }
     return 1;
@@ -2204,7 +2204,7 @@ stock ShowAccountDialog(playerid)
     {
         new registerText[320];
         format(registerText, sizeof registerText,
-            "SELAMAT DATANG DI REPUBLIK, %s\n\nDaftarkan akunmu untuk memulai perjalanan sebagai warga Republik City.\n\n{49D8BA}STANDAR PASSWORD\n{FFFFFF}• 8 sampai 64 karakter\n• Minimal satu huruf dan satu angka\n• Tidak menggunakan spasi\n\n{E8C477}PERLINDUNGAN AKUN\n{FFFFFF}Gunakan password unik dan jangan membagikannya.",
+            "SELAMAT DATANG DI REPUBLIK, %s\n\nDaftarkan akunmu untuk memulai perjalanan sebagai warga Republik City.\n\n{49D8BA}STANDAR PASSWORD\n{FFFFFF}- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tidak menggunakan spasi\n\n{E8C477}PERLINDUNGAN AKUN\n{FFFFFF}Gunakan password unik dan jangan membagikannya.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
