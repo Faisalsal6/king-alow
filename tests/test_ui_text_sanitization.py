@@ -20,6 +20,7 @@ class UITextSanitizationTests(unittest.TestCase):
         self.assertEqual(helper.count("RP_IsHexDigit(source[sourceIndex +"), 6)
         self.assertIn("source[sourceIndex + 7] == '}'", helper)
         self.assertIn("sourceIndex += 8;", helper)
+        self.assertIn("destination[destinationIndex++] = source[sourceIndex++];", helper)
 
     def test_every_dialog_uses_the_sanitizing_wrapper(self):
         self.assertIn("stock RP_ShowPlayerDialog(", self.source)
