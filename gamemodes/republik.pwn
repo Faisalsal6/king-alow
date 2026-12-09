@@ -813,9 +813,9 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
     PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
 
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 140.0, "CITY FEED  |  NOTIFIKASI");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 145.0 : 150.0), "CITY FEED  |  NOTIFIKASI");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.14, 0.72);
+    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.13, 0.66);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
@@ -828,7 +828,7 @@ stock CreatePlayerHUD(playerid)
 
     // Bantuan cepat berada di bawah panel kebutuhan, dengan ruang aman dari batas bawah
     // kanvas virtual 640x448 untuk menjaga tampilan pada client Android dan PC.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 419.0,
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0),
         "/MENU     /STATS     /HELP");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.11, 0.56);
