@@ -822,11 +822,27 @@ stock CreatePlayerHUD(playerid)
         gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, left + 2.0, 401.0, left + 34.0, 403.0, 0x49D8BAFF);
     }
 
-    // Elemen lama tidak dipakai pada Draft 1; tetap dibuat agar jalur cleanup/layout lama aman.
+    // Array lama tetap dibuat agar kompatibel dengan jalur cleanup yang sudah ada.
     for (new row; row < 3; row++)
         gMoneyRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
-    gToastHUD[playerid] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
-    gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
+
+    // Notifikasi sementara tetap dipertahankan di sisi kiri agar tidak menutupi kartu kanan.
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, 15.0, 150.0, "CITY FEED  |  NOTIFIKASI");
+    PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.13, 0.66);
+    PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
+    PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF7);
+    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 285.0, 250.0);
+    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
+
+    gQuickHelpHUD[playerid] = CreateHUDText(playerid, 320.0, 419.0,
+        "/MENU     /STATS     /HELP", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
+    PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
     return 1;
 }
 
@@ -981,6 +997,13 @@ stock UpdatePlayerHUD(playerid)
             PlayerTextDrawShow(playerid, gProfileValueHUD[playerid][row]);
         }
         for (new row; row < 3; row++) PlayerTextDrawShow(playerid, gServerMessageHUD[playerid][row]);
+        if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
+        if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\\0')
+        {
+            PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
+            PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
+            PlayerTextDrawShow(playerid, gToastHUD[playerid]);
+        }
         for (new row; row < 4; row++)
         {
             PlayerTextDrawShow(playerid, gNeedBarBGHUD[playerid][row]);
