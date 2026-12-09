@@ -10107,3 +10107,4 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     return 0;
 }
+// Br9lo rollout marker: simplified HUD labels.
