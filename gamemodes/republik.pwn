@@ -4098,7 +4098,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 gOwnerAssetHouseOptions[playerid][houseCount] = houseId;
                 new housePrice = houseId == 1 ? 25000 : (houseId == 2 ? 40000 : 65000);
                 format(houseLine, sizeof houseLine, "%s{FFFFFF}RUMAH #%d  {E8C477}|  {FFFFFF}$%d",
-                    houseCount ? ("\\n") : (""), houseId, housePrice);
+                    houseCount ? ("\n") : (""), houseId, housePrice);
                 if (strlen(houseList) + strlen(houseLine) >= sizeof houseList - 1)
                     return RP_SendClientMessage(playerid, COLOR_RED, "Daftar rumah melebihi kapasitas dialog. Tidak ada aset yang diubah."), 1;
                 strcat(houseList, houseLine);
@@ -4129,7 +4129,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 gOwnerAssetBusinessOptions[playerid][businessCount] = businessId;
                 new businessPrice = businessId == 1 ? 75000 : 120000;
                 format(businessLine, sizeof businessLine, "%s{FFFFFF}BISNIS #%d  {E8C477}|  {FFFFFF}$%d",
-                    businessCount ? ("\\n") : (""), businessId, businessPrice);
+                    businessCount ? ("\n") : (""), businessId, businessPrice);
                 if (strlen(businessList) + strlen(businessLine) >= sizeof businessList - 1)
                     return RP_SendClientMessage(playerid, COLOR_RED, "Daftar bisnis melebihi kapasitas dialog. Tidak ada aset yang diubah."), 1;
                 strcat(businessList, businessLine);
@@ -8981,8 +8981,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 new cost = db_get_field_int(history, 1);
                 new healthBefore = db_get_field_int(history, 2);
                 new rowText[192];
-                format(rowText, sizeof rowText, "%s{FFFFFF}%s\\t{E8C477}$%d\\t{70C8F0}%d/1000\\t{B8C9DC}%s",
-                    rowCount ? ("\\n") : (""), mechanicName, cost, healthBefore, servicedAt);
+                format(rowText, sizeof rowText, "%s{FFFFFF}%s\t{E8C477}$%d\t{70C8F0}%d/1000\t{B8C9DC}%s",
+                    rowCount ? ("\n") : (""), mechanicName, cost, healthBefore, servicedAt);
                 if (strlen(historyText) + strlen(rowText) >= sizeof historyText)
                     break;
                 strcat(historyText, rowText);
