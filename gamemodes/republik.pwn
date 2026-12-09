@@ -2132,7 +2132,7 @@ stock ShowNewPlayerTutorial(playerid)
 
     ShowPlayerDialog(playerid, DIALOG_TUTORIAL, DIALOG_STYLE_MSGBOX,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANDUAN PEMAIN BARU",
-        "{E8C477}IDENTITAS\n{FFFFFF}/stats - Profil dan status karakter.\n\n{49D8BA}PEKERJAAN\n{FFFFFF}/kerja - Pilih pekerjaan.\n/ambilgaji - Mulai atau lanjutkan shift.\n\n{70C8F0}KEUANGAN\n{FFFFFF}/bank - Lihat saldo.\n/deposit dan /withdraw - Kelola uang.\n\n{E8C477}FITUR KOTA\n{FFFFFF}/garage - Kendaraan.\n/inv - Inventaris.\n/gps - Lokasi dan layanan.\n\n{49D8BA}BANTUAN\n{FFFFFF}/help - Daftar perintah. Selamat bermain roleplay!"",
+        "{E8C477}IDENTITAS\n{FFFFFF}/stats - Profil dan status karakter.\n\n{49D8BA}PEKERJAAN\n{FFFFFF}/kerja - Pilih pekerjaan.\n/ambilgaji - Mulai atau lanjutkan shift.\n\n{70C8F0}KEUANGAN\n{FFFFFF}/bank - Lihat saldo.\n/deposit dan /withdraw - Kelola uang.\n\n{E8C477}FITUR KOTA\n{FFFFFF}/garage - Kendaraan.\n/inv - Inventaris.\n/gps - Lokasi dan layanan.\n\n{49D8BA}BANTUAN\n{FFFFFF}/help - Daftar perintah. Selamat bermain roleplay!",
         "MENGERTI", "");
     return 1;
 }
