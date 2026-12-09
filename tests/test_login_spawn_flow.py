@@ -73,5 +73,26 @@ class LoginSpawnRecoveryTests(unittest.TestCase):
         self.assertIn("gSpawnPending[playerid] = false", disconnect)
 
 
+    def test_auth_dialog_cancel_paths_clear_secrets_and_require_reauthentication(self):
+        dialogs = self.section("public OnDialogResponse(playerid", "stock SendNearbyRPMessage")
+        self.assertIn("if (!response)", dialogs)
+        self.assertIn("if (dialogid == DIALOG_REGISTER_CONFIRM)", dialogs)
+        self.assertIn("gPendingPassword[playerid][0] = '\\0';", dialogs)
+        self.assertIn("ShowPlayerDialog(playerid, DIALOG_REGISTER", dialogs)
+        self.assertIn("dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid)", dialogs)
+
+    def test_login_attempts_are_limited_to_five(self):
+        login = self.section("if (dialogid == DIALOG_LOGIN)", "stock SendNearbyRPMessage")
+        self.assertIn("gLoginAttempts[playerid]++;", login)
+        self.assertIn("if (gLoginAttempts[playerid] >= 5)", login)
+        self.assertIn("Kick(playerid);", login)
+
+    def test_new_connection_resets_authentication_state(self):
+        connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
+        self.assertIn("gLoginAttempts[playerid] = 0;", connect)
+        self.assertIn("gPendingPassword[playerid][0] = '\\0';", connect)
+        self.assertIn("gAccountDialogShown[playerid] = false;", connect)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
