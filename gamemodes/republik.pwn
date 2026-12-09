@@ -88,6 +88,9 @@ new PlayerText:gLoginAccent[MAX_PLAYERS];
 new PlayerText:gLoginTitle[MAX_PLAYERS], PlayerText:gLoginSubtitle[MAX_PLAYERS], PlayerText:gLoginHint[MAX_PLAYERS];
 new PlayerText:gLoginStatus[MAX_PLAYERS];
 new PlayerText:gNeedRowHUD[MAX_PLAYERS][4];
+new PlayerText:gProfileLabelHUD[MAX_PLAYERS][7], PlayerText:gProfileValueHUD[MAX_PLAYERS][7];
+new PlayerText:gProfileFooterHUD[MAX_PLAYERS], PlayerText:gServerMessageHUD[MAX_PLAYERS][3];
+
 new PlayerText:gNeedBarBGHUD[MAX_PLAYERS][4], PlayerText:gNeedBarFillHUD[MAX_PLAYERS][4], PlayerText:gNeedPercentHUD[MAX_PLAYERS][4];
 new gHunger[MAX_PLAYERS], gThirst[MAX_PLAYERS], gStamina[MAX_PLAYERS];
 new gHungerClock[MAX_PLAYERS], gThirstClock[MAX_PLAYERS], gNeedsSaveClock[MAX_PLAYERS];
@@ -755,173 +758,80 @@ stock ShowNotificationHistory(playerid)
     ShowRPInfoPanel(playerid, "RIWAYAT NOTIFIKASI", historyText);
     return 1;
 }
+stock CreateHUDBox(playerid, Float:x, Float:y, Float:right, Float:bottom, color)
+{
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, " ");
+    PlayerTextDrawFont(playerid, td, 1);
+    PlayerTextDrawLetterSize(playerid, td, 0.0, 0.0);
+    PlayerTextDrawUseBox(playerid, td, 1);
+    PlayerTextDrawBoxColor(playerid, td, color);
+    PlayerTextDrawTextSize(playerid, td, right, bottom);
+    PlayerTextDrawSetOutline(playerid, td, 0);
+    PlayerTextDrawSetShadow(playerid, td, 0);
+    PlayerTextDrawHide(playerid, td);
+    return _:td;
+}
+
+stock CreateHUDText(playerid, Float:x, Float:y, const value[], Float:letterX, Float:letterY, alignment, color, font)
+{
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, value);
+    PlayerTextDrawFont(playerid, td, font);
+    PlayerTextDrawLetterSize(playerid, td, letterX, letterY);
+    PlayerTextDrawAlignment(playerid, td, alignment);
+    PlayerTextDrawColor(playerid, td, color);
+    PlayerTextDrawSetOutline(playerid, td, 1);
+    PlayerTextDrawSetShadow(playerid, td, 0);
+    PlayerTextDrawHide(playerid, td);
+    return _:td;
+}
+
 stock CreatePlayerHUD(playerid)
 {
-    gPlayerHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0, "REPUBLIK ROLEPLAY  //  CITIZEN HUD");
-    PlayerTextDrawFont(playerid, gPlayerHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 0.13 : 0.17), (gHUDLayout[playerid] ? 0.66 : 0.86));
-    PlayerTextDrawColor(playerid, gPlayerHUD[playerid], 0xF2F6FCFF);
-    PlayerTextDrawSetOutline(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071522FA);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 285.0 : 260.0), (gHUDLayout[playerid] ? 36.0 : 126.0));
-    PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
-    gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 105.0 : 22.0), (gHUDLayout[playerid] ? 39.0 : 42.0), "PROFIL WARGA  |  LEVEL 1");
-    PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 0.10 : 0.14), (gHUDLayout[playerid] ? 0.48 : 0.70));
-    PlayerTextDrawColor(playerid, gIdentityHUD[playerid], 0xB8C9DCFF);
-    PlayerTextDrawSetOutline(playerid, gIdentityHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gIdentityHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gIdentityHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gIdentityHUD[playerid], 0x102B40FA);
-    PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 285.0 : 260.0), (gHUDLayout[playerid] ? 55.0 : 62.0));
-    PlayerTextDrawHide(playerid, gIdentityHUD[playerid]);
-    gMoneyRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 108.0 : 22.0), (gHUDLayout[playerid] ? 57.0 : 66.0), "WALLET  |  $0");
-    gMoneyRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 108.0 : 22.0), (gHUDLayout[playerid] ? 69.0 : 87.0), "BANK  |  $0");
-    gMoneyRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 108.0 : 22.0), (gHUDLayout[playerid] ? 81.0 : 108.0), "PROFESI  |  Warga Sipil");
+    // KARTU PROFIL — koordinat mengikuti layout Draft 1.
+    gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, 468.0, 125.0, 632.0, 147.0, 0x1767B8F2);
+    gLogoHUD[playerid] = PlayerText:CreateHUDText(playerid, 550.0, 127.0, "REPUBLIK ROLEPLAY", 0.20, 0.85, 2, 0xFFFFFFFF, 2);
+    gLogoSubHUD[playerid] = PlayerText:CreateHUDText(playerid, 550.0, 138.0, "PLAYER PROFILE", 0.12, 0.55, 2, 0xD9ECFFFF, 1);
+    gIdentityHUD[playerid] = PlayerText:CreateHUDBox(playerid, 468.0, 150.0, 632.0, 237.0, 0x071522E8);
+
+    new const labels[7][] = {"NAMA", "LEVEL", "ROLE", "UANG", "BANK", "PING", "FPS"};
+    for (new row; row < 7; row++)
+    {
+        new Float:y = 154.0 + (float(row) * 11.5);
+        gProfileLabelHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 476.0, y, labels[row], 0.13, 0.58, 1, 0xB8C9DCFF, 1);
+        gProfileValueHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 624.0, y, "-", 0.13, 0.58, 3, 0xFFFFFFFF, 1);
+    }
+
+    gProfileFooterHUD[playerid] = PlayerText:CreateHUDBox(playerid, 468.0, 240.0, 632.0, 254.0, 0x102B40F2);
+    gNeedsHUD[playerid] = PlayerText:CreateHUDText(playerid, 550.0, 243.0, "ROLEPLAY • REAL LIFE • INDONESIA", 0.105, 0.48, 2, 0xE8C477FF, 1);
+
+    // KARTU INFORMASI SERVER.
+    gServerInfoHUD[playerid] = PlayerText:CreateHUDBox(playerid, 468.0, 285.0, 632.0, 354.0, 0x071522F2);
+    gServerMessageHUD[playerid][0] = PlayerText:CreateHUDText(playerid, 550.0, 288.0, "INFO SERVER", 0.16, 0.70, 2, 0x49D8BAFF, 2);
+    gServerMessageHUD[playerid][1] = PlayerText:CreateHUDText(playerid, 550.0, 302.0, "REPUBLIK ROLEPLAY", 0.12, 0.52, 2, 0xFFFFFFFF, 1);
+    gServerMessageHUD[playerid][2] = PlayerText:CreateHUDText(playerid, 550.0, 316.0, "Gunakan /help untuk bantuan", 0.11, 0.48, 2, 0xB8C9DCFF, 1);
+
+    // EMPAT KOTAK STATUS: FD, DR, HP, SP.
+    new const needLabels[4][] = {"FD", "DR", "HP", "SP"};
+    for (new row; row < 4; row++)
+    {
+        new Float:left = 468.0 + (float(row) * 42.0);
+        new Float:center = left + 18.0;
+        gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, left, 372.0, left + 36.0, 405.0, 0x102B40F2);
+        gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, center, 375.0, needLabels[row], 0.13, 0.58, 2, 0xB8C9DCFF, 1);
+        gNeedPercentHUD[playerid][row] = PlayerText:CreateHUDText(playerid, center, 390.0, "100%", 0.13, 0.58, 2, 0xFFFFFFFF, 1);
+        gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, left + 2.0, 401.0, left + 34.0, 403.0, 0x49D8BAFF);
+    }
+
+    // Elemen lama tidak dipakai pada Draft 1; tetap dibuat agar jalur cleanup/layout lama aman.
     for (new row; row < 3; row++)
-    {
-        PlayerTextDrawFont(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gMoneyRowHUD[playerid][row], (gHUDLayout[playerid] ? 0.095 : 0.145), (gHUDLayout[playerid] ? 0.46 : 0.70));
-        PlayerTextDrawSetOutline(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawSetShadow(playerid, gMoneyRowHUD[playerid][row], 0);
-        PlayerTextDrawUseBox(playerid, gMoneyRowHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gMoneyRowHUD[playerid][row], 0x0B1F31F7);
-        PlayerTextDrawTextSize(playerid, gMoneyRowHUD[playerid][row], (gHUDLayout[playerid] ? 285.0 : 260.0), (gHUDLayout[playerid] ? 68.0 : 81.0) + (row * (gHUDLayout[playerid] ? 12.0 : 21.0)));
-        PlayerTextDrawHide(playerid, gMoneyRowHUD[playerid][row]);
-    }
-    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][0], 0x72E0B0FF);
-    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][1], 0x70C8F0FF);
-    PlayerTextDrawColor(playerid, gMoneyRowHUD[playerid][2], 0x75D9C4FF);
-
-    gLogoHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 320.0), (gHUDLayout[playerid] ? 14.0 : 18.0), "REPUBLIK ROLEPLAY");
-    PlayerTextDrawFont(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gLogoHUD[playerid], (gHUDLayout[playerid] ? 0.19 : 0.23), (gHUDLayout[playerid] ? 0.78 : 0.98));
-    PlayerTextDrawColor(playerid, gLogoHUD[playerid], 0xE8C477FF);
-    PlayerTextDrawSetOutline(playerid, gLogoHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLogoHUD[playerid], 0);
-    PlayerTextDrawAlignment(playerid, gLogoHUD[playerid], 2);
-    PlayerTextDrawHide(playerid, gLogoHUD[playerid]);
-
-    // Tag LIVE di bawah logo agar identitas server terlihat seperti konsep UI utama.
-    gLogoSubHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 320.0), (gHUDLayout[playerid] ? 34.0 : 37.0), "* SERVER ONLINE  |  INDONESIA ROLEPLAY");
-    PlayerTextDrawFont(playerid, gLogoSubHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gLogoSubHUD[playerid], 0.12, 0.64);
-    PlayerTextDrawAlignment(playerid, gLogoSubHUD[playerid], 2);
-    PlayerTextDrawColor(playerid, gLogoSubHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gLogoSubHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gLogoSubHUD[playerid], 0);
-    PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
-
-    // Informasi koneksi aktual berada tepat di bawah branding tengah pada Android.
-    gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 625.0), (gHUDLayout[playerid] ? 51.0 : 18.0), "ONLINE 0/1000  |  PING 0ms");
-    PlayerTextDrawFont(playerid, gServerInfoHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gServerInfoHUD[playerid], (gHUDLayout[playerid] ? 0.10 : 0.12), (gHUDLayout[playerid] ? 0.52 : 0.62));
-    PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], (gHUDLayout[playerid] ? 2 : 3));
-    PlayerTextDrawColor(playerid, gServerInfoHUD[playerid], 0x8DEB91FF);
-    PlayerTextDrawSetOutline(playerid, gServerInfoHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gServerInfoHUD[playerid], 0);
-    PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);
-
-    // Panel vital Android berada di kanan-bawah bagian atas zona tombol aksi; PC tetap kanan-bawah.
-    gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 264.0 : 324.0), "VITAL STATUS");
-    PlayerTextDrawFont(playerid, gNeedsHUD[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 0.105 : 0.13), (gHUDLayout[playerid] ? 0.54 : 0.68));
-    PlayerTextDrawColor(playerid, gNeedsHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gNeedsHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gNeedsHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gNeedsHUD[playerid], 0x071522FA);
-    // Layout alignment kiri memakai sudut kanan-bawah absolut.
-    // Panel memayungi judul dan keempat baris status pada kedua layout.
-    PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, (gHUDLayout[playerid] ? 339.0 : 425.0));
-    PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
-    // Empat bar kebutuhan dengan persentase numerik. Posisi mengikuti layout Android/PC.
-    for (new row; row < 4; row++)
-    {
-        new Float:needY = gHUDLayout[playerid] ? (284.0 + (row * 14.0)) : (341.0 + (row * 20.0));
-        gNeedBarBGHUD[playerid][row] = CreatePlayerTextDraw(playerid, 485.0, needY + 6.0, " ");
-        PlayerTextDrawFont(playerid, gNeedBarBGHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedBarBGHUD[playerid][row], 0.0, 0.0);
-        PlayerTextDrawUseBox(playerid, gNeedBarBGHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gNeedBarBGHUD[playerid][row], 0x26394AFF);
-        PlayerTextDrawTextSize(playerid, gNeedBarBGHUD[playerid][row], 580.0, needY + 11.0);
-        PlayerTextDrawHide(playerid, gNeedBarBGHUD[playerid][row]);
-
-        gNeedBarFillHUD[playerid][row] = CreatePlayerTextDraw(playerid, 485.0, needY + 6.0, " ");
-        PlayerTextDrawFont(playerid, gNeedBarFillHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedBarFillHUD[playerid][row], 0.0, 0.0);
-        PlayerTextDrawUseBox(playerid, gNeedBarFillHUD[playerid][row], 1);
-        PlayerTextDrawBoxColor(playerid, gNeedBarFillHUD[playerid][row], 0x49D8BAFF);
-        PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], 487.0, needY + 11.0);
-        PlayerTextDrawHide(playerid, gNeedBarFillHUD[playerid][row]);
-
-        gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 625.0, needY, "100%");
-        PlayerTextDrawFont(playerid, gNeedPercentHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedPercentHUD[playerid][row], 0.11, 0.56);
-        PlayerTextDrawAlignment(playerid, gNeedPercentHUD[playerid][row], 3);
-        PlayerTextDrawColor(playerid, gNeedPercentHUD[playerid][row], 0xEAF2FAFF);
-        PlayerTextDrawSetOutline(playerid, gNeedPercentHUD[playerid][row], 1);
-        PlayerTextDrawSetShadow(playerid, gNeedPercentHUD[playerid][row], 0);
-        PlayerTextDrawHide(playerid, gNeedPercentHUD[playerid][row]);
-    }
-
-    gNeedRowHUD[playerid][0] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 284.0 : 341.0), "01  |  LAPAR");
-    gNeedRowHUD[playerid][1] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 298.0 : 361.0), "02  |  HAUS");
-    gNeedRowHUD[playerid][2] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 312.0 : 381.0), "03  |  KESEHATAN");
-    gNeedRowHUD[playerid][3] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 326.0 : 401.0), "04  |  STAMINA");
-    for (new row; row < 4; row++)
-    {
-        PlayerTextDrawFont(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawLetterSize(playerid, gNeedRowHUD[playerid][row], (gHUDLayout[playerid] ? 0.09 : 0.12), (gHUDLayout[playerid] ? 0.46 : 0.62));
-        PlayerTextDrawSetOutline(playerid, gNeedRowHUD[playerid][row], 1);
-        PlayerTextDrawSetShadow(playerid, gNeedRowHUD[playerid][row], 0);
-        PlayerTextDrawHide(playerid, gNeedRowHUD[playerid][row]);
-    }
-    // Setiap baris memakai batas kanan yang sama dan tinggi kotak 14px.
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][0], (gHUDLayout[playerid] ? 480.0 : 580.0), (gHUDLayout[playerid] ? 296.0 : 355.0));
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][1], (gHUDLayout[playerid] ? 480.0 : 580.0), (gHUDLayout[playerid] ? 310.0 : 375.0));
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][2], (gHUDLayout[playerid] ? 480.0 : 580.0), (gHUDLayout[playerid] ? 324.0 : 395.0));
-    PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 480.0 : 580.0), (gHUDLayout[playerid] ? 338.0 : 415.0));
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][0], 0xF5A623FF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][1], 0x35BDEBFF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][2], 0xF05A5AFF);
-    PlayerTextDrawColor(playerid, gNeedRowHUD[playerid][3], 0xB8E35AFF);
-
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), (gHUDLayout[playerid] ? 135.0 : 150.0), "CITY FEED  |  NOTIFIKASI");
-    PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 0.10 : 0.13), (gHUDLayout[playerid] ? 0.52 : 0.66));
-    PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gToastHUD[playerid], 0);
-    PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
-    PlayerTextDrawUseBox(playerid, gToastHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gToastHUD[playerid], 0x081A2BF7);
-    // Ukuran sudut kanan-bawah absolut memberi ruang bagi judul dan pesan multi-baris.
-    PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 370.0 : 285.0), (gHUDLayout[playerid] ? 225.0 : 250.0));
-    PlayerTextDrawHide(playerid, gToastHUD[playerid]);
-
-    // Bantuan cepat PC tetap di area bawah; Android mengandalkan tombol kontrol bawaan.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0),
-        "/MENU     /STATS     /HELP");
-    PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.11, 0.56);
-    PlayerTextDrawAlignment(playerid, gQuickHelpHUD[playerid], 3);
-    PlayerTextDrawColor(playerid, gQuickHelpHUD[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, gQuickHelpHUD[playerid], 1);
-    PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
-    PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
-    PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
+        gMoneyRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
+    gToastHUD[playerid] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
+    gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 1.0, 1.0, " ", 0.0, 0.0, 1, 0xFFFFFFFF, 1);
     return 1;
 }
 
 stock ApplyPlayerHUDLayout(playerid)
 {
-    // SA-MP 0.3.7 has no PlayerTextDrawSetPos native. Recreate the player's
-    // HUD using the selected coordinates instead of calling an unsupported API.
     HideCorePlayerHUD(playerid);
     PlayerTextDrawDestroy(playerid, gPlayerHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gIdentityHUD[playerid]);
@@ -930,6 +840,13 @@ stock ApplyPlayerHUDLayout(playerid)
     PlayerTextDrawDestroy(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawDestroy(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawDestroy(playerid, gProfileFooterHUD[playerid]);
+    for (new row; row < 7; row++)
+    {
+        PlayerTextDrawDestroy(playerid, gProfileLabelHUD[playerid][row]);
+        PlayerTextDrawDestroy(playerid, gProfileValueHUD[playerid][row]);
+    }
+    for (new row; row < 3; row++) PlayerTextDrawDestroy(playerid, gServerMessageHUD[playerid][row]);
     for (new row; row < 4; row++)
     {
         PlayerTextDrawDestroy(playerid, gNeedBarBGHUD[playerid][row]);
@@ -953,6 +870,13 @@ stock HideCorePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gLogoSubHUD[playerid]);
     PlayerTextDrawHide(playerid, gServerInfoHUD[playerid]);
     PlayerTextDrawHide(playerid, gNeedsHUD[playerid]);
+    PlayerTextDrawHide(playerid, gProfileFooterHUD[playerid]);
+    for (new row; row < 7; row++)
+    {
+        PlayerTextDrawHide(playerid, gProfileLabelHUD[playerid][row]);
+        PlayerTextDrawHide(playerid, gProfileValueHUD[playerid][row]);
+    }
+    for (new row; row < 3; row++) PlayerTextDrawHide(playerid, gServerMessageHUD[playerid][row]);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     for (new row; row < 4; row++)
     {
@@ -968,8 +892,7 @@ stock HideCorePlayerHUD(playerid)
 stock UpdatePlayerHUD(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gLoggedIn[playerid]) return 0;
-    new moneyText[3][48], rowText[4][32], percentText[4][8], identityText[64], jobName[24], serverInfoText[48], Float:health;
-    new needValue[4];
+    new values[7][64], jobName[32], name[MAX_PLAYER_NAME + 1], Float:health;
     GetPlayerHealth(playerid, health);
     new healthPercent = floatround(health);
     if (healthPercent < 0) healthPercent = 0;
@@ -989,38 +912,35 @@ stock UpdatePlayerHUD(playerid)
             default: format(jobName, sizeof jobName, "Warga Sipil");
         }
     }
-    if (gCharacterReady[playerid] && strlen(gCharacterName[playerid]))
-        format(identityText, sizeof identityText, "LEVEL %d | %s", gLevel[playerid], gCharacterName[playerid]);
-    else
-        format(identityText, sizeof identityText, "LEVEL %d | WARGA BARU", gLevel[playerid]);
 
-    format(moneyText[0], sizeof moneyText[], "DOMPET $%d", gCash[playerid]);
-    format(moneyText[1], sizeof moneyText[], "BANK $%d", gBank[playerid]);
-    format(moneyText[2], sizeof moneyText[], "PROFESI %s", jobName);
-    format(serverInfoText, sizeof serverInfoText, "ONLINE %d/%d  |  PING %dms", gConnectedPlayerCount, MAX_PLAYERS, GetPlayerPing(playerid));
+    if (gCharacterReady[playerid] && strlen(gCharacterName[playerid]))
+        format(values[0], sizeof values[], "%s", gCharacterName[playerid]);
+    else
+    {
+        GetPlayerName(playerid, name, sizeof name);
+        format(values[0], sizeof values[], "%s", name);
+    }
+    format(values[1], sizeof values[], "%d", gLevel[playerid]);
+    format(values[2], sizeof values[], "%s", jobName);
+    format(values[3], sizeof values[], "$%d", gCash[playerid]);
+    format(values[4], sizeof values[], "$%d", gBank[playerid]);
+    format(values[5], sizeof values[], "%d ms", GetPlayerPing(playerid));
+    format(values[6], sizeof values[], "N/A");
+
+    new needValue[4];
     needValue[0] = gHunger[playerid];
     needValue[1] = gThirst[playerid];
     needValue[2] = healthPercent;
     needValue[3] = gStamina[playerid];
+    for (new row; row < 7; row++)
+        PlayerTextDrawSetString(playerid, gProfileValueHUD[playerid][row], values[row]);
     for (new row; row < 4; row++)
     {
         if (needValue[row] < 0) needValue[row] = 0;
         if (needValue[row] > 100) needValue[row] = 100;
-        format(percentText[row], sizeof percentText[], "%d%%", needValue[row]);
-    }
-    format(rowText[0], sizeof rowText[], "01  |  LAPAR");
-    format(rowText[1], sizeof rowText[], "02  |  HAUS");
-    format(rowText[2], sizeof rowText[], "03  |  KESEHATAN");
-    format(rowText[3], sizeof rowText[], "04  |  STAMINA");
-    PlayerTextDrawSetString(playerid, gIdentityHUD[playerid], identityText);
-    PlayerTextDrawSetString(playerid, gServerInfoHUD[playerid], serverInfoText);
-    for (new row; row < 3; row++)
-        PlayerTextDrawSetString(playerid, gMoneyRowHUD[playerid][row], moneyText[row]);
-    for (new row; row < 4; row++)
-    {
-        PlayerTextDrawSetString(playerid, gNeedRowHUD[playerid][row], rowText[row]);
-        PlayerTextDrawSetString(playerid, gNeedPercentHUD[playerid][row], percentText[row]);
-        new Float:barRight = 485.0 + ((gHUDLayout[playerid] ? 0.90 : 0.95) * float(needValue[row]));
+        new percentText[8];
+        format(percentText, sizeof percentText, "%d%%", needValue[row]);
+        PlayerTextDrawSetString(playerid, gNeedPercentHUD[playerid][row], percentText);
         new barColor;
         if (needValue[row] <= 20) barColor = 0xF05A5AFF;
         else if (needValue[row] <= 45) barColor = 0xE8C477FF;
@@ -1034,37 +954,40 @@ stock UpdatePlayerHUD(playerid)
                 default: barColor = 0xB8E35AFF;
             }
         }
-        if (barRight < 487.0) barRight = 487.0;
         PlayerTextDrawBoxColor(playerid, gNeedBarFillHUD[playerid][row], barColor);
-        PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], barRight,
-            (gHUDLayout[playerid] ? (295.0 + (row * 14.0)) : (355.0 + (row * 20.0))));
+        new Float:left = 468.0 + (float(row) * 42.0);
+        new Float:fillRight = left + 2.0 + (0.30 * float(needValue[row]));
+        if (fillRight > left + 34.0) fillRight = left + 34.0;
+        PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], fillRight, 403.0);
     }
+
+    new serverLine[96];
+    format(serverLine, sizeof serverLine, "Warga online: %d / %d", gConnectedPlayerCount, MAX_PLAYERS);
+    PlayerTextDrawSetString(playerid, gServerMessageHUD[playerid][1], serverLine);
+    PlayerTextDrawSetString(playerid, gServerMessageHUD[playerid][2], "Gunakan /menu dan /help untuk bantuan");
+
     if (gHUDVisible[playerid])
     {
-    PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
-    PlayerTextDrawShow(playerid, gIdentityHUD[playerid]);
-    for (new row; row < 3; row++)
-        PlayerTextDrawShow(playerid, gMoneyRowHUD[playerid][row]);
-    PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
-    PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
-    PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);
-    PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
-    // Tombol bantuan cepat hanya tampil pada PC; Android memakai kontrol sentuh bawaan.
-    if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
-    for (new row; row < 4; row++)
-    {
-        PlayerTextDrawShow(playerid, gNeedBarBGHUD[playerid][row]);
-        PlayerTextDrawShow(playerid, gNeedBarFillHUD[playerid][row]);
-        PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
-        PlayerTextDrawShow(playerid, gNeedPercentHUD[playerid][row]);
-    }
-    if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\0')
-    {
-        // Layout dapat dibuat ulang; pulihkan isi dan warna notifikasi aktif.
-        PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
-        PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
-        PlayerTextDrawShow(playerid, gToastHUD[playerid]);
-    }
+        PlayerTextDrawShow(playerid, gPlayerHUD[playerid]);
+        PlayerTextDrawShow(playerid, gIdentityHUD[playerid]);
+        PlayerTextDrawShow(playerid, gLogoHUD[playerid]);
+        PlayerTextDrawShow(playerid, gLogoSubHUD[playerid]);
+        PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);
+        PlayerTextDrawShow(playerid, gNeedsHUD[playerid]);
+        PlayerTextDrawShow(playerid, gProfileFooterHUD[playerid]);
+        for (new row; row < 7; row++)
+        {
+            PlayerTextDrawShow(playerid, gProfileLabelHUD[playerid][row]);
+            PlayerTextDrawShow(playerid, gProfileValueHUD[playerid][row]);
+        }
+        for (new row; row < 3; row++) PlayerTextDrawShow(playerid, gServerMessageHUD[playerid][row]);
+        for (new row; row < 4; row++)
+        {
+            PlayerTextDrawShow(playerid, gNeedBarBGHUD[playerid][row]);
+            PlayerTextDrawShow(playerid, gNeedBarFillHUD[playerid][row]);
+            PlayerTextDrawShow(playerid, gNeedPercentHUD[playerid][row]);
+            PlayerTextDrawShow(playerid, gNeedRowHUD[playerid][row]);
+        }
     }
     else HideCorePlayerHUD(playerid);
     return 1;
