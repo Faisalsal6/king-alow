@@ -48,6 +48,18 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 385.0 : 400.0), (gHUDLayout[playerid] ? 285.0 : 324.0)', hud)
 
+    def test_live_server_info_shows_online_count_and_player_ping(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
+        self.assertIn("gServerInfoHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0", hud)
+        self.assertIn("PlayerTextDrawAlignment(playerid, gServerInfoHUD[playerid], 3);", hud)
+        self.assertIn("if (IsPlayerConnected(i)) onlineCount++;", update)
+        self.assertIn("GetPlayerPing(playerid)", update)
+        self.assertIn("PlayerTextDrawSetString(playerid, gServerInfoHUD[playerid], serverInfoText);", update)
+        self.assertIn("PlayerTextDrawShow(playerid, gServerInfoHUD[playerid]);", update)
+        self.assertIn("PlayerTextDrawDestroy(playerid, gServerInfoHUD[playerid]);", layout)
+
     def test_android_and_pc_both_show_quick_help(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
         self.assertIn("PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);", update)
