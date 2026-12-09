@@ -574,7 +574,7 @@ stock IsSAMPColorTag(const source[], index)
     if (source[index] != '{') return 0;
     for (new offset = 1; offset <= 6; offset++)
     {
-        if (source[index + offset] == '\\0' || !IsSAMPColorHexDigit(source[index + offset])) return 0;
+        if (source[index + offset] == '\0' || !IsSAMPColorHexDigit(source[index + offset])) return 0;
     }
     return source[index + 7] == '}';
 }
@@ -584,7 +584,7 @@ stock IsSAMPColorTag(const source[], index)
 stock StripSAMPColorTags(const source[], dest[], size)
 {
     new output;
-    for (new i; source[i] != '\\0' && output < size - 1;)
+    for (new i; source[i] != '\0' && output < size - 1;)
     {
         if (IsSAMPColorTag(source, i))
         {
@@ -593,7 +593,7 @@ stock StripSAMPColorTags(const source[], dest[], size)
         }
         dest[output++] = source[i++];
     }
-    dest[output] = '\\0';
+    dest[output] = '\0';
     return output;
 }
 
@@ -657,7 +657,7 @@ stock ShowNotificationHistory(playerid)
                     new cleanSavedMessage[160];
                     StripSAMPColorTags(savedMessage, cleanSavedMessage, sizeof cleanSavedMessage);
                     rowCount++;
-                    format(rowText, sizeof rowText, "{E8C477}%d. {B8C9DC}%s\\n{FFFFFF}%s\\n\\n",
+                    format(rowText, sizeof rowText, "{E8C477}%d. {B8C9DC}%s\n{FFFFFF}%s\n\n",
                         rowCount, savedAt, cleanSavedMessage);
                     if (strlen(historyText) + strlen(rowText) < sizeof historyText)
                         strcat(historyText, rowText);
