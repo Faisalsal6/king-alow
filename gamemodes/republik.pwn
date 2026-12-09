@@ -1,5 +1,6 @@
 // OWNER transfer: Faisal288 -> Azamzuki; activate through the guarded safe-restart workflow.
 #include <a_samp>
+// Draft 1 PlayerTextDraw layout deployment trigger.
 
 #if defined SAMPCTL_CI
 #pragma warning disable 239
