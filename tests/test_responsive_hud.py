@@ -31,7 +31,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 390.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
         self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 615.0, needY, "100%")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, 419.0', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
@@ -45,7 +45,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
         self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 390.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
 
     def test_android_and_pc_both_show_quick_help(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
