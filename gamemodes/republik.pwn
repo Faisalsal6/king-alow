@@ -776,7 +776,9 @@ stock CreateHUDBox(playerid, Float:x, Float:y, Float:right, Float:bottom, color)
 
 stock CreateHUDText(playerid, Float:x, Float:y, const value[], Float:letterX, Float:letterY, alignment, color, font)
 {
-    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, value);
+    new textValue[256];
+    format(textValue, sizeof textValue, "%s", value);
+    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, textValue);
     PlayerTextDrawFont(playerid, td, font);
     PlayerTextDrawLetterSize(playerid, td, letterX, letterY);
     PlayerTextDrawAlignment(playerid, td, alignment);
@@ -871,7 +873,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawTextSize(playerid, gToastHUD[playerid], toastRight, 250.0);
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
-    gQuickHelpHUD[playerid] = CreateHUDText(playerid, 520.0, 419.0,
+    gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0,
         "/MENU     /STATS     /HELP", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
@@ -1046,7 +1048,7 @@ stock UpdatePlayerHUD(playerid)
         }
         for (new row; row < 3; row++) PlayerTextDrawShow(playerid, gServerMessageHUD[playerid][row]);
         if (!gHUDLayout[playerid]) PlayerTextDrawShow(playerid, gQuickHelpHUD[playerid]);
-        if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\\0')
+        if (gToastTimer[playerid] && gToastBuffer[playerid][0] != '\0')
         {
             PlayerTextDrawSetString(playerid, gToastHUD[playerid], gToastBuffer[playerid]);
             PlayerTextDrawColor(playerid, gToastHUD[playerid], gToastColor[playerid]);
