@@ -89,6 +89,7 @@ new gNeedsTimer;
 new gAutoSaveTimer;
 new bool:gLoggedIn[MAX_PLAYERS], bool:gOnDuty[MAX_PLAYERS], bool:gAccountDialogShown[MAX_PLAYERS];
 new gAccountDialogTimer[MAX_PLAYERS], gAccountDialogRetries[MAX_PLAYERS];
+new gAccountDialogWatchdogTimer;
 new gSpawnTimer[MAX_PLAYERS], gSpawnAttempts[MAX_PLAYERS];
 new bool:gSpawnPending[MAX_PLAYERS], bool:gSpawnConfirmed[MAX_PLAYERS], bool:gSpawnShowTutorial[MAX_PLAYERS];
 new Float:gPendingSpawnX[MAX_PLAYERS], Float:gPendingSpawnY[MAX_PLAYERS], Float:gPendingSpawnZ[MAX_PLAYERS], Float:gPendingSpawnAngle[MAX_PLAYERS];
@@ -2320,6 +2321,25 @@ public DelayedAccountDialog(playerid)
     return 0;
 }
 
+public AccountDialogWatchdog()
+{
+    // Fallback global: tetap mencoba membuka login meskipun callback kelas atau
+    // timer per pemain tidak berjalan pada client Android tertentu.
+    if (gDatabase == DB:0) return 0;
+    new attempted;
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]) continue;
+        attempted++;
+        if (!ShowAccountDialog(playerid))
+            printf("[RP-LOGIN-WATCHDOG] Dialog belum tampil; akan dicoba lagi. playerid=%d database=%d",
+                playerid, _:gDatabase);
+    }
+    if (attempted > 0)
+        printf("[RP-LOGIN-WATCHDOG] Pemeriksaan akun selesai; pemain menunggu login=%d", attempted);
+    return 1;
+}
+
 stock SpawnCitizen(playerid)
 {
     if (gJailMinutes[playerid] > 0)
@@ -2930,6 +2950,7 @@ public OnGameModeInit()
     gNeedsTimer = SetTimer("NeedsTick", 5000, true);
     gVehicleTimer = SetTimer("VehicleTick", 10000, true);
     gAutoSaveTimer = SetTimer("AutoSavePlayers", 60000, true);
+    gAccountDialogWatchdogTimer = SetTimer("AccountDialogWatchdog", 2000, true);
     SetTimer("FactionPayday", 3600000, true);
     print("[REPUBLIK ROLEPLAY] Database dan sistem inti berhasil dimuat.");
     return 1;
@@ -2943,6 +2964,8 @@ public OnGameModeExit()
     gNeedsTimer = 0;
     gVehicleTimer = 0;
     gAutoSaveTimer = 0;
+    if (gAccountDialogWatchdogTimer) KillTimer(gAccountDialogWatchdogTimer);
+    gAccountDialogWatchdogTimer = 0;
     SaveWorldSettings();
     for (new i; i < MAX_PLAYERS; i++)
     {
@@ -3382,6 +3405,7 @@ public FactionPayday()
 }
 
 forward AutoSavePlayers();
+forward AccountDialogWatchdog();
 // Lepas satu tiket darurat secara terverifikasi sebelum status lokal diberitahukan.
 stock ReleaseTicketsForResponder(const responderName[])
 {
