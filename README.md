@@ -222,3 +222,9 @@ Pemeriksaan lanjutan 8 Desember 2026: setelah diagnostik jaringan diunggah, veri
 ## Audit direktori GPS
 
 Inventaris fasilitas Las Venturas, koordinat yang sudah tercatat, serta kekurangan yang belum boleh dianggap selesai ada di [docs/gps-audit-las-venturas.md](docs/gps-audit-las-venturas.md). Dokumen ini membedakan bangunan, titik area, terminal bandara, dan kotak pos agar tidak salah diberi label sebagai kantor pos atau terminal bus.
+
+## HUD Android dan PC
+
+- Layout Android menempatkan panel Vital Status di area kanan bawah dan mempertahankan area tengah layar tetap lega.
+- Layout PC widescreen tetap menggunakan koordinat terpisah; perubahan Android tidak boleh menggeser layout PC.
+- Setelah deployment, verifikasi visual tetap harus dilakukan melalui screenshot gameplay Android landscape. Query UDP server bukan bukti bahwa HUD baru sudah tampil.
