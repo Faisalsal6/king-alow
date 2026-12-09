@@ -20,6 +20,7 @@ Gamemode roleplay Indonesia untuk GTA San Andreas Multiplayer (SA-MP) / runtime 
 - Android: panel identitas ringkas di kiri-atas setelah area radar, sedangkan Vital Status ditempatkan di sisi kanan pada area bawah-tengah (sekitar koordinat kanvas 640x448: x=400-635, y=264-339) agar tidak memakai sudut kanan-bawah untuk tombol aksi.
 - PC: Vital Status tetap di kanan-bawah; radar GTA bawaan dibiarkan di kiri-bawah. Radar dan ikon kontrol sentuh adalah UI klien, bukan PlayerTextDraw yang dapat dipindahkan oleh Pawn.
 - Bar kebutuhan memakai satu kolom label, bar, dan persentase; notifikasi tetap berada di jalur terpisah. Layout dipilih manual karena Pawn tidak memperoleh orientasi/resolusi klien secara langsung.
+- Uji HUD memeriksa koordinat panel, batas kanvas, kolom bar, dan reservasi area kontrol Android. Pengujian source tidak menggantikan inspeksi visual pada perangkat fisik.
 - Kebutuhan lapar, haus, dan stamina dengan pembaruan berkala.
 - Inventory: tekan **N** atau gunakan `/inv`.
 - Item: `/buyitem ID JUMLAH`, `/useitem ID`.
