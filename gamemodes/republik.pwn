@@ -652,6 +652,10 @@ stock DestroyRPInfoPanel(playerid)
 
 stock ShowRPInfoPanel(playerid, const title[], const body[])
 {
+    new titleText[64], bodyText[1024];
+    format(titleText, sizeof(titleText), "%s", title);
+    format(bodyText, sizeof(bodyText), "%s", body);
+
     if (!IsPlayerConnected(playerid)) return 0;
     if (gRPMenuOpen[playerid]) DestroyRPTextMenu(playerid);
     if (gRPInfoOpen[playerid]) DestroyRPInfoPanel(playerid);
@@ -664,7 +668,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][0], false);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][0]);
 
-    gRPInfoTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 82.0, title);
+    gRPInfoTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 82.0, titleText);
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][1], 2);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][1], 0.19, 0.88);
     PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][1], 2);
@@ -673,7 +677,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][1], false);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][1]);
 
-    gRPInfoTD[playerid][2] = CreatePlayerTextDraw(playerid, 96.0, 112.0, body);
+    gRPInfoTD[playerid][2] = CreatePlayerTextDraw(playerid, 96.0, 112.0, bodyText);
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][2], 1);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][2], 0.15, 0.72);
     PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xF2F6FCFF);
