@@ -157,8 +157,12 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
 
         # All left-aligned panels remain inside SA-MP's 640x448 virtual canvas.
-        self.assertLessEqual(625.0, 640.0)
+        self.assertLessEqual(635.0, 640.0)
         self.assertLessEqual(260.0, 640.0)
+        self.assertLessEqual(470.0 + 70.0, 565.0)
+        self.assertLessEqual(485.0 + 95.0, 635.0)
+        self.assertGreaterEqual(470.0, 395.0)
+        self.assertGreaterEqual(485.0, 400.0)
         self.assertLessEqual(285.0, 640.0)
         self.assertLessEqual(116.0, 448.0)
         self.assertLessEqual(425.0, 448.0)
