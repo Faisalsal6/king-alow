@@ -8537,7 +8537,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "AKSES DEALER DITOLAK | Keluar dari interior dan selesaikan masa tahanan sebelum membeli kendaraan."), 1;
         ShowPlayerDialog(playerid, DIALOG_VEHICLE_DEALER, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}SHOWROOM KENDARAAN",
-            "{49D8BA}KATALOG KENDARAAN  {B8C9DC}|  PILIH MODEL\n\n{FFFFFF}01  INFERNUS   {E8C477}$10.000\n{FFFFFF}02  SULTAN     {E8C477}$15.000\n{FFFFFF}03  BANSHEE    {E8C477}$18.000\n{FFFFFF}04  ELEGY      {E8C477}$20.000\n{FFFFFF}05  SENTINEL   {E8C477}$12.000\n{FFFFFF}06  PREMIER    {E8C477}$14.000\n{FFFFFF}07  CHEETAH    {E8C477}$22.000\n{FFFFFF}08  JESTER     {E8C477}$24.000\n\n{70C8F0}METODE PEMBAYARAN  |  REKENING BANK",
+            "{FFFFFF}INFERNUS       {E8C477}| $10.000\n{FFFFFF}SULTAN         {E8C477}| $15.000\n{FFFFFF}BANSHEE        {E8C477}| $18.000\n{FFFFFF}ELEGY          {E8C477}| $20.000\n{FFFFFF}SENTINEL       {E8C477}| $12.000\n{FFFFFF}PREMIER        {E8C477}| $14.000\n{FFFFFF}CHEETAH        {E8C477}| $22.000\n{FFFFFF}JESTER         {E8C477}| $24.000",
             "BELI", "TUTUP");
         return 1;
     }
@@ -8547,7 +8547,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "Login dan selesaikan karakter terlebih dahulu."), 1;
         ShowPlayerDialog(playerid, DIALOG_GARAGE, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}GARASI PRIBADI",
-            "{49D8BA}PENGELOLAAN KENDARAAN  {B8C9DC}|  GARASI WARGA\n\n{72E0B0}01  PANGGIL KENDARAAN\n{E8C477}02  PARKIR & SIMPAN\n{70C8F0}03  LIHAT STATUS KENDARAAN\n\n{FFFFFF}Pilih layanan untuk mengelola kendaraan pribadimu.",
+            "{72E0B0}PANGGIL KENDARAAN\n{E8C477}PARKIR & SIMPAN\n{70C8F0}LIHAT STATUS KENDARAAN",
             "PILIH", "TUTUP");
         return 1;
     }
