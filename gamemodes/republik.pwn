@@ -1891,7 +1891,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
 
-    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "KOTA VIRTUAL INDONESIA  |  YOUR STORY STARTS HERE");
+    gLoginSubtitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "PC & ANDROID ROLEPLAY SERVER");
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.17, 0.78);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
@@ -1900,7 +1900,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
 
-    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "BANGUN IDENTITASMU  |  JALANI CERITAMU  |  JADI BAGIAN KOTA");
+    gLoginHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 153.0, "INFO KOTA  |  BONUS WARGA  |  EVENT HARI INI");
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
@@ -1924,7 +1924,7 @@ stock ShowLoginBrand(playerid)
     new onlineCount, statusText[64];
     for (new i; i < MAX_PLAYERS; i++)
         if (IsPlayerConnected(i) && gLoggedIn[i]) onlineCount++;
-    format(statusText, sizeof statusText, "REPUBLIK CITY  |  ONLINE %d DARI %d WARGA", onlineCount, MAX_PLAYERS);
+    format(statusText, sizeof statusText, "STATUS SERVER  |  ONLINE %d DARI %d WARGA", onlineCount, MAX_PLAYERS);
     PlayerTextDrawSetString(playerid, gLoginStatus[playerid], statusText);
     PlayerTextDrawShow(playerid, gLoginPanel[playerid]);
     PlayerTextDrawShow(playerid, gLoginAccent[playerid]);
