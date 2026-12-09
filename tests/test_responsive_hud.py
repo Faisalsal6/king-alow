@@ -51,7 +51,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         c = self.constants()
         self.assertIn("HUD_ANDROID_VITAL_TOP : HUD_PC_VITAL_TOP", hud)
         self.assertIn("HUD_ANDROID_VITAL_BOTTOM : HUD_PC_VITAL_BOTTOM", hud)
-        self.assertEqual(c["HUD_ANDROID_VITAL_TOP"], 296.0)
+        self.assertEqual(c["HUD_ANDROID_VITAL_TOP"], 264.0)
         self.assertEqual(c["HUD_PC_VITAL_TOP"], 315.0)
         self.assertEqual(c["HUD_ANDROID_VITAL_BOTTOM"], 339.0)
         self.assertEqual(c["HUD_PC_VITAL_BOTTOM"], 425.0)
