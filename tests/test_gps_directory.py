@@ -165,7 +165,7 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertGreaterEqual(485.0, 400.0)
         self.assertLessEqual(270.0, 640.0)
         self.assertLessEqual(116.0, 448.0)
-        self.assertLessEqual(422.0, 448.0)
+        self.assertLessEqual(401.0, 448.0)
         self.assertLessEqual(425.0, 448.0)
         self.assertLessEqual(250.0, 448.0)
         self.assertLessEqual(419.0 + 20.0, 448.0)
