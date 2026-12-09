@@ -110,7 +110,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 213.0;", hud)
         self.assertIn("new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;", hud)
         self.assertIn("new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;", hud)
-        self.assertIn("fillRight, needsY + 31.0", update)
+        self.assertIn("fillRight, 255.0", update)
 
 
 if __name__ == "__main__":
