@@ -17,8 +17,8 @@ class UIColorCompatibilityTests(unittest.TestCase):
     def test_player_textdraw_color_markup_is_sanitized(self):
         self.assertIn("stock StripSAMPColorTags(", self.source)
         self.assertIn("StripSAMPColorTags(message, cleanMessage", self.source)
-        self.assertIn('"CITY FEED  |  NOTIFIKASI"', self.source)
-        self.assertIn('"REPUBLIK ROLEPLAY  //  CITIZEN HUD"', self.source)
+        self.assertIn('"NOTIFIKASI KOTA"', self.source)
+        self.assertIn('"REPUBLIK ROLEPLAY"', self.source)
 
     def test_original_dialog_api_is_present(self):
         self.assertIn("ShowPlayerDialog(", self.source)
