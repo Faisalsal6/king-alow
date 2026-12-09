@@ -54,6 +54,16 @@ class LoginSpawnRecoveryTests(unittest.TestCase):
         self.assertIn("state_before=%d state_after=%d", spawn)
         self.assertIn("[RP-SPAWN][CALLBACK]", callback)
 
+    def test_global_login_watchdog_retries_for_connected_unauthenticated_players(self):
+        init = self.section("public OnGameModeInit()", "public OnGameModeExit()")
+        exit_section = self.section("public OnGameModeExit()", "public OnPlayerConnect(playerid)")
+        watchdog = self.section("public AccountDialogWatchdog()", "stock SpawnCitizen(playerid)")
+        self.assertIn('SetTimer("AccountDialogWatchdog", 2000, true)', init)
+        self.assertIn("gAccountDialogWatchdogTimer", exit_section)
+        self.assertIn("!IsPlayerConnected(playerid) || gLoggedIn[playerid] || gAccountDialogShown[playerid]", watchdog)
+        self.assertIn("ShowAccountDialog(playerid)", watchdog)
+        self.assertIn("[RP-LOGIN-WATCHDOG]", watchdog)
+
     def test_timer_state_is_reset_on_connect_and_disconnect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         disconnect = self.section("public OnPlayerDisconnect(playerid, reason)", "public OnPlayerSpawn(playerid)")
