@@ -29,8 +29,8 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_pc_layout_keeps_vital_panel_and_help_in_bottom_safe_area(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 390.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 615.0, needY, "100%")', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 385.0 : 400.0), (gHUDLayout[playerid] ? 285.0 : 324.0)', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
         self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
@@ -44,7 +44,7 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_center_brand_is_between_left_and_right_hud_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 390.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
 
     def test_android_and_pc_both_show_quick_help(self):
