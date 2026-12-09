@@ -22,11 +22,13 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_draft_one_pc_layout_coordinates_are_preserved(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 468.0;", hud)
-        self.assertIn("new Float:headerY = gHUDLayout[playerid] ? 18.0 : 125.0;", hud)
-        self.assertIn("new Float:bodyY = gHUDLayout[playerid] ? 42.0 : 150.0;", hud)
-        self.assertIn("new Float:serverY = gHUDLayout[playerid] ? 150.0 : 285.0;", hud)
-        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;", hud)
+        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 15.0;", hud)
+        self.assertIn("new Float:right = gHUDLayout[playerid] ? 632.0 : 179.0;", hud)
+        self.assertIn("new Float:center = gHUDLayout[playerid] ? 516.0 : 97.0;", hud)
+        self.assertIn("new Float:headerY = 18.0;", hud)
+        self.assertIn("new Float:bodyY = 42.0;", hud)
+        self.assertIn("new Float:serverY = gHUDLayout[playerid] ? 150.0 : 151.0;", hud)
+        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;", hud)
         self.assertIn('"REPUBLIK ROLEPLAY  //  CITIZEN HUD"', hud)
 
     def test_android_profile_and_server_cards_use_compact_right_column(self):
@@ -46,7 +48,7 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_pc_vital_status_remains_four_horizontal_draft_one_cards(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn("new Float:needLeft = 468.0 + (float(row) * 42.0);", hud)
+        self.assertIn("new Float:needLeft = 15.0 + (float(row) * 42.0);", hud)
         self.assertIn("needsY + 33.0", hud)
         self.assertIn("needsY + 29.0", hud)
 
@@ -67,7 +69,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn('serverY + 3.0, "INFO SERVER", gHUDLayout[playerid] ? 0.16 : 0.14', hud)
         self.assertIn("needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48", hud)
         self.assertIn('needCenter, needsY + 18.0, "100%", 0.11, 0.48', hud)
-        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;", hud)
+        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;", hud)
 
     def test_server_card_displays_online_count_and_live_player_ping(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
@@ -83,8 +85,8 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_toast_is_adapted_and_notification_text_is_sanitized(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         send = self.section("stock RP_SendClientMessage(playerid", "stock RP_SendClientMessageToAll")
-        self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 150.0;", hud)
-        self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 285.0;", hud)
+        self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 270.0;", hud)
+        self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 179.0;", hud)
         self.assertIn("StripSAMPColorTags(message, cleanMessage", send)
         self.assertIn("gToastColor[playerid] = color;", send)
 
@@ -99,6 +101,16 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_hud_layout_defaults_to_pc_on_connect(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
         self.assertIn("gHUDLayout[playerid] = 0;", connect)
+
+    def test_pc_hud_is_compact_in_upper_left_and_status_bars_stay_inside_cards(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn("new Float:bodyBottom = gHUDLayout[playerid] ? 137.0 : 129.0;", hud)
+        self.assertIn("new Float:footerY = gHUDLayout[playerid] ? 140.0 : 132.0;", hud)
+        self.assertIn("new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 213.0;", hud)
+        self.assertIn("new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;", hud)
+        self.assertIn("new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;", hud)
+        self.assertIn("fillRight, needsY + 31.0", update)
 
 
 if __name__ == "__main__":
