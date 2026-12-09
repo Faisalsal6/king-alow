@@ -689,6 +689,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][3], 2);
     PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x72E0B0FF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][3], 1);
+    PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][3], 440.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][3], true);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][3]);
 
@@ -2384,6 +2385,7 @@ stock ShowRPTextMenu(playerid, menumode)
     PlayerTextDrawAlignment(playerid, gRPMenuTD[playerid][12], 2);
     PlayerTextDrawColor(playerid, gRPMenuTD[playerid][12], 0xF08B8BFF);
     PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][12], 1);
+    PlayerTextDrawTextSize(playerid, gRPMenuTD[playerid][12], 440.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][12], true);
     PlayerTextDrawShow(playerid, gRPMenuTD[playerid][12]);
 
