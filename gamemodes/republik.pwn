@@ -698,7 +698,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gPlayerHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gPlayerHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gPlayerHUD[playerid], 0x071321F7);
-    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 320.0, (gHUDLayout[playerid] ? 108.0 : 126.0));
+    PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, (gHUDLayout[playerid] ? 108.0 : 126.0));
     PlayerTextDrawHide(playerid, gPlayerHUD[playerid]);
     gIdentityHUD[playerid] = CreatePlayerTextDraw(playerid, 106.0, (gHUDLayout[playerid] ? 35.0 : 42.0), "IDENTITAS WARGA | LEVEL 1");
     PlayerTextDrawFont(playerid, gIdentityHUD[playerid], 1);
@@ -799,7 +799,7 @@ stock CreatePlayerHUD(playerid)
 
     // Bantuan cepat berada di bawah panel kebutuhan, dengan ruang aman dari batas bawah
     // kanvas virtual 640x448 untuk menjaga tampilan pada client Android dan PC.
-    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 625.0, 410.0,
+    gQuickHelpHUD[playerid] = CreatePlayerTextDraw(playerid, 320.0, 419.0,
         "/MENU  /STATS  /HELP");
     PlayerTextDrawFont(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gQuickHelpHUD[playerid], 0.12, 0.62);
@@ -809,7 +809,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawSetShadow(playerid, gQuickHelpHUD[playerid], 0);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
-    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 630.0, 18.0);
+    PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
     PlayerTextDrawHide(playerid, gQuickHelpHUD[playerid]);
     return 1;
 }
