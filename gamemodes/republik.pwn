@@ -802,6 +802,8 @@ stock CreatePlayerHUD(playerid)
     new Float:serverY = gHUDLayout[playerid] ? 150.0 : 285.0;
     new Float:serverBottom = gHUDLayout[playerid] ? 220.0 : 354.0;
     new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;
+    new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 468.0;
+    new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 632.0;
 
     gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, headerY, right, headerY + 22.0, 0x1767B8F2);
     gLogoHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 2.0, "REPUBLIK ROLEPLAY", 0.20, 0.85, 2, 0xFFFFFFFF, 2);
@@ -827,7 +829,7 @@ stock CreatePlayerHUD(playerid)
     gServerMessageHUD[playerid][2] = PlayerText:CreateHUDText(playerid, center, serverY + 31.0, "Ping: -- ms", 0.11, 0.48, 2, 0xB8C9DCFF, 1);
 
     // Latar panel status Android; PC memakai empat kartu status Draft 1.
-    gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox(playerid, left, needsY, right, needsY + (gHUDLayout[playerid] ? 75.0 : 33.0), 0x071522E8);
+    gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox(playerid, needsLeft, needsY, needsRight, needsY + (gHUDLayout[playerid] ? 75.0 : 33.0), 0x071522E8);
 
     new const needLabels[4][] = {"FD", "DR", "HP", "SP"};
     for (new row; row < 4; row++)
@@ -835,10 +837,10 @@ stock CreatePlayerHUD(playerid)
         if (gHUDLayout[playerid])
         {
             new Float:needRowY = 284.0 + (float(row) * 14.0);
-            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 412.0, needRowY, needLabels[row], 0.13, 0.58, 1, 0xB8C9DCFF, 1);
-            gNeedPercentHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 625.0, needRowY, "100%", 0.13, 0.58, 3, 0xFFFFFFFF, 1);
-            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 485.0, needRowY + 6.0, 580.0, needRowY + 11.0, 0x102B40F2);
-            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 485.0, needRowY + 6.0, 487.0, needRowY + 11.0, 0x49D8BAFF);
+            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 197.0, needRowY, needLabels[row], 0.13, 0.58, 1, 0xB8C9DCFF, 1);
+            gNeedPercentHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 440.0, needRowY, "100%", 0.13, 0.58, 3, 0xFFFFFFFF, 1);
+            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0, needRowY + 11.0, 0x102B40F2);
+            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 272.0, needRowY + 11.0, 0x49D8BAFF);
         }
         else
         {
@@ -1007,9 +1009,9 @@ stock UpdatePlayerHUD(playerid)
         if (gHUDLayout[playerid])
         {
             new Float:needRowY = 284.0 + (float(row) * 14.0);
-            new Float:barRight = 485.0 + (0.90 * float(needValue[row]));
-            if (barRight < 487.0) barRight = 487.0;
-            if (barRight > 580.0) barRight = 580.0;
+            new Float:barRight = 270.0 + (1.18 * float(needValue[row]));
+            if (barRight < 272.0) barRight = 272.0;
+            if (barRight > 390.0) barRight = 390.0;
             PlayerTextDrawTextSize(playerid, gNeedBarFillHUD[playerid][row], barRight, needRowY + 11.0);
         }
         else
