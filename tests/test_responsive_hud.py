@@ -60,13 +60,13 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_pc_hud_uses_smaller_visual_sizes_without_moving_anchors(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn("headerY + (gHUDLayout[playerid] ? 22.0 : 16.0)", hud)
-        self.assertIn("headerY + 2.0, "REPUBLIK ROLEPLAY", gHUDLayout[playerid] ? 0.20 : 0.16", hud)
+        self.assertIn('headerY + 2.0, "REPUBLIK ROLEPLAY", gHUDLayout[playerid] ? 0.20 : 0.16', hud)
         self.assertIn("left + 8.0, y, labels[row], gHUDLayout[playerid] ? 0.13 : 0.11", hud)
-        self.assertIn("right - 8.0, y, "-", gHUDLayout[playerid] ? 0.13 : 0.11", hud)
+        self.assertIn('right - 8.0, y, "-", gHUDLayout[playerid] ? 0.13 : 0.11', hud)
         self.assertIn("footerY + (gHUDLayout[playerid] ? 14.0 : 10.0)", hud)
-        self.assertIn("serverY + 3.0, "INFO SERVER", gHUDLayout[playerid] ? 0.16 : 0.14", hud)
+        self.assertIn('serverY + 3.0, "INFO SERVER", gHUDLayout[playerid] ? 0.16 : 0.14', hud)
         self.assertIn("needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48", hud)
-        self.assertIn("needCenter, needsY + 18.0, "100%", 0.11, 0.48", hud)
+        self.assertIn('needCenter, needsY + 18.0, "100%", 0.11, 0.48', hud)
         self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;", hud)
 
     def test_server_card_displays_online_count_and_live_player_ping(self):
