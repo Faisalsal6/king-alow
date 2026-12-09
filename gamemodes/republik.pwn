@@ -2132,7 +2132,7 @@ stock ShowNewPlayerTutorial(playerid)
 
     ShowPlayerDialog(playerid, DIALOG_TUTORIAL, DIALOG_STYLE_MSGBOX,
         "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PANDUAN PEMAIN BARU",
-        "{E8C477}01  IDENTITAS WARGA\n{FFFFFF}Gunakan /stats untuk melihat level, saldo, pekerjaan, dan status karakter.\n\n{49D8BA}02  KARIER & PENGHASILAN\n{FFFFFF}Gunakan /kerja untuk memilih pekerjaan. Gunakan /ambilgaji setelah memenuhi syarat pekerjaan.\n\n{70C8F0}03  KEUANGAN\n{FFFFFF}Gunakan /bank, /deposit JUMLAH, dan /withdraw JUMLAH untuk mengelola uang.\n\n{E8C477}04  KENDARAAN & BARANG\n{FFFFFF}Gunakan /garage untuk kendaraan dan /inv untuk inventaris.\n\n{49D8BA}05  ORGANISASI & BANTUAN\n{FFFFFF}Gunakan /factionstatus untuk status pengajuan dan /help untuk daftar perintah.\n\n{72E0B0}Selamat datang di kota. Bermainlah sportif dan utamakan roleplay!",
+        "{E8C477}IDENTITAS\n{FFFFFF}/stats - Profil dan status karakter.\n\n{49D8BA}PEKERJAAN\n{FFFFFF}/kerja - Pilih pekerjaan.\n/ambilgaji - Mulai atau lanjutkan shift.\n\n{70C8F0}KEUANGAN\n{FFFFFF}/bank - Lihat saldo.\n/deposit dan /withdraw - Kelola uang.\n\n{E8C477}FITUR KOTA\n{FFFFFF}/garage - Kendaraan.\n/inv - Inventaris.\n/gps - Lokasi dan layanan.\n\n{49D8BA}BANTUAN\n{FFFFFF}/help - Daftar perintah. Selamat bermain roleplay!"",
         "MENGERTI", "");
     return 1;
 }
@@ -2196,18 +2196,18 @@ stock ShowAccountDialog(playerid)
     printf("[RP-LOGIN-DEBUG] Database siap playerid=%d account_exists=%d", playerid, db_num_rows(result) > 0);
     if (db_num_rows(result))
     {
-        new loginText[256];
+        new loginText[224];
         format(loginText, sizeof loginText,
-            "SELAMAT DATANG KEMBALI, %s\n\n{49D8BA}VERIFIKASI AKUN  {FFFFFF}|  DIPERLUKAN\n\nMasukkan password akun untuk melanjutkan ke Republik City.\n\n{E8C477}KEAMANAN WARGA\n{FFFFFF}Password bersifat pribadi. Jangan bagikan kepada siapa pun.",
+            "SELAMAT DATANG, %s\n\n{49D8BA}AKUN TERDAFTAR\n{FFFFFF}Masukkan password untuk masuk ke kota.\n\n{E8C477}KEAMANAN AKUN\n{FFFFFF}Jangan bagikan password kepada siapa pun.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_LOGIN, DIALOG_STYLE_PASSWORD,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MASUK KE KOTA", loginText, "MASUK", "KELUAR");
     }
     else
     {
-        new registerText[320];
+        new registerText[256];
         format(registerText, sizeof registerText,
-            "SELAMAT DATANG DI REPUBLIK, %s\n\nDaftarkan akunmu untuk memulai perjalanan sebagai warga Republik City.\n\n{49D8BA}STANDAR PASSWORD\n{FFFFFF}- 8 sampai 64 karakter\n- Minimal satu huruf dan satu angka\n- Tidak menggunakan spasi\n\n{E8C477}PERLINDUNGAN AKUN\n{FFFFFF}Gunakan password unik dan jangan membagikannya.",
+            "SELAMAT DATANG, %s\n\nBuat akun untuk memulai perjalananmu.\n\n{49D8BA}SYARAT PASSWORD\n{FFFFFF}- 8 sampai 64 karakter\n- Minimal 1 huruf dan 1 angka\n- Tanpa spasi\n\n{E8C477}JAGA AKUNMU\n{FFFFFF}Gunakan password pribadi.",
             name);
         dialogResult = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PENDAFTARAN AKUN", registerText, "LANJUT", "KELUAR");
@@ -6087,7 +6087,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[BANK WARGA] {FFFFFF}Login dan selesaikan karakter terlebih dahulu."), 1;
         new bankText[320];
         format(bankText, sizeof bankText,
-            "{49D8BA}RINGKASAN KEUANGAN WARGA\n\n{FFFFFF}UANG TUNAI\n{72E0B0}$%d\n\n{FFFFFF}SALDO REKENING\n{70C8F0}$%d\n\n{E8C477}LAYANAN BANK\n{FFFFFF}/deposit JUMLAH  - Simpan uang tunai\n/withdraw JUMLAH - Tarik uang rekening\n\n{B8C9DC}Pastikan jumlah transaksi benar sebelum melanjutkan.",
+            "{49D8BA}RINGKASAN KEUANGAN\n\n{FFFFFF}DOMPET\n{72E0B0}$%d\n\n{FFFFFF}REKENING BANK\n{70C8F0}$%d\n\n{E8C477}TRANSAKSI\n{FFFFFF}/deposit JUMLAH - Simpan uang\n/withdraw JUMLAH - Tarik uang\n\n{B8C9DC}Periksa jumlah sebelum transaksi.",
             gCash[playerid], gBank[playerid]);
         ShowPlayerDialog(playerid, DIALOG_BANK_OVERVIEW, DIALOG_STYLE_MSGBOX,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}BANK WARGA", bankText, "SELESAI", "");
@@ -6164,7 +6164,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
             db_free_result(shopResult);
         }
         format(shopText, sizeof shopText,
-            "{FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| TERSEDIA: %d\n{FFFFFF}KOTAK P3K {E8C477}| $250 {B8C9DC}| TERSEDIA: %d",
+            "{49D8BA}01  {FFFFFF}ROTI {E8C477}| $50 {B8C9DC}| STOK: %d\n{70C8F0}02  {FFFFFF}AIR MINERAL {E8C477}| $25 {B8C9DC}| STOK: %d\n{E8C477}03  {FFFFFF}KOTAK P3K {E8C9DC}| $250 {B8C9DC}| STOK: %d",
             shopStock[0], shopStock[1], shopStock[2]);
         ShowPlayerDialog(playerid, DIALOG_CITIZEN_SHOP, DIALOG_STYLE_LIST,
             "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}MINIMARKET KOTA", shopText, "BELI 1", "TUTUP");
