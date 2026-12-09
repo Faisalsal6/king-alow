@@ -230,3 +230,7 @@ Inventaris fasilitas Las Venturas, koordinat yang sudah tercatat, serta kekurang
 - Setelah deployment, verifikasi visual tetap harus dilakukan melalui screenshot gameplay Android landscape. Query UDP server bukan bukti bahwa HUD baru sudah tampil.
 
 Pembaruan deployment 9 Desember 2026: AMX hasil build commit `6f7b4ec` telah diunggah dan diverifikasi di `/gamemodes/republik.amx`; backup AMX lama juga diverifikasi. Restart pertama dilewati karena panel Br9lo melaporkan status `starting`. Restart ulang hanya boleh dilakukan setelah status hosting kembali `running` dan query publik mengonfirmasi 0 pemain.
+
+## Android HUD redesign
+
+The Android landscape HUD uses a compact identity panel, centered server branding, a separate connection indicator, a centered notification feed, and a reduced Vital Status panel in the lower-right gameplay-safe area. Vital Status labels, bars, and percentages use separate columns to avoid the right-side action controls. PC coordinates remain in their separate conditional layout. Login, spawn, GPS, and account data logic are not changed by this HUD-only layout pass.
