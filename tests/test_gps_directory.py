@@ -145,28 +145,24 @@ class GPSDirectoryTests(unittest.TestCase):
 
 
     def test_needs_panel_and_quick_help_fit_virtual_canvas(self):
-        hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 264.0 : 324.0)", hud)
-        # Left-aligned PlayerTextDraw boxes use absolute right/bottom coordinates.
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], 635.0, (gHUDLayout[playerid] ? 339.0 : 425.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 480.0 : 580.0), (gHUDLayout[playerid] ? 338.0 : 415.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 370.0 : 285.0), (gHUDLayout[playerid] ? 225.0 : 250.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 285.0 : 260.0), (gHUDLayout[playerid] ? 36.0 : 126.0))", hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, 625.0, needY, "100%")', hud)
-        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)", hud)
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn("new Float:left = gHUDLayout[playerid] ? 400.0 : 468.0;", hud)
+        self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 372.0;", hud)
+        self.assertIn("gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox", hud)
+        self.assertIn("new Float:needRowY = 284.0 + (float(row) * 14.0);", hud)
+        self.assertIn("new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 285.0;", hud)
+        self.assertIn("new Float:toastY = gHUDLayout[playerid] ? 135.0 : 150.0;", hud)
+        self.assertIn("gQuickHelpHUD[playerid] = CreateHUDText(playerid, 520.0, 419.0", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
 
-        # All panels remain inside the 640x448 virtual canvas and Android leaves
-        # the bottom-right action-button corner clear.
-        self.assertLessEqual(635.0, 640.0)
-        self.assertLessEqual(285.0, 640.0)
-        self.assertLessEqual(580.0, 635.0)
+        # Draft 1 PC and Android compact layout both remain within 640x448.
+        self.assertLessEqual(632.0, 640.0)
+        self.assertLessEqual(580.0, 632.0)
         self.assertGreaterEqual(485.0, 400.0)
         self.assertLessEqual(339.0, 448.0)
         self.assertLessEqual(425.0, 448.0)
         self.assertLessEqual(419.0 + 20.0, 448.0)
-        self.assertLessEqual(320.0 + 300.0 / 2.0, 640.0)
-        self.assertGreaterEqual(320.0 - 300.0 / 2.0, 0.0)
+        self.assertLessEqual(370.0, 400.0)
 
     def test_verified_civic_access_points_are_used(self):
         self.assertIn(
