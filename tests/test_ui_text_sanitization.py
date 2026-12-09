@@ -24,7 +24,7 @@ class UITextSanitizationTests(unittest.TestCase):
 
     def test_every_dialog_uses_the_sanitizing_wrapper(self):
         self.assertIn("stock RP_ShowPlayerDialog(", self.source)
-        self.assertEqual(len(re.findall(r"(?<!RP_)\\bShowPlayerDialog\\(", self.source)), 1)
+        self.assertEqual(len(re.findall(r"(?<!RP_)\bShowPlayerDialog\(", self.source)), 1)
         self.assertGreaterEqual(self.source.count("RP_ShowPlayerDialog("), 55)
         wrapper = self.section("stock RP_ShowPlayerDialog(", "stock RP_SendClientMessage(")
         self.assertIn("RP_StripInlineColorCodes(cleanCaption", wrapper)
