@@ -20,18 +20,32 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn('!strcmp(cmdtext[5], "pc", true)', command)
         self.assertIn("ApplyPlayerHUDLayout(playerid)", command)
 
-    def test_android_layout_moves_status_panel_to_top_safe_area(self):
-        layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("gHUDLayout[playerid] ? 52.0 : 324.0", self.source)
-        self.assertIn("CreatePlayerTextDraw(playerid, 426.0, (gHUDLayout[playerid] ? 52.0 : 324.0)", self.source)
-        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0)", self.source)
-        self.assertIn("CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 145.0 : 175.0)", self.source)
+    def test_android_layout_uses_separate_top_corner_panels(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
+        self.assertIn('new Float:needY = gHUDLayout[playerid] ? (30.0 + (row * 18.0))', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 408.0, (gHUDLayout[playerid] ? 84.0 : 396.0)', hud)
 
-    def test_pc_layout_preserves_widescreen_positions(self):
-        layout = self.section("stock ApplyPlayerHUDLayout(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("CreatePlayerTextDraw(playerid, 426.0, (gHUDLayout[playerid] ? 52.0 : 324.0)", self.source)
-        self.assertIn("CreatePlayerTextDraw(playerid, 434.0, (gHUDLayout[playerid] ? 121.0 : 396.0)", self.source)
-        self.assertIn("CreatePlayerTextDraw(playerid, 320.0, 419.0", self.source)
+    def test_pc_layout_keeps_vital_panel_and_help_in_bottom_safe_area(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 408.0, (gHUDLayout[playerid] ? 84.0 : 396.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, 419.0', hud)
+
+    def test_vital_bars_and_percentages_share_one_compact_column(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, 408.0, needY + 9.0, " ")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 615.0, needY, "100%")', hud)
+        self.assertIn("new Float:barRight = 408.0 + (1.90 * float(needValue[row]));", update)
+        self.assertIn("gNeedPercentHUD[playerid][row]", update)
+
+    def test_center_brand_is_between_left_and_right_hud_columns(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 15.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 400.0, (gHUDLayout[playerid] ? 12.0 : 324.0)', hud)
 
     def test_android_hides_quick_help_and_pc_shows_it(self):
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
@@ -51,10 +65,10 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("gToastColor[playerid] = color;", send)
         self.assertIn("gToastColor[playerid] = COLOR_WHITE;", connect)
 
-    def test_toast_panel_has_a_real_multiline_safe_area(self):
-        hud = self.section("stock CreatePlayerHUD(playerid)", "stock HideCorePlayerHUD(playerid)")
-        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 310.0, (gHUDLayout[playerid] ? 220.0 : 250.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 226.0, (gHUDLayout[playerid] ? 108.0 : 126.0))", hud)
+    def test_toast_is_confined_to_lower_left_safe_area(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, 140.0', hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 285.0, 250.0)", hud)
 
     def test_legacy_samp_does_not_call_unsupported_position_native(self):
         self.assertNotIn("PlayerTextDrawSetPos(", self.source)
