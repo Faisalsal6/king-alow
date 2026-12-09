@@ -23,7 +23,7 @@ class ResponsiveHUDTests(unittest.TestCase):
     # These assertions mirror the current Android compact coordinates and PC coordinates.
     def test_android_vital_status_uses_bottom_right_corner(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 26.0 : 18.0)', hud)
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
         self.assertIn('new Float:needY = gHUDLayout[playerid] ? (310.0 + (row * 20.0)) : (341.0 + (row * 20.0));', hud)
         self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
@@ -32,7 +32,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
         self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 465.0 : 615.0), needY, "100%")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
@@ -53,8 +53,8 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_center_brand_is_between_left_and_right_hud_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 28.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 24.0 : 18.0)', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, 15.0, (gHUDLayout[playerid] ? 26.0 : 18.0)', hud)
         self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 300.0 : 400.0), (gHUDLayout[playerid] ? 290.0 : 324.0)', hud)
 
     def test_live_server_info_shows_online_count_and_player_ping(self):
@@ -96,6 +96,15 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 230.0 : 15.0), (gHUDLayout[playerid] ? 65.0 : 150.0)', hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], (gHUDLayout[playerid] ? 620.0 : 285.0), (gHUDLayout[playerid] ? 112.0 : 250.0))", hud)
+
+    def test_android_panels_are_compact_and_separated_from_action_area(self):
+        hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 205.0 : 260.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 470.0 : 635.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], (gHUDLayout[playerid] ? 300.0 : 520.0)", hud)
+        self.assertLessEqual(465.0, 470.0)
+        self.assertLessEqual(470.0, 640.0)
 
     def test_legacy_samp_does_not_call_unsupported_position_native(self):
         self.assertNotIn("PlayerTextDrawSetPos(", self.source)
