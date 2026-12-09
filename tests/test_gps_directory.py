@@ -149,9 +149,9 @@ class GPSDirectoryTests(unittest.TestCase):
         self.assertIn("gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 385.0 : 400.0), (gHUDLayout[playerid] ? 285.0 : 324.0)", hud)
         # Left-aligned PlayerTextDraw boxes use absolute right/bottom coordinates.
         self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 565.0 : 590.0), (gHUDLayout[playerid] ? 390.0 : 425.0))", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], 580.0, (gHUDLayout[playerid] ? 105.0 : 415.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedRowHUD[playerid][3], (gHUDLayout[playerid] ? 540.0 : 580.0), (gHUDLayout[playerid] ? 378.0 : 415.0))", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gToastHUD[playerid], 285.0, 250.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 260.0, (gHUDLayout[playerid] ? 110.0 : 126.0))", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], 260.0, (gHUDLayout[playerid] ? 123.0 : 126.0))", hud)
         self.assertIn("gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, \"100%\")", hud)
         self.assertIn("CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 420.0 : 419.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0)", hud)
