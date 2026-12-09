@@ -30,15 +30,15 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_pc_layout_keeps_vital_panel_and_help_in_bottom_safe_area(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 346.0 : 324.0)', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 15.0 : 400.0), (gHUDLayout[playerid] ? 326.0 : 324.0)', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 245.0 : 615.0), needY, "100%")', hud)
         self.assertIn('CreatePlayerTextDraw(playerid, 320.0, (gHUDLayout[playerid] ? 430.0 : 419.0)', hud)
 
     def test_vital_bars_and_percentages_share_one_compact_column(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 125.0 : 485.0), needY + 6.0, " ")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 245.0 : 615.0), needY, "100%")', hud)
         self.assertIn("new Float:barRight = (gHUDLayout[playerid] ? 125.0 : 485.0) + ((gHUDLayout[playerid] ? 0.90 : 0.95) * float(needValue[row]));", update)
         self.assertIn("gNeedPercentHUD[playerid][row]", update)
 
@@ -46,16 +46,16 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 20.0 : 400.0), (gHUDLayout[playerid] ? 347.0 : 341.0), "01  |  LAPAR")', hud)
-        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 480.0 : 485.0), needY + 6.0, " ")', hud)
-        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 560.0 : 615.0), needY, "100%")', hud)
+        self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 125.0 : 485.0), needY + 6.0, " ")', hud)
+        self.assertIn('gNeedPercentHUD[playerid][row] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 245.0 : 615.0), needY, "100%")', hud)
         self.assertIn('PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 250.0 : 635.0)', hud)
-        self.assertIn('new Float:barRight = (gHUDLayout[playerid] ? 480.0 : 485.0)', update)
+        self.assertIn('new Float:barRight = (gHUDLayout[playerid] ? 125.0 : 485.0)', update)
 
     def test_center_brand_is_between_left_and_right_hud_columns(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 390.0 : 320.0), (gHUDLayout[playerid] ? 14.0 : 18.0)', hud)
         self.assertIn('CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 100.0 : 15.0), 18.0', hud)
-        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 420.0 : 400.0), (gHUDLayout[playerid] ? 346.0 : 324.0)', hud)
+        self.assertIn('gNeedsHUD[playerid] = CreatePlayerTextDraw(playerid, (gHUDLayout[playerid] ? 15.0 : 400.0), (gHUDLayout[playerid] ? 326.0 : 324.0)', hud)
 
     def test_live_server_info_shows_online_count_and_player_ping(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
@@ -101,10 +101,10 @@ class ResponsiveHUDTests(unittest.TestCase):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         self.assertIn("PlayerTextDrawTextSize(playerid, gPlayerHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gIdentityHUD[playerid], (gHUDLayout[playerid] ? 270.0 : 260.0)", hud)
-        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 570.0 : 635.0)", hud)
+        self.assertIn("PlayerTextDrawTextSize(playerid, gNeedsHUD[playerid], (gHUDLayout[playerid] ? 250.0 : 635.0)", hud)
         self.assertIn("PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0", hud)
         self.assertLessEqual(245.0, 250.0)
-        self.assertLessEqual(570.0, 640.0)
+        self.assertLessEqual(250.0, 640.0)
         self.assertGreaterEqual(100.0, 95.0)
 
     def test_android_vital_panel_uses_lower_left_touch_safe_zone(self):
