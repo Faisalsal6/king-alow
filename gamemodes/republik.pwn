@@ -730,7 +730,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     gRPInfoTD[playerid][0] = CreatePlayerTextDraw(playerid, 76.0, 66.0, " ");
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][0], 1);
     PlayerTextDrawUseBox(playerid, gRPInfoTD[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, gRPInfoTD[playerid][0], 0x071522F5);
+    PlayerTextDrawBoxColor(playerid, gRPInfoTD[playerid][0], 0x081827F7);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][0], 564.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][0], false);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][0]);
@@ -739,7 +739,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][1], 2);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][1], 0.19, 0.88);
     PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][1], 2);
-    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][1], 0xE8C477FF);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][1], 0xF0C879FF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][1], 1);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][1], false);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][1]);
@@ -747,7 +747,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     gRPInfoTD[playerid][2] = CreatePlayerTextDraw(playerid, 96.0, 112.0, bodyText);
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][2], 1);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][2], 0.15, 0.72);
-    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xF2F6FCFF);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xEDF5FAFF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][2], 1);
     PlayerTextDrawSetShadow(playerid, gRPInfoTD[playerid][2], 0);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][2], 540.0, 382.0);
@@ -758,7 +758,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][3], 1);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][3], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][3], 2);
-    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x72E0B0FF);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x58DED0FF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][3], 1);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][3], 440.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][3], true);
@@ -1973,7 +1973,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawLetterSize(playerid, gLoginPanel[playerid], 0.0, 0.0);
     PlayerTextDrawTextSize(playerid, gLoginPanel[playerid], 484.0, 232.0);
     PlayerTextDrawUseBox(playerid, gLoginPanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginPanel[playerid], 0x050B17FA);
+    PlayerTextDrawBoxColor(playerid, gLoginPanel[playerid], 0x071523FA);
     PlayerTextDrawColor(playerid, gLoginPanel[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, gLoginPanel[playerid], 0);
     PlayerTextDrawSetOutline(playerid, gLoginPanel[playerid], 0);
@@ -1985,7 +1985,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawLetterSize(playerid, gLoginAccent[playerid], 0.0, 0.0);
     PlayerTextDrawTextSize(playerid, gLoginAccent[playerid], 163.0, 232.0);
     PlayerTextDrawUseBox(playerid, gLoginAccent[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginAccent[playerid], 0x49D8BAFF);
+    PlayerTextDrawBoxColor(playerid, gLoginAccent[playerid], 0x42D8C2FF);
     PlayerTextDrawColor(playerid, gLoginAccent[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, gLoginAccent[playerid], 0);
     PlayerTextDrawSetOutline(playerid, gLoginAccent[playerid], 0);
@@ -1997,7 +1997,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawLetterSize(playerid, gLoginInfoPanel[playerid], 0.0, 0.0);
     PlayerTextDrawTextSize(playerid, gLoginInfoPanel[playerid], 455.0, 212.0);
     PlayerTextDrawUseBox(playerid, gLoginInfoPanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, gLoginInfoPanel[playerid], 0x0D2236F7);
+    PlayerTextDrawBoxColor(playerid, gLoginInfoPanel[playerid], 0x102B40F7);
     PlayerTextDrawColor(playerid, gLoginInfoPanel[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, gLoginInfoPanel[playerid], 0);
     PlayerTextDrawSetOutline(playerid, gLoginInfoPanel[playerid], 0);
@@ -2007,7 +2007,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawFont(playerid, gLoginTitle[playerid], 2);
     PlayerTextDrawLetterSize(playerid, gLoginTitle[playerid], 0.48, 2.05);
     PlayerTextDrawAlignment(playerid, gLoginTitle[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xE8C477FF);
+    PlayerTextDrawColor(playerid, gLoginTitle[playerid], 0xF0C879FF);
     PlayerTextDrawSetOutline(playerid, gLoginTitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginTitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginTitle[playerid]);
@@ -2016,7 +2016,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawFont(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginSubtitle[playerid], 0.17, 0.78);
     PlayerTextDrawAlignment(playerid, gLoginSubtitle[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginSubtitle[playerid], 0x75D9C4FF);
+    PlayerTextDrawColor(playerid, gLoginSubtitle[playerid], 0x6BE2D5FF);
     PlayerTextDrawSetOutline(playerid, gLoginSubtitle[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginSubtitle[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginSubtitle[playerid]);
@@ -2025,7 +2025,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawFont(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginHint[playerid], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gLoginHint[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginHint[playerid], 0xDCE7F5FF);
+    PlayerTextDrawColor(playerid, gLoginHint[playerid], 0xEDF5FAFF);
     PlayerTextDrawSetOutline(playerid, gLoginHint[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginHint[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginHint[playerid]);
@@ -2033,7 +2033,7 @@ stock CreateLoginBrand(playerid)
     PlayerTextDrawFont(playerid, gLoginStatus[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gLoginStatus[playerid], 0.14, 0.68);
     PlayerTextDrawAlignment(playerid, gLoginStatus[playerid], 2);
-    PlayerTextDrawColor(playerid, gLoginStatus[playerid], 0x75D9C4FF);
+    PlayerTextDrawColor(playerid, gLoginStatus[playerid], 0x6BE2D5FF);
     PlayerTextDrawSetOutline(playerid, gLoginStatus[playerid], 1);
     PlayerTextDrawSetShadow(playerid, gLoginStatus[playerid], 0);
     PlayerTextDrawHide(playerid, gLoginStatus[playerid]);
