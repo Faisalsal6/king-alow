@@ -81,11 +81,19 @@ class LoginSpawnRecoveryTests(unittest.TestCase):
         self.assertIn("ShowPlayerDialog(playerid, DIALOG_REGISTER", dialogs)
         self.assertIn("dialogid == DIALOG_REGISTER || dialogid == DIALOG_LOGIN) Kick(playerid)", dialogs)
 
-    def test_login_attempts_are_limited_to_five(self):
+    def test_login_attempts_are_persisted_and_locked_across_reconnects(self):
         login = self.section("if (dialogid == DIALOG_LOGIN)", "stock SendNearbyRPMessage")
-        self.assertIn("gLoginAttempts[playerid]++;", login)
+        self.assertIn("GetLoginSecurityState(name, persistentAttempts)", login)
+        self.assertIn("if (lockState == 1)", login)
+        self.assertIn("RecordLoginFailure(name, gLoginAttempts[playerid])", login)
         self.assertIn("if (gLoginAttempts[playerid] >= 5)", login)
         self.assertIn("Kick(playerid);", login)
+        self.assertIn("ClearLoginFailures(name)", login)
+
+    def test_login_security_table_is_created_during_database_startup(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS rp_login_security", self.source)
+        self.assertIn("lockout_until TEXT NOT NULL DEFAULT ''", self.source)
+        self.assertIn("datetime('now','localtime','+15 minutes')", self.source)
 
     def test_new_connection_resets_authentication_state(self):
         connect = self.section("public OnPlayerConnect(playerid)", "public OnPlayerKeyStateChange")
