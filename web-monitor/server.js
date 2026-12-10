@@ -92,8 +92,7 @@ async function githubFile(filePath) {
 const aiRateLimits = new Map();
 function allowAiRequest(req) {
   const now = Date.now();
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const address = forwarded || req.socket.remoteAddress || "unknown";
+  const address = req.socket.remoteAddress || "unknown";
   const current = aiRateLimits.get(address);
   if (!current || now >= current.resetAt) {
     aiRateLimits.set(address, { count: 1, resetAt: now + 10 * 60 * 1000 });
