@@ -1,0 +1,14 @@
+{
+  "id": "/app.html",
+  "name": "REPUBLIK ROLEPLAY",
+  "short_name": "REPUBLIK RP",
+  "description": "Aplikasi komunitas dan informasi REPUBLIK ROLEPLAY.",
+  "lang": "id-ID",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080f1c",
+  "theme_color": "#080f1c",
+  "categories": ["games", "social"]
+}
