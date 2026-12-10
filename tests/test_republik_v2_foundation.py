@@ -1,0 +1,41 @@
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SOURCE = (ROOT / "gamemodes" / "republik_v2.pwn").read_text(encoding="utf-8")
+PAWN = (ROOT / "pawn.json").read_text(encoding="utf-8")
+
+
+class RepublikV2FoundationTests(unittest.TestCase):
+    def test_build_targets_v2_source(self):
+        self.assertIn('"entry": "gamemodes/republik_v2.pwn"', PAWN)
+
+    def test_reuses_existing_database_and_account_schema(self):
+        self.assertIn('db_open("republic.db")', SOURCE)
+        self.assertIn("CREATE TABLE IF NOT EXISTS accounts", SOURCE)
+        self.assertIn("SHA256_PassHash", SOURCE)
+
+    def test_preserves_existing_character_table(self):
+        self.assertIn("FROM rp_characters WHERE account=", SOURCE)
+        self.assertIn("INSERT INTO rp_characters", SOURCE)
+        self.assertNotIn("DROP TABLE", SOURCE)
+        self.assertNotIn("DELETE FROM accounts", SOURCE)
+
+    def test_spawn_state_table_is_initialized(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS rp_spawn_state", SOURCE)
+        self.assertIn("INSERT OR REPLACE INTO rp_spawn_state", SOURCE)
+
+    def test_authentication_gates_spawn_and_commands(self):
+        self.assertIn("if (!gAuthenticated[playerid] || !gHasCharacter[playerid])", SOURCE)
+        self.assertIn("if (!gAuthenticated[playerid]) return SendClientMessage", SOURCE)
+        self.assertIn("DIALOG_REGISTER", SOURCE)
+        self.assertIn("DIALOG_LOGIN", SOURCE)
+        self.assertIn("DIALOG_SPAWN", SOURCE)
+
+    def test_disconnect_cleans_dialog_timer_and_saves_character(self):
+        self.assertIn("SaveCharacter(playerid);", SOURCE)
+        self.assertIn("KillTimer(gDialogTimer[playerid]);", SOURCE)
+
+
+if __name__ == "__main__":
+    unittest.main()
