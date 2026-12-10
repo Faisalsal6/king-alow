@@ -119,8 +119,9 @@ stock ShowAccountDialog(playerid)
     }
 
     format(body, sizeof body, "Halo, {48A9E6}%s{FFFFFF}!\nAkun belum terdaftar.\n\nBuat password baru (8-64 karakter).", name);
-    gDialogVisible[playerid] = true;
-    return ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, title, body, "DAFTAR", "KELUAR");
+    new shown = ShowPlayerDialog(playerid, DIALOG_REGISTER, DIALOG_STYLE_PASSWORD, title, body, "DAFTAR", "KELUAR");
+    gDialogVisible[playerid] = (shown != 0);
+    return shown;
 }
 
 stock ScheduleAccountDialog(playerid, delay = 1200)
@@ -289,13 +290,13 @@ public OnGameModeInit()
         SendRconCommand("exit");
         return 1;
     }
-    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)") == DBResult:0)
+    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)") == DBResult:0)\n    {\n        print("[RP-V2] FATAL: gagal membuat tabel rp_spawn_state");\n        SendRconCommand("exit");\n        return 1;\n    }\n    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)") == DBResult:0)
     {
         print("[RP-V2] FATAL: gagal membuat tabel characters");
         SendRconCommand("exit");
         return 1;
     }
-    print("[RP-V2] Database republic.db siap. Database legacy tidak disentuh.");
+    print("[RP-V2] Database republic.db siap. Akun dan karakter legacy dipertahankan.");
     print("[RP-V2] Foundation akun, karakter, dan spawn berhasil dimuat.");
     return 1;
 }
