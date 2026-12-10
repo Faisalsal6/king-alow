@@ -25,6 +25,16 @@ class RepublikV2FoundationTests(unittest.TestCase):
         self.assertIn("CREATE TABLE IF NOT EXISTS rp_spawn_state", SOURCE)
         self.assertIn("INSERT OR REPLACE INTO rp_spawn_state", SOURCE)
 
+    def test_saved_location_is_restored_with_coordinate_validation(self):
+        self.assertIn('SELECT x,y,z,a,interior,world FROM rp_spawn_state', SOURCE)
+        self.assertIn('db_get_field_assoc_float(result, "x")', SOURCE)
+        self.assertIn('savedX >= -3000.0 && savedX <= 3000.0', SOURCE)
+        self.assertIn('SetPlayerVirtualWorld(playerid, savedWorld);', SOURCE)
+
+    def test_schema_initialization_frees_sqlite_results(self):
+        self.assertIn("stock bool:ExecuteDDL", SOURCE)
+        self.assertIn('if (!ExecuteDDL("CREATE TABLE IF NOT EXISTS accounts', SOURCE)
+
     def test_authentication_gates_spawn_and_commands(self):
         self.assertIn("if (!gAuthenticated[playerid] || !gHasCharacter[playerid])", SOURCE)
         self.assertIn("if (!gAuthenticated[playerid]) return SendClientMessage", SOURCE)
