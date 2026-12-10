@@ -20,6 +20,8 @@ Target server: `45.154.98.154:7803`
 5. Existing character-table compatibility.
 6. Spawn choice and spawn-state persistence.
 7. Basic `/help`, `/stats`, `/spawn`, and `/logout` commands.
+8. Persistent cash/bank balances with validated `/cash`, `/bank`, `/deposit`, and `/withdraw` transactions.
+9. Last-position restore with coordinate/interior/world bounds validation and safe SQLite result cleanup.
 
 ## Build and verification gates
 
@@ -31,7 +33,7 @@ Target server: `45.154.98.154:7803`
 
 ## Next implementation phases
 
-- Phase 2: character persistence restoration, last-location spawn, economy and inventory.
+- Phase 2: character persistence and last-location spawn are implemented; cash/bank economy is implemented. Inventory remains pending.
 - Phase 3: jobs, vehicles, dealerships, fuel, licenses and garages.
 - Phase 4: factions, duty, police/EMS/mechanic workflows and dispatch.
 - Phase 5: properties, businesses, housing and ownership.
