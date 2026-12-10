@@ -39,7 +39,9 @@ class RepublikV2FoundationTests(unittest.TestCase):
         self.assertIn('SELECT cash,bank FROM accounts', SOURCE)
         self.assertIn('UPDATE accounts SET cash=%d,bank=%d', SOURCE)
         self.assertIn('ParsePositiveAmount', SOURCE)
-        self.assertIn('"/deposit "', SOURCE)
+        self.assertIn('!strcmp(cmdtext, "/deposit ", true, 9)', SOURCE)
+        self.assertIn('!strcmp(cmdtext, "/withdraw ", true, 10)', SOURCE)
+        self.assertIn('stock ParsePositiveAmount', SOURCE)
         self.assertIn('"/withdraw"', SOURCE)
         self.assertIn('Saldo bank tidak mencukupi.', SOURCE)
 
