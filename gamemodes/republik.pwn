@@ -10562,43 +10562,51 @@ public OnPlayerCommandText(playerid, cmdtext[])
         AuditLog(playerid, id, "ADMIN_SET_BANK", msg);
         RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN BANK] {FFFFFF}Saldo bank pemain berhasil diperbarui."); RP_SendClientMessage(id, COLOR_YELLOW, "{E8C477}[MANAJEMEN BANK] {FFFFFF}Saldo rekeningmu telah diperbarui oleh admin."); return 1;
     }
-    if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0 ||
-        !strcmp(cmdtext, "/setfaction", true) || strfind(cmdtext, "/setfaction ", true) == 0 ||
-        !strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
+    if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
     {
-        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2) return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
-        if (!strcmp(cmdtext, "/kick", true) || strfind(cmdtext, "/kick ", true) == 0)
-        {
-            if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id)) return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /kick ID_PEMAIN"), 1;
-            GetPlayerName(id, targetName, sizeof targetName);
-            if (!strcmp(targetName, "Azamzuki", true) && gAdminLevel[playerid] < 5)
-                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Akun Owner tidak dapat dikeluarkan oleh petugas administrasi lain."), 1;
-            AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
-            Kick(id); return 1;
-        }
-        if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
-        {
-            if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
-                return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Format: /setcash ID JUMLAH"), 1;
-            new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
-            new bool:oldOnDuty = gOnDuty[id];
-            gCash[id] = amount;
-            if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
-                return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN KEUANGAN] {FFFFFF}Perubahan uang gagal disimpan. Data pemain telah dipulihkan."), 1;
-            format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
-            AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
-            RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Saldo tunai pemain berhasil diperbarui."); return 1;
-        }
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
+        if (ParseInts(cmdtext, id, amount) < 1 || !IsPlayerConnected(id))
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MODERASI ADMIN] {FFFFFF}Format: /kick ID_PEMAIN"), 1;
+        GetPlayerName(id, targetName, sizeof targetName);
+        if (!strcmp(targetName, "Azamzuki", true) && gAdminLevel[playerid] < 5)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Akun Owner tidak dapat dikeluarkan oleh petugas administrasi lain."), 1;
+        AuditLog(playerid, id, "ADMIN_KICK", "Admin mengeluarkan pemain dari server.");
+        Kick(id);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/setcash", true) || strfind(cmdtext, "/setcash ", true) == 0)
+    {
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
+        if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 100000000)
+            return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Format: /setcash ID JUMLAH"), 1;
+        new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
+        new bool:oldOnDuty = gOnDuty[id];
+        gCash[id] = amount;
+        if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN KEUANGAN] {FFFFFF}Perubahan uang gagal disimpan. Data pemain telah dipulihkan."), 1;
+        format(msg, sizeof msg, "Uang tunai diatur menjadi %d.", amount);
+        AuditLog(playerid, id, "ADMIN_SET_CASH", msg);
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN KEUANGAN] {FFFFFF}Saldo tunai pemain berhasil diperbarui.");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/setfaction", true) || strfind(cmdtext, "/setfaction ", true) == 0)
+    {
+        if (!IsPlayerAdmin(playerid) && gAdminLevel[playerid] < 2)
+            return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[OTORISASI ADMIN] {FFFFFF}Memerlukan jabatan Junior Admin (level 2) atau lebih tinggi."), 1;
         if (ParseInts(cmdtext, id, amount) < 2 || !IsPlayerConnected(id) || amount < 0 || amount > 3)
             return RP_SendClientMessage(playerid, COLOR_WHITE, "{49D8BA}[MANAJEMEN FRAKSI] {FFFFFF}Format: /setfaction ID 0-3"), 1;
         new oldCash = gCash[id], oldBank = gBank[id], oldLevel = gLevel[id], oldFaction = gFaction[id];
         new bool:oldOnDuty = gOnDuty[id];
-        gFaction[id] = amount; gOnDuty[id] = false;
+        gFaction[id] = amount;
+        gOnDuty[id] = false;
         if (!CommitAdminAccountChange(id, oldCash, oldBank, oldLevel, oldFaction, oldOnDuty))
             return RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[MANAJEMEN FRAKSI] {FFFFFF}Perubahan gagal disimpan. Data keanggotaan telah dipulihkan."), 1;
         format(msg, sizeof msg, "Fraksi diatur menjadi %d.", amount);
         AuditLog(playerid, id, "ADMIN_SET_FACTION", msg);
-        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN FRAKSI] {FFFFFF}Keanggotaan organisasi pemain berhasil diperbarui."); return 1;
+        RP_SendClientMessage(playerid, COLOR_GREEN, "{49D8BA}[MANAJEMEN FRAKSI] {FFFFFF}Keanggotaan organisasi pemain berhasil diperbarui.");
+        return 1;
     }
     return 0;
 }
