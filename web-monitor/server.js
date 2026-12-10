@@ -89,12 +89,34 @@ async function githubFile(filePath) {
   if (data.encoding !== "base64" || !data.content) throw new Error("Konten file GitHub tidak dapat dibaca.");
   return Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8").slice(0, 18000);
 }
+const aiRateLimits = new Map();
+function allowAiRequest(req) {
+  const now = Date.now();
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const address = forwarded || req.socket.remoteAddress || "unknown";
+  const current = aiRateLimits.get(address);
+  if (!current || now >= current.resetAt) {
+    aiRateLimits.set(address, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    if (aiRateLimits.size > 1000) {
+      for (const [key, value] of aiRateLimits) if (now >= value.resetAt) aiRateLimits.delete(key);
+      if (aiRateLimits.size > 1000) aiRateLimits.delete(aiRateLimits.keys().next().value);
+    }
+    return true;
+  }
+  if (current.count >= 8) return false;
+  current.count += 1;
+  return true;
+}
 function authorized(req) {
   const expected = process.env.DASHBOARD_TOKEN;
   if (!expected) return false;
   return req.headers.authorization === `Bearer ${expected}`;
 }
 const server = http.createServer(async (req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,Authorization" }); return res.end(); }
   if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "REPUBLIK ROLEPLAY Monitor", time: new Date().toISOString() });
@@ -103,6 +125,7 @@ const server = http.createServer(async (req, res) => {
     catch (err) { return json(res, 200, { online: false, players: 0, maxPlayers: 0, host: SAMP_HOST, port: SAMP_PORT, checkedAt: new Date().toISOString(), error: err.message }); }
   }
   if (req.method === "POST" && url.pathname === "/api/ai") {
+    if (!allowAiRequest(req)) return json(res, 429, { error: "Terlalu banyak permintaan AI. Coba lagi beberapa menit." });
     if (!authorized(req)) return json(res, 401, { error: "Akses admin diperlukan. Isi DASHBOARD_TOKEN di konfigurasi server." });
     if (!process.env.OPENAI_API_KEY) return json(res, 503, { error: "OPENAI_API_KEY belum dikonfigurasi di server." });
     try {
