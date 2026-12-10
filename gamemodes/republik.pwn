@@ -390,6 +390,68 @@ stock SafeName(playerid, dest[], size)
 }
 
 
+stock GetLoginSecurityState(const name[], &attempts)
+{
+    attempts = 0;
+    if (gDatabase == DB:0) return -1;
+    new query[256];
+    format(query, sizeof query,
+        "SELECT failed_attempts, CASE WHEN lockout_until > datetime('now','localtime') THEN 1 ELSE 0 END AS is_locked FROM rp_login_security WHERE name='%s' LIMIT 1",
+        name);
+    new DBResult:state = db_query(gDatabase, query);
+    if (state == DBResult:0) return -1;
+    new bool:locked;
+    if (db_num_rows(state))
+    {
+        attempts = db_get_field_assoc_int(state, "failed_attempts");
+        locked = (db_get_field_assoc_int(state, "is_locked") == 1);
+    }
+    db_free_result(state);
+    return locked ? 1 : 0;
+}
+
+stock RecordLoginFailure(const name[], &attempts)
+{
+    if (gDatabase == DB:0) return 0;
+    new query[512];
+    format(query, sizeof query,
+        "INSERT OR IGNORE INTO rp_login_security (name,failed_attempts,lockout_until,updated_at) VALUES ('%s',0,'',datetime('now','localtime'))",
+        name);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+
+    format(query, sizeof query,
+        "UPDATE rp_login_security SET failed_attempts=CASE WHEN lockout_until<>'' AND lockout_until<=datetime('now','localtime') THEN 1 ELSE failed_attempts+1 END, lockout_until=CASE WHEN lockout_until<>'' AND lockout_until<=datetime('now','localtime') THEN '' WHEN failed_attempts+1>=5 THEN datetime('now','localtime','+15 minutes') ELSE lockout_until END, updated_at=datetime('now','localtime') WHERE name='%s'",
+        name);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+
+    format(query, sizeof query, "SELECT failed_attempts FROM rp_login_security WHERE name='%s' LIMIT 1", name);
+    result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    if (!db_num_rows(result))
+    {
+        db_free_result(result);
+        return 0;
+    }
+    attempts = db_get_field_assoc_int(result, "failed_attempts");
+    db_free_result(result);
+    return 1;
+}
+
+stock ClearLoginFailures(const name[])
+{
+    if (gDatabase == DB:0) return 0;
+    new query[192];
+    format(query, sizeof query, "DELETE FROM rp_login_security WHERE name='%s'", name);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+    return 1;
+}
+
 stock SQLSafeText(const source[], dest[], size)
 {
     new output;
@@ -3162,6 +3224,7 @@ public OnGameModeInit()
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_house_keys (house_id INTEGER NOT NULL,owner TEXT NOT NULL,guest TEXT NOT NULL,granted_at TEXT NOT NULL,PRIMARY KEY(house_id,guest))")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS admin_levels (name TEXT PRIMARY KEY,level INTEGER NOT NULL DEFAULT 0,granted_by TEXT NOT NULL DEFAULT 'RCON')")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,event_time TEXT NOT NULL,actor TEXT NOT NULL,target TEXT NOT NULL,action TEXT NOT NULL,details TEXT NOT NULL)")) return AbortDatabaseStartup();
+    if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_login_security (name TEXT PRIMARY KEY,failed_attempts INTEGER NOT NULL DEFAULT 0,lockout_until TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS rp_notification_history (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE INDEX IF NOT EXISTS idx_rp_notification_history_owner_id ON rp_notification_history(owner,id)")) return AbortDatabaseStartup();
     if (!ExecuteDatabaseStatement("CREATE TABLE IF NOT EXISTS server_settings (id INTEGER PRIMARY KEY,world_time INTEGER NOT NULL DEFAULT 12,weather INTEGER NOT NULL DEFAULT 10)")) return AbortDatabaseStartup();
@@ -5418,6 +5481,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         SafeName(playerid, name, sizeof name);
+        new persistentAttempts;
+        new lockState = GetLoginSecurityState(name, persistentAttempts);
+        if (lockState < 0)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KEAMANAN AKUN] {FFFFFF}Status perlindungan login tidak dapat diperiksa. Login dihentikan sementara.");
+            Kick(playerid);
+            return 1;
+        }
+        if (lockState == 1)
+        {
+            RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[PERLINDUNGAN AKUN] {FFFFFF}Akun dikunci sementara selama 15 menit setelah lima percobaan password gagal. Silakan coba kembali nanti.");
+            Kick(playerid);
+            return 1;
+        }
         SHA256_PassHash(inputtext, name, hash, sizeof hash);
         format(query, sizeof query, "SELECT password FROM accounts WHERE name='%s' LIMIT 1", name);
         new DBResult:r = db_query(gDatabase, query);
@@ -5432,6 +5509,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if (stored[0] != '\0' && !strcmp(hash, stored, false))
         {
             printf("[RP-LOGIN-DEBUG] Password valid for playerid=%d; loading account", playerid);
+            if (!ClearLoginFailures(name))
+            {
+                RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KEAMANAN AKUN] {FFFFFF}Riwayat kegagalan login belum dapat direset. Silakan coba kembali nanti.");
+                Kick(playerid);
+                return 1;
+            }
             gLoginAttempts[playerid] = 0;
             format(query, sizeof query, "INSERT OR IGNORE INTO rp_profiles (name,faction,jail) VALUES ('%s',0,0)", name);
             r = db_query(gDatabase, query);
@@ -5462,9 +5545,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         else
         {
             printf("[RP-LOGIN-DEBUG] Password verification failed for playerid=%d", playerid);
-            gLoginAttempts[playerid]++;
+            if (!RecordLoginFailure(name, gLoginAttempts[playerid]))
+            {
+                RP_SendClientMessage(playerid, COLOR_RED, "{E8C477}[KEAMANAN AKUN] {FFFFFF}Kegagalan login tidak dapat dicatat. Koneksi dihentikan demi keamanan.");
+                Kick(playerid);
+                return 1;
+            }
             new attemptDetail[96], loginMessage[192];
-            format(attemptDetail, sizeof attemptDetail, "Password salah. Percobaan ke-%d dari 5.", gLoginAttempts[playerid]);
+            format(attemptDetail, sizeof attemptDetail, "Password salah. Percobaan ke-%d dari 5. Hitungan tersimpan di database.", gLoginAttempts[playerid]);
             AuditLog(playerid, -1, "ACCOUNT_LOGIN_FAILED", attemptDetail);
             if (gLoginAttempts[playerid] >= 5)
             {
