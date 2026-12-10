@@ -35,6 +35,14 @@ class RepublikV2FoundationTests(unittest.TestCase):
         self.assertIn("stock bool:ExecuteDDL", SOURCE)
         self.assertIn('if (!ExecuteDDL("CREATE TABLE IF NOT EXISTS accounts', SOURCE)
 
+    def test_economy_uses_existing_account_balances(self):
+        self.assertIn('SELECT cash,bank FROM accounts', SOURCE)
+        self.assertIn('UPDATE accounts SET cash=%d,bank=%d', SOURCE)
+        self.assertIn('ParsePositiveAmount', SOURCE)
+        self.assertIn('"/deposit "', SOURCE)
+        self.assertIn('"/withdraw"', SOURCE)
+        self.assertIn('Saldo bank tidak mencukupi.', SOURCE)
+
     def test_authentication_gates_spawn_and_commands(self):
         self.assertIn("if (!gAuthenticated[playerid] || !gHasCharacter[playerid])", SOURCE)
         self.assertIn("if (!gAuthenticated[playerid]) return SendClientMessage", SOURCE)
