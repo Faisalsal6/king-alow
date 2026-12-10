@@ -95,7 +95,7 @@ stock bool:DatabaseReady()
     return gDatabase != DB:0;
 }
 
-stock bool:ExecuteDDL(const query[])
+stock bool:ExecuteDDL(query[])
 {
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return false;
