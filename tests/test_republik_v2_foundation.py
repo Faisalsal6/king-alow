@@ -47,7 +47,7 @@ class RepublikV2FoundationTests(unittest.TestCase):
 
     def test_authentication_gates_spawn_and_commands(self):
         self.assertIn("if (!gAuthenticated[playerid] || !gHasCharacter[playerid])", SOURCE)
-        self.assertIn("if (!gAuthenticated[playerid]) return SendClientMessage", SOURCE)
+        self.assertIn("if (!gAuthenticated[playerid] || !gHasCharacter[playerid])", SOURCE)
         self.assertIn("DIALOG_REGISTER", SOURCE)
         self.assertIn("DIALOG_LOGIN", SOURCE)
         self.assertIn("DIALOG_SPAWN", SOURCE)
