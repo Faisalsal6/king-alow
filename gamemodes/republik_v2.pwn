@@ -645,7 +645,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
     }
     if (!strcmp(cmdtext, "/deposit", true) || !strcmp(cmdtext, "/withdraw", true))
     {
-        new bool:isDeposit = !strcmp(cmdtext, "/deposit", true, 8);
+        new bool:isDeposit = !strcmp(cmdtext, "/deposit ", true, 9);
         new amount = ParsePositiveAmount(cmdtext[isDeposit ? 9 : 10]);
         if (amount < 1)
         {
@@ -659,6 +659,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
                 SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak mencukupi.");
                 return 1;
             }
+            if (gBank[playerid] > 1000000000 - amount)
+            {
+                SendClientMessage(playerid, COLOR_RED, "Saldo bank mencapai batas maksimum transaksi.");
+                return 1;
+            }
             gCash[playerid] -= amount;
             gBank[playerid] += amount;
         }
@@ -667,6 +672,11 @@ public OnPlayerCommandText(playerid, cmdtext[])
             if (gBank[playerid] < amount)
             {
                 SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak mencukupi.");
+                return 1;
+            }
+            if (gCash[playerid] > 1000000000 - amount)
+            {
+                SendClientMessage(playerid, COLOR_RED, "Uang tunai mencapai batas maksimum transaksi.");
                 return 1;
             }
             gBank[playerid] -= amount;
