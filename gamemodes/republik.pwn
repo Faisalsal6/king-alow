@@ -398,15 +398,15 @@ stock GetLoginSecurityState(const name[], &attempts)
     format(query, sizeof query,
         "SELECT failed_attempts, CASE WHEN lockout_until > datetime('now','localtime') THEN 1 ELSE 0 END AS is_locked FROM rp_login_security WHERE name='%s' LIMIT 1",
         name);
-    new DBResult:state = db_query(gDatabase, query);
-    if (state == DBResult:0) return -1;
+    new DBResult:loginRows = db_query(gDatabase, query);
+    if (loginRows == DBResult:0) return -1;
     new bool:locked;
-    if (db_num_rows(state))
+    if (db_num_rows(loginRows))
     {
-        attempts = db_get_field_assoc_int(state, "failed_attempts");
-        locked = (db_get_field_assoc_int(state, "is_locked") == 1);
+        attempts = db_get_field_assoc_int(loginRows, "failed_attempts");
+        locked = (db_get_field_assoc_int(loginRows, "is_locked") == 1);
     }
-    db_free_result(state);
+    db_free_result(loginRows);
     return locked ? 1 : 0;
 }
 
