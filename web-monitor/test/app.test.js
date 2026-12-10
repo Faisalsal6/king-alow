@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,9 +27,9 @@ test("mobile app shell includes all five primary sections", () => {
 });
 
 test("browser scripts and server have valid JavaScript syntax", () => {
-  assert.doesNotThrow(() => new vm.Script(read("public/app.js")));
-  assert.doesNotThrow(() => new vm.Script(read("public/sw.js")));
-  assert.doesNotThrow(() => new vm.Script(read("server.js")));
+  for (const file of ["public/app.js", "public/sw.js", "server.js"]) {
+    execFileSync(process.execPath, ["--check", path.join(root, file)]);
+  }
 });
 
 test("mobile app reads only the public server status endpoint", () => {
