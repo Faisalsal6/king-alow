@@ -612,7 +612,7 @@ public OnPlayerDeath(playerid, killerid, reason)
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
-    if (!gAuthenticated[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu harus login terlebih dahulu."), 1;
+    if (!gAuthenticated[playerid] || !gHasCharacter[playerid]) return SendClientMessage(playerid, COLOR_RED, "Kamu harus login dan memiliki karakter terlebih dahulu."), 1;
 
     if (!strcmp(cmdtext, "/help", true))
     {
@@ -643,7 +643,8 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_GREEN, message);
         return 1;
     }
-    if (!strcmp(cmdtext, "/deposit", true) || !strcmp(cmdtext, "/withdraw", true))
+    if (!strcmp(cmdtext, "/deposit", true) || !strcmp(cmdtext, "/withdraw", true) ||
+        !strcmp(cmdtext, "/deposit ", true, 9) || !strcmp(cmdtext, "/withdraw ", true, 10))
     {
         new bool:isDeposit = !strcmp(cmdtext, "/deposit ", true, 9);
         new amount = ParsePositiveAmount(cmdtext[isDeposit ? 9 : 10]);
