@@ -141,7 +141,7 @@ const server = http.createServer(async (req, res) => {
     fs.readFile(safe, (err, data) => {
       if (err) return json(res, 404, { error: "File tidak ditemukan." });
       const ext = path.extname(safe);
-      const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml" };
+      const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8", ".svg": "image/svg+xml" };
       res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" }); res.end(data);
     });
     return;
