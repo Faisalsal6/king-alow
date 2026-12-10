@@ -4,7 +4,7 @@
  * REPUBLIK ROLEPLAY V2
  * Clean-room foundation: account authentication, character creation,
  * persistent character data, spawn selection and basic RP commands.
- * Uses a separate SQLite database (republic_v2.db) so the legacy
+ * Uses a separate SQLite database (republic.db) so the legacy
  * republic.db and existing player accounts are never overwritten.
  */
 
@@ -161,7 +161,7 @@ stock LoadCharacter(playerid)
 {
     new account[MAX_PLAYER_NAME + 1], query[192], field[32];
     GetPlayerName(playerid, account, sizeof account);
-    format(query, sizeof query, "SELECT fullname,age,gender,skin FROM characters WHERE account='%s' LIMIT 1", account);
+    format(query, sizeof query, "SELECT fullname,age,gender,skin FROM rp_characters WHERE account='%s' LIMIT 1", account);
     new DBResult:result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     if (!db_num_rows(result))
@@ -199,10 +199,17 @@ stock SaveCharacter(playerid)
     world = GetPlayerVirtualWorld(playerid);
 
     format(query, sizeof query,
-        "UPDATE characters SET fullname='%s',age=%d,gender=%d,skin=%d,x=%f,y=%f,z=%f,angle=%f,interior=%d,world=%d WHERE account='%s'",
+        "UPDATE rp_characters SET fullname='%s',age=%d,gender=%d,skin=%d WHERE account='%s'",
         gCharacterName[playerid], gCharacterAge[playerid], gCharacterGender[playerid],
-        gCharacterSkin[playerid], x, y, z, angle, interior, world, account);
+        gCharacterSkin[playerid], account);
     new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return 0;
+    db_free_result(result);
+
+    format(query, sizeof query,
+        "INSERT OR REPLACE INTO rp_spawn_state (account,x,y,z,a,interior,world) VALUES ('%s',%f,%f,%f,%f,%d,%d)",
+        account, x, y, z, angle, interior, world);
+    result = db_query(gDatabase, query);
     if (result == DBResult:0) return 0;
     db_free_result(result);
     return 1;
@@ -268,27 +275,27 @@ public OnGameModeInit()
     UsePlayerPedAnims();
     AddPlayerClass(60, SPAWN_LS_X, SPAWN_LS_Y, SPAWN_LS_Z, SPAWN_LS_A, 0, 0, 0, 0, 0, 0);
 
-    gDatabase = db_open("republic_v2.db");
+    gDatabase = db_open("republic.db");
     if (gDatabase == DB:0)
     {
-        print("[RP-V2] FATAL: tidak dapat membuka republic_v2.db");
+        print("[RP-V2] FATAL: tidak dapat membuka republic.db");
         SendRconCommand("exit");
         return 1;
     }
 
-    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)") == DBResult:0)
+    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)") == DBResult:0)
     {
         print("[RP-V2] FATAL: gagal membuat tabel accounts");
         SendRconCommand("exit");
         return 1;
     }
-    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60,x REAL NOT NULL DEFAULT 1685.0,y REAL NOT NULL DEFAULT -2240.0,z REAL NOT NULL DEFAULT 13.5,angle REAL NOT NULL DEFAULT 180.0,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)") == DBResult:0)
+    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)") == DBResult:0)
     {
         print("[RP-V2] FATAL: gagal membuat tabel characters");
         SendRconCommand("exit");
         return 1;
     }
-    print("[RP-V2] Database republic_v2.db siap. Database legacy tidak disentuh.");
+    print("[RP-V2] Database republic.db siap. Database legacy tidak disentuh.");
     print("[RP-V2] Foundation akun, karakter, dan spawn berhasil dimuat.");
     return 1;
 }
@@ -451,7 +458,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new account[MAX_PLAYER_NAME + 1], query[384];
         GetPlayerName(playerid, account, sizeof account);
         format(query, sizeof query,
-            "INSERT INTO characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
+            "INSERT INTO rp_characters (account,fullname,age,gender,skin) VALUES ('%s','%s',%d,%d,%d)",
             account, gCharacterName[playerid], gCharacterAge[playerid],
             gCharacterGender[playerid], gCharacterSkin[playerid]);
         new DBResult:result = db_query(gDatabase, query);
