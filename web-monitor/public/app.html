@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080f1c">
+  <meta name="description" content="Aplikasi resmi komunitas REPUBLIK ROLEPLAY Modern City RP.">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <title>REPUBLIK ROLEPLAY</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#beranda" aria-label="REPUBLIK ROLEPLAY beranda">
+        <span class="brand-mark">R</span><span><b>REPUBLIK</b><small>ROLEPLAY COMMUNITY</small></span>
+      </a>
+      <button class="icon-btn" id="installBtn" hidden aria-label="Pasang aplikasi">＋</button>
+    </header>
+    <main>
+      <section class="page active" id="page-beranda">
+        <div class="welcome">
+          <div class="eyebrow">MODERN CITY ROLEPLAY</div>
+          <h1>Selamat datang<br><span>di kota Republik.</span></h1>
+          <p>Pusat informasi dan komunitas REPUBLIK ROLEPLAY.</p>
+        </div>
+        <article class="server-card">
+          <div class="server-head"><div><span class="eyebrow">STATUS SERVER</span><h2>REPUBLIK ROLEPLAY</h2></div><span class="status-pill" id="serverStatus"><i></i>Memeriksa</span></div>
+          <div class="player-count"><strong id="players">—</strong><span>/ <b id="maxPlayers">—</b> pemain</span></div>
+          <div class="meter"><span id="playerMeter"></span></div>
+          <div class="server-meta"><span id="serverMode">Mode: menunggu data</span><span id="serverPort">Port: —</span></div>
+          <p class="server-note" id="serverMessage">Menghubungkan ke server...</p>
+          <button class="secondary-btn" id="refreshServer">Perbarui status <span>↻</span></button>
+        </article>
+        <div class="section-heading"><div><span class="eyebrow">KOTA REPUBLIK</span><h2>Pusat informasi</h2></div><span class="live-dot">● LIVE</span></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-target="komunitas"><span class="quick-icon">▤</span><b>Berita & Event</b><small>Info terbaru kota</small></button>
+          <button class="quick-card" data-target="layanan"><span class="quick-icon">◎</span><b>Pusat Bantuan</b><small>Laporan & dukungan</small></button>
+          <button class="quick-card" data-target="akun"><span class="quick-icon">♙</span><b>Profil Pemain</b><small>Identitas karakter</small></button>
+          <button class="quick-card" data-target="admin"><span class="quick-icon">⌘</span><b>Panel Admin</b><small>Akses petugas</small></button>
+        </div>
+        <div class="notice"><span class="notice-icon">!</span><div><b>Informasi integrasi</b><p>Data server ditampilkan langsung dari monitoring. Data akun dan karakter akan diaktifkan setelah API autentikasi tersedia.</p></div></div>
+      </section>
+      <section class="page" id="page-komunitas">
+        <div class="page-title"><span class="eyebrow">KOMUNITAS</span><h1>Aktivitas <span>kota.</span></h1><p>Informasi dan agenda komunitas REPUBLIK ROLEPLAY.</p></div>
+        <article class="empty-card"><span class="empty-icon">▤</span><h3>Berita dan pengumuman</h3><p>Ruang publikasi pengumuman server, pembaruan fitur, event, dan agenda komunitas akan terhubung ke API berita.</p><span class="tag">MENUNGGU API KOMUNITAS</span></article>
+        <article class="info-row"><span>01</span><div><b>Pembaruan server</b><small>Catatan perubahan dan fitur terbaru</small></div><span class="lock">API</span></article>
+        <article class="info-row"><span>02</span><div><b>Event kota</b><small>Jadwal kegiatan dan acara komunitas</small></div><span class="lock">API</span></article>
+        <article class="info-row"><span>03</span><div><b>Panduan roleplay</b><small>Aturan bermain dan panduan pemain</small></div><span class="lock">API</span></article>
+      </section>
+      <section class="page" id="page-akun">
+        <div class="page-title"><span class="eyebrow">IDENTITAS DIGITAL</span><h1>Profil <span>pemain.</span></h1><p>Kelola identitas dan statistik karakter dalam satu tempat.</p></div>
+        <article class="profile-card"><div class="avatar">?</div><div><span class="eyebrow">STATUS AKUN</span><h2>Belum terhubung</h2><p>Login karakter belum tersedia di versi awal.</p></div></article>
+        <div class="locked-panel"><span class="lock-icon">⌑</span><h3>Data karakter akan hadir</h3><p>Nama karakter, level, uang, pekerjaan, fraksi, jam bermain, dan statistik akan ditampilkan setelah autentikasi API dibuat dengan aman.</p><span class="tag">INTEGRASI BERTAHAP</span></div>
+      </section>
+      <section class="page" id="page-layanan">
+        <div class="page-title"><span class="eyebrow">LAYANAN PEMAIN</span><h1>Ada yang bisa <span>dibantu?</span></h1><p>Pusat bantuan dan pelaporan komunitas.</p></div>
+        <article class="service-card"><span class="service-icon">✉</span><h3>Bantuan pemain</h3><p>Ajukan pertanyaan kepada tim pengelola. Formulir akan diaktifkan setelah API tiket tersedia.</p><span class="tag">SEGERA TERSEDIA</span></article>
+        <article class="service-card"><span class="service-icon">⚑</span><h3>Laporan pemain</h3><p>Kirim laporan dengan bukti dan kronologi melalui sistem pelaporan resmi.</p><span class="tag">SEGERA TERSEDIA</span></article>
+        <div class="notice"><span class="notice-icon">i</span><div><b>Gunakan jalur resmi</b><p>Jangan kirim kata sandi akun game atau data rahasia melalui formulir publik.</p></div></div>
+      </section>
+      <section class="page" id="page-admin">
+        <div class="page-title"><span class="eyebrow">PENGELOLAAN KOTA</span><h1>Admin <span>center.</span></h1><p>Area khusus pengelola REPUBLIK ROLEPLAY.</p></div>
+        <article class="locked-panel"><span class="lock-icon">⌑</span><h3>Akses admin dilindungi</h3><p>Panel admin memerlukan autentikasi berbasis peran, pencatatan audit, dan API khusus. Tidak ada akses admin yang dibuka dari aplikasi publik ini.</p><span class="tag">ROLE-BASED ACCESS</span></article>
+        <article class="info-row"><span>01</span><div><b>Pemantauan server</b><small>Status online dan kapasitas pemain</small></div><span class="available">AKTIF</span></article>
+        <article class="info-row"><span>02</span><div><b>Moderasi laporan</b><small>Antrean tiket dan tindak lanjut</small></div><span class="lock">API</span></article>
+        <article class="info-row"><span>03</span><div><b>Pengumuman kota</b><small>Publikasi berita dan agenda</small></div><span class="lock">API</span></article>
+      </section>
+    </main>
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button class="nav-item active" data-target="beranda"><span>⌂</span><small>Beranda</small></button>
+      <button class="nav-item" data-target="komunitas"><span>▤</span><small>Komunitas</small></button>
+      <button class="nav-item" data-target="akun"><span>♙</span><small>Akun</small></button>
+      <button class="nav-item" data-target="layanan"><span>◎</span><small>Layanan</small></button>
+      <button class="nav-item" data-target="admin"><span>⌘</span><small>Admin</small></button>
+    </nav>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
