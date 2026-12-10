@@ -2,6 +2,7 @@
 
 /*
  * REPUBLIK ROLEPLAY V2
+ * Build gate: compile and regression checks must pass before deployment.
  * Clean-room foundation: account authentication, character creation,
  * persistent character data, spawn selection and basic RP commands.
  * Reuses the existing SQLite account and character tables. No legacy rows
