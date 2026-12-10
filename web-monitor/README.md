@@ -38,3 +38,13 @@ Tidak memerlukan npm dependency eksternal.
 ## Batasan versi awal
 
 Dashboard membaca status dasar lewat protokol query SA-MP. CPU/RAM, uptime proses, log runtime, daftar nama pemain lengkap, dan kontrol start/stop/restart memerlukan agent server yang terautentikasi dan integrasi khusus panel hosting. Belum ada aksi kontrol server di versi awal.
+
+## Aplikasi mobile REPUBLIK ROLEPLAY
+
+PWA pendamping tersedia di `/app.html` setelah monitoring center dijalankan. Aplikasi menampilkan status server dari endpoint `/api/server` dan menyediakan kerangka navigasi Beranda, Komunitas, Akun, Layanan, serta Admin.
+
+- Pengujian: `npm test`
+- Pemeriksaan sintaks: `node --check server.js`, `node --check public/app.js`, dan `node --check public/sw.js`.
+- Panduan integrasi akun/karakter dan keamanan API: [MOBILE_API_CONTRACT.md](./MOBILE_API_CONTRACT.md).
+
+Login pemain, statistik karakter, tiket laporan, berita dinamis, dan moderasi admin belum diaktifkan sampai API autentikasi dan otorisasi tersedia. Jangan menghubungkan browser langsung ke SQLite gamemode atau menaruh secret di file publik.
