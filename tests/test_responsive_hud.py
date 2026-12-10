@@ -66,7 +66,7 @@ class ResponsiveHUDTests(unittest.TestCase):
         self.assertIn("left + 8.0, y, labels[row], gHUDLayout[playerid] ? 0.13 : 0.11", hud)
         self.assertIn('right - 8.0, y, "-", gHUDLayout[playerid] ? 0.13 : 0.11', hud)
         self.assertIn("footerY + (gHUDLayout[playerid] ? 14.0 : 10.0)", hud)
-        self.assertIn('serverY + 3.0, "INFO SERVER", gHUDLayout[playerid] ? 0.16 : 0.14', hud)
+        self.assertIn('serverY + 3.0, "STATUS KOTA", gHUDLayout[playerid] ? 0.16 : 0.14', hud)
         self.assertIn("needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48", hud)
         self.assertIn('needCenter, needsY + 18.0, "100%", 0.11, 0.48', hud)
         self.assertIn("new Float:needsY = gHUDLayout[playerid] ? 264.0 : 224.0;", hud)
@@ -116,7 +116,7 @@ class ResponsiveHUDTests(unittest.TestCase):
     def test_visible_hud_labels_use_indonesian_and_no_fake_fps_value(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
         update = self.section("stock UpdatePlayerHUD(playerid)", "stock SyncMoney(playerid)")
-        self.assertIn('"PROFIL WARGA"', hud)
+        self.assertIn('"IDENTITAS WARGA"', hud)
         self.assertIn('"PEKERJAAN", "UANG"', hud)
         self.assertIn('"STATUS"};', hud)
         self.assertIn('"Online");', update)
@@ -125,8 +125,9 @@ class ResponsiveHUDTests(unittest.TestCase):
 
     def test_hud_toast_and_quick_help_are_localized(self):
         hud = self.section("stock CreatePlayerHUD(playerid)", "stock ApplyPlayerHUDLayout(playerid)")
-        self.assertIn('"INFO KOTA  |  NOTIFIKASI"', hud)
-        self.assertIn('"PERINTAH: /menu  /stats  /help"', hud)
+        self.assertIn('"STATUS KOTA"', hud)
+        self.assertIn('"NOTIFIKASI KOTA"', hud)
+        self.assertIn('"MENU /menu   |   PROFIL /stats"', hud)
 
 
 if __name__ == "__main__":
