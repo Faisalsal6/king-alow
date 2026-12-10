@@ -4,8 +4,8 @@
  * REPUBLIK ROLEPLAY V2
  * Clean-room foundation: account authentication, character creation,
  * persistent character data, spawn selection and basic RP commands.
- * Uses a separate SQLite database (republic.db) so the legacy
- * republic.db and existing player accounts are never overwritten.
+ * Reuses the existing SQLite account and character tables. No legacy rows
+ * are deleted; new code is isolated in this V2 entrypoint.
  */
 
 #define SERVER_NAME             "REPUBLIK ROLEPLAY"
