@@ -1,0 +1,32 @@
+name: REPUBLIK ROLEPLAY Mobile App
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web-monitor/**"
+      - ".github/workflows/mobile-app-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web-monitor/**"
+      - ".github/workflows/mobile-app-check.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-monitor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check public/app.js
+          node --check public/sw.js
+      - name: Run app tests
+        run: npm test
