@@ -80,6 +80,14 @@ stock bool:DatabaseReady()
     return gDatabase != DB:0;
 }
 
+stock bool:ExecuteDDL(const query[])
+{
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return false;
+    db_free_result(result);
+    return true;
+}
+
 stock ShowAccountDialog(playerid)
 {
     if (!IsPlayerConnected(playerid) || gAuthenticated[playerid] || gDialogVisible[playerid]) return 0;
@@ -229,11 +237,47 @@ stock EnterCity(playerid, spawnChoice)
         a = 0.0;
     }
 
+    new account[MAX_PLAYER_NAME + 1], query[160];
+    GetPlayerName(playerid, account, sizeof account);
+    format(query, sizeof query, "SELECT x,y,z,a,interior,world FROM rp_spawn_state WHERE account='%s' LIMIT 1", account);
+    new DBResult:result = db_query(gDatabase, query);
+    new savedInterior, savedWorld;
+    if (result != DBResult:0)
+    {
+        if (db_num_rows(result))
+        {
+            new Float:savedX = db_get_field_assoc_float(result, "x");
+            new Float:savedY = db_get_field_assoc_float(result, "y");
+            new Float:savedZ = db_get_field_assoc_float(result, "z");
+            new Float:savedA = db_get_field_assoc_float(result, "a");
+            savedInterior = db_get_field_assoc_int(result, "interior");
+            savedWorld = db_get_field_assoc_int(result, "world");
+            if (savedX >= -3000.0 && savedX <= 3000.0 &&
+                savedY >= -3000.0 && savedY <= 3000.0 &&
+                savedZ >= -100.0 && savedZ <= 2000.0 &&
+                savedA >= 0.0 && savedA <= 360.0 &&
+                savedInterior >= 0 && savedInterior <= 255 &&
+                savedWorld >= 0)
+            {
+                x = savedX;
+                y = savedY;
+                z = savedZ;
+                a = savedA;
+            }
+            else
+            {
+                savedInterior = 0;
+                savedWorld = 0;
+            }
+        }
+        db_free_result(result);
+    }
+
     SetSpawnInfo(playerid, NO_TEAM, gCharacterSkin[playerid], x, y, z, a, 0, 0, 0, 0, 0, 0);
     TogglePlayerSpectating(playerid, false);
     SpawnPlayer(playerid);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerInterior(playerid, savedInterior);
+    SetPlayerVirtualWorld(playerid, savedWorld);
     SetPlayerScore(playerid, 1);
     SendClientMessage(playerid, COLOR_GREEN, "Kamu berhasil masuk ke kota. Selamat bermain di REPUBLIK ROLEPLAY!");
     return 1;
@@ -284,13 +328,19 @@ public OnGameModeInit()
         return 1;
     }
 
-    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)") == DBResult:0)
+    if (!ExecuteDDL("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,password TEXT NOT NULL,cash INTEGER NOT NULL DEFAULT 500,bank INTEGER NOT NULL DEFAULT 5000,level INTEGER NOT NULL DEFAULT 1,job INTEGER NOT NULL DEFAULT 0)"))
     {
         print("[RP-V2] FATAL: gagal membuat tabel accounts");
         SendRconCommand("exit");
         return 1;
     }
-    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)") == DBResult:0)\n    {\n        print("[RP-V2] FATAL: gagal membuat tabel rp_spawn_state");\n        SendRconCommand("exit");\n        return 1;\n    }\n    if (db_query(gDatabase, "CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)") == DBResult:0)
+    if (!ExecuteDDL("CREATE TABLE IF NOT EXISTS rp_spawn_state (account TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL,a REAL NOT NULL,interior INTEGER NOT NULL DEFAULT 0,world INTEGER NOT NULL DEFAULT 0)"))
+    {
+        print("[RP-V2] FATAL: gagal membuat tabel rp_spawn_state");
+        SendRconCommand("exit");
+        return 1;
+    }
+    if (!ExecuteDDL("CREATE TABLE IF NOT EXISTS rp_characters (account TEXT PRIMARY KEY,fullname TEXT NOT NULL,age INTEGER NOT NULL,gender INTEGER NOT NULL,skin INTEGER NOT NULL DEFAULT 60)"))
     {
         print("[RP-V2] FATAL: gagal membuat tabel characters");
         SendRconCommand("exit");
