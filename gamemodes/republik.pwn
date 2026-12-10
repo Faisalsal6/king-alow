@@ -869,51 +869,51 @@ stock CreatePlayerHUD(playerid)
     new Float:needsLeft = gHUDLayout[playerid] ? 185.0 : 15.0;
     new Float:needsRight = gHUDLayout[playerid] ? 450.0 : 177.0;
 
-    gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, headerY, right, headerY + (gHUDLayout[playerid] ? 22.0 : 16.0), 0x1767B8F2);
+    gPlayerHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, headerY, right, headerY + (gHUDLayout[playerid] ? 22.0 : 16.0), 0x176B83F5);
     gLogoHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 2.0, "REPUBLIK ROLEPLAY", gHUDLayout[playerid] ? 0.20 : 0.16, gHUDLayout[playerid] ? 0.85 : 0.66, 2, 0xFFFFFFFF, 2);
-    gLogoSubHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 13.0, "PROFIL WARGA", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.55 : 0.43, 2, 0xD9ECFFFF, 1);
-    gIdentityHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, bodyY, right, bodyBottom, 0x071522E8);
+    gLogoSubHUD[playerid] = PlayerText:CreateHUDText(playerid, center, headerY + 13.0, "IDENTITAS WARGA", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.55 : 0.43, 2, 0xD9ECFFFF, 1);
+    gIdentityHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, bodyY, right, bodyBottom, 0x091827F5);
 
     new const labels[7][] = {"NAMA", "LEVEL", "PEKERJAAN", "UANG", "BANK", "PING", "STATUS"};
     for (new row; row < 7; row++)
     {
         new Float:y = rowStart + (float(row) * rowStep);
-        gProfileLabelHUD[playerid][row] = PlayerText:CreateHUDText(playerid, left + 8.0, y, labels[row], gHUDLayout[playerid] ? 0.13 : 0.11, gHUDLayout[playerid] ? 0.58 : 0.48, 1, 0xB8C9DCFF, 1);
+        gProfileLabelHUD[playerid][row] = PlayerText:CreateHUDText(playerid, left + 8.0, y, labels[row], gHUDLayout[playerid] ? 0.13 : 0.11, gHUDLayout[playerid] ? 0.58 : 0.48, 1, 0xAFC4D8FF, 1);
         gProfileValueHUD[playerid][row] = PlayerText:CreateHUDText(playerid, right - 8.0, y, "-", gHUDLayout[playerid] ? 0.13 : 0.11, gHUDLayout[playerid] ? 0.58 : 0.48, 3, 0xFFFFFFFF, 1);
     }
 
-    gProfileFooterHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, footerY, right, footerY + (gHUDLayout[playerid] ? 14.0 : 10.0), 0x102B40F2);
+    gProfileFooterHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, footerY, right, footerY + (gHUDLayout[playerid] ? 14.0 : 10.0), 0x123248F5);
     gNeedsHUD[playerid] = PlayerText:CreateHUDText(playerid, center, footerY + 3.0,
-        "REPUBLIK ROLEPLAY  //  HUD WARGA", gHUDLayout[playerid] ? 0.105 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xE8C477FF, 1);
+        "REPUBLIK ROLEPLAY  //  HUD WARGA", gHUDLayout[playerid] ? 0.105 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xF0C879FF, 1);
 
     // Informasi server: jumlah warga online dan ping pemain selalu aktual.
     gServerInfoHUD[playerid] = PlayerText:CreateHUDBox(playerid, left, serverY, right, gHUDLayout[playerid] ? serverBottom : (serverY + 62.0), 0x071522F2);
-    gServerMessageHUD[playerid][0] = PlayerText:CreateHUDText(playerid, center, serverY + 3.0, "INFO SERVER", gHUDLayout[playerid] ? 0.16 : 0.14, gHUDLayout[playerid] ? 0.70 : 0.60, 2, 0x49D8BAFF, 2);
-    gServerMessageHUD[playerid][1] = PlayerText:CreateHUDText(playerid, center, serverY + 17.0, "Warga online: 0", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.52 : 0.44, 2, 0xFFFFFFFF, 1);
-    gServerMessageHUD[playerid][2] = PlayerText:CreateHUDText(playerid, center, serverY + 31.0, "Ping: -- ms", gHUDLayout[playerid] ? 0.11 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xB8C9DCFF, 1);
+    gServerMessageHUD[playerid][0] = PlayerText:CreateHUDText(playerid, center, serverY + 3.0, "STATUS KOTA", gHUDLayout[playerid] ? 0.16 : 0.14, gHUDLayout[playerid] ? 0.70 : 0.60, 2, 0x42D8C2FF, 2);
+    gServerMessageHUD[playerid][1] = PlayerText:CreateHUDText(playerid, center, serverY + 17.0, "WARGA ONLINE: 0", gHUDLayout[playerid] ? 0.12 : 0.10, gHUDLayout[playerid] ? 0.52 : 0.44, 2, 0xFFFFFFFF, 1);
+    gServerMessageHUD[playerid][2] = PlayerText:CreateHUDText(playerid, center, serverY + 31.0, "KONEKSI: -- ms", gHUDLayout[playerid] ? 0.11 : 0.09, gHUDLayout[playerid] ? 0.48 : 0.40, 2, 0xAFC4D8FF, 1);
 
     // Latar panel status Android; PC memakai empat kartu status Draft 1.
-    gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox(playerid, needsLeft, needsY, needsRight, needsY + (gHUDLayout[playerid] ? 75.0 : 33.0), 0x071522E8);
+    gNeedsPanelBG[playerid] = PlayerText:CreateHUDBox(playerid, needsLeft, needsY, needsRight, needsY + (gHUDLayout[playerid] ? 75.0 : 33.0), 0x091827F5);
 
-    new const needLabels[4][] = {"FD", "DR", "HP", "SP"};
+    new const needLabels[4][] = {"LAP", "HAUS", "HP", "ST"};
     for (new row; row < 4; row++)
     {
         if (gHUDLayout[playerid])
         {
             new Float:needRowY = 284.0 + (float(row) * 14.0);
-            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 197.0, needRowY, needLabels[row], 0.13, 0.58, 1, 0xB8C9DCFF, 1);
+            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 197.0, needRowY, needLabels[row], 0.13, 0.58, 1, 0xAFC4D8FF, 1);
             gNeedPercentHUD[playerid][row] = PlayerText:CreateHUDText(playerid, 440.0, needRowY, "100%", 0.13, 0.58, 3, 0xFFFFFFFF, 1);
-            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0, needRowY + 11.0, 0x102B40F2);
-            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 272.0, needRowY + 11.0, 0x49D8BAFF);
+            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 390.0, needRowY + 11.0, 0x123248F5);
+            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, 270.0, needRowY + 6.0, 272.0, needRowY + 11.0, 0x42D8C2FF);
         }
         else
         {
             new Float:needLeft = 15.0 + (float(row) * 42.0);
             new Float:needCenter = needLeft + 18.0;
-            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, needLeft, needsY, needLeft + 36.0, needsY + 33.0, 0x102B40F2);
-            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48, 2, 0xB8C9DCFF, 1);
+            gNeedBarBGHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, needLeft, needsY, needLeft + 36.0, needsY + 33.0, 0x123248F5);
+            gNeedRowHUD[playerid][row] = PlayerText:CreateHUDText(playerid, needCenter, needsY + 3.0, needLabels[row], 0.11, 0.48, 2, 0xAFC4D8FF, 1);
             gNeedPercentHUD[playerid][row] = PlayerText:CreateHUDText(playerid, needCenter, needsY + 18.0, "100%", 0.11, 0.48, 2, 0xFFFFFFFF, 1);
-            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, needLeft + 2.0, needsY + 29.0, needLeft + 34.0, needsY + 31.0, 0x49D8BAFF);
+            gNeedBarFillHUD[playerid][row] = PlayerText:CreateHUDBox(playerid, needLeft + 2.0, needsY + 29.0, needLeft + 34.0, needsY + 31.0, 0x42D8C2FF);
         }
     }
 
@@ -924,7 +924,7 @@ stock CreatePlayerHUD(playerid)
     new Float:toastX = gHUDLayout[playerid] ? 15.0 : 15.0;
     new Float:toastY = gHUDLayout[playerid] ? 135.0 : 270.0;
     new Float:toastRight = gHUDLayout[playerid] ? 370.0 : 179.0;
-    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, toastX, toastY, "INFO KOTA  |  NOTIFIKASI");
+    gToastHUD[playerid] = CreatePlayerTextDraw(playerid, toastX, toastY, "NOTIFIKASI KOTA");
     PlayerTextDrawFont(playerid, gToastHUD[playerid], 1);
     PlayerTextDrawLetterSize(playerid, gToastHUD[playerid], 0.13, 0.66);
     PlayerTextDrawColor(playerid, gToastHUD[playerid], 0xFFFFFFFF);
@@ -936,7 +936,7 @@ stock CreatePlayerHUD(playerid)
     PlayerTextDrawHide(playerid, gToastHUD[playerid]);
 
     gQuickHelpHUD[playerid] = PlayerText:CreateHUDText(playerid, 520.0, 419.0,
-        "PERINTAH: /menu  /stats  /help", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
+        "MENU /menu   |   PROFIL /stats", 0.11, 0.56, 3, 0xFFFFFFFF, 1);
     PlayerTextDrawUseBox(playerid, gQuickHelpHUD[playerid], 1);
     PlayerTextDrawBoxColor(playerid, gQuickHelpHUD[playerid], 0x071321E8);
     PlayerTextDrawTextSize(playerid, gQuickHelpHUD[playerid], 520.0, 20.0);
