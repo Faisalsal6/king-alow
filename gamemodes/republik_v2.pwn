@@ -36,6 +36,8 @@ new bool:gDialogVisible[MAX_PLAYERS];
 new gDialogTimer[MAX_PLAYERS];
 new gLoginAttempts[MAX_PLAYERS];
 new gCharacterAge[MAX_PLAYERS];
+new gCash[MAX_PLAYERS];
+new gBank[MAX_PLAYERS];
 new gCharacterGender[MAX_PLAYERS];
 new gCharacterSkin[MAX_PLAYERS];
 new gCharacterName[MAX_PLAYERS][25];
@@ -73,6 +75,19 @@ stock bool:IsValidCharacterName(const name[])
         return false;
     }
     return letters >= 3 && name[length - 1] != ' ';
+}
+
+stock ParsePositiveAmount(const value[])
+{
+    new length = strlen(value), amount;
+    if (length < 1 || length > 10) return -1;
+    for (new i = 0; i < length; i++)
+    {
+        if (value[i] < '0' || value[i] > '9') return -1;
+        amount = (amount * 10) + (value[i] - '0');
+        if (amount > 1000000000) return -1;
+    }
+    return amount > 0 ? amount : -1;
 }
 
 stock bool:DatabaseReady()
@@ -195,6 +210,41 @@ stock LoadCharacter(playerid)
     return 1;
 }
 
+stock bool:LoadPlayerEconomy(playerid)
+{
+    new account[MAX_PLAYER_NAME + 1], query[160];
+    GetPlayerName(playerid, account, sizeof account);
+    format(query, sizeof query, "SELECT cash,bank FROM accounts WHERE name='%s' LIMIT 1", account);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return false;
+    if (!db_num_rows(result))
+    {
+        db_free_result(result);
+        return false;
+    }
+    gCash[playerid] = db_get_field_assoc_int(result, "cash");
+    gBank[playerid] = db_get_field_assoc_int(result, "bank");
+    db_free_result(result);
+    if (gCash[playerid] < 0 || gBank[playerid] < 0)
+    {
+        gCash[playerid] = 500;
+        gBank[playerid] = 5000;
+    }
+    return true;
+}
+
+stock bool:SavePlayerEconomy(playerid)
+{
+    new account[MAX_PLAYER_NAME + 1], query[192];
+    GetPlayerName(playerid, account, sizeof account);
+    format(query, sizeof query, "UPDATE accounts SET cash=%d,bank=%d WHERE name='%s'",
+        gCash[playerid], gBank[playerid], account);
+    new DBResult:result = db_query(gDatabase, query);
+    if (result == DBResult:0) return false;
+    db_free_result(result);
+    return true;
+}
+
 stock SaveCharacter(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gAuthenticated[playerid] || !gHasCharacter[playerid] || !DatabaseReady()) return 0;
@@ -291,7 +341,7 @@ stock CompleteAuthentication(playerid)
     if (gDialogTimer[playerid]) KillTimer(gDialogTimer[playerid]);
     gDialogTimer[playerid] = 0;
 
-    if (!LoadCharacter(playerid))
+    if (!LoadCharacter(playerid) || !LoadPlayerEconomy(playerid))
     {
         gAuthenticated[playerid] = false;
         SendClientMessage(playerid, COLOR_RED, "Data karakter gagal dibaca. Login dibatalkan.");
@@ -372,6 +422,8 @@ public OnPlayerConnect(playerid)
     gDialogTimer[playerid] = 0;
     gLoginAttempts[playerid] = 0;
     gCharacterAge[playerid] = 18;
+    gCash[playerid] = 500;
+    gBank[playerid] = 5000;
     gCharacterGender[playerid] = 0;
     gCharacterSkin[playerid] = 60;
     gCharacterName[playerid][0] = EOS;
@@ -565,16 +617,69 @@ public OnPlayerCommandText(playerid, cmdtext[])
     if (!strcmp(cmdtext, "/help", true))
     {
         SendClientMessage(playerid, COLOR_BLUE, "===== REPUBLIK ROLEPLAY | BANTUAN =====");
-        SendClientMessage(playerid, COLOR_WHITE, "/stats /spawn /help /logout");
+        SendClientMessage(playerid, COLOR_WHITE, "/stats /cash /bank /deposit /withdraw /spawn /help /logout");
         SendClientMessage(playerid, COLOR_WHITE, "Fitur kota, pekerjaan, ekonomi, kendaraan, dan fraksi akan dibangun bertahap.");
         return 1;
     }
     if (!strcmp(cmdtext, "/stats", true))
     {
         new message[144];
-        format(message, sizeof message, "Karakter: %s | Umur: %d | Akun: %s",
-            gCharacterName[playerid], gCharacterAge[playerid], SERVER_NAME);
+        format(message, sizeof message, "Karakter: %s | Umur: %d | Cash: $%d | Bank: $%d",
+            gCharacterName[playerid], gCharacterAge[playerid], gCash[playerid], gBank[playerid]);
         SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/cash", true))
+    {
+        new message[96];
+        format(message, sizeof message, "Uang tunai kamu: $%d", gCash[playerid]);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/bank", true))
+    {
+        new message[96];
+        format(message, sizeof message, "Saldo rekening kamu: $%d", gBank[playerid]);
+        SendClientMessage(playerid, COLOR_GREEN, message);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/deposit", true) || !strcmp(cmdtext, "/withdraw", true))
+    {
+        new bool:isDeposit = !strcmp(cmdtext, "/deposit", true, 8);
+        new amount = ParsePositiveAmount(cmdtext[isDeposit ? 9 : 10]);
+        if (amount < 1)
+        {
+            SendClientMessage(playerid, COLOR_YELLOW, isDeposit ? "Gunakan: /deposit [jumlah]" : "Gunakan: /withdraw [jumlah]");
+            return 1;
+        }
+        if (isDeposit)
+        {
+            if (gCash[playerid] < amount)
+            {
+                SendClientMessage(playerid, COLOR_RED, "Uang tunai tidak mencukupi.");
+                return 1;
+            }
+            gCash[playerid] -= amount;
+            gBank[playerid] += amount;
+        }
+        else
+        {
+            if (gBank[playerid] < amount)
+            {
+                SendClientMessage(playerid, COLOR_RED, "Saldo bank tidak mencukupi.");
+                return 1;
+            }
+            gBank[playerid] -= amount;
+            gCash[playerid] += amount;
+        }
+        if (!SavePlayerEconomy(playerid))
+        {
+            if (isDeposit) { gCash[playerid] += amount; gBank[playerid] -= amount; }
+            else { gBank[playerid] += amount; gCash[playerid] -= amount; }
+            SendClientMessage(playerid, COLOR_RED, "Transaksi gagal disimpan. Saldo dikembalikan.");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_GREEN, isDeposit ? "Setoran berhasil disimpan." : "Penarikan berhasil disimpan.");
         return 1;
     }
     if (!strcmp(cmdtext, "/spawn", true)) return ShowSpawnDialog(playerid);
