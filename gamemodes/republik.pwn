@@ -730,7 +730,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     gRPInfoTD[playerid][0] = CreatePlayerTextDraw(playerid, 76.0, 66.0, " ");
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][0], 1);
     PlayerTextDrawUseBox(playerid, gRPInfoTD[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, gRPInfoTD[playerid][0], 0x081827F7);
+    PlayerTextDrawBoxColor(playerid, gRPInfoTD[playerid][0], 0x091827F7);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][0], 564.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][0], false);
     PlayerTextDrawShow(playerid, gRPInfoTD[playerid][0]);
@@ -747,7 +747,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     gRPInfoTD[playerid][2] = CreatePlayerTextDraw(playerid, 96.0, 112.0, bodyText);
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][2], 1);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][2], 0.15, 0.72);
-    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xEDF5FAFF);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][2], 0xF2F7FBFF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][2], 1);
     PlayerTextDrawSetShadow(playerid, gRPInfoTD[playerid][2], 0);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][2], 540.0, 382.0);
@@ -758,7 +758,7 @@ stock ShowRPInfoPanel(playerid, const title[], const body[])
     PlayerTextDrawFont(playerid, gRPInfoTD[playerid][3], 1);
     PlayerTextDrawLetterSize(playerid, gRPInfoTD[playerid][3], 0.15, 0.72);
     PlayerTextDrawAlignment(playerid, gRPInfoTD[playerid][3], 2);
-    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x58DED0FF);
+    PlayerTextDrawColor(playerid, gRPInfoTD[playerid][3], 0x62DDD1FF);
     PlayerTextDrawSetOutline(playerid, gRPInfoTD[playerid][3], 1);
     PlayerTextDrawTextSize(playerid, gRPInfoTD[playerid][3], 440.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPInfoTD[playerid][3], true);
@@ -2352,15 +2352,15 @@ stock ShowSpawnSelection(playerid)
     if (gHasLastLocation[playerid])
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
-            "{49D8BA}BANDARA LOS SANTOS\n{E8C477}LOKASI TERAKHIR",
+            "{49D8BA}REPUBLIK ROLEPLAY {49D8BA}| {FFFFFF}GERBANG KOTA",
+            "{49D8BA}01  |  BANDARA LOS SANTOS\n{E8C477}02  |  LOKASI TERAKHIR",
             "MASUK KOTA", "KEMBALI");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_SPAWN_SELECT, DIALOG_STYLE_LIST,
-            "{49D8BA}REPUBLIK ROLEPLAY {E8C477}| {FFFFFF}PILIH LOKASI",
-            "{49D8BA}BANDARA LOS SANTOS",
+            "{49D8BA}REPUBLIK ROLEPLAY {49D8BA}| {FFFFFF}GERBANG KOTA",
+            "{49D8BA}01  |  BANDARA LOS SANTOS",
             "MASUK KOTA", "KEMBALI");
     }
     return 1;
@@ -2409,16 +2409,16 @@ stock ShowRPTextMenu(playerid, menumode)
     PlayerTextDrawFont(playerid, gRPMenuTD[playerid][0], 1);
     PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][0], 0.0, 0.0);
     PlayerTextDrawUseBox(playerid, gRPMenuTD[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][0], 0x071522F5);
+    PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][0], 0x091827F7);
     PlayerTextDrawTextSize(playerid, gRPMenuTD[playerid][0], 494.0, 430.0);
     PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][0], false);
     PlayerTextDrawShow(playerid, gRPMenuTD[playerid][0]);
 
-    gRPMenuTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, top + 12.0, "REPUBLIK ROLEPLAY  |  MENU WARGA");
+    gRPMenuTD[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, top + 12.0, "REPUBLIK ROLEPLAY  |  PUSAT KENDALI WARGA");
     PlayerTextDrawFont(playerid, gRPMenuTD[playerid][1], 2);
     PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][1], 0.20, 0.90);
     PlayerTextDrawAlignment(playerid, gRPMenuTD[playerid][1], 2);
-    PlayerTextDrawColor(playerid, gRPMenuTD[playerid][1], 0xE8C477FF);
+    PlayerTextDrawColor(playerid, gRPMenuTD[playerid][1], 0xF0C879FF);
     PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][1], 1);
     PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][1], false);
     PlayerTextDrawShow(playerid, gRPMenuTD[playerid][1]);
@@ -2432,16 +2432,16 @@ stock ShowRPTextMenu(playerid, menumode)
         gRPMenuTD[playerid][item + 2] = CreatePlayerTextDraw(playerid, left + 18.0, top + 48.0 + (item * 29.0), label);
         PlayerTextDrawFont(playerid, gRPMenuTD[playerid][item + 2], 1);
         PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][item + 2], 0.16, 0.72);
-        PlayerTextDrawColor(playerid, gRPMenuTD[playerid][item + 2], 0xF2F6FCFF);
+        PlayerTextDrawColor(playerid, gRPMenuTD[playerid][item + 2], 0xEDF5FAFF);
         PlayerTextDrawSetOutline(playerid, gRPMenuTD[playerid][item + 2], 1);
         PlayerTextDrawUseBox(playerid, gRPMenuTD[playerid][item + 2], 1);
-        PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][item + 2], 0x153047F2);
+        PlayerTextDrawBoxColor(playerid, gRPMenuTD[playerid][item + 2], 0x14344CF5);
         PlayerTextDrawTextSize(playerid, gRPMenuTD[playerid][item + 2], 476.0, top + 69.0 + (item * 29.0));
         PlayerTextDrawSetSelectable(playerid, gRPMenuTD[playerid][item + 2], true);
         PlayerTextDrawShow(playerid, gRPMenuTD[playerid][item + 2]);
     }
 
-    gRPMenuTD[playerid][12] = CreatePlayerTextDraw(playerid, 320.0, 405.0, "TUTUP MENU  |  KLIK DI SINI");
+    gRPMenuTD[playerid][12] = CreatePlayerTextDraw(playerid, 320.0, 405.0, "KEMBALI KE KOTA  |  TUTUP MENU");
     PlayerTextDrawFont(playerid, gRPMenuTD[playerid][12], 1);
     PlayerTextDrawLetterSize(playerid, gRPMenuTD[playerid][12], 0.14, 0.68);
     PlayerTextDrawAlignment(playerid, gRPMenuTD[playerid][12], 2);
